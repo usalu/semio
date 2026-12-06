@@ -22,8 +22,8 @@
       "wall_bottom - 0.275",
       "ceiling_y - t / 2"
     ],
-    "facadeThickness": 0.24,
-    "slabThickness": 0.2,
+    "facadeThickness": 0.36,
+    "slabThickness": 0.3,
     "maxFacadeToSlabRatio": 1.6,
     "floorY": -1.4,
     "ceilingY": 2.1,
@@ -69,6 +69,10 @@
       "mass_row = VGroup(VGroup(row2, box2), legend).arrange(RIGHT"
     ],
     "wipeLeafOpacity": 0.0,
-    "wipeSymbols": ["I_{s}", "A", "g_{\\perp}"]
+    "wipeSymbols": [
+      "I_{s}",
+      "A",
+      "g_{\\perp}"
+    ]
   }
 }

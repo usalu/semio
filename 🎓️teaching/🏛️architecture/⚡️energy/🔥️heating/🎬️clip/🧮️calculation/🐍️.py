@@ -1310,8 +1310,14 @@ def _plant_house():
         slab(outer_l, outer_r, -0.3, -0.15), slab(outer_l, outer_r, -1.72, -1.6),
     )
     parts["back_wall"] = parts["walls"][0]
+    for index, piece in enumerate(list(parts["walls"])[:6]):
+        piece.add(_manim_module.construction_layers(
+            (piece.get_left()[0], piece.get_right()[0], piece.get_bottom()[1], piece.get_top()[1]),
+            _manim_module.WALL_LAYERS, "right" if index % 2 == 0 else "left"))
     parts["roof"] = section_material(Polygon(P(outer_l - 0.2, 1.45), P(-4.0, 2.4), P(outer_r + 0.2, 1.45),
                                              P(outer_r + 0.2, 1.29), P(-4.0, 2.24), P(outer_l - 0.2, 1.29)))
+    parts["roof"].add(_manim_module.roof_layers([P(outer_l - 0.2, 1.45), P(-4.0, 2.4), P(outer_r + 0.2, 1.45)],
+                                                np.array([0.0, -0.16, 0.0]), _manim_module.ROOF_LAYERS))
     sill_y, lintel_y = WIN[0] + _HOUSE_DY, WIN[1] + _HOUSE_DY
     windows = [
         emphasize_casement(window_glyph(left_c, sill_y, lintel_y, depth=0.85 * (lintel_y - sill_y),

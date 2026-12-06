@@ -60,7 +60,12 @@ _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️mor
 TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
 label_number = _manim_module.label_number
 house_section = _manim_module.house_section
-room_section = _manim_module.room_section
+
+
+def room_section(center, *, w, h, **kwargs):
+    """🏠 Heating room with real wall thickness and the established 0.26 slabs."""
+    return _manim_module.real_room_section(center, w=w, h=h, slab=0.26, **kwargs)
+
 staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 moon_glyph = _manim_module.moon_glyph
@@ -381,7 +386,7 @@ class Beat2_PersonenPhiP(Scene):
                     flow_animation([(plume, COLOR_HEAT, PASTEL_RED)], waves=4, radius=0.055, cycles=cyc)]
 
         self.add(room["air"])
-        self.play(FadeIn(room["shell"]), FadeIn(room["glass"]), FadeIn(seated["group"]), run_time=1.3)
+        self.play(FadeIn(room["shell"]), FadeIn(room["construction"]), FadeIn(room["glass"]), FadeIn(seated["group"]), run_time=1.3)
         self.play(*body_heat(1.4), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.05), run_time=1.4)
         hold_for(self, self.NARRATION, "person", used=1.3 + 1.4, during=body_heat)
 
@@ -468,7 +473,7 @@ class Beat3_GeraetePhiE(Scene):
                                                    cycles=_cycles(rt), streak=False)]
 
         self.add(room["air"])
-        self.play(FadeIn(room["shell"]), FadeIn(room["glass"]), FadeIn(seated["group"]), run_time=1.2)
+        self.play(FadeIn(room["shell"]), FadeIn(room["construction"]), FadeIn(room["glass"]), FadeIn(seated["group"]), run_time=1.2)
         self.play(FadeIn(server, shift=DOWN * 0.15), *warm_heat(1.4), run_time=1.4)
         hold_for(self, self.NARRATION, "desk", used=1.2 + 1.4, during=warm_heat)
 
@@ -568,7 +573,7 @@ class Beat4_BeleuchtungPhiL(Scene):
                     flow_animation([(plumes, COLOR_HEAT, PASTEL_RED)], waves=3, radius=0.055, cycles=cyc)]
 
         self.add(room["air"])
-        self.play(FadeIn(room["shell"]), FadeIn(room["glass"]), run_time=1.0)
+        self.play(FadeIn(room["shell"]), FadeIn(room["construction"]), FadeIn(room["glass"]), run_time=1.0)
         self.play(FadeIn(lamp, shift=DOWN * 0.15), run_time=0.7)
         phi_l = ValueTracker(0.0)
         phi_l_live = _live(

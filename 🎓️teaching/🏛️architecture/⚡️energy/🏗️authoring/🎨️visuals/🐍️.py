@@ -1350,6 +1350,49 @@ def roof_layers(path, drop, layers):
     return drawing.set_z_index(5)
 
 
+LAYER_TEXTURE_COURSE_M = {"masonry": 0.075, "block": 0.125}
+LAYER_TEXTURE_FIBRE_M = 0.06
+
+
+def layer_texture(kind: str, bounds, per_metre: float, color):
+    """🧱 How one material of a wall build-up is drawn in section at its real size: ``masonry`` and ``block`` show their horizontal mortar joints at the course height of a brick (7.5 cm) or a sand-lime block (12.5 cm), ``insulation`` its mineral-wool fibre as a zigzag with a 6 cm pitch, plaster and render stay plain; ``bounds`` = (x0, x1, y0, y1) of the layer and ``per_metre`` the drawing's units per metre.
+
+    https://www.detail.de/de_en/baukonstruktion
+    """
+    from manim import Line, VGroup, VMobject
+
+    x0, x1, y0, y1 = bounds
+    ink = dict(color=color, stroke_opacity=0.6)
+    drawing = VGroup()
+    if kind in LAYER_TEXTURE_COURSE_M:
+        course = LAYER_TEXTURE_COURSE_M[kind] * per_metre
+        y = y1 - course
+        while y > y0 + 1e-6:
+            drawing.add(Line([x0, y, 0], [x1, y, 0], stroke_width=1.4, **ink))
+            y -= course
+    elif kind == "insulation":
+        pitch = LAYER_TEXTURE_FIBRE_M * per_metre
+        ys = np.arange(y0, y1 + pitch / 2, pitch)
+        points = [[(x0 + 0.2 * (x1 - x0)) if i % 2 else (x1 - 0.2 * (x1 - x0)), float(min(y, y1)), 0] for i, y in enumerate(ys)]
+        if len(points) > 1:
+            drawing.add(VMobject(stroke_width=1.4, **ink).set_points_as_corners([np.array(q) for q in points]))
+    return drawing
+
+
+def section_layers(pieces, layers, inner: str):
+    """🧱 Layer lines for each cut piece in ``pieces`` (rectangles) of one construction, read from the piece's own bounds."""
+    from manim import VGroup
+
+    return VGroup(*[construction_layers((m.get_left()[0], m.get_right()[0], m.get_bottom()[1], m.get_top()[1]), layers, inner) for m in pieces])
+
+
+def real_room_section(center, *, w, h, wall=None, slab=None, **kwargs):
+    """🏠 ``room_section`` whose walls and slabs default to their real thicknesses at the room's metre (``h`` is the clear height); an explicit ``wall`` or ``slab`` keeps a deliberately heavy part."""
+    metre = h / ROOM_CLEAR_M[1]
+    return room_section(center, w=w, h=h, wall=ROOM_WALL_M * metre if wall is None else wall,
+                        slab=ROOM_FLOOR_M * metre if slab is None else slab, **kwargs)
+
+
 def room_shell(center, clear_w, clear_h, *, wall, slab, ceiling=None, window_side="none", window_y=None, window_h=1.0,
                layered: bool = True):
     """🏠 Closed room material around the clear interior ``center``, ``clear_w`` × ``clear_h``, with real wall, floor and ceiling thicknesses and declared openings."""

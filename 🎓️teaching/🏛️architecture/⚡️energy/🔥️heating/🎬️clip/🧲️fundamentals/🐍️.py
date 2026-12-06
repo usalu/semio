@@ -408,17 +408,20 @@ def _flow_arrow(start, end, color, width=4):
     )
 
 
-def _layer(width, height, color, opacity, label, *, center=ORIGIN, font_size=LABEL_FONT_SIZE):
+def _layer(width, height, color, opacity, label, *, center=ORIGIN, font_size=LABEL_FONT_SIZE, kind=None, per_metre=1.0):
     """🧅 One construction layer — the unit R_T is summed over. No inline tag:
 
     columns as thin as 0.26 units (an outer render coat) can never fit a
     readable label under themselves without it overlapping the next column;
     see ``_layer_legend`` for the paired swatch-and-name key instead.
     """
-    return Rectangle(
+    layer = Rectangle(
         width=width, height=height, color=color, stroke_width=2,
         fill_color=color, fill_opacity=opacity,
     ).move_to(center)
+    if kind:
+        layer.add(_manim_module.layer_texture(kind, (layer.get_left()[0], layer.get_right()[0], layer.get_bottom()[1], layer.get_top()[1]), per_metre, color))
+    return layer
 
 
 def _layer_legend(entries):
@@ -1180,11 +1183,12 @@ class Beat6_VonWegenZuZahlen(Scene):
         one = chip(tr("one component value", "ein Bauteil-Kennwert"), P_PRIMARY)
         one.move_to(np.array([-0.05, 1.05, 0.0]))
 
+        per_metre = 3.6
         stack = VGroup(
-            _layer(0.34, 1.9, PASTEL_WHITE, 0.20, tr("Plaster", "Putz")),
-            _layer(1.05, 1.9, PASTEL_ORANGE, 0.22, tr("Masonry", "Mauerwerk")),
-            _layer(0.95, 1.9, PASTEL_CYAN, 0.22, tr("Insulation", "Dämmung")),
-            _layer(0.26, 1.9, PASTEL_WHITE, 0.20, tr("External plaster", "Außenputz")),
+            _layer(max(0.07, 0.015 * per_metre), 1.9, PASTEL_WHITE, 0.20, tr("Plaster", "Putz")),
+            _layer(0.365 * per_metre, 1.9, PASTEL_ORANGE, 0.22, tr("Masonry", "Mauerwerk"), kind="masonry", per_metre=per_metre),
+            _layer(0.20 * per_metre, 1.9, PASTEL_CYAN, 0.22, tr("Insulation", "Dämmung"), kind="insulation", per_metre=per_metre),
+            _layer(max(0.07, 0.02 * per_metre), 1.9, PASTEL_WHITE, 0.20, tr("External plaster", "Außenputz")),
         ).arrange(RIGHT, buff=0.0, aligned_edge=UP)
         stack.move_to(np.array([2.55, -0.35, 0.0]))
         legend = _layer_legend([
@@ -1303,6 +1307,15 @@ class Beat7_Waermedurchlasswiderstand(Scene):
         layer = Rectangle(width=x1() - x0, height=layer_h, stroke_width=2.5)
         fit_layer(layer)
         layer.add_updater(fit_layer)
+        tex_on = ValueTracker(0.0)
+
+        def texture(kind, weight):
+            return always_redraw(lambda: _manim_module.layer_texture(
+                kind, (x0, x1(), cy - layer_h / 2, cy + layer_h / 2), 1 / B7_UNIT_M, mat_color(),
+            ).set_stroke(opacity=0.6 * tex_on.get_value() * weight()))
+
+        tex_masonry = texture("block", lambda: 1.0 - ins.get_value())
+        tex_fibre = texture("insulation", lambda: ins.get_value())
 
         mat = Text(tr("Sand-lime brick", "Kalksandstein"), font_size=LABEL_FONT_SIZE, color=PASTEL_ORANGE)
         mat.next_to(np.array([x0, cy + layer_h / 2, 0.0]), UP, buff=0.16, aligned_edge=LEFT)
@@ -1377,8 +1390,8 @@ class Beat7_Waermedurchlasswiderstand(Scene):
 
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3)
 
-        self.add(lam_live)
-        self.play(Create(layer), FadeIn(mat), lam_on.animate.set_value(1.0), run_time=1.1)
+        self.add(lam_live, tex_masonry, tex_fibre)
+        self.play(Create(layer), FadeIn(mat), lam_on.animate.set_value(1.0), tex_on.animate.set_value(1.0), run_time=1.1)
         self.play(Create(warm_face), Create(cold_face), FadeIn(ti), FadeIn(te), run_time=1.0)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "gradient"))
@@ -1426,7 +1439,7 @@ class Beat7_Waermedurchlasswiderstand(Scene):
         self.play(FadeIn(sum_note, shift=UP * 0.12), *heat(1.0), run_time=1.0)
         hold_for(self, self.NARRATION, "sum", during=heat)
 
-        for mob in (layer, cold_face, grad, te, r_gauge["fill"], q_gauge["fill"]):
+        for mob in (layer, cold_face, grad, te, r_gauge["fill"], q_gauge["fill"], tex_masonry, tex_fibre):
             mob.clear_updaters()
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)
@@ -1466,7 +1479,13 @@ def _wall_section(center, layers):
         )
         for _n, d, _lam, c in layers
     ]
-    return VGroup(film(), *cols, film()).arrange(RIGHT, buff=0.0).move_to(center)
+    section = VGroup(film(), *cols, film()).arrange(RIGHT, buff=0.0).move_to(center)
+    kinds = {"Vollziegel": "masonry", "Dämmung": "insulation"}
+    for col, (name, _d, _lam, color) in zip(cols, layers):
+        if name in kinds:
+            col.add(_manim_module.layer_texture(kinds[name], (col.get_left()[0], col.get_right()[0], col.get_bottom()[1], col.get_top()[1]),
+                                                B8_UNIT_PER_M, color))
+    return section
 #endregion
 
 

@@ -328,6 +328,8 @@ def _envelope_house(center, scale: float, col: dict) -> dict:
     inner_top, outer_top = h["roof_wall_tops"]["right"]
     h["wall_right"].become(section_material(Polygon(np.array([br[0] - t, door_top, 0.0]), np.array([br[0], door_top, 0.0]),
                                     outer_top, inner_top)))
+    h["construction"].submobjects[3] = _manim_module.wall_polygon_layers(
+        br[0] - t, br[0], door_top, float(inner_top[1]), float(outer_top[1]), _manim_module.WALL_LAYERS)
     door = emphasize_casement(window_glyph(br[0] - t / 2, br[1], door_top, depth=0.85 * (door_top - br[1]),
                                            color=col["Haustür"], wall=t, inward=-1),
                               color=col["Haustür"])

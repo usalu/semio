@@ -550,7 +550,7 @@ _open_window = _manim_module.open_window
 _build_cross_section_house = _manim_module.house_section
 
 
-_room = _manim_module.room_section
+_room = _manim_module.real_room_section
 
 
 _staffage = _manim_module.staffage
@@ -599,7 +599,8 @@ def _window_callout(window, at, *, zoom: float = 2.9):
     probe = _window(0.0, 0.0, 0.55, depth=0.4675, wall=0.18, inward=1)
     _emphasize(probe, color=P_CYAN)
     wall = [section_material(Rectangle(width=0.18, height=0.2)).move_to([0.0, y, 0.0]) for y in (-0.1, 0.65)]
-    section = VGroup(*wall, probe["group"]).scale(zoom)
+    stubs = VGroup(*[construction_layers((-0.09, 0.09, y - 0.1, y + 0.1), WALL_LAYERS, "right") for y in (-0.1, 0.65)])
+    section = VGroup(*wall, stubs, probe["group"]).scale(zoom)
     title = Text(tr("Detail A", "Detail A"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY)
     note = Text(tr("Window in section", "Fenster im Schnitt"), font_size=LABEL_FONT_SIZE, color=P_WHITE)
     pad = _theme_module.UI_SPACING
@@ -2412,7 +2413,7 @@ class Beat5_Strahlung(Scene):
         lowe = Line(np.array([gx + 0.1, room["win_lo"], 0.0]), np.array([gx + 0.1, win_mid, 0.0]),
                     color=P_ORANGE, stroke_width=4)
         lowe_lbl = Text("Low-E", font_size=LABEL_FONT_SIZE, color=P_ORANGE).move_to(
-            np.array([gx - 0.55, room["win_lo"] - 0.3, 0.0]))
+            np.array([gx - 0.85, room["win_lo"] - 0.3, 0.0]))
         plain_lbl = Text(tr("Plain glass", "Vollglas"), font_size=LABEL_FONT_SIZE, color=P_CYAN).move_to(
             np.array([gx - 0.2, room["y_c"] + room["slab"] + 0.22, 0.0]))
         plain_leader = Line(plain_lbl.get_bottom() + DOWN * 0.04, np.array([gx, room["win_hi"] - 0.08, 0.0]),

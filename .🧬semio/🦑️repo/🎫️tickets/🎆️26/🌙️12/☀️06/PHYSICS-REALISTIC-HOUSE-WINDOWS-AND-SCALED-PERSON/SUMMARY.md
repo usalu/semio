@@ -23,6 +23,15 @@ Scenes touched: Physikalische Grundlagen beats 2 (kilowatt-hour), 5 (radiation /
 - Winter window section (sensible/latent beat): the two floating lines are gone; the wall is a cut wall with layer lines and break marks.
 - Cross-ventilation (Querlüftung), limits of free ventilation and the mechanical rooms use real thicknesses. Screenshots 17–19.
 
+### Heating wall layers and objects (latest)
+- The layer-explainer scenes (Von drei Wegen zu einem Kennwert, Wärmedurchlasswiderstand R, U-Wert) draw each layer as its real material through the shared `layer_texture` helper: brick courses with mortar joints (7.5 cm), sand-lime block courses (12.5 cm), mineral-wool fibre zigzag, plain plaster coats; the plan scene uses real layer proportions, and the R-value layer follows the thickness and material animation. The conduction bricks (two bricks in the same masonry) are unchanged: the hollow-brick perforations were added and then removed on request. Other heating objects (radiators, people, boiler, tank, thermostat, toaster, tealight, laptop, lamp) already come from the catalog. Screenshots 27–28.
+
+### Heating video sections (earlier)
+- Houses (`house_section`) and rooms (`room_section`) already carry layer lines and detailed windows; the internal-gains rooms use `real_room_section` (real walls, established 0.26 slabs) and fade the construction in, the shading room (solar gains) has real 0.36 / 0.30 thicknesses with layer lines, the plant house and the envelope house (door wall rebuilt) draw layer lines. Screenshots 25–26. Not changed: the heating-physics wall-gradient stage (a single-material brick wall for the λ lesson) and the small icon rooms.
+
+### Physics fundamentals sections (latest)
+- Every house and room in the physics video goes through the shared section builders, so walls, floors and roofs show layer lines and windows show the detailed sash. The rooms of the energy-conservation and radiation beats now default to real wall, floor and ceiling thicknesses (`_room` wrapper), the thermal-mass rooms keep their deliberately heavy slabs, and the Detail A inset walls carry layer lines. The winter window section is a layered cut wall. Screenshots 23–24.
+
 ### Night ventilation (Nachtlüftung) scene
 - The hand-drawn shading lines are replaced by the real-size `raffstore_glyph` (head box, bowed lamellae, end rail) in front of the left window; the icon room is enlarged (3.5 × 2.0) and built at real thicknesses with wall-matched windows. Screenshot 22.
 

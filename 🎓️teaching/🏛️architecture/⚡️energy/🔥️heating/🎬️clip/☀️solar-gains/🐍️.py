@@ -914,7 +914,7 @@ class Beat5_Verschattung(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         # Room_section datum: floor_y / ceiling_y first; parapet and lintel host the opening.
-        facade_t, t = 0.24, 0.20
+        facade_t, t = 0.36, 0.30
         glass_out, glass_in = -3.65, -3.65 + facade_t
         wall_cx = (glass_out + glass_in) / 2
         slab_left, room_end_x = glass_out, -0.7
@@ -941,7 +941,11 @@ class Beat5_Verschattung(Scene):
         lbl_out = Text(tr("outside", "außen"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to([-6.2, 0.35, 0])
         lbl_in = Text(tr("inside", "innen"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to([-1.55, 1.6, 0])
         material = section_assembly(masonry, room)
-        self.play(FadeIn(material), Create(glazing), run_time=1.6)
+        layers = VGroup(_manim_module.section_layers([lintel, sill], _manim_module.WALL_LAYERS, "right"),
+                        _manim_module.section_layers([room[0]], _manim_module.ROOF_LAYERS, "bottom"),
+                        _manim_module.section_layers([room[1]], _manim_module.FLOOR_LAYERS, "top"),
+                        _manim_module.section_layers([room[2]], _manim_module.WALL_LAYERS, "left")).set_z_index(5)
+        self.play(FadeIn(material), FadeIn(layers), Create(glazing), run_time=1.6)
         self.play(FadeIn(lbl_out), FadeIn(lbl_in), run_time=0.6)
         hold_for(self, N, "intro", used=2.2 + 0.3)
 
@@ -1018,7 +1022,7 @@ class Beat5_Verschattung(Scene):
             if strike is not None:
                 strikes.append((glass_point, *strike))
         lbl_blind = Text(tr("Venetian blind", "Raffstore"), font_size=LABEL_FONT_SIZE, color=COLOR_BLIND)
-        lbl_blind.next_to(blind, DOWN, buff=0.18).align_to(blind, LEFT)
+        lbl_blind.next_to(blind, DOWN, buff=0.18).align_to(blind, RIGHT)
 
         def face_normal(index):
             outer, inner = slats[index]
@@ -1060,7 +1064,7 @@ class Beat5_Verschattung(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "winter"))
         overhang = section_material(Rectangle(width=1.25, height=0.20)).move_to([glass_out - 0.62, wall_top + 0.08, 0]).set_z_index(4)
         lbl_over = Text(tr("Roof overhang", "Dachüberstand"), font_size=LABEL_FONT_SIZE, color=COLOR_FRAME)
-        lbl_over.move_to([overhang.get_right()[0] + 0.2 - lbl_over.width / 2, lintel.get_top()[1] + 0.25, 0])
+        lbl_over.move_to([overhang.get_right()[0] + 0.2 - lbl_over.width / 2, room[0].get_top()[1] + 0.25, 0])
         winter_direct = VGroup(*[ray(np.array([glass_out, y, 0.0]), width=2.4, opacity=0.8) for y in glass_ys[1:]])
         winter_cut = ray(np.array([glass_out, glass_ys[0], 0.0]), back=3.0 - 1.45, width=2.4,
                          opacity=0.8).shift(-d * 1.45)

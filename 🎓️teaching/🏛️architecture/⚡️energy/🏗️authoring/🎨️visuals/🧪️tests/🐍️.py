@@ -277,6 +277,24 @@ class ConstructionLayersTest(unittest.TestCase):
             self.assertLessEqual(float(line.get_end()[1]), 3.4)
 
 
+class LayerTextureTest(unittest.TestCase):
+    def test_masonry_joints_follow_the_real_course_height_and_insulation_zigzags_stay_inside(self):
+        per_metre, bounds = 3.6, (0.0, 1.3, 0.0, 1.85)
+        joints = VISUALS.layer_texture("masonry", bounds, per_metre, VISUALS.P_ORANGE)
+        ys = sorted(float(line.get_start()[1]) for line in joints)
+        course = VISUALS.LAYER_TEXTURE_COURSE_M["masonry"] * per_metre
+        np.testing.assert_allclose(np.diff(ys), course, atol=1e-9)
+        self.assertEqual(len(joints), int((bounds[3] - bounds[2]) / course - 1e-6))
+        block = VISUALS.layer_texture("block", bounds, per_metre, VISUALS.P_ORANGE)
+        self.assertLess(len(block), len(joints))
+        fibre = VISUALS.layer_texture("insulation", (1.3, 2.02, 0.0, 1.85), per_metre, VISUALS.P_CYAN)
+        points = np.array(fibre[0].points)
+        self.assertGreaterEqual(points[:, 0].min(), 1.3)
+        self.assertLessEqual(points[:, 0].max(), 2.02)
+        self.assertLessEqual(points[:, 1].max(), 1.85 + 1e-9)
+        self.assertEqual(len(VISUALS.layer_texture("plaster", bounds, per_metre, VISUALS.P_WHITE)), 0)
+
+
 class RaffstoreRealDimensionsTest(unittest.TestCase):
     def test_lamellae_head_and_rail_keep_their_real_sizes_at_any_drawing_scale(self):
         case = CASES["raffstore"]
