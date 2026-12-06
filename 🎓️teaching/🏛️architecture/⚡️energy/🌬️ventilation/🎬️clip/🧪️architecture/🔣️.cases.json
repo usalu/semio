@@ -14,33 +14,7 @@
       "window_height": 1.15
     },
     {
-      "chapter": "❓️need",
-      "center": [
-        0.4,
-        0.2,
-        0
-      ],
-      "width": 4.8,
-      "height": 2.5,
-      "thickness": 0.16,
-      "window_y": 0.5,
-      "window_height": 1.15
-    },
-    {
       "chapter": "⚙️mechanical",
-      "center": [
-        0.4,
-        0.2,
-        0
-      ],
-      "width": 4.8,
-      "height": 2.5,
-      "thickness": 0.16,
-      "window_y": 0.5,
-      "window_height": 1.15
-    },
-    {
-      "chapter": "📦️volume",
       "center": [
         0.4,
         0.2,
@@ -121,5 +95,37 @@
     "visible_default_in_ventilation": false,
     "max_stroke_opacity_when_hidden": 0.0,
     "max_tip_fill_opacity_when_hidden": 0.0
+  },
+  "need_room": {
+    "chapter": "❓️need",
+    "metre": 0.72,
+    "wall_m": 0.36,
+    "ceiling_m": 0.42,
+    "floor_m": 0.3,
+    "clear_m": [
+      6.2,
+      2.5
+    ],
+    "window_sill_m": 0.9,
+    "window_height_m": 1.4,
+    "swing_m": 0.8,
+    "occupants": 4,
+    "breath_reach_m": 0.8,
+    "center": [
+      -3.15,
+      1.2,
+      0
+    ],
+    "symbolic": {
+      "clear_w": 0.64,
+      "clear_h": 0.42,
+      "wall": 0.06,
+      "slab": 0.06
+    },
+    "volume_metre": 0.8,
+    "chapters": [
+      "❓️need",
+      "📦️volume"
+    ]
   }
 }

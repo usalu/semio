@@ -78,6 +78,7 @@ unit_text = _manim_module.unit_text
 load_vo_timing = _manim_module.load_vo_timing
 room_section = _manim_module.room_section
 window_glyph = _manim_module.window_glyph
+ROOM_FLOOR_M, ROOM_CEILING_M = _manim_module.ROOM_FLOOR_M, _manim_module.ROOM_CEILING_M
 emphasize_casement = _manim_module.emphasize_casement
 open_window = _manim_module.open_window
 window_opening = _manim_module.window_opening
@@ -130,8 +131,15 @@ def _din_ref(text: str):
 #region Shared visual motifs
 
 def _room(center, width, height, color=P_WHITE, t: float = 0.16, *,
-          window_side="none", window_y=None, window_h=1.15):
+          window_side="none", window_y=None, window_h=1.15, real: bool = False):
     """🏠 Closed room material around declared openings, with slabs centred on the outline."""
+    if real:
+        metre = height / (_manim_module.ROOM_CLEAR_M[1] + ROOM_FLOOR_M + ROOM_CEILING_M)
+        wall, floor_t, ceil_t = _manim_module.ROOM_WALL_M * metre, ROOM_FLOOR_M * metre, ROOM_CEILING_M * metre
+        clear_h = _manim_module.ROOM_CLEAR_M[1] * metre
+        interior = np.array([center[0], center[1] - height / 2 + floor_t + clear_h / 2, 0.0])
+        return _manim_module.room_shell(interior, width - 2 * wall, clear_h, wall=wall, slab=floor_t, ceiling=ceil_t,
+                                        window_side=window_side, window_y=window_y, window_h=window_h)
     inner_h = height - t
     floor_y = float(center[1]) - inner_h / 2
     mid = float(center[1]) if window_y is None else window_y
@@ -139,7 +147,9 @@ def _room(center, width, height, color=P_WHITE, t: float = 0.16, *,
     section = room_section(center, w=width - t, h=inner_h, wall=t, slab=t,
                            window=opening, window_side=window_side)
     body = VGroup(section["ceiling"], *[m for m in section["shell"] if m is not section["floor"] and m is not section["ceiling"]])
-    return section_material(VGroup(body, section["floor"]))
+    room = section_material(VGroup(body, section["floor"]))
+    body.add(section["construction"])
+    return room
 
 
 def _fan(pos, radius=0.24):
@@ -287,7 +297,7 @@ class Beat1_Grundtypen(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         c0, c1, c2 = self.CENTERS
-        shells = [_room(c, self.ROOM_W, self.ROOM_H) for c in self.CENTERS]
+        shells = [_room(c, self.ROOM_W, self.ROOM_H, real=True) for c in self.CENTERS]
         rooms = VGroup(*[s[0] for s in shells])
         floors = VGroup(*[s[1] for s in shells])
         people = VGroup(*[_stand(c, self.ROOM_H, c[0]) for c in self.CENTERS])
@@ -804,7 +814,7 @@ class Beat3_Anlagenvergleich(Scene):
                      (x_l - 1.0, hi + 0.35))]
         lbl_in1 = legend([tr("Cold air", "Kaltluft"), "(0 °C)"], P_BLUE, 0.75, [p1 - 1.4, -1.55, 0])
         lbl_out1 = legend([tr("Warm air", "Warmluft"), "(20 °C)"], P_ORANGE, 0.75, [p1 - 1.3, 0.45, 0])
-        col1 = VGroup(card1, hdr1, room1["shell"], win1["group"], person1, lbl_in1, lbl_out1, box1_stat)
+        col1 = VGroup(card1, hdr1, room1["shell"], room1["construction"], win1["group"], person1, lbl_in1, lbl_out1, box1_stat)
 
         p2 = 0.0
         bar2 = loss_bar(0.1, 0.2, P_GREEN)
@@ -823,7 +833,7 @@ class Beat3_Anlagenvergleich(Scene):
         mix2 = [path((p2 - 0.62, -1.32), (p2 - 0.05, -1.22), (p2 + 0.65, -0.85), (p2 + 1.3, -0.34))]
         ext2 = [path((p2 + 1.3, -0.34), (p2 + 0.9, -0.27), (x_e, -0.1), (x_e, 0.33))]
         lbl_supply = legend([tr("preheated", "vorgewärmte"), tr("supply air (16 °C)", "Zuluft (16 °C)")], P_GREEN, 0.62, [p2 - 1.53, -0.75, 0])
-        col2 = VGroup(card2, hdr2, room2["shell"], room2["glass"], person2, ducts2, mvhr_box, lbl_mvhr, lbl_supply,
+        col2 = VGroup(card2, hdr2, room2["shell"], room2["construction"], room2["glass"], person2, ducts2, mvhr_box, lbl_mvhr, lbl_supply,
                       box2_stat)
 
         p3 = 4.4
@@ -837,7 +847,7 @@ class Beat3_Anlagenvergleich(Scene):
         zu3 = [path((p3 - 1.9, -0.02), (p3 - 1.4, y_u - 0.12), (gx3, y_u), (x_l3 + 0.45, y_u - 0.1), (p3 + 0.6, -1.0))]
         lbl_cyc1 = legend([tr("70 s exhaust", "70 s Abluft"), tr("(storing)", "(Speichern)")], P_ORANGE, 0.65, [p3 - 1.35, 0.45, 0])
         lbl_cyc2 = legend([tr("70 s supply", "70 s Zuluft"), f"({unit_text('16', '°C')})"], P_GREEN, 0.65, [p3 - 1.52, -1.05, 0])
-        col3 = VGroup(card3, hdr3, room3["shell"], room3["glass"], person3, unit3, lbl_cyc1, lbl_cyc2, box3_stat)
+        col3 = VGroup(card3, hdr3, room3["shell"], room3["construction"], room3["glass"], person3, unit3, lbl_cyc1, lbl_cyc2, box3_stat)
 
         paths = VGroup(*in1, *out1, *fresh2, *fort2, *sup2, *mix2, *ext2, *ab3, *zu3)
         fills = VGroup(*[b[k] for b in (bar1, bar2, bar3) for k in ("upper", "lower")])

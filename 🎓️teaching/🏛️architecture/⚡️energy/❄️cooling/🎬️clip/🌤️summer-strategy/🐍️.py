@@ -114,7 +114,7 @@ def _blinds(house):
     for win in house["windows"]:
         height = win["lintel"] - win["sill"]
         depth = min(0.20, 0.45 * height)
-        raff = raffstore_glyph(win["outer"] - depth * 0.35, win["lintel"] + 0.02, win["sill"] - 0.02, depth=depth)
+        raff = raffstore_glyph(win["outer"] - depth * 0.35, win["lintel"] + 0.02, win["sill"] - 0.02)
         blinds.append(raff["group"])
     return VGroup(*blinds)
 

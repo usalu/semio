@@ -72,6 +72,7 @@ window_glyph = _manim_module.window_glyph
 window_opening = _manim_module.window_opening
 window_opening = _manim_module.window_opening
 room_metre = _manim_module.room_metre
+staffage = _manim_module.staffage
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
 fitted_staffage = _manim_module.fitted_staffage
@@ -101,6 +102,13 @@ PEOPLE = 4
 LATENT_PER_PERSON_W = 30.0
 THETA_WINTER = (20.0, 0.0)
 THETA_SUMMER = (26.0, 32.0)
+NEED_METRE = 0.72
+WALL_M, CEILING_M, FLOOR_M = _manim_module.ROOM_WALL_M, _manim_module.ROOM_CEILING_M, _manim_module.ROOM_FLOOR_M
+CLEAR_M = _manim_module.ROOM_CLEAR_M
+WINDOW_SILL_M, WINDOW_HEIGHT_M = 0.9, 1.4
+_room = _manim_module.room_shell
+_occupants = _manim_module.room_occupants
+_breath = _manim_module.breath_paths
 
 
 #region DIN citation
@@ -118,19 +126,6 @@ def _din_ref(text: str):
 
 
 #region Shared visual motifs
-def _room(center, width, height, color=P_WHITE, t: float = 0.16, *,
-          window_side="none", window_y=None, window_h=1.15):
-    """🏠 Closed room material around declared openings, with slabs centred on the outline."""
-    inner_h = height - t
-    floor_y = float(center[1]) - inner_h / 2
-    mid = float(center[1]) if window_y is None else window_y
-    opening = (0.30, 0.88) if window_side == "none" else ((mid - window_h / 2 - floor_y) / inner_h, (mid + window_h / 2 - floor_y) / inner_h)
-    section = room_section(center, w=width - t, h=inner_h, wall=t, slab=t,
-                           window=opening, window_side=window_side)
-    body = VGroup(section["ceiling"], *[m for m in section["shell"] if m is not section["floor"] and m is not section["ceiling"]])
-    return section_material(VGroup(body, section["floor"]))
-
-
 def _window(pos, height=1.15, width=0.22, color=P_CYAN, inward=1, *, open_fraction: float = 0.0):
     """🪟 Shared outer-leaf casement; ajar when ``open_fraction`` > 0."""
     win = window_glyph(float(pos[0]), float(pos[1]) - height / 2, float(pos[1]) + height / 2,
@@ -141,30 +136,9 @@ def _window(pos, height=1.15, width=0.22, color=P_CYAN, inward=1, *, open_fracti
     return win["group"]
 
 
-def _stand(room_c, room_h, x, cast: str = "shared-person-pathlines", rate: float = 1.0, t: float = 0.16, mirror: bool = False):
-    """🧍 A 1.75 m breathing occupant (thermal staffage clip) in a 2.5 m clear room, anchored to the slab top; ``mirror`` faces the other way."""
-    unit = room_metre(room_h - t)
-    floor_y = float(room_c[1]) - room_h / 2 + t / 2
-    return staffage_motion(cast, unit=unit, anchor=np.array([x, floor_y, 0.0]), rate=rate, mirror=mirror)
-
-
 def _streams(streams, rt: float, *, speed: float = 0.5, waves: int = 3, radius: float = 0.065):
     """💨 Continuous particle streams for ``rt`` seconds at a steady ``speed`` in passes per second."""
     return flow_animation([(list(p), *c) for p, *c in streams], waves=waves, radius=radius, cycles=speed * rt)
-
-
-def _room_occupants(room_c, room_h, left_window, right_window, *, count: int = 4):
-    """🫂 Place full-height occupants clear of both inward window swing envelopes."""
-    cast = "shared-person-pathlines"
-    height = 0.7 * (room_h - 0.16)
-    gap = 0.12 * room_metre(room_h - 0.16)
-    body = 0.2 * height
-    left = left_window.get_right()[0] + body / 2 + gap
-    right = right_window.get_left()[0] - body / 2 - gap
-    if count < 1 or right - left < (count - 1) * (body + gap):
-        raise ValueError("Occupants do not fit clear of the open windows")
-    xs = [(left + right) / 2] if count == 1 else np.linspace(left, right, count)
-    return VGroup(*[_stand(room_c, room_h, x, cast, 0.9 + 0.07 * i, mirror=i % 2 == 1) for i, x in enumerate(xs)])
 
 
 def _gauge(x: float, y_c: float, color: str, tracker, *, length: float = 2.4, thickness: float = 0.46):
@@ -256,15 +230,19 @@ class Beat1_Lueftungsbedarf(Scene):
         caption = caption_bar(subtitle_text(N, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        room_c, room_w, room_h = np.array([-3.15, 1.35, 0.0]), 5.0, 2.2
-        shell = _room(room_c, room_w, room_h, window_side="both", window_y=room_c[1] + 0.3)
-        win_y = room_c[1] + 0.3
-        left_win = _window(np.array([room_c[0] - room_w / 2, win_y, 0.0]))
-        right_win = _window(np.array([room_c[0] + room_w / 2, win_y, 0.0]), inward=-1)
-        people = _room_occupants(room_c, room_h, left_win, right_win)
-        xs = [person.get_x() for person in people]
-        floor_top = room_c[1] - room_h / 2 + 0.08
-        heads = [p.get_top() + UP * 0.05 for p in people]
+        metre = NEED_METRE
+        wall_t, floor_t, ceil_t = WALL_M * metre, FLOOR_M * metre, CEILING_M * metre
+        clear_w, clear_h = CLEAR_M[0] * metre, CLEAR_M[1] * metre
+        room_c = np.array([-3.15, 1.2, 0.0])
+        floor_top = float(room_c[1] - clear_h / 2)
+        win_y = floor_top + (WINDOW_SILL_M + WINDOW_HEIGHT_M / 2) * metre
+        shell = _room(room_c, clear_w, clear_h, wall=wall_t, slab=floor_t, ceiling=ceil_t, window_side="both", window_y=win_y,
+                      window_h=WINDOW_HEIGHT_M * metre)
+        left_win = _window(np.array([room_c[0] - clear_w / 2 - wall_t / 2, win_y, 0.0]), height=WINDOW_HEIGHT_M * metre, width=wall_t)
+        right_win = _window(np.array([room_c[0] + clear_w / 2 + wall_t / 2, win_y, 0.0]), height=WINDOW_HEIGHT_M * metre, width=wall_t, inward=-1)
+        occupants = _occupants(floor_top, room_c[0] - clear_w / 2, metre)
+        people, xs = occupants["group"], occupants["xs"]
+        breaths = _breath(occupants["mouths"], metre)
 
         co2, moist, odor = ValueTracker(0.0), ValueTracker(0.0), ValueTracker(0.0)
         gx = {"co2": 1.55, "moist": 5.35, "odor": 6.35}
@@ -298,8 +276,6 @@ class Beat1_Lueftungsbedarf(Scene):
         moist_col = VGroup(g_moist["group"], cap_moist, read_lat)
         odor_col = VGroup(g_odor["group"], cap_odor)
 
-        wall_t = 0.16
-        clear_w, clear_h = room_w - wall_t, room_h - wall_t
         air_l, air_r = float(room_c[0] - clear_w / 2), float(room_c[0] + clear_w / 2)
         air_f, air_c = float(room_c[1] - clear_h / 2), float(room_c[1] + clear_h / 2)
         pad = 0.08
@@ -317,29 +293,19 @@ class Beat1_Lueftungsbedarf(Scene):
         drops = VGroup(*[
             droplets(np.array([
                 float(np.clip(x + 0.4, in_x[0] + drop_spread[0], in_x[1] - drop_spread[0])),
-                float(np.clip(floor_top + 0.85, in_y[0] + drop_spread[1], in_y[1] - drop_spread[1])),
+                float(np.clip(floor_top + 1.1 * metre, in_y[0] + drop_spread[1], in_y[1] - drop_spread[1])),
                 0.0]), n=4, spread=drop_spread, seed=i)
             for i, x in enumerate(xs)])
         for i, cluster in enumerate(drops):
             cluster.add_updater(lambda m, i=i: m.set_fill(MOISTURE_COLOR, opacity=0.85 * float(np.clip(moist.get_value() * PEOPLE - i, 0, 1))))
             cluster.set_fill(MOISTURE_COLOR, opacity=0.0)
-        smell_spread = 0.22
-        smell_xs = np.linspace(in_x[0] + smell_spread, in_x[1] - smell_spread, 5)
-        smells = VGroup(*[VGroup(*[Dot(np.array([
-            cx + rng.uniform(-smell_spread, smell_spread),
-            float(np.clip(floor_top + 0.18 + rng.uniform(-0.07, 0.1), in_y[0], in_y[1])),
-            0.0]), radius=0.04, color=ODOUR_COLOR).set_fill(ODOUR_COLOR, opacity=0.0) for _ in range(5)])
-                          for cx in smell_xs])
-        for j, cluster in enumerate(smells):
-            cluster.add_updater(lambda m, j=j: m.set_fill(ODOUR_COLOR, opacity=0.9 * float(np.clip(odor.get_value() * 5 - j, 0, 1))))
+        def breath(rt):
+            return [_streams([(breaths, P_WHITE)], rt, speed=0.45, waves=3, radius=0.035)]
 
-        def warmth(rt):
-            return [ripples(heads, r_max=0.32, cycles=rt / 1.4, color=P_ORANGE)]
-
-        self.add(co2_dots, drops, smells)
+        self.add(co2_dots, drops)
         self.play(Create(shell[0]), Create(shell[1]), run_time=1.3)
-        self.play(FadeIn(people), FadeIn(left_win), FadeIn(right_win), *warmth(1.2), run_time=1.2)
-        hold_for(self, N, "intro", used=0.3 + 1.3 + 1.2, during=warmth)
+        self.play(FadeIn(people), FadeIn(left_win), FadeIn(right_win), *breath(1.2), run_time=1.2)
+        hold_for(self, N, "intro", used=0.3 + 1.3 + 1.2, during=breath)
 
         caption = swap_caption(self, caption, subtitle_text(N, "co2"))
         self.play(FadeIn(co2_col), run_time=0.8)
@@ -381,11 +347,11 @@ class Beat1_Lueftungsbedarf(Scene):
         self.play(co2.animate.set_value(0.42), moist.animate.set_value(0.08), odor.animate.set_value(0.06),
                   recolor_meter(g_co2, CO2_COLOR), *breeze(4.0), run_time=4.0)
         hold_for(self, N, "frisch", during=breeze)
-        _hide(self, co2_col, moist_col, odor_col, co2_dots, drops, smells, fresh_guides, tag_in, tag_exit, run_time=0.8)
+        _hide(self, co2_col, moist_col, odor_col, co2_dots, drops, fresh_guides, tag_in, tag_exit, run_time=0.8)
 
         caption = swap_caption(self, caption, subtitle_text(N, "personen"))
-        room_floor = float(room_c[1] - room_h / 2)
-        room_right = float(room_c[0] + room_w / 2)
+        room_floor = floor_top - floor_t
+        room_right = float(room_c[0] + clear_w / 2 + wall_t)
         # Counting chips sit fully below the slab — never on the floor line.
         pad = 2.2 * UI_SPACING
         probe = math_label(rf"{label_number(PER_PERSON_M3H)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}",
@@ -393,7 +359,8 @@ class Beat1_Lueftungsbedarf(Scene):
         chip_h = probe.height + 2 * pad
         rate_y = room_floor - 0.28 - chip_h / 2
         blocks, texts = VGroup(), VGroup()
-        for x in xs:
+        chip_xs = np.linspace(room_c[0] - clear_w / 2 + 0.6, room_c[0] + clear_w / 2 - 0.6, PEOPLE)
+        for x in chip_xs:
             label = math_label(rf"{label_number(PER_PERSON_M3H)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}",
                                np.array([x, rate_y, 0.0]), size=LABEL_FONT_SIZE, color=AIR_COLOR)
             box = Rectangle(width=label.width + 2 * pad, height=label.height + 2 * pad,
@@ -402,11 +369,11 @@ class Beat1_Lueftungsbedarf(Scene):
             blocks.add(box)
             texts.add(label)
         chip_half = blocks[0].width / 2
-        n_tag = math_label(rf"{PEOPLE}\,\times", np.array([xs[0] - chip_half - 0.55, rate_y, 0.0]),
+        n_tag = math_label(rf"{PEOPLE}\,\times", np.array([chip_xs[0] - chip_half - 0.55, rate_y, 0.0]),
                            color=P_ORANGE, edge="center")
         k = ValueTracker(0.0)
         v_total = math_readout(lambda: rf"= {label_number(PER_PERSON_M3H * k.get_value())}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{h}}}}",
-                               np.array([xs[-1] + chip_half + 0.25, rate_y, 0.0]), color=P_WHITE, edge="left")
+                               np.array([chip_xs[-1] + chip_half + 0.25, rate_y, 0.0]), color=P_WHITE, edge="left")
         count_strip = VGroup(n_tag, blocks, texts, v_total)
         self.play(FadeIn(n_tag), run_time=0.5)
         self.add(v_total)
@@ -450,7 +417,7 @@ class Beat1_Lueftungsbedarf(Scene):
             body.move_to(ORIGIN)
             return card
 
-        winter_icon = _room(ORIGIN, 0.7, 0.48, color=WINTER_COLOR, t=0.06)
+        winter_icon = _room(ORIGIN, 0.64, 0.42, wall=0.06, slab=0.06, layered=False)
         summer_icon = sun_glyph(ORIGIN, color=P_YELLOW).scale(0.3)
         card_w = season_card("Winter", WINTER_COLOR, THETA_WINTER[1], winter_icon)
         card_s = season_card(tr("Summer", "Sommer"), SUMMER_COLOR, THETA_SUMMER[1], summer_icon)
@@ -458,7 +425,7 @@ class Beat1_Lueftungsbedarf(Scene):
         # Right column: clear of the room, clear of the formula band.
         formula_top = float(box.get_top()[1])
         avail_bottom = formula_top + 0.28
-        avail_top = float(room_c[1] + room_h / 2)
+        avail_top = float(room_c[1] + clear_h / 2 + ceil_t)
         if season_stack.height > avail_top - avail_bottom:
             season_stack.scale((avail_top - avail_bottom) * 0.92 / season_stack.height)
         season_x = room_right + 0.4 + season_stack.width / 2

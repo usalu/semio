@@ -891,8 +891,8 @@ class Beat4_CumulativeLoad(Scene):
         arch = VGroup(shade_chip, mass_chip, night_chip).arrange(RIGHT, buff=0.18)
         arch.next_to(total, UP, buff=0.45)
         blinds = VGroup(
-            raffstore_glyph(-0.55, 0.35, -0.55, depth=0.16)["group"],
-            raffstore_glyph(0.55, 0.35, -0.55, depth=0.16)["group"],
+            raffstore_glyph(-0.55, 0.35, -0.55)["group"],
+            raffstore_glyph(0.55, 0.35, -0.55)["group"],
         )
         blinds.next_to(arch, UP, buff=0.2)
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "shade"))

@@ -77,6 +77,11 @@ shine = _manim_module.shine
 ripples = _manim_module.ripples
 flow_animation = _manim_module.flow_animation
 window_glyph = _manim_module.window_glyph
+raffstore_glyph = _manim_module.raffstore_glyph
+ROOM_FLOOR_M, ROOM_CEILING_M = _manim_module.ROOM_FLOOR_M, _manim_module.ROOM_CEILING_M
+construction_layers = _manim_module.construction_layers
+FLOOR_LAYERS, ROOF_LAYERS = _manim_module.FLOOR_LAYERS, _manim_module.ROOF_LAYERS
+PARTITION_LAYERS, WALL_LAYERS = _manim_module.PARTITION_LAYERS, _manim_module.WALL_LAYERS
 emphasize_casement = _manim_module.emphasize_casement
 clock_glyph = _manim_module.clock_glyph
 tracked_clock = _manim_module.tracked_clock
@@ -117,8 +122,15 @@ def _din_ref(text: str):
 #region Shared visual motifs
 
 def _room(center, width, height, color=P_WHITE, t: float = 0.16, *,
-          window_side="none", window_y=None, window_h=1.15):
+          window_side="none", window_y=None, window_h=1.15, real: bool = False):
     """🏠 Closed room material around declared openings, with slabs centred on the outline."""
+    if real:
+        metre = height / (_manim_module.ROOM_CLEAR_M[1] + ROOM_FLOOR_M + ROOM_CEILING_M)
+        wall, floor_t, ceil_t = _manim_module.ROOM_WALL_M * metre, ROOM_FLOOR_M * metre, ROOM_CEILING_M * metre
+        clear_h = _manim_module.ROOM_CLEAR_M[1] * metre
+        interior = np.array([center[0], center[1] - height / 2 + floor_t + clear_h / 2, 0.0])
+        return _manim_module.room_shell(interior, width - 2 * wall, clear_h, wall=wall, slab=floor_t, ceiling=ceil_t,
+                                        window_side=window_side, window_y=window_y, window_h=window_h)
     inner_h = height - t
     floor_y = float(center[1]) - inner_h / 2
     mid = float(center[1]) if window_y is None else window_y
@@ -126,27 +138,16 @@ def _room(center, width, height, color=P_WHITE, t: float = 0.16, *,
     section = room_section(center, w=width - t, h=inner_h, wall=t, slab=t,
                            window=opening, window_side=window_side)
     body = VGroup(section["ceiling"], *[m for m in section["shell"] if m is not section["floor"] and m is not section["ceiling"]])
-    return section_material(VGroup(body, section["floor"]))
+    room = section_material(VGroup(body, section["floor"]))
+    body.add(section["construction"])
+    return room
 
 
 def _window(pos, height=1.15, width=0.32, color=P_CYAN, inward=1, *, open_fraction: float = 0.0, tilt: bool = False):
     """🪟 Shared outer-leaf casement with joinery; open poses keep a readable projected sash."""
     from manim import Line, VGroup
     win = window_glyph(float(pos[0]), float(pos[1]) - height / 2, float(pos[1]) + height / 2,
-                       depth=0.85 * height, wall=max(0.32, width), color=color, inward=inward)
-    # Emphasize fixed outer frame so the wall cut never reads as an empty gap.
-    for line in win["joinery"]:
-        line.set_stroke(width=max(2.8, float(line.get_stroke_width()) + 0.6), color=P_WHITE)
-    win["joinery"][-1].set_stroke(color=color, width=2.4)
-    sill, lintel = win["sill"], win["lintel"]
-    hx, sign, pane = float(win["hinge"][0]), win["inward"], min(win["wall"] * 0.5, max(0.08, win["depth"] * 0.15))
-    jamb = VGroup(
-        Line([hx, sill, 0], [hx + sign * pane, sill, 0], color=P_WHITE, stroke_width=3.0),
-        Line([hx, lintel, 0], [hx + sign * pane, lintel, 0], color=P_WHITE, stroke_width=3.0),
-        Line([hx, sill, 0], [hx, lintel, 0], color=P_WHITE, stroke_width=2.6),
-        Line([hx + sign * pane, sill, 0], [hx + sign * pane, lintel, 0], color=color, stroke_width=2.2),
-    )
-    win["group"].add(jamb)
+                       depth=0.85 * height, wall=width, color=color, inward=inward)
     win["sash"][0].set_stroke(width=3.2)
     if hasattr(win["sash"][1], "__getitem__"):
         for m in win["sash"][1]:
@@ -248,12 +249,14 @@ def _vent_room(ox: float, floor_y: float, k: float, title: str, color):
     in a 0,35 m exterior wall with the radiator below it.
     """
     w, h, t = 4.0 * k, 2.5 * k, 0.35 * k
+    slab_t, roof_t, back_t = ROOM_FLOOR_M * k, ROOM_CEILING_M * k, 0.175 * k
     x_in, x_out = ox + w, ox + w + t
     sill, lintel, ceil = floor_y + 0.9 * k, floor_y + 2.2 * k, floor_y + h
-    floor = section_material(Rectangle(width=w + t + 0.18 * k, height=0.2 * k))
-    floor.move_to([ox - 0.18 * k + (w + t + 0.18 * k) / 2, floor_y - 0.10 * k, 0])
-    ceiling = floor.copy().move_to([floor.get_center()[0], ceil + 0.10 * k, 0])
-    back = section_material(Rectangle(width=0.18 * k, height=h)).move_to([ox - 0.09 * k, floor_y + h / 2, 0])
+    floor = section_material(Rectangle(width=w + t + back_t, height=slab_t))
+    floor.move_to([ox - back_t + (w + t + back_t) / 2, floor_y - slab_t / 2, 0])
+    ceiling = section_material(Rectangle(width=w + t + back_t, height=roof_t))
+    ceiling.move_to([floor.get_center()[0], ceil + roof_t / 2, 0])
+    back = section_material(Rectangle(width=back_t, height=h)).move_to([ox - back_t / 2, floor_y + h / 2, 0])
     brust = section_material(Rectangle(width=t, height=sill - floor_y)).move_to([(x_in + x_out) / 2, (floor_y + sill) / 2, 0])
     sturz = section_material(Rectangle(width=t, height=ceil - lintel)).move_to([(x_in + x_out) / 2, (lintel + ceil) / 2, 0])
     # Quiet reveal fill — the casement (outer leaf) must stay the readable cyan element.
@@ -269,14 +272,20 @@ def _vent_room(ox: float, floor_y: float, k: float, title: str, color):
     _level(rad[1], 0.0)
     valve = VectorizedPoint([x_in - 0.09 * k, floor_y + 0.125 * k, 0])
     head = math_label(title, size=BODY_FONT_SIZE, color=color)
-    head.move_to([ox + w / 2, ceil + 0.36, 0])
+    head.move_to([ox + w / 2, ceil + roof_t + 0.2, 0])
     material = section_assembly(floor, ceiling, back, brust, sturz)
+    box = lambda m: (m.get_left()[0], m.get_right()[0], m.get_bottom()[1], m.get_top()[1])
+    detail = VGroup(construction_layers(box(floor), FLOOR_LAYERS, "top"),
+                    construction_layers(box(ceiling), ROOF_LAYERS, "bottom"),
+                    construction_layers(box(back), PARTITION_LAYERS, "left"),
+                    construction_layers(box(brust), WALL_LAYERS, "left"),
+                    construction_layers(box(sturz), WALL_LAYERS, "left"))
     return {
         "x_in": x_in, "x_out": x_out, "sill": sill, "lintel": lintel, "ceil": ceil, "floor": floor_y,
-        "ox": ox, "w": w, "k": k, "rad": rad, "valve": valve, "window": window, "sash": window["sash"],
+        "ox": ox, "w": w, "k": k, "roof_t": roof_t, "slab_t": slab_t, "rad": rad, "valve": valve, "window": window, "sash": window["sash"],
         "sturz": sturz, "laibung": laibung, "head": head,
-        "material": material, "shell": VGroup(material, laibung),
-        "group": VGroup(material, laibung, window["group"], rad, valve),
+        "material": material, "shell": VGroup(material, laibung, detail), "detail": detail,
+        "group": VGroup(material, laibung, detail, window["group"], rad, valve),
     }
 
 
@@ -385,18 +394,24 @@ class Beat1_Fensterregeln(Scene):
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        room_c = np.array([-1.55, 0.15, 0.0])
-        shell = _room(room_c, 5.6, 2.5, window_side="left", window_y=0.30, window_h=1.42)
+        metre = 0.95
+        wall_t, floor_t, ceil_t = (v * metre for v in (_manim_module.ROOM_WALL_M, ROOM_FLOOR_M, ROOM_CEILING_M))
+        clear_w, clear_h = 5.6 * metre, _manim_module.ROOM_CLEAR_M[1] * metre
+        room_c = np.array([-1.35, 0.18, 0.0])
+        floor_top = float(room_c[1] - clear_h / 2)
+        win_h = 1.4 * metre
+        win_y = floor_top + (0.9 + 0.7) * metre
+        shell = _manim_module.room_shell(room_c, clear_w, clear_h, wall=wall_t, slab=floor_t, ceiling=ceil_t,
+                                         window_side="left", window_y=win_y, window_h=win_h)
         room, floor = shell[0], shell[1]
         wash = Rectangle(
-            width=5.5, height=2.4, stroke_width=0, fill_color=P_RED, fill_opacity=0.0,
+            width=clear_w, height=clear_h, stroke_width=0, fill_color=P_RED, fill_opacity=0.0,
         ).move_to(room_c)
-        person = _stand(room_c, 2.5, room_c[0] + 0.55)
+        person = staffage_motion("ventilation-need-worker-typing", unit=metre,
+                                 anchor=np.array([room_c[0] - clear_w / 2 + 1.9 * metre, floor_top, 0.0]))
 
-        win_h = 1.42
-        room_t = 0.16
-        window = window_glyph(room_c[0] - 2.8, 0.30 - win_h / 2, 0.30 + win_h / 2,
-                              depth=0.85 * win_h, wall=room_t, color=P_CYAN, inward=1)
+        window = window_glyph(room_c[0] - clear_w / 2 - wall_t / 2, win_y - win_h / 2, win_y + win_h / 2,
+                              depth=0.85 * win_h, wall=wall_t, color=P_CYAN, inward=1)
         emphasize_casement(window, color=P_CYAN)
         frame, sash, joinery, gap = window["reveal"], window["sash"], window["joinery"], window["reference"]
         opening = ValueTracker(0.0)
@@ -423,11 +438,11 @@ class Beat1_Fensterregeln(Scene):
 
         def _inside(deg, color):
             tag = math_label(tr(rf"\text{{indoor}}\;{deg}\,\mathrm{{°C}}", rf"\text{{innen}}\;{deg}\,\mathrm{{°C}}"), size=LABEL_FONT_SIZE, color=color)
-            return tag.move_to(room_c + np.array([2.0, 0.88, 0.0]))
+            return tag.move_to(room_c + np.array([clear_w / 2 - 0.9, clear_h / 2 - 0.32, 0.0]))
 
         inside_summer, inside_winter = _inside(26, P_ORANGE), _inside(20, P_ORANGE)
 
-        scaffold = VGroup(room, floor, wash, person, frame, sash, joinery, gap, open_pct, outdoor_cool, inside_summer)
+        scaffold = VGroup(room, floor, wash, person, frame, sash, joinery, gap, window["rails"], open_pct, outdoor_cool, inside_summer)
         fit_band(scaffold)
 
         stuffy_spots = [person.get_top() + UP * 0.05, person.get_top() + LEFT * 1.6 + DOWN * 0.6]
@@ -483,7 +498,7 @@ class Beat1_Fensterregeln(Scene):
 
         self.add(wash)
         self.play(Create(room), Create(floor), FadeIn(person), run_time=1.3)
-        self.play(FadeIn(frame), FadeIn(sash), FadeIn(joinery), FadeIn(gap), FadeIn(open_pct), FadeIn(inside_summer), run_time=0.8)
+        self.play(FadeIn(frame), FadeIn(sash), FadeIn(joinery), FadeIn(gap), FadeIn(window["rails"]), FadeIn(open_pct), FadeIn(inside_summer), run_time=0.8)
         self.play(FadeIn(air["group"]), FadeIn(comfort), FadeIn(comfort_lbl), FadeIn(n_low), run_time=1.0)
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.3 + 0.8 + 1.0)
 
@@ -632,12 +647,12 @@ class Beat2_StossOderKipp(Scene):
         caption = caption_bar(subtitle_text(N, "room"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        k, fy = 0.85, -0.45
+        k, fy = 0.85, -0.55
         rs = _vent_room(-5.9, fy, k, tr(r"\text{Burst ventilation}", r"\text{Stoßlüften}"), P_CYAN)
         rk = _vent_room(1.3, fy, k, tr(r"\text{Tilted window}", r"\text{Kipplüftung}"), P_ORANGE)
         note = math_label(rf"\text{{Winter}}\quad V = 4\,\mathrm{{m}} \cdot {label_number(ROOM_D)}\,\mathrm{{m}} \cdot {label_number(ROOM_H, 1)}\,\mathrm{{m}} = "
                           rf"{label_number(vol)}\,\mathrm{{m^{{3}}}} \quad\quad \Delta\theta = {label_number(D_THETA)}\,\mathrm{{K}}",
-                          size=LABEL_FONT_SIZE, color=P_WHITE).move_to([-0.3, 2.45, 0])
+                          size=LABEL_FONT_SIZE, color=P_WHITE).move_to([-0.3, 2.78, 0])
         t_s, t_k = ValueTracker(0.0), ValueTracker(0.0)
         valve_s, valve_k = ValueTracker(0.6), ValueTracker(0.6)
         cool = ValueTracker(0.0)
@@ -653,7 +668,7 @@ class Beat2_StossOderKipp(Scene):
         frac_k = lambda: min(1.0, t_k.get_value() / T_KIPP)
         gauges = VGroup(*[_vbar(r["ox"] - 0.5, fy, r["ceil"] - fy, f, color=P_CYAN) for r, f in ((rs, frac_s), (rk, frac_k))])
         pct = VGroup(*[
-            math_readout(lambda f=f: rf"{label_number(100 * f())}\,\%", np.array([room["ox"] - 0.5, room["ceil"] + 0.24, 0]),
+            math_readout(lambda f=f: rf"{label_number(100 * f())}\,\%", np.array([room["ox"] - 0.5, room["ceil"] + room["roof_t"] + 0.22, 0]),
                          size=LABEL_FONT_SIZE, color=P_CYAN, edge="center")
             for room, f in ((rs, frac_s), (rk, frac_k))
         ])
@@ -689,7 +704,7 @@ class Beat2_StossOderKipp(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(N, "five"))
         unit, bx = 8.0 / 830.0, -4.3
-        yr_s, yr_k = -1.2, -1.88
+        yr_s, yr_k = -1.3, -1.98
         row_s = _energy_row(bx, yr_s, unit, [(lambda: e_air * frac_s(), P_CYAN)])
         row_k = _energy_row(bx, yr_k, unit, [
             (lambda: e_air * frac_k(), P_CYAN),
@@ -871,12 +886,17 @@ class Beat3_Querlueftung(Scene):
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        room_c = np.array([0.0, 0.55, 0.0])
-        shell = _room(room_c, 6.4, 2.2, window_side="both", window_y=0.55)
+        metre = 0.68
+        wall_t, floor_t, ceil_t = (v * metre for v in (_manim_module.ROOM_WALL_M, ROOM_FLOOR_M, ROOM_CEILING_M))
+        clear_w, clear_h = 8.5 * metre, _manim_module.ROOM_CLEAR_M[1] * metre
+        win_y, win_h = 0.55, 1.4 * metre
+        room_c = np.array([0.0, win_y - (0.9 + 0.7) * metre + clear_h / 2, 0.0])
+        shell = _manim_module.room_shell(room_c, clear_w, clear_h, wall=wall_t, slab=floor_t, ceiling=ceil_t,
+                                         window_side="both", window_y=win_y, window_h=win_h)
         room, floor = shell[0], shell[1]
         # Both façades open from the start — outer-leaf casements, not empty wall gaps.
-        left_win = _window(np.array([room_c[0] - 3.2, 0.55, 0.0]), height=1.2, color=P_GREEN, open_fraction=1.0)
-        right_win = _window(np.array([room_c[0] + 3.2, 0.55, 0.0]), height=1.2, color=P_ORANGE, inward=-1, open_fraction=1.0)
+        left_win = _window(np.array([room_c[0] - clear_w / 2 - wall_t / 2, win_y, 0.0]), height=win_h, width=wall_t, color=P_GREEN, open_fraction=1.0)
+        right_win = _window(np.array([room_c[0] + clear_w / 2 + wall_t / 2, win_y, 0.0]), height=win_h, width=wall_t, color=P_ORANGE, inward=-1, open_fraction=1.0)
 
         a1_lbl = math_label(r"A_{1}", size=BODY_FONT_SIZE, color=P_GREEN).next_to(left_win, LEFT, buff=0.18)
         a2_lbl = math_label(r"A_{2}", size=BODY_FONT_SIZE, color=P_ORANGE).next_to(right_win, RIGHT, buff=0.18)
@@ -903,7 +923,7 @@ class Beat3_Querlueftung(Scene):
         tip.move_to(aeff_wide)
         tip_winter = Text(tr("Winter: ventilate briefly, then close", "Winter: kurz lüften, danach schließen"), font_size=BODY_FONT_SIZE, color=P_CYAN).move_to(aeff_wide)
         wash = Rectangle(
-            width=6.3, height=2.1, stroke_width=0, fill_color=P_BLUE, fill_opacity=0.0,
+            width=clear_w, height=clear_h, stroke_width=0, fill_color=P_BLUE, fill_opacity=0.0,
         ).move_to(room_c)
 
         scaffold = VGroup(room, floor, left_win, right_win, a1_lbl, a2_lbl,
@@ -1067,21 +1087,24 @@ class Beat4_Auftrieb(Scene):
          "Deshalb sitzen Zuluftöffnungen tief bei den Menschen und Abluftöffnungen hoch am Dach — Komfort ohne Ventilator."),
     ]
 
-    SHAFT_X = -1.60
-    SHAFT_HW = 0.42
-    TOP_LOW = 1.80
-    TOP_HIGH = 3.04
+    METRE = 0.5
+    SHAFT_X = -1.70
+    SHAFT_CLEAR_M = 0.6
+    SHAFT_WALL_M = 0.12
+    VENT_M = (0.4, 0.9)
+    SHAFT_STUB_M = 0.25
+    SHAFT_RISE_M = 1.9
 
-    def _stack_paths(self, inlet, room_top, shaft_top):
-        """〰️ Inlet → low past the person → up the shaft → out at the top."""
-        low = float(inlet[1]) - 0.42
+    def _stack_paths(self, inlet, ceiling_y, shaft_top):
+        """〰️ Inlet → low past the person → under the ceiling to the grille → up the shaft → out under the rain cap."""
+        low = float(inlet[1]) - 0.30
         return VGroup(*[
             smooth_path([
-                inlet + RIGHT * 0.06 + UP * (0.06 * i),
-                np.array([-3.55, low + 0.06 * i, 0.0]),
-                np.array([-2.15, low + 0.04 * i, 0.0]),
-                np.array([self.SHAFT_X + 0.08, room_top + 0.10, 0.0]),
-                np.array([self.SHAFT_X, shaft_top - 0.08, 0.0]),
+                inlet + RIGHT * 0.06 + UP * (0.05 * (i - 1)),
+                np.array([-3.65, low + 0.05 * i, 0.0]),
+                np.array([-2.55, low + 0.05 * i + 0.10, 0.0]),
+                np.array([self.SHAFT_X + 0.06 * (i - 1), ceiling_y - 0.08, 0.0]),
+                np.array([self.SHAFT_X + 0.06 * (i - 1), shaft_top - 0.02, 0.0]),
             ])
             for i in range(3)
         ])
@@ -1100,42 +1123,75 @@ class Beat4_Auftrieb(Scene):
 
         # Keep the room above every stack formula — panels hang under the slab with a hard gap.
         # Classic stack room (taller proportions); sit high enough that formulas clear underneath.
-        room_c = np.array([-2.90, 0.27, 0.0])
-        shell = _room(room_c, 4.0, 1.25, window_side="left", window_y=0.05, window_h=0.50)
+        metre = self.METRE
+        wall_t, floor_t, roof_t = (v * metre for v in (_manim_module.ROOM_WALL_M, ROOM_FLOOR_M, ROOM_CEILING_M))
+        clear_w, clear_h = 6.5 * metre, _manim_module.ROOM_CLEAR_M[1] * metre
+        floor_top = 0.10
+        room_c = np.array([-2.90, floor_top + clear_h / 2, 0.0])
+        vent_lo, vent_hi = (floor_top + v * metre for v in self.VENT_M)
+        shell = _manim_module.room_shell(room_c, clear_w, clear_h, wall=wall_t, slab=floor_t, ceiling=roof_t,
+                                         window_side="left", window_y=(vent_lo + vent_hi) / 2, window_h=vent_hi - vent_lo)
         room, floor = shell[0], shell[1]
         room_top = room.get_top()[1]
-        inlet = Rectangle(width=0.16, height=0.50, color=P_CYAN, stroke_width=2.5, fill_opacity=0.0)
-        inlet.move_to(np.array([room_c[0] - 2.0, 0.05, 0.0]))
-        inlet_arrow = Arrow(inlet.get_center() + LEFT * 0.95, inlet.get_center() + LEFT * 0.12, buff=0, color=P_CYAN,
+        ceiling_y = floor_top + clear_h
+        x_wall_out, x_wall_in = room_c[0] - clear_w / 2 - wall_t, room_c[0] - clear_w / 2
+        vent_mid = (vent_lo + vent_hi) / 2
+        vent_frame = Rectangle(width=wall_t, height=vent_hi - vent_lo, color=P_CYAN, stroke_width=2.5, fill_opacity=0.0).move_to(
+            np.array([(x_wall_out + x_wall_in) / 2, vent_mid, 0.0]))
+        louvers = VGroup(*[Line(np.array([x_wall_out + 0.03, y - 0.03, 0.0]), np.array([x_wall_in - 0.03, y + 0.03, 0.0]), color=P_CYAN, stroke_width=2.0)
+                           for y in np.linspace(vent_lo + 0.04, vent_hi - 0.04, 4)])
+        hood = Polygon(np.array([x_wall_out, vent_hi, 0.0]), np.array([x_wall_out - 0.09, vent_hi + 0.01, 0.0]),
+                       np.array([x_wall_out - 0.09, vent_hi - 0.06, 0.0]), np.array([x_wall_out, vent_hi - 0.01, 0.0]),
+                       color=P_CYAN, stroke_width=1.6, fill_color=P_CYAN, fill_opacity=0.3)
+        screen = DashedLine(np.array([x_wall_in - 0.01, vent_lo, 0.0]), np.array([x_wall_in - 0.01, vent_hi, 0.0]), color=P_CYAN,
+                            stroke_width=1.4, dash_length=0.03)
+        inlet = VGroup(vent_frame, louvers, hood, screen)
+        inlet_arrow = Arrow(np.array([x_wall_out - 0.95, vent_mid, 0.0]), np.array([x_wall_out - 0.12, vent_mid, 0.0]), buff=0, color=P_CYAN,
                             stroke_width=4, max_tip_length_to_length_ratio=0.28)
         inlet_arrow.set_opacity(0)
         inlet_lbl = Text(tr("Inlet opening", "Zuluftöffnung"), font_size=LABEL_FONT_SIZE, color=P_CYAN)
-        # Above the arrow — on-frame, and clear of the comfort ring around the opening alone.
         inlet_lbl.next_to(inlet_arrow, UP, buff=0.18, aligned_edge=RIGHT)
-        person = _stand(room_c, 1.25, -2.75, cast="shared-person-neutral")
+        person = staffage_motion("shared-person-neutral", unit=metre, anchor=np.array([room_c[0] - 0.55, floor_top, 0.0]))
         person.set_z_index(20)
 
+        shaft_wall_w = self.SHAFT_WALL_M * metre
+        half_clear = self.SHAFT_CLEAR_M * metre / 2
+        top_low = room_top + self.SHAFT_STUB_M * metre
+        rise = self.SHAFT_RISE_M * metre
         shaft_walls = VGroup(*[
-            Line(
-                np.array([self.SHAFT_X + s * self.SHAFT_HW, room_top, 0.0]),
-                np.array([self.SHAFT_X + s * self.SHAFT_HW, self.TOP_LOW, 0.0]),
-                color=P_ORANGE, stroke_width=3.0,
-            )
+            section_material(Rectangle(width=shaft_wall_w, height=top_low - room_top)).move_to(
+                np.array([self.SHAFT_X + s * (half_clear + shaft_wall_w / 2), (room_top + top_low) / 2, 0.0]))
             for s in (-1, 1)
         ])
-        ceiling_gap = Rectangle(width=2 * self.SHAFT_HW - 0.07, height=0.18, stroke_width=0, fill_color=P_DEEP_DARK,
-                                fill_opacity=1.0).move_to(np.array([self.SHAFT_X, room_top - 0.08, 0.0]))
-        outlet = DashedLine(
-            np.array([self.SHAFT_X - self.SHAFT_HW, self.TOP_LOW, 0.0]),
-            np.array([self.SHAFT_X + self.SHAFT_HW, self.TOP_LOW, 0.0]),
-            color=P_ORANGE, stroke_width=3.0, dash_length=0.09,
-        )
-        outlet_arrow = Arrow(outlet.get_center() + UP * 0.05, outlet.get_center() + UP * 0.45, buff=0, color=P_ORANGE,
-                             stroke_width=4, max_tip_length_to_length_ratio=0.3)
+        for wall_piece in shaft_walls:
+            wall_piece.set_z_index(6)
+        ceiling_gap = Rectangle(width=2 * half_clear, height=roof_t + 0.03, stroke_width=0, fill_color=P_DEEP_DARK,
+                                fill_opacity=1.0).move_to(np.array([self.SHAFT_X, room_top - roof_t / 2, 0.0])).set_z_index(7)
+        grille = VGroup(*[Line(np.array([self.SHAFT_X - half_clear + 0.02, ceiling_y - 0.012 * (k + 1) * 0, 0.0]),
+                               np.array([self.SHAFT_X + half_clear - 0.02, ceiling_y, 0.0]), color=P_ORANGE, stroke_width=2.0)
+                          for k in range(1)])
+        grille = VGroup(*[Line(np.array([self.SHAFT_X + x - 0.05, ceiling_y - 0.03, 0.0]), np.array([self.SHAFT_X + x + 0.05, ceiling_y + 0.01, 0.0]),
+                               color=P_ORANGE, stroke_width=2.0) for x in np.linspace(-half_clear + 0.06, half_clear - 0.06, 4)]).set_z_index(8)
+        gap_h = 0.10
+        cap_y = top_low + gap_h
+        cap = Polygon(np.array([self.SHAFT_X - half_clear - 0.16, cap_y, 0.0]), np.array([self.SHAFT_X, cap_y + 0.07, 0.0]),
+                      np.array([self.SHAFT_X + half_clear + 0.16, cap_y, 0.0]), color=P_ORANGE, stroke_width=2.4,
+                      fill_color=P_ORANGE, fill_opacity=0.35)
+        posts = VGroup(*[Line(np.array([self.SHAFT_X + s * (half_clear - 0.02), top_low, 0.0]), np.array([self.SHAFT_X + s * (half_clear - 0.02), cap_y, 0.0]),
+                              color=P_ORANGE, stroke_width=2.0) for s in (-1, 1)])
+        outlet = DashedLine(np.array([self.SHAFT_X - half_clear - 0.16, top_low + gap_h / 2, 0.0]),
+                            np.array([self.SHAFT_X + half_clear + 0.16, top_low + gap_h / 2, 0.0]),
+                            color=P_ORANGE, stroke_width=3.0, dash_length=0.06)
+        outlet_arrow = VGroup(*[Arrow(np.array([self.SHAFT_X + s * (half_clear + 0.08), top_low + gap_h / 2, 0.0]),
+                                      np.array([self.SHAFT_X + s * (half_clear + 0.55), top_low + gap_h / 2 + 0.1, 0.0]), buff=0, color=P_ORANGE,
+                                      stroke_width=4, max_tip_length_to_length_ratio=0.3) for s in (-1, 1)])
         outlet_arrow.set_opacity(0)
         outlet_lbl = Text(tr("Outlet opening", "Abluftöffnung"), font_size=LABEL_FONT_SIZE, color=P_ORANGE)
-        outlet_lbl.next_to(outlet, LEFT, buff=0.25).shift(DOWN * 0.30)
-        outlet_group = VGroup(outlet, outlet_arrow, outlet_lbl)
+        outlet_lbl.next_to(np.array([self.SHAFT_X - half_clear - 0.7, cap_y + 0.35, 0.0]), LEFT, buff=0.0)
+        outlet_leader = Line(outlet_lbl.get_right() + RIGHT * 0.06, np.array([self.SHAFT_X - half_clear - 0.12, top_low + gap_h / 2, 0.0]),
+                             color=P_ORANGE, stroke_width=1.6)
+        outlet_group = VGroup(outlet, outlet_arrow, outlet_lbl, outlet_leader, cap, posts)
+        shaft_tag = VGroup()
 
         def _legend(season, season_color, t_out, t_in):
             def line(sym, t, rho, tag, c):
@@ -1156,7 +1212,7 @@ class Beat4_Auftrieb(Scene):
         legend_winter = _legend("Winter", P_CYAN, T_OUT_WINTER, T_IN_WINTER)
         legend_rows = legend[1]
 
-        scaffold = VGroup(room, floor, inlet, inlet_arrow, inlet_lbl, person, shaft_walls, outlet_group, legend)
+        scaffold = VGroup(room, floor, inlet, inlet_arrow, inlet_lbl, person, shaft_walls, outlet_group, grille, ceiling_gap, legend)
         # Leave a deep free strip under the room for every formula panel (Δρ … V̇).
         fit_band(scaffold, bottom=-0.20)
         room_top = room.get_top()[1]
@@ -1166,7 +1222,9 @@ class Beat4_Auftrieb(Scene):
             scaffold.shift(UP * (-0.05 - slab_bottom))
             room_top = room.get_top()[1]
 
+        ceiling_y = room_top - roof_t
         top_y = float(outlet.get_center()[1])
+        inlet_y = float(inlet.get_center()[1])
         stack = {"paths": None, "speed": 0.65}
 
         def warmth(rt, r_max=0.55):
@@ -1258,8 +1316,8 @@ class Beat4_Auftrieb(Scene):
         hold_for(self, N, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.4 + 1.1, during=warmth)
 
         caption = swap_caption(self, caption, subtitle_text(N, "shaft"))
-        self.play(Create(shaft_walls), FadeIn(ceiling_gap), Create(outlet), GrowArrow(outlet_arrow), FadeIn(outlet_lbl), *warmth(1.2), run_time=1.2)
-        stack["paths"] = stack_low = self._stack_paths(inlet.get_center(), room_top, top_y)
+        self.play(FadeIn(shaft_walls), FadeIn(ceiling_gap), FadeIn(grille), FadeIn(cap), FadeIn(posts), Create(outlet), *[GrowArrow(a) for a in outlet_arrow], FadeIn(outlet_lbl), Create(outlet_leader), *warmth(1.2), run_time=1.2)
+        stack["paths"] = stack_low = self._stack_paths(inlet.get_center(), ceiling_y, top_y)
         guides_low = flow_guides(stack_low, P_ORANGE)
         self.play(Create(guides_low), *warmth(0.6), run_time=0.6)
         self.play(*rising(2.6), run_time=2.6)
@@ -1275,9 +1333,8 @@ class Beat4_Auftrieb(Scene):
                   *rising(1.4), run_time=1.4)
         hold_for(self, N, "drho", during=rising)
 
-        boden_y = float(floor.get_top()[1])
         h_dim = dim_arrow(
-            np.array([-0.45, boden_y, 0.0]),
+            np.array([-0.45, inlet_y, 0.0]),
             np.array([-0.45, top_y, 0.0]),
             color=P_CYAN,
         )
@@ -1322,19 +1379,16 @@ class Beat4_Auftrieb(Scene):
         self.play(FadeOut(ring_q), *rising(0.25), run_time=0.25)
 
         caption = swap_caption(self, caption, subtitle_text(N, "taller"))
-        rise = self.TOP_HIGH - self.TOP_LOW
         h_tok_tall.move_to(h_tok.get_center() + UP * rise / 2)
         tall_dim = dim_arrow(
-            np.array([-0.45, boden_y, 0.0]),
+            np.array([-0.45, inlet_y, 0.0]),
             np.array([-0.45, top_y + rise, 0.0]),
             color=P_CYAN,
         )
         new = panel_dp(S_TALL, 4.4)
         self.play(
             *[
-                wall.animate.put_start_and_end_on(
-                    wall.get_start(), wall.get_end() + UP * rise,
-                )
+                wall.animate.stretch_to_fit_height(wall.height + rise, about_edge=DOWN)
                 for wall in shaft_walls
             ],
             outlet_group.animate.shift(UP * rise),
@@ -1346,7 +1400,7 @@ class Beat4_Auftrieb(Scene):
             run_time=1.6,
         )
         panel = new
-        stack["paths"] = stack_high = self._stack_paths(inlet.get_center(), room_top, top_y + rise)
+        stack["paths"] = stack_high = self._stack_paths(inlet.get_center(), ceiling_y, top_y + rise)
         stack["speed"] = 1.1
         self.play(Create(flow_guides(stack_high, P_ORANGE)), run_time=0.5)
         self.play(*rising(2.4), run_time=2.4)
@@ -1487,36 +1541,38 @@ class Beat5_Nachtlueftung(Scene):
         keys.move_to(np.array([4.85, -0.55, 0.0]))
 
         room_c = np.array([4.95, 0.95, 0.0])
-        room_w, room_h, wall_t = 2.9, 1.6, 0.12
+        room_w, room_h = 3.5, 2.0
+        metre = room_h / (_manim_module.ROOM_CLEAR_M[1] + ROOM_FLOOR_M + ROOM_CEILING_M)
+        wall_t, floor_t, ceil_t = _manim_module.ROOM_WALL_M * metre, ROOM_FLOOR_M * metre, ROOM_CEILING_M * metre
+        clear_w, clear_h = room_w - 2 * wall_t, _manim_module.ROOM_CLEAR_M[1] * metre
+        floor_top = room_c[1] - room_h / 2 + floor_t
+        win_h = 1.4 * metre
+        win_y = floor_top + (0.9 + 0.7) * metre
         icon = Rectangle(width=room_w, height=room_h, stroke_width=0).move_to(room_c)
-        icon_room = _room(room_c, room_w, room_h, t=wall_t, window_side="both", window_y=room_c[1] + 0.34, window_h=0.6)
-        clear_w, clear_h = room_w - wall_t, room_h - wall_t
+        icon_room = _room(room_c, room_w, room_h, real=True, window_side="both", window_y=win_y, window_h=win_h)
         air_pad = 0.05
         mass = Rectangle(
             width=clear_w - 2 * air_pad, height=clear_h - 2 * air_pad, stroke_width=0,
             fill_color=P_RED, fill_opacity=0.0,
-        ).move_to(room_c)
-        floor_y = float(room_c[1] - clear_h / 2) + air_pad
+        ).move_to(np.array([room_c[0], floor_top + clear_h / 2, 0.0]))
+        floor_y = float(floor_top) + air_pad
         mass_lbl = Text(tr("Thermal mass", "Speichermasse"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY)
         mass_lbl.next_to(icon, UP, buff=0.12)
         mass_hot = Text("27 °C", font_size=BODY_FONT_SIZE, color=P_RED).move_to(mass)
         mass_cool = Text("22 °C", font_size=BODY_FONT_SIZE, color=P_BLUE).move_to(mass)
+        win_c = np.array([icon.get_left()[0] + wall_t / 2, win_y, 0.0])
         icon_win = VGroup(
-            _window(icon.get_left() + UP * 0.34, height=0.6, width=0.12),
-            _window(icon.get_right() + UP * 0.34, height=0.6, width=0.12, inward=-1),
+            _window(win_c, height=win_h, width=wall_t),
+            _window(np.array([icon.get_right()[0] - wall_t / 2, win_y, 0.0]), height=win_h, width=wall_t, inward=-1),
         )
-        win_c = icon.get_left() + UP * 0.34
         sky_pos = win_c + np.array([-1.15, 1.05, 0.0])
         sun = sun_glyph(sky_pos).scale(0.42)
-        blind_c = win_c + LEFT * 0.36
-        blind = VGroup(
-            Rectangle(width=0.62, height=0.06, stroke_width=0, fill_color=P_ORANGE, fill_opacity=0.9).move_to(win_c + np.array([-0.36, 0.47, 0.0])),
-            *[Line(blind_c + np.array([-0.12, dy, 0.0]), blind_c + np.array([0.12, dy - 0.07, 0.0]), color=P_ORANGE, stroke_width=3.2)
-              for dy in np.linspace(0.38, -0.34, 7)],
-        )
+        blind = raffstore_glyph(icon.get_left()[0] - 0.09 * metre - 0.06 * metre, win_y + win_h / 2 + 0.16 * metre,
+                                win_y - win_h / 2 - 0.02, metre=metre)["group"]
         shade_lbl = Text(tr("Shading", "Verschattung"), font_size=LABEL_FONT_SIZE, color=P_ORANGE)
         shade_lbl.scale(0.72).next_to(blind, DOWN, buff=0.12)
-        shade_lbl.move_to(np.array([2.85, blind.get_bottom()[1] - 0.22, 0.0]))
+        shade_lbl.scale(0.85)
+        shade_lbl.move_to(np.array([3.62 - shade_lbl.width / 2, float(floor_top) - floor_t - 0.36, 0.0]))
         ray_ys = [float(win_c[1] + dy) for dy in (-0.26, -0.13, 0.0, 0.13, 0.26)]
         ray_pack = sun_rays(sky_pos, float(win_c[0]), ray_ys, floor_y, gap=0.38)
         ray_pack["out"].set_stroke(opacity=0.78)
@@ -1672,7 +1728,7 @@ class Beat6_GrenzenDerFreienLueftung(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         room_c = np.array([-3.40, 0.55, 0.0])
-        shell = _room(room_c, 4.4, 2.2)
+        shell = _room(room_c, 4.4, 2.2, real=True)
         room, floor = shell[0], shell[1]
         wash = Rectangle(
             width=4.3, height=2.1, stroke_width=0, fill_color=P_RED, fill_opacity=0.0,

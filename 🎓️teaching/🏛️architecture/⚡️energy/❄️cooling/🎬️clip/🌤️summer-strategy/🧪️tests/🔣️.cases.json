@@ -32,7 +32,7 @@
   },
   "blinds": {
     "required": [
-      "raffstore_glyph(win[\"outer\"] - depth * 0.35, win[\"lintel\"] + 0.02, win[\"sill\"] - 0.02, depth=depth)"
+      "raffstore_glyph(win[\"outer\"] - depth * 0.35, win[\"lintel\"] + 0.02, win[\"sill\"] - 0.02)"
     ],
     "forbidden": [
       "cooling-summer-strategy-blind",

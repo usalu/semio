@@ -469,7 +469,7 @@ class Beat3_CoolingSystem(Scene):
         for win in house["windows"]:
             height = win["lintel"] - win["sill"]
             depth = min(0.18, 0.4 * height)
-            shade.add(raffstore_glyph(win["outer"] - depth * 0.35, win["lintel"] + 0.02, win["sill"] - 0.02, depth=depth)["group"])
+            shade.add(raffstore_glyph(win["outer"] - depth * 0.35, win["lintel"] + 0.02, win["sill"] - 0.02)["group"])
         mass_chip = chip(tr("Available thermal mass", "Verfügbare Speichermasse"), P_PRIMARY, font_size=LABEL_FONT_SIZE)
         mass_chip.next_to(house["floor"], DOWN, buff=0.12)
         shade_chip = chip(tr("External shading", "Außenliegender Sonnenschutz"), P_YELLOW, font_size=LABEL_FONT_SIZE)

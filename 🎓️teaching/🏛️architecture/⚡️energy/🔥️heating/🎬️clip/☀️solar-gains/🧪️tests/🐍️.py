@@ -107,7 +107,11 @@ class ShadeWindowSectionTest(unittest.TestCase):
             "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️"
         )
         glyph = visuals.raffstore_glyph(-1.0, 1.2, -0.8)
-        self.assertEqual(len(glyph["slats"]), visuals.RAFFSTORE_SLAT_COUNT)
+        metre = glyph["metre"]
+        chords = [float(__import__("numpy").linalg.norm(inner - outer)) for outer, inner in glyph["slats"]]
+        self.assertTrue(all(abs(c - visuals.RAFFSTORE_LAMELLA_M * metre) < 1e-9 for c in chords))
+        self.assertAlmostEqual(glyph["ys"][0] - glyph["ys"][1], visuals.RAFFSTORE_PITCH_M * metre, places=6)
+        self.assertAlmostEqual(glyph["head"].height, visuals.RAFFSTORE_HEAD_M[1] * metre)
         self.assertAlmostEqual(glyph["angle"], visuals.RAFFSTORE_SLAT_ANGLE)
 
 

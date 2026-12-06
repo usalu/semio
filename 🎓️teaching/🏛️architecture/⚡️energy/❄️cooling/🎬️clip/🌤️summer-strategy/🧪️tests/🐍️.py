@@ -67,11 +67,10 @@ class CoolingSummerWindowTest(unittest.TestCase):
         for win in hs["windows"]:
             height = win["lintel"] - win["sill"]
             depth = min(0.20, 0.45 * height)
-            glyph = visuals.raffstore_glyph(
-                win["outer"] - depth * 0.35, win["lintel"] + 0.02, win["sill"] - 0.02, depth=depth
-            )
-            self.assertEqual(len(glyph["slats"]), visuals.RAFFSTORE_SLAT_COUNT)
-            self.assertLessEqual(glyph["depth"], 0.20 + 1e-9)
+            glyph = visuals.raffstore_glyph(win["outer"] - depth * 0.35, win["lintel"] + 0.02, win["sill"] - 0.02)
+            metre = glyph["metre"]
+            chord = float(__import__("numpy").linalg.norm(glyph["slats"][0][1] - glyph["slats"][0][0]))
+            self.assertAlmostEqual(chord, visuals.RAFFSTORE_LAMELLA_M * metre)
             self.assertLess(glyph["group"].width, height)
 
     def test_envelope_stroke_tracks_house_outer_silhouette(self):

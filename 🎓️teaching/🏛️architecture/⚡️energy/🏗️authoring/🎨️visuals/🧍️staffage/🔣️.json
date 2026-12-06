@@ -618,6 +618,57 @@
       "thermalSpanK": 25,
       "scale": 50
     },
+    "physics-fundamentals-window-section": {
+      "asset": "tilt-window",
+      "pose": "closed",
+      "view": "thermal",
+      "environment": "winter-clear-night",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "physics-fundamentals-cooling-coil": {
+      "asset": "finned-heat-exchanger",
+      "pose": "cold",
+      "view": "thermal",
+      "environment": "indoor-warm-summer",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "ventilation-need-talker": {
+      "asset": "standing-adult",
+      "pose": "pointing",
+      "view": "thermal",
+      "environment": "office-neutral",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "ventilation-need-reader-upright": {
+      "asset": "seated-reader",
+      "pose": "seated-upright",
+      "view": "thermal",
+      "environment": "office-neutral",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
+    "ventilation-need-worker-typing": {
+      "asset": "seated-office-worker",
+      "clip": "typing",
+      "view": "thermal",
+      "environment": "office-neutral",
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50,
+      "fps": 15
+    },
     "physics-fundamentals-condenser": {
       "asset": "finned-heat-exchanger",
       "pose": "hot",

@@ -13,5 +13,19 @@
     "dayCaption": "subtitle_text(N, \"day\")",
     "coolingFirst": "day",
     "coolingLast": "lag"
+  },
+  "kilowattHourScene": {
+    "scene": "class Beat2_EnergieImAlltag",
+    "next": "class Beat3_Energieerhaltung",
+    "personAtHouseScale": "metre * _staffage_height(\"physics-fundamentals-clerk\")",
+    "metreFromHouse": "room_metre(house[\"storey_height\"])",
+    "bubbleFont": "font_size=FORMULA_FONT_SIZE",
+    "hFont": "size=FORMULA_FONT_SIZE",
+    "forbid": [
+      "np.array([4.35, -5.55, 0.0]), 7.0",
+      "font_size=BODY_FONT_SIZE, buff=0.14"
+    ],
+    "minBubbleFontToBody": 1.4,
+    "detailCallout": "_window_callout(house[\"windows\"][0]"
   }
 }

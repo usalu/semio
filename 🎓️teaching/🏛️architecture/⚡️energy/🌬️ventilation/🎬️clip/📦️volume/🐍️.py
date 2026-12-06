@@ -57,6 +57,9 @@ math_readout = _manim_module.math_readout
 math_panel = _manim_module.math_panel
 label_number = _manim_module.label_number
 smooth_path = _manim_module.smooth_path
+WALL_LAYERS, ROOF_LAYERS, FLOOR_LAYERS = _manim_module.WALL_LAYERS, _manim_module.ROOF_LAYERS, _manim_module.FLOOR_LAYERS
+MIN_LAYER_LINE, layer_line = _manim_module.MIN_LAYER_LINE, _manim_module.layer_line
+roof_layers, construction_layers = _manim_module.roof_layers, _manim_module.construction_layers
 def flow_guides(*args, visible: bool = False, **kwargs):
     """🧭 Particle-path guides — kept, temporarily hidden; particles stay visible."""
     return _manim_module.flow_guides(*args, visible=visible, **kwargs)
@@ -220,14 +223,26 @@ def _house_section(wall: float = 0.35, slab: float = 0.30, decke: float = 0.22, 
     }
 
 
+def _y_range(points, x):
+    """📏 Lowest and highest y of the convex polygon ``points`` along the vertical line at ``x``."""
+    ys = []
+    for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
+        if x0 == x1:
+            ys += [y0, y1] if abs(x0 - x) < 1e-9 else []
+        elif min(x0, x1) - 1e-9 <= x <= max(x0, x1) + 1e-9:
+            ys.append(y0 + (y1 - y0) * (x - x0) / (x1 - x0))
+    return (min(ys), max(ys)) if ys else None
+
+
 def _pf_house(house, origin, scale: float, *, eave_m: float = 0.5):
     """🏡 Closed construction from the physical house model, cut around recessed glazing."""
     o, s, w = np.array(origin, dtype=float), scale, house["w"]
     slope = (house["ridge"] - house["eave"]) / (w / 2)
     outline = Polygon(*_to_scene(house["outer"], o, s), color=P_WHITE, stroke_width=1.8)
     inner = VGroup(*[Polygon(*_to_scene(r, o, s), color=P_WHITE, stroke_width=1.2) for r in house["rooms"]])
-    material, eaves = VGroup(), VGroup()
+    material, eaves, construction = VGroup(), VGroup(), VGroup()
     openings = ((1.2, 2.5), (4.1, 5.3))
+    layers = WALL_LAYERS
     for name, points in house["pieces"].items():
         if name.startswith("wall_"):
             intervals = ((house["slab"], openings[0][0]), (openings[0][1], openings[1][0]),
@@ -236,14 +251,29 @@ def _pf_house(house, origin, scale: float, *, eave_m: float = 0.5):
                 cut = _clip_below(_clip_above(points, lo), hi)
                 if len(cut) >= 3:
                     material.add(section_material(_poly(cut, o, s)))
+                    inner_x, outer_x = (house["wall"], 0.0) if name == "wall_l" else (w - house["wall"], w)
+                    share = 0.0
+                    for _, part in layers[:-1]:
+                        share += part
+                        x = inner_x + (outer_x - inner_x) * share
+                        span = _y_range(cut, x)
+                        if span and min(share, 1 - share) * house["wall"] * s >= MIN_LAYER_LINE:
+                            construction.add(layer_line(*_to_scene([(x, span[0]), (x, span[1])], o, s)))
         elif name.startswith("roof_"):
             points = [(x - eave_m if x == 0 else x + eave_m if x == w else x,
                        y - slope * eave_m if x in (0, w) else y) for x, y in points]
             piece = section_material(_poly(points, o, s))
             material.add(piece)
             eaves.add(piece)
+            top = _to_scene(points[:2], o, s)
+            under = _to_scene(points[3:1:-1], o, s)
+            construction.add(roof_layers(top, under[0] - top[0] if len(under) else [0, 0, 0], ROOF_LAYERS))
         else:
             material.add(section_material(_poly(points, o, s)))
+            xs, ys = [p[0] for p in points], [p[1] for p in points]
+            left, bottom = _to_scene([(min(xs), min(ys))], o, s)[0][:2]
+            right, top_y = _to_scene([(max(xs), max(ys))], o, s)[0][:2]
+            construction.add(construction_layers((left, right, bottom, top_y), FLOOR_LAYERS, "top"))
     ground = Line(o + LEFT * 0.4, o + RIGHT * (w * s + 0.2), color=P_PRIMARY, stroke_width=2.2)
     hatch = VGroup(*[Line(p, p + (DOWN * 0.27 + LEFT * 0.19) * s, color=P_PRIMARY, stroke_width=1.1)
                      for p in [ground.point_from_proportion(u) for u in np.linspace(0.06, 0.94, 11)]])
@@ -254,9 +284,9 @@ def _pf_house(house, origin, scale: float, *, eave_m: float = 0.5):
             windows.append(window_glyph(x, sill, lintel, depth=0.65 * (lintel - sill),
                                         wall=house["wall"] * s, inward=inward, color=P_CYAN))
     material = section_assembly(*material)
-    group = VGroup(ground, hatch, material, *[win["group"] for win in windows])
+    group = VGroup(ground, hatch, material, construction, *[win["group"] for win in windows])
     return {"outline": outline, "inner": inner, "eaves": eaves, "material": material,
-            "ground": VGroup(ground, hatch), "windows": windows, "group": group,
+            "ground": VGroup(ground, hatch), "windows": windows, "construction": construction, "group": group,
             "x_l": o[0], "x_r": o[0] + w * s}
 
 
@@ -267,27 +297,6 @@ def _open_sash(window, *, run_time: float = 0.9, close: bool = False):
 
 
 #region People, rooms and hand-over chips
-def _room(center, width, height, color=P_WHITE, t: float = 0.16, *,
-          window_side="none", window_y=None, window_h=1.15):
-    """🧱 Closed room material around declared openings, with slabs centred on the outline."""
-    inner_h = height - t
-    floor_y = float(center[1]) - inner_h / 2
-    mid = float(center[1]) if window_y is None else window_y
-    opening = (0.30, 0.88) if window_side == "none" else ((mid - window_h / 2 - floor_y) / inner_h, (mid + window_h / 2 - floor_y) / inner_h)
-    section = room_section(center, w=width - t, h=inner_h, wall=t, slab=t,
-                           window=opening, window_side=window_side)
-    body = VGroup(section["ceiling"], *[m for m in section["shell"] if m is not section["floor"] and m is not section["ceiling"]])
-    return section_material(VGroup(body, section["floor"]))
-
-
-def _stand(room_c, room_h, x, cast: str = "shared-person-pathlines", rate: float = 1.0, t: float = 0.16,
-           mirror: bool = False):
-    """🧍 A 1.75 m breathing occupant (thermal staffage clip) in a 2.5 m clear room, anchored to the slab top."""
-    unit = room_metre(room_h - t)
-    floor_y = float(room_c[1]) - room_h / 2 + t / 2
-    return staffage_motion(cast, unit=unit, anchor=np.array([x, floor_y, 0.0]), rate=rate, mirror=mirror)
-
-
 def _dim(mob, factor: float, **kwargs):
     """🌘 Animation that fades everything in ``mob`` to ``factor`` of its current opacity — context stays, focus moves on."""
     parts = [(m, m.get_fill_opacity(), m.get_stroke_opacity()) for m in mob.get_family() if not m.submobjects]
@@ -443,6 +452,7 @@ N_RATE = 0.5
 V_DOT = V_NET * N_RATE
 V_DOT_S = V_DOT / 3600.0
 PERSONS, PER_PERSON = 4, 30.0
+ROOM_METRE = 0.8
 #endregion
 
 
@@ -1037,13 +1047,21 @@ class Beat3_Volumenstrom(Scene):
         hold_for(self, N, "spell")
 
         caption = swap_caption(self, caption, subtitle_text(N, "people"))
-        # Wider room so four full-height people stand with clear gaps — not a crowded clone strip.
-        room_c, room_w, room_h = np.array([-4.15, 0.72, 0.0]), 5.6, 2.45
-        room = _room(room_c, room_w, room_h)
-        margin = 0.95
-        person_xs = np.linspace(room_c[0] - room_w / 2 + margin, room_c[0] + room_w / 2 - margin, PERSONS)
-        persons = [_stand(room_c, room_h, float(x), rate=0.0) for x in person_xs]
-        room_lbl = math_label(tr(rf"{PERSONS}\;\text{{people}}", rf"{PERSONS}\;\text{{Personen}}"), np.array([room_c[0], room_c[1] + room_h / 2 + 0.38, 0]),
+        metre = ROOM_METRE
+        wall_t, floor_t, ceil_t = _manim_module.ROOM_WALL_M * metre, _manim_module.ROOM_FLOOR_M * metre, _manim_module.ROOM_CEILING_M * metre
+        clear_w, clear_h = _manim_module.ROOM_CLEAR_M[0] * metre, _manim_module.ROOM_CLEAR_M[1] * metre
+        room_c = np.array([-4.15, 0.74, 0.0])
+        floor_top = float(room_c[1] - clear_h / 2)
+        room = _manim_module.room_shell(room_c, clear_w, clear_h, wall=wall_t, slab=floor_t, ceiling=ceil_t)
+        occupants = _manim_module.room_occupants(floor_top, room_c[0] - clear_w / 2, metre, rate=0.0)
+        persons = list(occupants["group"])
+        assert len(persons) == PERSONS
+        breaths = _manim_module.breath_paths(occupants["mouths"], metre)
+
+        def breath(rt):
+            return [flow_animation([(breaths, P_WHITE)], waves=3, radius=0.035, cycles=0.45 * rt)]
+
+        room_lbl = math_label(tr(rf"{PERSONS}\;\text{{people}}", rf"{PERSONS}\;\text{{Personen}}"), np.array([room_c[0], room_c[1] + clear_h / 2 + ceil_t + 0.38, 0]),
                               size=BODY_FONT_SIZE, color=P_ORANGE)
         bx, unit, row_h = -0.15, 5.4 / V_DOT, 0.45
         bar_n = Rectangle(width=V_DOT * unit, height=row_h, color=P_TEAL, stroke_width=1.6, fill_color=P_TEAL,
@@ -1058,7 +1076,7 @@ class Beat3_Volumenstrom(Scene):
         card_k[1].remove(value_k)
         self.play(FadeOut(VGroup(card_h, card_k, to_s, to_h, to_s_lbl, to_h_lbl, value_k, VGroup(row2, box2))),
                   stage.transition("ventilation.volume.flow.bar-people-total", source=value_h, target=bar_n), run_time=0.9)
-        self.play(Create(room), FadeIn(room_lbl), FadeIn(lbl_n), *[FadeIn(p) for p in persons], run_time=1.0)
+        self.play(Create(room), FadeIn(room_lbl), FadeIn(lbl_n), *[FadeIn(p) for p in persons], *breath(1.0), run_time=1.0)
         self.add(lbl_p)
         for i, person in enumerate(persons):
             seg = Rectangle(width=PER_PERSON * unit, height=row_h, color=P_BLUE, stroke_width=1.6,
@@ -1069,7 +1087,7 @@ class Beat3_Volumenstrom(Scene):
                       count.animate.set_value(PER_PERSON * (i + 1)), run_time=0.8)
         count.set_value(PER_PERSON * PERSONS)
         lbl_p.clear_updaters()
-        hold_for(self, N, "people")
+        hold_for(self, N, "people", during=breath)
 
         caption = swap_caption(self, caption, subtitle_text(N, "cover"))
         x_a, x_b = bx + PERSONS * PER_PERSON * unit, bx + V_DOT * unit
@@ -1090,7 +1108,7 @@ class Beat3_Volumenstrom(Scene):
         # lbl_n has just faded — park the hand-over stack in that free slot above the V·n bar
         # (never right of the bar: that clips the frame edge).
         chips = VGroup(chip_h, chip_k).arrange(DOWN, buff=0.18, aligned_edge=LEFT)
-        room_right = float(room_c[0] + room_w / 2)
+        room_right = float(room_c[0] + clear_w / 2 + wall_t)
         right_limit = 6.15
         chips.next_to(bar_n, UP, buff=0.18)
         chips.align_to(bar_n, LEFT)

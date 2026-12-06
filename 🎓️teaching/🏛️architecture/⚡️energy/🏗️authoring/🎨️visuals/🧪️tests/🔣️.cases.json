@@ -36,5 +36,41 @@
     "min_muntins": 2,
     "joineryMatchesSash": true,
     "min_sash_stroke": 3.4
+  },
+  "window_section_detail": {
+    "x": 0.0,
+    "sill": 0.0,
+    "lintel": 0.55,
+    "depth": 0.4675,
+    "wall": 0.18,
+    "glazing_depth_fractions": [
+      0.3,
+      0.55
+    ],
+    "spacer_height_to_rail": 0.8,
+    "rail_to_height": 0.07,
+    "inset_to_height": 0.04,
+    "seal_parts": 6,
+    "rails_parts": 8,
+    "opened_fraction": 0.7,
+    "forbid_outside_wall": true,
+    "sash_rail_parts": 8
+  },
+  "raffstore": {
+    "y_top": 1.5,
+    "y_bot": 0.0,
+    "x": 2.0,
+    "metre": 1.0,
+    "lamella_m": 0.08,
+    "pitch_m": 0.07,
+    "head_m": [
+      0.12,
+      0.14
+    ],
+    "rail_m": [
+      0.06,
+      0.035
+    ],
+    "min_lamellae": 18
   }
 }

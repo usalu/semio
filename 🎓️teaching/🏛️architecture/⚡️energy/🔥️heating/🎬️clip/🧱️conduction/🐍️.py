@@ -332,6 +332,8 @@ def _envelope_house(center, scale: float, col: dict) -> dict:
                                            color=col["Haustür"], wall=t, inward=-1),
                               color=col["Haustür"])
     door["sash"][1].set_opacity(0)
+    door["sash"][2:].set_opacity(0)
+    door["rails"].set_opacity(0)
     for w in h["windows"]:
         w["sash"].set_color(col["Fenster"])
         emphasize_casement(w, color=col["Fenster"])

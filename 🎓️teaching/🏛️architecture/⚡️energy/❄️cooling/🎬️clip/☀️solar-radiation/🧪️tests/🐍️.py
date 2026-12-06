@@ -68,7 +68,7 @@ class CoolingSolarWindowTest(unittest.TestCase):
         glyph = __import__("importlib").import_module(
             "🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️"
         ).raffstore_glyph(0.0, 1.0, -1.0)
-        self.assertEqual(len(glyph["slats"]), 14)
+        self.assertAlmostEqual(glyph["ys"][0] - glyph["ys"][1], 0.07 * glyph["metre"], places=6)
         self.assertGreater(glyph["group"].height, 0)
 
     def test_solar_beats_hold_each_clause_at_reading_pace(self):

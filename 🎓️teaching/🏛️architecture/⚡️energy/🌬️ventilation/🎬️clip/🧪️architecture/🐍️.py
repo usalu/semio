@@ -21,8 +21,10 @@ CASES = json.loads(Path(__file__).with_name("🔣️.cases.json").read_text(enco
 def helpers(chapter):
     """🔬 Load authored geometry without voice timing or scene side effects."""
     tree = ast.parse((CHAPTERS / chapter / "🐍️.py").read_text(encoding="utf-8"))
-    names = {"_room", "_stand", "_remember", "_level", "_house_section", "_pf_house", "_to_scene", "_poly", "_shoelace", "_vent_room", "_open_sash", "_clip_above", "_clip_below", "_scale_marks"}
-    tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
+    names = {"_room", "_stand", "_remember", "_level", "_house_section", "_pf_house", "_y_range", "_to_scene", "_poly", "_shoelace", "_vent_room", "_open_sash", "_clip_above", "_clip_below", "_scale_marks"}
+    constants = {"NEED_METRE", "WINDOW_SILL_M", "WINDOW_HEIGHT_M"}
+    tree.body = [n for n in tree.body if (isinstance(n, ast.FunctionDef) and n.name in names)
+                 or (isinstance(n, ast.Assign) and any(isinstance(x, ast.Name) and x.id in constants for x in ast.walk(n.targets[0])))]
     scope = dict(globals())
     scope.update(vars(VISUALS))
     scope["BODY_FONT_SIZE"] = 24
@@ -44,7 +46,7 @@ class VentilationArchitecture(unittest.TestCase):
                 self.assertAlmostEqual(room.width, w + t)
                 self.assertAlmostEqual(room.height, h + t)
                 self.assertAlmostEqual(room[1].get_top()[1], center[1] - h / 2 + t / 2)
-                leaves = [part for part in room.get_family() if part.has_points() and not part.submobjects]
+                leaves = [part for part in room.get_family() if part.has_points() and not part.submobjects and not getattr(part, "_construction", False)]
                 for part in leaves:
                     for key, expected in CASES["material"].items():
                         self.assertEqual(getattr(part, "get_" + key)(), expected)
@@ -104,10 +106,67 @@ class VentilationArchitecture(unittest.TestCase):
         self.assertIn(r'tr(r"\text{' + case["expected_en"] + r'} \approx 0.5"', source)
 
     def test_small_symbolic_rooms_without_windows(self):
-        for chapter in ("🪟️natural", "❓️need", "⚙️mechanical", "📦️volume"):
+        for chapter in ("🪟️natural", "⚙️mechanical"):
             room = helpers(chapter)["_room"](ORIGIN, 1.0, 0.62, t=0.07)
             self.assertAlmostEqual(room.width, 1.07)
             self.assertAlmostEqual(room.height, 0.69)
+        case = CASES["need_room"]["symbolic"]
+        room = VISUALS.room_shell(ORIGIN, case["clear_w"], case["clear_h"], wall=case["wall"], slab=case["slab"], layered=False)
+        self.assertAlmostEqual(room.width, case["clear_w"] + 2 * case["wall"])
+        self.assertAlmostEqual(room.height, case["clear_h"] + 2 * case["slab"])
+
+    def test_need_room_has_real_wall_floor_and_ceiling_thicknesses(self):
+        case = CASES["need_room"]
+        api = helpers(case["chapter"])
+        for name, key in (("NEED_METRE", "metre"), ("WINDOW_SILL_M", "window_sill_m"), ("WINDOW_HEIGHT_M", "window_height_m")):
+            self.assertAlmostEqual(api[name], case[key])
+        for name, key in (("ROOM_WALL_M", "wall_m"), ("ROOM_CEILING_M", "ceiling_m"), ("ROOM_FLOOR_M", "floor_m")):
+            self.assertAlmostEqual(getattr(VISUALS, name), case[key])
+        self.assertEqual(tuple(VISUALS.ROOM_CLEAR_M), tuple(case["clear_m"]))
+        for chapter in case["chapters"]:
+            text = (CHAPTERS / chapter / "🐍️.py").read_text(encoding="utf-8")
+            self.assertIn("room_occupants", text)
+            self.assertIn("breath_paths", text)
+        k = case["metre"]
+        center, (w, h) = np.array(case["center"], dtype=float), (case["clear_m"][0] * k, case["clear_m"][1] * k)
+        wall, floor, ceiling = case["wall_m"] * k, case["floor_m"] * k, case["ceiling_m"] * k
+        room = VISUALS.room_shell(center, w, h, wall=wall, slab=floor, ceiling=ceiling, window_side="both",
+                                  window_y=center[1] + 0.2, window_h=case["window_height_m"] * k)
+        self.assertAlmostEqual(room.width, w + 2 * wall)
+        self.assertAlmostEqual(room.height, h + floor + ceiling)
+        self.assertAlmostEqual(room[1].get_top()[1], center[1] - h / 2)
+        self.assertAlmostEqual(room.get_bottom()[1], center[1] - h / 2 - floor)
+        self.assertAlmostEqual(room.get_top()[1], center[1] + h / 2 + ceiling)
+        self.assertGreater(wall, floor)
+        self.assertGreater(ceiling, floor)
+
+    def test_room_occupants_work_sit_and_talk_clear_of_the_open_windows_with_breath_at_the_mouth(self):
+        case = CASES["need_room"]
+        for k in (case["metre"], case["volume_metre"]):
+            calls = []
+            record = lambda kind: (lambda cast, **kwargs: calls.append((kind, cast, kwargs)) or Rectangle(width=0.1, height=0.1))
+            with patch.object(VISUALS, "staffage_motion", record("motion")), patch.object(VISUALS, "staffage", record("still")):
+                result = VISUALS.room_occupants(0.0, 0.0, k)
+            self.assertEqual(len(calls), case["occupants"])
+            self.assertEqual(len({cast for _, cast, _ in calls}), case["occupants"])
+            self.assertTrue(all(kwargs["unit"] == k for _, _, kwargs in calls))
+            xs = result["xs"]
+            self.assertEqual(xs, sorted(xs))
+            swing, width = case["swing_m"] * k, case["clear_m"][0] * k
+            self.assertGreater(min(xs), swing)
+            self.assertLess(max(xs), width - swing)
+            talker, listener = calls[-2][2], calls[-1][2]
+            self.assertFalse(talker["mirror"])
+            self.assertTrue(listener["mirror"])
+            for (mouth, direction), x in zip(result["mouths"], xs):
+                self.assertGreater(mouth[1], 0.9 * k)
+                self.assertLess(abs(mouth[0] - x), 0.3 * k)
+                self.assertIn(direction, (-1.0, 1.0))
+            paths = VISUALS.breath_paths(result["mouths"], k)
+            self.assertEqual(len(paths), case["occupants"])
+            for path, (mouth, direction) in zip(paths, result["mouths"]):
+                np.testing.assert_allclose(path.get_start(), mouth, atol=1e-6)
+                self.assertAlmostEqual((path.get_end()[0] - mouth[0]) * direction, case["breath_reach_m"] * k, places=6)
 
     def test_small_stack_inlet_stays_above_floor(self):
         room = helpers("🪟️natural")["_room"]([-2.9, -0.45, 0], 4.2, 1.7,
