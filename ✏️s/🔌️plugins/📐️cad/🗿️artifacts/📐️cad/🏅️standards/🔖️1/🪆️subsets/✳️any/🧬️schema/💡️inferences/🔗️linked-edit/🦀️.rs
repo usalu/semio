@@ -20,7 +20,13 @@ pub struct CadLinkedModel {
 /// ✏️ A geometry edit event; the read side (hashes, links) is derived from the edited geometry.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CadGeometryEdit {
-    TranslatePrimitive { primitive_id: String, delta: [f64; 3] },
+    TranslatePrimitives { moves: Vec<CadPrimitiveMove> },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CadPrimitiveMove {
+    pub primitive_id: String,
+    pub delta: [f64; 3],
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -49,6 +55,7 @@ pub struct CadLinkedEditOutcome {
 pub enum CadLinkedEditError {
     UnknownModel(String),
     UnknownPrimitive(String),
+    Unrepresentable(String),
 }
 //#endregion 🔗️Types
 
@@ -73,7 +80,8 @@ pub fn transfer_primitives(source: &CadGeometry, face_ids: &[String], prefix: &s
 //#endregion 🔄️Transfer
 
 //#region 📐️Refit
-fn wire_vertex_chain(geometry: &CadGeometry, wire_id: &str) -> Vec<String> {
+/// 🧵️ The vertex ids of a wire in traversal order, shared with the transformation crate.
+pub fn wire_vertex_chain(geometry: &CadGeometry, wire_id: &str) -> Vec<String> {
     let mut chain: Vec<String> = Vec::new();
     let Some(wire) = geometry.wires.iter().find(|wire| wire.id == wire_id) else { return chain };
     for edge in wire.edge_ids.iter().filter_map(|id| geometry.edges.iter().find(|edge| &edge.id == id)) {
@@ -169,21 +177,33 @@ fn unlinked_primitive_ids(geometry: &CadGeometry, origin_before: &CadPrimitiveHa
 
 /// 🔗️ Applies `edit` in `origin_model_id` and in every linked model's primitives with the same hash, refits the planar faces the edit moved, and reports each linked model the edit could not be carried into (the primitive has no equal-hash counterpart there, or primitives of that model without a counterpart in the origin changed unless they are shells or solids composed only of linked primitives, or a pair of equal-hash primitives diverged).
 pub fn apply_linked_edit(models: &mut [CadLinkedModel], origin_model_id: &str, edit: &CadGeometryEdit) -> Result<CadLinkedEditOutcome, CadLinkedEditError> {
-    let CadGeometryEdit::TranslatePrimitive { primitive_id, delta } = edit;
+    let CadGeometryEdit::TranslatePrimitives { moves } = edit;
     let origin = models.iter().position(|model| model.id == origin_model_id).ok_or_else(|| CadLinkedEditError::UnknownModel(origin_model_id.to_string()))?;
     let before: Vec<CadPrimitiveHashes> = models.iter().map(|model| primitive_hashes(&model.geometry)).collect();
-    let (kind, hash) = before[origin].lookup(primitive_id).map(|(kind, hash)| (kind, hash.to_string())).ok_or_else(|| CadLinkedEditError::UnknownPrimitive(primitive_id.clone()))?;
+    let mut resolved = Vec::new();
+    for primitive_move in moves {
+        let (kind, hash) = before[origin].lookup(&primitive_move.primitive_id).map(|(kind, hash)| (kind, hash.to_string())).ok_or_else(|| CadLinkedEditError::UnknownPrimitive(primitive_move.primitive_id.clone()))?;
+        resolved.push((kind, hash, primitive_move.delta));
+    }
     let mut outcome = CadLinkedEditOutcome::default();
     let mut matched = vec![0_usize; models.len()];
     for (index, model) in models.iter_mut().enumerate() {
-        let ids = before[index].ids_with(kind, &hash);
-        matched[index] = ids.len();
-        let moved: BTreeSet<String> = ids.iter().flat_map(|id| primitive_vertex_ids(&model.geometry, id).unwrap_or_default()).collect();
-        for vertex in model.geometry.vertices.iter_mut().filter(|vertex| moved.contains(&vertex.id)) {
-            vertex.position = [0, 1, 2].map(|axis| vertex.position[axis] + delta[axis]);
+        let mut deltas: BTreeMap<String, [f64; 3]> = BTreeMap::new();
+        for (kind, hash, delta) in &resolved {
+            let ids = before[index].ids_with(*kind, hash);
+            matched[index] += ids.len();
+            for vertex_id in ids.iter().flat_map(|id| primitive_vertex_ids(&model.geometry, id).unwrap_or_default()) {
+                let total = deltas.entry(vertex_id).or_insert([0.0; 3]);
+                *total = [0, 1, 2].map(|axis| total[axis] + delta[axis]);
+            }
+            outcome.edited.extend(ids.into_iter().map(|primitive_id| CadLinkedPrimitive { model_id: model.id.clone(), primitive_id, kind: *kind }));
         }
-        refit_plane(&mut model.geometry, &moved);
-        outcome.edited.extend(ids.into_iter().map(|primitive_id| CadLinkedPrimitive { model_id: model.id.clone(), primitive_id, kind }));
+        for vertex in model.geometry.vertices.iter_mut() {
+            if let Some(delta) = deltas.get(&vertex.id) {
+                vertex.position = [0, 1, 2].map(|axis| vertex.position[axis] + delta[axis]);
+            }
+        }
+        refit_plane(&mut model.geometry, &deltas.keys().cloned().collect());
     }
     let after: Vec<CadPrimitiveHashes> = models.iter().map(|model| primitive_hashes(&model.geometry)).collect();
     for (index, model) in models.iter().enumerate().filter(|(index, _)| *index != origin) {

@@ -31,6 +31,16 @@ impl<W: RetireOwned> OriginalRenderWork<W> {
 
     /// 📏️ Reads only the untouched original query's next physical action.
     pub fn query_demand(&self,quote:impl FnOnce(&W)->Result<RetirementDemand,ValueError>)->Result<RetirementDemand,ValueError>{if self.closing{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"retiring render work cannot quote a query"));}match self.owner.as_ref().and_then(ControlledRetirement::original){Some(work)=>quote(work),None=>Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original render query owner is unavailable"))}}
+    /// 🛑️ Persists a retirement request under the initiating original before retirement has a grant.
+    pub fn begin_close(&mut self, identity: &mut OriginalRenderTreeIdentity, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+        identity.validate(cx)?;
+        self.closing = true;
+        Ok(())
+    }
+
+    /// 🚪️ Reports whether this owner may only advance its retirement.
+    pub fn is_closing(&self) -> bool { self.closing }
+
     pub fn terminal_is_empty(&self) -> bool { self.owner.is_none() }
 
     pub fn demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {

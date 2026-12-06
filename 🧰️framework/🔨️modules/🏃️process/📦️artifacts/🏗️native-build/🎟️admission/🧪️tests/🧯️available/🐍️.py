@@ -1,10 +1,11 @@
-"""🧯️ Independent Python oracle for host admission. Warden guard, warden danger and swap-out above the policy rate block a start. Under permitted host conditions, unknown memory allows a start. A unit that fits the parent grant while nothing runs starts whatever the host spare and the warden level are (only swap holds it). A unit that cannot fit its forecast waits until it fits or the idle wait bound expires. A managed final that needs physical room waits on unknown memory and never waits out, unless the stall rescue forced it: then the idle wait bound applies to it as well, and a forced unit (it holds the admission door) additionally waits until the free memory reaches its estimate."""
+"""🧯️ Independent Python oracle for host admission. Warden guard, warden danger and swap-out above the policy rate block a start. Under permitted host conditions, unknown memory allows a start. A unit that fits the parent grant while nothing runs starts whatever the host spare is, unless the warden is shedding (danger, or guard with suspended subjects): then only the stall rescue (forced) starts it, and swap holds it as before. A unit that cannot fit its forecast waits until it fits or the idle wait bound expires. A managed final that needs physical room waits on unknown memory and never waits out, unless the stall rescue forced it: then the idle wait bound applies to it as well, and a forced unit (it holds the admission door) additionally waits until the free memory reaches its estimate."""
 import json, sys
 
 
 def decide(policy, case):
     available = case["availableBytes"]
-    granted = not case.get("strictPhysicalRoom", False) and case.get("granted", False) and case["runningUnits"] == 0
+    shed = case["wardenLevel"] == "danger" or (case["wardenLevel"] == "guard" and case.get("wardenShedding", False))
+    granted = not case.get("strictPhysicalRoom", False) and case.get("granted", False) and case["runningUnits"] == 0 and (not shed or case.get("forced", False))
     own_overrun = case.get("alone", False) and case["runningUnits"] == 0 and case["wardenLevel"] == "guard" and case.get("wardenTrigger") == "grant"
     if not granted and not own_overrun and case["wardenLevel"] in ("guard", "danger"):
         return {"admit": False, "reason": "warden"}

@@ -7,6 +7,21 @@
   "additionalProperties": false,
   "required": ["schema", "registrations", "descriptors"],
   "definitions": {
+    "components": {
+      "description": "The deployable components of a package whose apps close in more than one: each app of manifest.apps belongs to exactly one component, and a host loads only the component that owns the app an activation opens; an activation of no app runs on the first. Absent for a package of one component. The kernel owns this shape; a product descriptor schema keeps its `components` member equal to it (checked in the product).",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "apps"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9_-]+$" },
+          "apps": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "type": "string", "minLength": 1, "maxLength": 4096 } }
+        }
+      }
+    },
     "appId": { "type": "string", "minLength": 1 },
     "declaration": {
       "type": "object",

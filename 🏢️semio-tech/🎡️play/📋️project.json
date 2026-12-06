@@ -801,7 +801,7 @@
     "release-export": {
       "executor": "repo:script",
       "cache": false,
-      "outputs": [],
+      "outputs": ["{projectRoot}/dist/cdn"],
       "dependsOn": [],
       "options": {
         "cwd": "🏢️semio-tech/🎡️play",
@@ -832,7 +832,7 @@
       "executor": "repo:script",
       "cache": false,
       "outputs": [],
-      "dependsOn": [],
+      "dependsOn": ["@semio-tech/plugin-registry:generate"],
       "options": {
         "cwd": "🏢️semio-tech/🎡️play",
         "command": "repo ./🔨️modules/📦️site/📜️script.ts verify",

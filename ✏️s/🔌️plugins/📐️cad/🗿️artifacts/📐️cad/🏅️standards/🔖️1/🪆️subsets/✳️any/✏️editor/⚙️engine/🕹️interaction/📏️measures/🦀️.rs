@@ -1,4 +1,4 @@
-//! 📏️ Measures and anchors of the commit runner: the distance between two vertices, the area of a face, and the anchor
+//! 📏️ Measures and anchors of the commit runner: the distance between two vertices, the area of a face, the volume of a solid, and the anchor
 //! marker a pick on a host leaves. A measure changes nothing in the document — it answers a [`Measurement`].
 //! @see [`super::commit_session`]
 
@@ -19,6 +19,7 @@ pub struct Measurement {
 pub enum Quantity {
     Distance,
     Area,
+    Volume,
 }
 
 impl Quantity {
@@ -26,6 +27,7 @@ impl Quantity {
         match self {
             Self::Distance => "distance",
             Self::Area => "area",
+            Self::Volume => "volume",
         }
     }
 }
@@ -80,6 +82,14 @@ pub fn face_area(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> Strin
         kernel.area(&solid).map_err(|error| error.to_string())?
     };
     Ok(CommitOutcome::Measured(Measurement { quantity: Quantity::Area, value }))
+}
+
+/// 🧴️ The volume of the picked solid object: the kernel solids of the object, fused when it holds several.
+pub fn solid_volume(kernel: &mut Brep, request: &Request<'_, impl Fn(&str) -> String>) -> Result<CommitOutcome, String> {
+    let id = request.params.get("solidId").and_then(|value| value.as_str()).ok_or("select a solid")?;
+    let solid = request.scene.solid_operands(kernel, &[id.to_string()])?.into_iter().next().ok_or_else(|| format!("{id} has no kernel solid"))?;
+    let value = kernel.volume(&solid).map_err(|error| error.to_string())?;
+    Ok(CommitOutcome::Measured(Measurement { quantity: Quantity::Volume, value }))
 }
 
 /// ⚓️ The anchor marker for a pick on a host: a small sphere at the hit point that names its host in a `host.<kind>` slot.

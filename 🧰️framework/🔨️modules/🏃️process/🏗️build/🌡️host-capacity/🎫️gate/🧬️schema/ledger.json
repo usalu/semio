@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/ledger/v1",
+  "title": "Persistent host capacity ledger transaction",
+  "const": {
+    "version": 1,
+    "lockFile": "ledger.lock",
+    "protocolFile": "ledger.version",
+    "protocolText": "repo-capacity-ledger-v1\n",
+    "grantsDirectory": "grants",
+    "queueDirectory": "queue",
+    "holdGrowthWorker": "--hold-capacity-growth-v1",
+    "declareNeedWorker": "--declare-capacity-need-v1",
+    "markPhaseWorker": "--mark-capacity-phase-v1",
+    "attachProcessWorker": "--attach-capacity-process-v1",
+    "verifyAttachmentWorker": "--verify-capacity-attachment-v1"
+  },
+  "definitions": {
+    "GrowthReady": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "megabytes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{8,32}$"
+        },
+        "megabytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Zero attests an existing fixed scoped parent without issuing a supplemental row.",
+          "maximum": 1048576
+        }
+      }
+    },
+    "GrowthStop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "stop"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{8,32}$"
+        },
+        "stop": {
+          "enum": [
+            "interrupted",
+            "preempted",
+            "terminated"
+          ]
+        }
+      }
+    }
+  }
+}

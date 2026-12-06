@@ -1,0 +1,22 @@
+{
+  "title": "Test Sandboxes on a No-Log Hot Volume",
+  "emoji": "🧊",
+  "status": "open",
+  "description": "Wire the existing but unused `hot-volume` module so every repo-owned, copied-anyway scratch root lives on a repo-owned APFS image volume with `.fseventsd/no_log`. That covers test sandbox parents (/tmp/st, /tmp/sg, mkdtemp test roots), stage trees and scratch roots. fseventsd then never records their event churn. Lanes and land overlays stay on the checkout volume, because clonefile clones can't cross volumes.\n\nBrief: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY/fseventsd-churn-2026-12-05.md`. Align with ticket 26/12/04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES, which owns fseventsd attribution.\n\nScope:\n- provisioning that is zero-touch and cross-platform (no-op where unsupported)\n- re-attach at boot\n- a budget and cache area\n- a disk-guard exception\n- progress and cancellation\n- schema-first, with a fixture plus oracle tests\n\nFirst measure fseventsd footprint and event rate per writer (root commands are in the brief), so the win is proven.\n\nContext: on 2026-12-05 fseventsd reached a 15 GB footprint with swap at 12.4 of 13.3 GB, which parked the semio-tech Play release.",
+  "goal": "🎯sandboxedrepo",
+  "sessions": [
+    "643bf68e-ff86-4890-b8f7-d2aaa9708023"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-05 01:46:40",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Wire the existing but unused `hot-volume` module so every repo-owned, copied-anyway scratch root lives on a repo-owned APFS image volume with `.fseventsd/no_log`. That covers test sandbox parents (/tmp/st, /tmp/sg, mkdtemp test roots), stage trees and scratch roots. fseventsd then never records their event churn. Lanes and land overlays stay on the checkout volume, because clonefile clones can't cross volumes.\n\nBrief: `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️29/PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY/fseventsd-churn-2026-12-05.md`. Align with ticket 26/12/04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES, which owns fseventsd attribution.\n\nScope:\n- provisioning that is zero-touch and cross-platform (no-op where unsupported)\n- re-attach at boot\n- a budget and cache area\n- a disk-guard exception\n- progress and cancellation\n- schema-first, with a fixture plus oracle tests\n\nFirst measure fseventsd footprint and event rate per writer (root commands are in the brief), so the win is proven.\n\nContext: on 2026-12-05 fseventsd reached a 15 GB footprint with swap at 12.4 of 13.3 GB, which parked the semio-tech Play release.",
+      "llm": "opus-5-5"
+    }
+  ]
+}

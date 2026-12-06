@@ -20,30 +20,30 @@ fn row(job: &Value, position: Option<usize>, now: u64) -> Option<Value> {
     Some(row)
 }
 
-pub(super) fn effective(job: &Value, now: u64) -> i64 {
+pub fn effective(policy: &Value, job: &Value, now: u64) -> i64 {
     if job["top"] == true { return rank("top"); }
     let age = i128::from(now) - i128::from(number(&job["submittedAt"]));
-    let periods = age.div_euclid(i128::from(number(&policy()["agingMs"])));
+    let periods = age.div_euclid(i128::from(number(&policy["agingMs"])));
     i128::from(rank("interactive")).min(i128::from(rank(text(&job["priority"]))) + periods) as i64
 }
 
-pub(super) fn pick(waiting: &[(&Value, i64)], tag: impl Fn(&Value) -> u64) -> Option<usize> {
+pub fn pick(policy: &Value, waiting: &[(&Value, i64)], tag: impl Fn(&Value) -> u64) -> Option<usize> {
     let band = waiting.iter().map(|row| row.1).max()?;
     let least = waiting.iter().filter(|row| row.1 == band).map(|row| tag(row.0)).min()?;
-    let slack = number(&policy()["fairnessSlack"]) * 1000;
+    let slack = number(&policy["fairnessSlack"]) * 1000;
     waiting.iter().enumerate().filter(|(_, row)| row.1 == band && tag(row.0) <= least.saturating_add(slack))
         .min_by_key(|(_, row)| (std::cmp::Reverse(number(&row.0["depth"])), tag(row.0), number(&row.0["seq"])))
         .map(|(index, _)| index)
 }
 
 fn queue<'a>(jobs: impl Iterator<Item = &'a Value>, state: &Value, now: u64) -> Option<Vec<Value>> {
-    let mut waiting: Vec<_> = jobs.map(|job| (job, effective(job, now))).collect();
+    let mut waiting: Vec<_> = jobs.map(|job| (job, effective(policy(), job, now))).collect();
     let mut global = state["virtualTime"].as_u64()?;
     let mut tags: BTreeMap<_, _> = state["agents"].as_object()?.iter().map(|(name, agent)| (name.as_str(), number(&agent["vt"]))).collect();
     let mut result = Vec::with_capacity(waiting.len());
     while !waiting.is_empty() {
         let tag = |job: &Value| tags.get(text(&job["owner"])).copied().unwrap_or_default().max(global);
-        let index = pick(&waiting, tag)?;
+        let index = pick(policy(), &waiting, tag)?;
         let (job, _) = waiting.swap_remove(index);
         global = tag(job);
         let cost = service_cost(job["reserveMegabytes"].as_u64()?, job["weight"].as_u64()?)?;
@@ -53,7 +53,12 @@ fn queue<'a>(jobs: impl Iterator<Item = &'a Value>, state: &Value, now: u64) -> 
     Some(result)
 }
 
-pub(super) fn project(state: &Value, now: u64, budget: u64) -> Option<Value> {
+pub(super) fn ticket_position(state:&Value,id:&str,at:u64)->Option<usize>{
+    queue(state["jobs"].as_object()?.values().filter(|row|row["status"]=="queued"),state,at)?
+        .iter().position(|row|row["id"]==id).map(|index|index+1)
+}
+
+pub fn project(state: &Value, now: u64, budget: u64) -> Option<Value> {
     let jobs = state["jobs"].as_object()?;
     let mut running: Vec<_> = jobs.values().filter(|job| job["status"] == "running").collect();
     running.sort_by_key(|job| number(&job["seq"]));
@@ -78,7 +83,7 @@ pub(super) fn project(state: &Value, now: u64, budget: u64) -> Option<Value> {
     Some(json!({"version":1,"atMs":now,"hostBudgetMegabytes":budget,"reservedMegabytes":reserved,"running":running,"queued":queued,"perAgentShare":shares,"finished":finished}))
 }
 
-pub(super) fn say(language: &str, key: &str, values: &[(&str, String)]) -> String {
+pub fn say(language: &str, key: &str, values: &[(&str, String)]) -> String {
     let mut remaining = text(&SCHEMA["definitions"]["Messages"]["const"][key][language]);
     let mut output = String::new();
     while let Some((before, after)) = remaining.split_once('{') {
@@ -92,7 +97,7 @@ pub(super) fn say(language: &str, key: &str, values: &[(&str, String)]) -> Strin
     output
 }
 
-pub(super) fn format(snapshot: &Value, language: &str) -> Option<Vec<String>> {
+pub fn format(snapshot: &Value, language: &str) -> Option<Vec<String>> {
     let running = snapshot["running"].as_array()?;
     let queued = snapshot["queued"].as_array()?;
     if running.is_empty() && queued.is_empty() { return Some(vec![say(language, "idle", &[])]); }

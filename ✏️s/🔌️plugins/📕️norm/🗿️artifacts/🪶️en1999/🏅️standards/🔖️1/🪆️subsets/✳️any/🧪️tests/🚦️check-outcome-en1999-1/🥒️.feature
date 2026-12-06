@@ -14,14 +14,14 @@ Feature: EN 1999 check outcome of committed documents
     Then its status is "<status>" with utilisation <utilisation> within relative tolerance <tolerance>
     Examples:
       | id | fixture | check | status | utilisation | tolerance |
-      | pass-01 | shared://🧬️mutations/⚗️change-material-designation/✅apply/🔣️.after.json | en1999.1-3.fat.range.fat-1 | pass | 0.627946054 | 1e-6 |
+      | pass-01 | shared://🧬️mutations/⚗️change-material-designation/✅apply/🔣️.after.json | en1999.1-3.fat.range.fat-1 | pass | 0.847727172 | 1e-6 |
       | pass-02 | shared://🧬️mutations/⚗️change-material-designation/✅apply/🔣️.before.json | en1999.6.1.4.class.purlin-1.flange-top | pass | 0.63227842 | 1e-6 |
       | pass-03 | shared://🧬️mutations/⚗️change-material-product-form/✅apply/🔣️.after.json | en1999.6.2.3.n.purlin-1 | pass | 0.011037844 | 1e-6 |
       | pass-04 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.6.7.4.vb.purlin-1 | pass | 0.0515310964 | 1e-6 |
       | pass-08 | shared://🧬️mutations/⬇️change-patch-position/✅apply/🔣️.after.json | en1999.6.7.5.web.patch-1 | unverifiedBasis | 0.04913374609575917 | 1e-6 |
       | fail-05 | shared://🧬️mutations/⚗️change-material-designation/✅apply/🔣️.before.json | en1999.7.2.defl.purlin-1 | fail | 1.50114312 | 1e-6 |
       | fail-06 | shared://🧬️mutations/⚗️change-material-product-form/✅apply/🔣️.after.json | en1999.8.5.gauge.support-weld | fail | 2.1 | 1e-6 |
-      | fail-07 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-2.fire.fire-1 | fail | 2000000 | 1e-6 |
+      | fail-07 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-2.fire.fire-1 | fail | 1000000 | 1e-6 |
       | fail-08 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-4.defl.sheet-pass | fail | 5.357142857 | 1e-6 |
       | fail-09 | shared://🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json | en1999.1-2.fire.theta-cr.fire-1 | fail | 2.092276028 | 1e-6 |
       | pass-10 | shared://🚦️check-outcome/weld-run-haz-pass/🔣️.json | en1999.6.1.6.haz.weld-1 | pass | 0.333333333 | 1e-6 |
@@ -44,9 +44,9 @@ Feature: EN 1999 check outcome of committed documents
       | pass-27 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.ltb.fire-1 | pass | 0.0151339545 | 1e-6 |
       | fail-28 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-2.fire.ltb.fire-1 | fail | 1000000 | 1e-6 |
       | pass-29 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-2.fire.theta-cr.fire-1 | pass | 0.204702235 | 1e-6 |
-      | pass-30 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-3.fat.fat-1 | pass | 0 | 1e-6 |
-      | fail-31 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-3.fat.fat-1 | fail | 8.3167404 | 1e-6 |
-      | fail-32 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-3.fat.range.fat-1 | fail | 1.61471842 | 1e-6 |
+      | pass-30 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-3.fat.fat-1 | pass | 0.353194112 | 1e-6 |
+      | fail-31 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-3.fat.fat-1 | fail | 30.2265340 | 1e-6 |
+      | fail-32 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-3.fat.range.fat-1 | fail | 2.17986987 | 1e-6 |
       | pass-33 | shared://🚦️check-outcome/bolts-spread-fail/🔣️.json | en1999.1-4.axial.sheet-pass | pass | 0.0880011 | 1e-6 |
       | fail-34 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1999.1-4.axial.sheet-pass | fail | 36.1030154 | 1e-6 |
       | pass-35 | shared://🚦️check-outcome/calm-pass/🔣️.json | en1999.1-4.bend.sheet-pass | pass | 0.1062072 | 1e-6 |

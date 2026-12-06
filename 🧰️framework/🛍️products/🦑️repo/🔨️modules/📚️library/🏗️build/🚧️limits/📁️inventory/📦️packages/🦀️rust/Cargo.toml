@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-limits-inventory"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Physical source inventory for repository limits"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-process-stdio = { path = "../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
+semio-framework-schema-validator.workspace = true
+semio-framework-store-gate = { path = "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
+serde_json.workspace = true

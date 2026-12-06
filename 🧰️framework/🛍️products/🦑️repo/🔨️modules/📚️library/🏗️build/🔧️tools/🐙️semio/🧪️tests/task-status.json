@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "absent",
+      "files": [],
+      "expected": {
+        "entries": 0,
+        "bytes": 0
+      },
+      "native": "observe"
+    },
+    {
+      "id": "nested-action-and-cas",
+      "files": [
+        {
+          "path": "ac/a/one",
+          "content": "abc"
+        },
+        {
+          "path": "ac/a/two",
+          "content": ""
+        },
+        {
+          "path": "ac/deep/x/three",
+          "content": "12345"
+        },
+        {
+          "path": "cas/aa/blob",
+          "content": "four"
+        },
+        {
+          "path": "tmp/ignored",
+          "content": "ignore me"
+        }
+      ],
+      "expected": {
+        "entries": 3,
+        "bytes": 12
+      },
+      "native": "observe"
+    },
+    {
+      "id": "cas-only",
+      "files": [
+        {
+          "path": "cas/a",
+          "content": "hello"
+        }
+      ],
+      "expected": {
+        "entries": 0,
+        "bytes": 5
+      },
+      "native": "observe"
+    },
+    {
+      "id": "file-link",
+      "files": [
+        {
+          "path": "ac/base",
+          "content": "abc"
+        }
+      ],
+      "links": [
+        {
+          "path": "ac/link",
+          "target": "base"
+        }
+      ],
+      "expected": {
+        "entries": 2,
+        "bytes": 6
+      },
+      "native": "unavailable"
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "missing-products-authority",
+      "native": "unavailable"
+    },
+    {
+      "id": "changed-products-owner",
+      "native": "unavailable"
+    },
+    {
+      "id": "symlinked-products-root",
+      "native": "unavailable"
+    },
+    {
+      "id": "symlinked-store-parent",
+      "native": "unavailable"
+    },
+    {
+      "id": "cancel-before-read",
+      "native": "cancelled"
+    },
+    {
+      "id": "cancel-during-scan",
+      "native": "cancelled"
+    }
+  ],
+  "commands": [
+    {
+      "args": [
+        "cache",
+        "status",
+        "--tasks",
+        "--tool=semio"
+      ],
+      "format": "json",
+      "languages": [
+        "en",
+        "de"
+      ]
+    },
+    {
+      "args": [
+        "--json",
+        "cache",
+        "status",
+        "--tasks",
+        "--tool=semio"
+      ],
+      "format": "json",
+      "languages": [
+        "en",
+        "de"
+      ]
+    }
+  ]
+}

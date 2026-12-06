@@ -1,5 +1,22 @@
 use super::*;
 
+#[test]
+fn recording_tree_paths_keep_exact_scope_and_record_order() {
+    let file = |path| json!({"id":path,"path":path,"uri":"","name":"","extension":"rs","kind":"code","emoji":"","ignored":false,"generated":false});
+    let folder = |path| json!({"id":path,"path":path,"uri":"","name":"","kind":"organization","emoji":"","ignored":false,"generated":false});
+    let context = RecordingContext::from_json(&json!({
+        "files":[file("a/z.rs"), file("aa/other.rs"), file("a/a.rs")],
+        "folders":[folder("a/nested"), folder("aa"), folder("a")],
+    })).unwrap();
+    let (folders, files) = context.tree_paths("a", true);
+    assert_eq!(folders.iter().map(|record| record.path.as_str()).collect::<Vec<_>>(), ["a/nested", "a"]);
+    assert_eq!(files.iter().map(|record| record.path.as_str()).collect::<Vec<_>>(), ["a/z.rs", "a/a.rs"]);
+    let (folders, files) = context.tree_paths("a/a.rs", true);
+    assert!(folders.is_empty());
+    assert_eq!(files[0].path, "a/a.rs");
+    assert_eq!(files.len(), 1);
+}
+
 fn projection_of(source: &str) -> String {
     serde_json::to_string(&parse(source).expect("parses").projection()).expect("serialises")
 }

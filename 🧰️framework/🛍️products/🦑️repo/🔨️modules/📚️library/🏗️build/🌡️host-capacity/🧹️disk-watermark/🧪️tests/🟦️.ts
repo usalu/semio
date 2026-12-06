@@ -22,7 +22,9 @@ import {cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️led
 import {resolveMachineTotalV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import {createDiskWatermarkV1,type DiskWatermarkRunRequestV1} from "../🎛️controller/🟦️.ts";
 import {createDiskWatermarkOverrideReaderV1,createUnmanagedDirectoryCensusV1,measureDiskImageFactsV1,measureDiskWatermarkFactsV1,runDiskWatermarkReclaimV1,takeDiskWatermarkLeaseV1} from "../🔌️real/🟦️.ts";
-import {DISK_WATERMARK_POLICY_V1,awaitDiskWatermarkV1,decideDiskWatermarkV1,diskWatermarkLevelV1,diskWatermarkRuleBytesV1,diskWatermarkStatePathV1,formatDiskWatermarkStatusV1,heavyDiskAdmissionV1,isDiskWatermarkStateV1,readDiskWatermarkOverrideV1,readDiskWatermarkPolicyV1,readDiskWatermarkStateV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskWatermarkOverrideV1,type DiskWatermarkStateV1} from "../🟦️.ts";
+import hostGrowthCases from "./🧫️fixtures/💾️host-growth.json";
+import inodeCases from "./🧫️fixtures/📇️inodes.json";
+import {DISK_WATERMARK_POLICY_V1,diskHostGrowthBytesV1,diskHostRequiredBytesV1,awaitDiskWatermarkV1,decideDiskWatermarkV1,diskFactsInodeMarksV1,diskInodeLevelV1,diskInodeMarksV1,diskWatermarkReclaimV1,diskWatermarkLevelV1,diskWatermarkRuleBytesV1,diskWatermarkStatePathV1,formatDiskWatermarkStatusV1,heavyDiskAdmissionV1,isDiskWatermarkStateV1,readDiskWatermarkOverrideV1,readDiskWatermarkPolicyV1,readDiskWatermarkStateV1,resolveDiskImageMarksV1,resolveDiskWatermarksV1,type DiskWatermarkOverrideV1,type DiskWatermarkStateV1} from "../🟦️.ts";
 import policyDocument from "../🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
 import corpus from "./🧫️fixtures/🔣️.json";
@@ -176,10 +178,10 @@ test("a decision starts at most one reclaim: a hard reclaim is never replaced by
  expect(decide(10*GIB,{level:"soft",running:run("soft","image")}).action,"an image reclaim frees no host space").toBe("escalate");
  expect(decide(10*GIB,{level:"soft",running:run("soft","image"),last:{level:"hard",endedMs:99000,freedBytes:0,outcome:"futile"}}).action,"nothing is cancelled for a hard reclaim that would have to cool down").toBe("none");
  expect(decide(10*GIB,{level:"soft",running:run("soft","host")},"observe").action).toBe("none");
- expect(decide(10*GIB,{level:"ok"},"observe")).toEqual({level:"hard",action:"observe",start:"hard"});
+ expect(decide(10*GIB,{level:"ok"},"observe")).toEqual({level:"hard",driver:"bytes",action:"observe",start:"hard"});
  expect(decide(20*GIB,{level:"ok",last:{level:"soft",endedMs:99000,freedBytes:0,outcome:"futile"}}).action).toBe("cool");
  expect(decide(10*GIB,{level:"soft",last:{level:"soft",endedMs:99000,freedBytes:0,outcome:"futile"}}).action).toBe("start");
- expect(decide(10*GIB,{level:"hard",last:{level:"hard",endedMs:99000,freedBytes:0,outcome:"futile"}})).toEqual({level:"hard",action:"cool",untilMs:99000+DISK_WATERMARK_POLICY_V1.levels.hard.cooldownMilliseconds});
+ expect(decide(10*GIB,{level:"hard",last:{level:"hard",endedMs:99000,freedBytes:0,outcome:"futile"}})).toEqual({level:"hard",driver:"bytes",action:"cool",untilMs:99000+DISK_WATERMARK_POLICY_V1.levels.hard.cooldownMilliseconds});
  expect(decide(20*GIB,{level:"ok",last:{level:"soft",endedMs:99000,freedBytes:0,outcome:"escalated"}}).action).toBe("start");
 });
 
@@ -390,6 +392,15 @@ test("every shard image of a partition is measured on its own, the home image un
  ]);
 });
 
+test("a directory partition is judged by its declared capacity, never by the byte size of its fixed.dir anchor",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"semio-directory-partition-"));
+ try{
+  writeFileSync(join(directory,"fixed.dir"),JSON.stringify({version:1,kind:"directory-partition",filesystemBytes:96*GIB}));
+  const rows=measureDiskImageFactsV1("/work",["rust"],{directoryOf:()=>({directory,capacityBytes:96*GIB}),mountedFreeBytes:()=>90*GIB,allocatedBytes:()=>null,shards:()=>undefined});
+  expect(rows).toEqual([{id:"rust",capacityBytes:96*GIB,freeBytes:90*GIB}]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
 test("repo cache status prints what the host holds for an image beyond what is in use, for the home image and for shards",()=>{
  expect(hostBlocksV1("/nowhere",{state:"detached",usedBytes:1},()=>undefined)).toEqual({});
  expect(hostBlocksV1("/nowhere",{state:"mounted",usedBytes:1},()=>undefined)).toEqual({});
@@ -499,4 +510,97 @@ test("the hard reclaim runs as an interactive request and every reclaim leaves a
 test("a compiler below the Rust image only allows the online return of its freed blocks: the skip reason exists in the receipt schema",()=>{
  const resetSchema=JSON.parse(readFileSync(join(import.meta.dir,"../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json"),"utf8")) as {$defs:{ImageReclaimSkipReason:{enum:string[]}}};
  expect(resetSchema.$defs.ImageReclaimSkipReason.enum).toContain("compiler-active");
+});
+
+test("watermark ledger children preserve recovery ownership without marking a growth task",async()=>{
+ const rows=JSON.parse(readFileSync(join(import.meta.dir,"reclaim-child.json"),"utf8")) as {scope:"host"|"image"|"grow";args:string[];marker:string|null}[];
+ const directory=fresh(),script=join(directory,"marker.js");
+ writeFileSync(script,'console.log(JSON.stringify({args:process.argv.slice(2),marker:process.env.SEMIO_DISK_RECOVERY_CHILD??null}));');
+ const Ajv=(await import("ajv")).default;
+ const check=new Ajv({strictTuples:false}).compile({type:"object",required:["args","marker"],if:{properties:{args:{type:"array",minItems:2,items:[{const:"cache"},{const:"gc"}]}}},then:{properties:{marker:{const:"1"}}},else:{properties:{marker:{type:"null"}}}});
+ for(const row of rows){
+  const lines:string[]=[];
+  const result=await runDiskWatermarkReclaimV1({workspace:directory,environment:{...process.env,SEMIO_DISK_RECOVERY_CHILD:"foreign"},command:[process.execPath,script]},{scope:row.scope,level:"hard",arguments:row.args,signal:new AbortController().signal,spawned:()=>undefined,progress:line=>{lines.push(line);}});
+  expect(result.exitCode).toBe(0);
+  const observed=JSON.parse(lines[0]!);
+  expect(check(observed)).toBe(true);
+  expect(observed).toEqual({args:row.args,marker:row.marker});
+ }
+});
+
+test("a heavy command waits on the host watermark only for the bytes that grow the host, judged like the independent Python model",async()=>{
+ const run=spawnSync(python,["-I",join(import.meta.dir,"./🐍️oracle/💾️host-growth.py")],{input:JSON.stringify(hostGrowthCases),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const oracle=JSON.parse(run.stdout) as {growth:number;required:number}[];
+ hostGrowthCases.forEach((row,at)=>{
+  const input=row.input as {needBytes:number;hardBytes:number;emergencyBytes:number;image?:Parameters<typeof diskHostGrowthBytesV1>[1]},growth=diskHostGrowthBytesV1(input.needBytes,input.image),required=diskHostRequiredBytesV1(input.hardBytes,growth,input.emergencyBytes,input.image!==undefined);
+  expect({growth,required},row.name).toEqual(row.expected);expect(oracle[at],row.name).toEqual(row.expected);
+ });
+});
+
+test("inode watermarks, levels and heavy need are judged like the independent Python model",()=>{
+ const run=spawnSync(python,["-I",join(import.meta.dir,"./🐍️oracle/📇️inodes.py")],{input:JSON.stringify({policy:DISK_WATERMARK_POLICY_V1.inodes,cases:inodeCases}),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const oracle=JSON.parse(run.stdout) as unknown[],rank={ok:0,soft:1,hard:2};
+ inodeCases.forEach((row,at)=>{
+  const input=row.input as {totalFiles?:number;freeFiles?:number;previous?:"ok"|"soft"|"hard";byteLevel?:"ok"|"soft"|"hard"},marks=input.totalFiles===undefined?undefined:diskInodeMarksV1(input.totalFiles),inode=diskInodeLevelV1(input.freeFiles,marks,input.previous??"ok"),byte=input.byteLevel??"ok";
+  const actual={hardFiles:marks?.hardFiles??null,softFiles:marks?.softFiles??null,level:rank[inode]>rank[byte]?inode:byte,requiredFiles:marks===undefined?null:marks.hardFiles+DISK_WATERMARK_POLICY_V1.inodes.heavyNeedFiles,driver:rank[inode]>rank[byte]?"inodes":"bytes"};
+  expect(actual,row.name).toEqual(row.expected as never);expect(oracle[at],row.name).toEqual(row.expected);
+ });
+});
+
+test("the level is the worse of bytes and inodes and an inode-driven reclaim names the many-small-files trees",()=>{
+ const marks=resolveDiskWatermarksV1({platform:"linux",totalBytes:1000*GIB}),inodes={freeFiles:90000,marks:diskInodeMarksV1(5971968)},base={freeBytes:600*GIB,marks,memory:{level:"ok" as const},nowMs:0,mode:"enforce" as const};
+ expect(decideDiskWatermarkV1(base)).toEqual({level:"ok",driver:"bytes",action:"none"});
+ const decision=decideDiskWatermarkV1({...base,inodes});
+ expect(decision).toEqual({level:"hard",driver:"inodes",action:"start",start:"hard"});
+ const plan=diskWatermarkReclaimV1("hard",base.freeBytes,marks,DISK_WATERMARK_POLICY_V1,"inodes",inodes);
+ expect(plan.reclaimFiles).toBe(inodes.marks.softFiles+inodes.marks.hysteresisFiles-inodes.freeFiles);
+ expect(plan.arguments).toEqual(["cache","gc","--resource=inodes",`--reclaim=${plan.reclaimFiles}`,`--area=${DISK_WATERMARK_POLICY_V1.inodes.areas.join(",")}`]);
+ expect(diskWatermarkReclaimV1("hard",base.freeBytes,marks).arguments.join(" ")).not.toContain("--resource");
+ expect(diskFactsInodeMarksV1({partition:"C:",totalBytes:GIB,freeBytes:GIB})).toBeUndefined();
+ expect(decideDiskWatermarkV1({...base,freeBytes:1*GIB,inodes:{freeFiles:10_000_000,marks:diskInodeMarksV1(20_000_000)}}).driver).toBe("bytes");
+});
+
+test("an inode-driven reclaim runs `cache gc --resource=inodes` and is judged by the inodes it freed, not by bytes",async()=>{
+ const total=5971968,states:DiskWatermarkStateV1[]=[],requests:DiskWatermarkRunRequestV1[]=[];let freeFiles=90000,at=0;
+ const controller=createDiskWatermarkV1({policy:ENFORCING,platform:"linux",pid:7,facts:()=>({partition:"/home",totalBytes:1000*GIB,freeBytes:600*GIB,totalFiles:total,freeFiles}),now:()=>at,override:()=>({source:"default"}),lease:()=>()=>undefined,write:()=>undefined,publish:state=>{states.push(state);},run:async request=>{requests.push(request);freeFiles+=300000;return{exitCode:0};}});
+ at=1000;controller.tick("enforce");await idle();await idle();
+ expect(requests.length).toBe(1);
+ expect(requests[0]!.arguments.slice(0,3)).toEqual(["cache","gc","--resource=inodes"]);
+ expect(requests[0]!.arguments[3]).toMatch(/^--reclaim=\d+$/u);
+ const state=controller.state();
+ expect(state.driver).toBe("inodes");
+ expect(state.last?.outcome).toBe("reclaimed");
+ expect(state.last?.freedFiles).toBe(300000);
+ expect(isDiskWatermarkStateV1(JSON.parse(JSON.stringify(state)))).toBe(true);
+ expect(formatDiskWatermarkStatusV1("en",state,at).join("\n")).toContain("freed 300000 file slots");
+});
+
+test("a heavy admission waits for inodes below the hard mark plus the need of the command, with a line in both languages, and `repo capacity status` shows the free inodes",async()=>{
+ const total=5971968,marks=resolveDiskWatermarksV1({platform:"linux",totalBytes:1000*GIB}),required=diskInodeMarksV1(total).hardFiles+DISK_WATERMARK_POLICY_V1.inodes.heavyNeedFiles;
+ const wait=async(freeFiles:number,language:"en"|"de")=>{const lines:string[]=[];const outcome=await awaitDiskWatermarkV1({facts:()=>({partition:"/home",totalBytes:1000*GIB,freeBytes:600*GIB,totalFiles:total,freeFiles}),marks:()=>marks,state:()=>null,needBytes:GIB,now:()=>0,sleep:async()=>{},report:line=>lines.push(line),language});return{outcome:outcome.outcome,lines};};
+ expect((await wait(required,"en")).outcome).toBe("clear");
+ expect((await wait(required-1,"en")).outcome).toBe("no-controller");
+ const laneNeed=183267,laneRequired=diskInodeMarksV1(total).hardFiles+laneNeed;
+ const lane=(freeFiles:number)=>awaitDiskWatermarkV1({facts:()=>({partition:"/home",totalBytes:1000*GIB,freeBytes:600*GIB,totalFiles:total,freeFiles}),marks:()=>marks,state:()=>null,needBytes:0,needFiles:laneNeed,now:()=>0,sleep:async()=>{},report:()=>{}});
+ expect((await lane(laneRequired)).outcome).toBe("clear");
+ expect((await lane(laneRequired-1)).outcome).toBe("no-controller");
+ let at=0;const lines:string[]=[],published={version:1 as const,atMs:0,pid:1,mode:"enforce" as const,enabled:true,platform:"linux",source:"default" as const,level:"hard" as const,gc:{state:"idle" as const},counters:{started:0,escalated:0,cancelled:0,failed:0,futile:0}};
+ const result=await awaitDiskWatermarkV1({facts:()=>({partition:"/home",totalBytes:1000*GIB,freeBytes:600*GIB,totalFiles:total,freeFiles:at<2?required-1:required}),marks:()=>marks,state:()=>published,needBytes:GIB,now:()=>at*1000,sleep:async()=>{at++;},report:line=>lines.push(line),language:"both"});
+ expect(result.outcome).toBe("waited");
+ expect(lines[0]).toContain("waiting for inodes");expect(lines[0]).toContain("es wird auf Inodes gewartet");expect(lines[0]).toContain(String(required));
+ const state={...published,volume:{partition:"/home",totalBytes:1000*GIB,freeBytes:600*GIB,totalFiles:total,freeFiles:90000},thresholds:{softBytes:marks.softBytes,hardBytes:marks.hardBytes,targetBytes:marks.targetBytes,softFiles:238880,hardFiles:119440}};
+ expect(isDiskWatermarkStateV1(state)).toBe(true);
+ expect(formatDiskWatermarkStatusV1("en",state,0).join("\n")).toContain("90000 of 5971968 file slots free");
+ expect(formatDiskWatermarkStatusV1("de",state,0).join("\n")).toContain("90000 von 5971968 Dateiplätzen frei");
+});
+
+test("a command that writes into a fixed image passes with the host below the hard watermark, a host-growing one does not",async()=>{
+ const marks=resolveDiskWatermarksV1({platform:"darwin",totalBytes:228*GIB}),fixed={id:"rust",capacityBytes:55*GIB,freeBytes:30*GIB,allocatedBytes:55*GIB},sparse={...fixed,allocatedBytes:25*GIB};
+ const wait=(image:typeof fixed,free:number)=>awaitDiskWatermarkV1({facts:()=>({partition:"/",totalBytes:228*GIB,freeBytes:free}),marks:()=>marks,state:()=>null,needBytes:4*GIB,images:()=>[image],imageMarks:()=>resolveDiskImageMarksV1({capacityBytes:image.capacityBytes}),now:()=>0,sleep:async()=>{},report:()=>{}});
+ const host=marks.hardBytes-3*GIB;
+ expect((await wait(fixed,host)).outcome).toBe("clear");
+ expect((await wait(sparse,host)).outcome).toBe("no-controller");
+ expect((await wait(fixed,DISK_WATERMARK_POLICY_V1.admission.hostEmergencyBytes-1)).outcome).toBe("no-controller");
 });

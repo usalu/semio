@@ -1,0 +1,11 @@
+[
+  {"name":"both incumbents live", "reverse":"live", "journey":"live", "clean":true, "claimed":true, "launched":false, "expected":"wait"},
+  {"name":"reverse timed out, journey draining", "reverse":"timeout", "journey":"live", "clean":true, "claimed":true, "launched":false, "expected":"wait"},
+  {"name":"both terminal", "reverse":"timeout", "journey":"stopped", "clean":true, "claimed":true, "launched":false, "expected":"launch"},
+  {"name":"replacement already launched", "reverse":"timeout", "journey":"stopped", "clean":true, "claimed":true, "launched":true, "expected":"wait"},
+  {"name":"reverse unexpected death", "reverse":"failed", "journey":"stopped", "clean":true, "claimed":true, "launched":false, "expected":"abort"},
+  {"name":"journey unexpected death", "reverse":"timeout", "journey":"failed", "clean":true, "claimed":true, "launched":false, "expected":"abort"},
+  {"name":"output claimed", "reverse":"timeout", "journey":"stopped", "clean":false, "claimed":true, "launched":false, "expected":"abort"},
+  {"name":"shadow absent", "reverse":"timeout", "journey":"stopped", "clean":true, "claimed":false, "launched":false, "expected":"abort"},
+  {"name":"journey stopped during reverse sampling", "reverse":"live", "journey":"stopped", "clean":true, "claimed":true, "launched":false, "expected":"wait"}
+]

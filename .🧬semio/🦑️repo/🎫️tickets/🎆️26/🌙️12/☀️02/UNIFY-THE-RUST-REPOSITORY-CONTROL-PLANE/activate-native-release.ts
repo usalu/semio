@@ -7,7 +7,7 @@ import {pathToFileURL} from "node:url";
 import {withReleaseInstallationInvocation} from "./with-release-installation.ts";
 const [root, interfaceReport, plannerReport] = process.argv.slice(2);
 assert(root && interfaceReport && plannerReport, "Two completed release acceptance reports required");
-const interfaces = ["command-help","build-queries","graph-channel","verify-guarded-bun-public.mjs","verify-installed-tool.mjs","verify-build-routes.mjs","verify-case-mcp.mjs","verify-mcp-sdk.mjs","verify-mcp-roots.mjs","verify-mcp-ticket-lifecycle.mjs","public-cas-status","live-tool-inventory","startup"];
+const interfaces = ["command-help","build-queries","graph-channel","verify-guarded-bun-public.mjs","verify-installed-tool.mjs","verify-build-routes.mjs","verify-case-mcp.mjs","verify-mcp-sdk.mjs","verify-mcp-roots.mjs","verify-domain-mcp-roots.mjs","verify-mcp-ticket-lifecycle.mjs","public-cas-status","live-tool-inventory","mcp-dry-run","mcp-native-port","mcp-dashboard-activity","mcp-stage-sdk","startup"];
 const planner = ["affected","plan-arguments","path-refusals","import-plan","table-plan","members","path-components","test-selection","test-alias","empty-execution","execution-arguments"];
 function accepted(path:string, names:string[]){
  const report=JSON.parse(readFileSync(path,"utf8"));

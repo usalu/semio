@@ -1,10 +1,12 @@
 //! 📣️ The bilingual notices of the faults the CAD import routes refuse with. See [`super`].
 
+use semio_plugin::{Fault, FaultCode, FaultOrigin};
+use semio_s_artifact_cad_cad_inferences::linked_edit::{CadLinkedEditOutcome, CadUnlinkWarning};
 use semio_ui_locale::LocalizedLabel;
 use std::sync::LazyLock;
 
 /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 15] = [
+pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 17] = [
     ("cad.import.oversize", "This file holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.", "Diese Datei enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."),
     ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, OBJ, STL, GLB, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, OBJ-, STL-, GLB-, DWG- oder räumliche JSON-Szenendatei."),
     ("cad.import.unreadable", "This file could not be read as {format}.", "Diese Datei konnte nicht als {format} gelesen werden."),
@@ -19,6 +21,8 @@ pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 15] = [
     ("cad.child-edit.child-stale", "The {pane} model changed while this edit was being prepared. Repeat the edit.", "Das Modell im Bereich {pane} hat sich geändert, während diese Änderung vorbereitet wurde. Wiederhole die Änderung."),
     ("cad.child-edit.authority-refused", "This edit was not authorised for the {pane} model. Repeat the edit.", "Diese Änderung wurde für das Modell im Bereich {pane} nicht freigegeben. Wiederhole die Änderung."),
     ("cad.action.flag-value-required", "The action \"{action}\" requires the true-or-false value \"{flag}\" that it sets.", "Die Aktion \"{action}\" verlangt den Wahrheitswert \"{flag}\", den sie festlegt."),
+    ("cad.link.models-unlinked", "This edit in \"{origin}\" cannot be carried into \"{model}\": the models are no longer linked.", "Diese Änderung in \"{origin}\" kann nicht in \"{model}\" übernommen werden: Die Modelle sind nicht mehr verknüpft."),
+    ("cad.link.edit-refused", "This edit cannot be carried out: it names a primitive or a model that the model space does not hold.", "Diese Änderung kann nicht ausgeführt werden: Sie nennt ein Primitiv oder ein Modell, das der Modellraum nicht enthält."),
     ("cad.export.empty-pane", "The current pane has no solid to export.", "Der aktuelle Bereich enthält keinen Volumenkörper zum Exportieren."),
 ];
 
@@ -26,4 +30,34 @@ static NOTICES: LazyLock<Vec<(&'static str, LocalizedLabel)>> = LazyLock::new(||
 
 pub(crate) fn cad_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     &NOTICES
+}
+
+/// 🔗️ The typed fault a linked edit raises for a model it could not carry the edit into; its `{origin}` and `{model}` fill the bilingual notice `cad.link.models-unlinked`.
+pub fn cad_unlink_fault(warning: &CadUnlinkWarning) -> Fault {
+    Fault::new(FaultOrigin::App, FaultCode::new(warning.code), format!("{}: the edit in {} cannot reach {}", warning.code, warning.origin_model_id, warning.model_id))
+        .with_param("origin", warning.origin_model_id.as_str())
+        .with_param("model", warning.model_id.as_str())
+}
+
+/// 🔗️ One [`cad_unlink_fault`] per model the linked edit could not be carried into, in outcome order.
+pub fn cad_unlink_faults(outcome: &CadLinkedEditOutcome) -> Vec<Fault> {
+    outcome.warnings.iter().map(cad_unlink_fault).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unlink_fault_carries_notice_code_and_both_models() {
+        let warning = CadUnlinkWarning { code: "cad.link.models-unlinked", origin_model_id: "shape".into(), model_id: "energy".into(), primitive_ids: vec![] };
+        let fault = cad_unlink_fault(&warning);
+        let (_, en, de) = CAD_IMPORT_NOTICE_TEXTS.iter().find(|(code, _, _)| *code == warning.code).expect("notice registered");
+        assert!(en.contains("{origin}") && en.contains("{model}") && de.contains("{origin}") && de.contains("{model}"));
+        assert!(cad_fault_notices().iter().any(|(code, _)| *code == warning.code));
+        assert!(format!("{fault:?}").contains("energy") && format!("{fault:?}").contains("shape"));
+        let outcome = CadLinkedEditOutcome { edited: Vec::new(), warnings: vec![warning.clone(), warning] };
+        assert_eq!(cad_unlink_faults(&outcome).len(), 2);
+        assert!(CAD_IMPORT_NOTICE_TEXTS.iter().any(|(code, _, _)| *code == "cad.link.edit-refused"));
+    }
 }

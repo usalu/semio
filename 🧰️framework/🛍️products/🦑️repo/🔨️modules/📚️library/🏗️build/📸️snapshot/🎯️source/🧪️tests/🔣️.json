@@ -1,97 +1,508 @@
 {
   "options": [
-    { "argv": ["run", "a:b", "--source=snapshot", "--configuration=release"], "remaining": ["run", "a:b", "--configuration=release"], "choice": "snapshot" },
-    { "argv": ["run", "a:b", "--source", "live"], "remaining": ["run", "a:b"], "choice": "live" },
-    { "argv": ["run", "a:b"], "remaining": ["run", "a:b"], "choice": null },
-    { "argv": ["run", "a:b", "--", "--source=live"], "remaining": ["run", "a:b", "--", "--source=live"], "choice": null },
-    { "argv": ["run", "a:b", "--source=snapshot", "--source", "snapshot"], "remaining": ["run", "a:b"], "choice": "snapshot" },
-    { "argv": ["run", "a:b", "--source=snapshot", "--source=live"], "refused": true },
-    { "argv": ["run", "a:b", "--source=none"], "refused": true },
-    { "argv": ["run", "a:b", "--source"], "refused": true }
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--source=snapshot",
+        "--configuration=release"
+      ],
+      "remaining": [
+        "run",
+        "a:b",
+        "--configuration=release"
+      ],
+      "choice": "snapshot"
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--source",
+        "live"
+      ],
+      "remaining": [
+        "run",
+        "a:b"
+      ],
+      "choice": "live"
+    },
+    {
+      "argv": [
+        "run",
+        "a:b"
+      ],
+      "remaining": [
+        "run",
+        "a:b"
+      ],
+      "choice": null
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--",
+        "--source=live"
+      ],
+      "remaining": [
+        "run",
+        "a:b",
+        "--",
+        "--source=live"
+      ],
+      "choice": null
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--source=snapshot",
+        "--source",
+        "snapshot"
+      ],
+      "remaining": [
+        "run",
+        "a:b"
+      ],
+      "choice": "snapshot"
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--source=snapshot",
+        "--source=live"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--source=none"
+      ],
+      "refused": true
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--source"
+      ],
+      "refused": true
+    }
   ],
   "declarations": [
-    { "value": { "kind": "snapshot", "roots": ["media", ".cargo"] }, "valid": true },
-    { "value": { "kind": "live" }, "valid": true },
-    { "value": { "kind": "clone" }, "valid": false },
-    { "value": {}, "valid": false },
-    { "value": { "kind": "snapshot", "roots": ["a/b"] }, "valid": false },
-    { "value": { "kind": "snapshot", "roots": [".."] }, "valid": false },
-    { "value": { "kind": "snapshot", "roots": ["media", "media"] }, "valid": false },
-    { "value": { "kind": "snapshot", "extra": true }, "valid": false }
+    {
+      "value": {
+        "kind": "snapshot",
+        "roots": [
+          "media",
+          ".cargo"
+        ]
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "kind": "live"
+      },
+      "valid": true
+    },
+    {
+      "value": {
+        "kind": "clone"
+      },
+      "valid": false
+    },
+    {
+      "value": {},
+      "valid": false
+    },
+    {
+      "value": {
+        "kind": "snapshot",
+        "roots": [
+          "a/b"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "kind": "snapshot",
+        "roots": [
+          ".."
+        ]
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "kind": "snapshot",
+        "roots": [
+          "media",
+          "media"
+        ]
+      },
+      "valid": false
+    },
+    {
+      "value": {
+        "kind": "snapshot",
+        "extra": true
+      },
+      "valid": false
+    }
   ],
   "plans": [
     {
       "name": "a declared snapshot task resolves its sorted roots and literal outputs below the project root",
-      "operation": ["run", "@x/play:build"],
-      "owner": { "name": "@x/play", "root": "p/play", "manifest": "p/play/📋️project.json" },
-      "target": { "outputs": ["{projectRoot}/.store/build.json", "{workspaceRoot}/dist/cdn/", "{projectRoot}/.store/build.json"], "metadata": { "semio": { "executionSource": { "kind": "snapshot", "roots": ["media", ".cargo"] } } } },
-      "expect": { "kind": "snapshot", "from": "declared", "roots": [".cargo", "media"], "outputs": ["dist/cdn", "p/play/.store/build.json"] }
+      "operation": [
+        "run",
+        "@x/play:build"
+      ],
+      "owner": {
+        "name": "@x/play",
+        "root": "p/play",
+        "manifest": "p/play/📋️project.json"
+      },
+      "target": {
+        "outputs": [
+          "{projectRoot}/.store/build.json",
+          "{workspaceRoot}/dist/cdn/",
+          "{projectRoot}/.store/build.json"
+        ],
+        "metadata": {
+          "semio": {
+            "executionSource": {
+              "kind": "snapshot",
+              "roots": [
+                "media",
+                ".cargo"
+              ]
+            }
+          }
+        }
+      },
+      "expect": {
+        "kind": "snapshot",
+        "from": "declared",
+        "roots": [
+          ".cargo",
+          "media"
+        ],
+        "outputs": [
+          "dist/cdn",
+          "p/play/.store/build.json"
+        ]
+      }
     },
     {
       "name": "the option wins over the declaration",
-      "operation": ["run", "@x/play:build"],
+      "operation": [
+        "run",
+        "@x/play:build"
+      ],
       "choice": "live",
-      "owner": { "name": "@x/play", "root": "p/play", "manifest": "p/play/📋️project.json" },
-      "target": { "outputs": [], "metadata": { "semio": { "executionSource": { "kind": "snapshot" } } } },
-      "expect": { "kind": "live", "from": "option", "roots": [], "outputs": [] }
+      "owner": {
+        "name": "@x/play",
+        "root": "p/play",
+        "manifest": "p/play/📋️project.json"
+      },
+      "target": {
+        "outputs": [],
+        "metadata": {
+          "semio": {
+            "executionSource": {
+              "kind": "snapshot"
+            }
+          }
+        }
+      },
+      "expect": {
+        "kind": "live",
+        "from": "option",
+        "roots": [],
+        "outputs": []
+      }
     },
     {
       "name": "an undeclared task without an option runs as before",
-      "operation": ["run", "@x/play:build"],
-      "owner": { "name": "@x/play", "root": "p/play", "manifest": "p/play/📋️project.json" },
-      "target": { "outputs": ["{projectRoot}/o"] },
+      "operation": [
+        "run",
+        "@x/play:build"
+      ],
+      "owner": {
+        "name": "@x/play",
+        "root": "p/play",
+        "manifest": "p/play/📋️project.json"
+      },
+      "target": {
+        "outputs": [
+          "{projectRoot}/o"
+        ]
+      },
       "expect": null
     },
     {
       "name": "the option makes an undeclared task run on the snapshot",
-      "operation": ["run", "@x/play:build", "--configuration=release"],
+      "operation": [
+        "run",
+        "@x/play:build",
+        "--configuration=release"
+      ],
       "choice": "snapshot",
-      "owner": { "name": "@x/play", "root": ".", "manifest": "📋️project.json" },
-      "target": { "outputs": ["{projectRoot}/o.json"] },
-      "expect": { "kind": "snapshot", "from": "option", "roots": [], "outputs": ["o.json"] }
+      "owner": {
+        "name": "@x/play",
+        "root": ".",
+        "manifest": "📋️project.json"
+      },
+      "target": {
+        "outputs": [
+          "{projectRoot}/o.json"
+        ]
+      },
+      "expect": {
+        "kind": "snapshot",
+        "from": "option",
+        "roots": [],
+        "outputs": [
+          "o.json"
+        ]
+      }
     },
     {
       "name": "a task of no owner is refused when the option asks for the snapshot",
-      "operation": ["run", "@x/missing:build"],
+      "operation": [
+        "run",
+        "@x/missing:build"
+      ],
       "choice": "snapshot",
-      "owner": { "name": "@x/play", "root": "p/play", "manifest": "p/play/📋️project.json" },
+      "owner": {
+        "name": "@x/play",
+        "root": "p/play",
+        "manifest": "p/play/📋️project.json"
+      },
       "target": {},
       "refused": "source.unknown"
     },
     {
       "name": "a pattern output is refused before anything starts",
-      "operation": ["run", "@x/play:build"],
-      "owner": { "name": "@x/play", "root": "p/play", "manifest": "p/play/📋️project.json" },
-      "target": { "outputs": ["{projectRoot}/dist/**"], "metadata": { "semio": { "executionSource": { "kind": "snapshot" } } } },
+      "operation": [
+        "run",
+        "@x/play:build"
+      ],
+      "owner": {
+        "name": "@x/play",
+        "root": "p/play",
+        "manifest": "p/play/📋️project.json"
+      },
+      "target": {
+        "outputs": [
+          "{projectRoot}/dist/**"
+        ],
+        "metadata": {
+          "semio": {
+            "executionSource": {
+              "kind": "snapshot"
+            }
+          }
+        }
+      },
       "refused": "source.pattern"
     },
     {
       "name": "an output that leaves the checkout is refused",
-      "operation": ["run", "@x/play:build"],
-      "owner": { "name": "@x/play", "root": "p/play", "manifest": "p/play/📋️project.json" },
-      "target": { "outputs": ["{projectRoot}/../../../escape"], "metadata": { "semio": { "executionSource": { "kind": "snapshot" } } } },
+      "operation": [
+        "run",
+        "@x/play:build"
+      ],
+      "owner": {
+        "name": "@x/play",
+        "root": "p/play",
+        "manifest": "p/play/📋️project.json"
+      },
+      "target": {
+        "outputs": [
+          "{projectRoot}/../../../escape"
+        ],
+        "metadata": {
+          "semio": {
+            "executionSource": {
+              "kind": "snapshot"
+            }
+          }
+        }
+      },
       "refused": "source.pattern"
     },
     {
       "name": "an invalid declaration is refused",
-      "operation": ["run", "@x/play:build"],
-      "owner": { "name": "@x/play", "root": "p/play", "manifest": "p/play/📋️project.json" },
-      "target": { "metadata": { "semio": { "executionSource": { "kind": "clone" } } } },
+      "operation": [
+        "run",
+        "@x/play:build"
+      ],
+      "owner": {
+        "name": "@x/play",
+        "root": "p/play",
+        "manifest": "p/play/📋️project.json"
+      },
+      "target": {
+        "metadata": {
+          "semio": {
+            "executionSource": {
+              "kind": "clone"
+            }
+          }
+        }
+      },
       "refused": "source.declaration"
     },
     {
       "name": "another command has no execution source",
-      "operation": ["run-many", "--targets=build"],
-      "owner": { "name": "@x/play", "root": "p/play", "manifest": "p/play/📋️project.json" },
+      "operation": [
+        "run-many",
+        "--targets=build"
+      ],
+      "owner": {
+        "name": "@x/play",
+        "root": "p/play",
+        "manifest": "p/play/📋️project.json"
+      },
       "target": {},
       "expect": null
     }
   ],
   "publication": {
-    "outputs": ["out", "single.json"],
-    "snapshot": { "out/build.json": "new", "out/sub/x.txt": "x", "single.json": "{}", "src/code.ts": "snapshot code", "other/untouched.txt": "snapshot only" },
-    "live": { "out/build.json": "old", "out/stale.txt": "stale", "out/sub/y.txt": "y", "single.json": "[]", "src/code.ts": "live code" },
-    "afterLive": { "out/build.json": "new", "out/sub/x.txt": "x", "single.json": "{}", "src/code.ts": "live code" },
-    "removed": ["out/stale.txt", "out/sub/y.txt"]
-  }
+    "outputs": [
+      "out",
+      "single.json"
+    ],
+    "snapshot": {
+      "out/build.json": "new",
+      "out/sub/x.txt": "x",
+      "single.json": "{}",
+      "src/code.ts": "snapshot code",
+      "other/untouched.txt": "snapshot only"
+    },
+    "live": {
+      "out/build.json": "old",
+      "out/stale.txt": "stale",
+      "out/sub/y.txt": "y",
+      "single.json": "[]",
+      "src/code.ts": "live code"
+    },
+    "afterLive": {
+      "out/build.json": "new",
+      "out/sub/x.txt": "x",
+      "single.json": "{}",
+      "src/code.ts": "live code"
+    },
+    "removed": [
+      "out/stale.txt",
+      "out/sub/y.txt"
+    ]
+  },
+  "generated": [
+    {
+      "name": "a declared target resolves from the manifest",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "declared",
+      "outputs": null,
+      "declared": true
+    },
+    {
+      "name": "an activation target is generated with its runtime output",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "activate-cad-react-prototype",
+      "outputs": [
+        "{workspaceRoot}/.cache/b/p/m/browser/prototype/runtime/react/cad"
+      ]
+    },
+    {
+      "name": "a hyphenated variant on the other renderer and profile",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "activate-my-app-wgpu-release",
+      "outputs": [
+        "{workspaceRoot}/.cache/b/p/m/browser/release/runtime/wgpu/my-app"
+      ]
+    },
+    {
+      "name": "serve, dev and prepare targets are generated without outputs",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "dev-cad-react-prototype",
+      "outputs": []
+    },
+    {
+      "name": "serve",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "serve-cad-wgpu-release",
+      "outputs": []
+    },
+    {
+      "name": "prepare",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "prepare-cad-react-release",
+      "outputs": []
+    },
+    {
+      "name": "an unknown operation is not generated",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "explode-cad-react-prototype",
+      "outputs": null
+    },
+    {
+      "name": "an unknown profile is not generated",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "activate-cad-react-nightly",
+      "outputs": null
+    },
+    {
+      "name": "another owner generates nothing of this family",
+      "owner": "@x/other",
+      "target": "activate-cad-react-prototype",
+      "outputs": null
+    },
+    {
+      "name": "a build target publishes its store receipt",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "build-cad-react",
+      "outputs": [
+        "{receipt}"
+      ],
+      "receipt": "build-cad-react"
+    },
+    {
+      "name": "the release build publishes its own receipt",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "build-cad-react-release",
+      "outputs": [
+        "{receipt}"
+      ],
+      "receipt": "build-cad-react-release"
+    },
+    {
+      "name": "native preparation publishes its receipt",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "prepare-cad-native-prototype",
+      "outputs": [
+        "{receipt}"
+      ],
+      "receipt": "prepare-cad-native-prototype"
+    },
+    {
+      "name": "native run and mcp have no outputs",
+      "owner": "@semio-tech/framework-os-dev",
+      "target": "mcp-cad-stdio-release",
+      "outputs": []
+    },
+    {
+      "name": "a session target is not expressible (build-mode outputs, other owner)",
+      "owner": "@semio-tech/plugin-registry",
+      "target": "session-cad",
+      "outputs": null
+    }
+  ]
 }

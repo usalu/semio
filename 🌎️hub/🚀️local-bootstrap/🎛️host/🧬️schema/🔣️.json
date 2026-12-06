@@ -27,6 +27,15 @@
     }
   },
   "definitions": {
+    "RetainedSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "digest"],
+      "properties": {
+        "root": {"type": "string", "minLength": 1, "maxLength": 256},
+        "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
     "Policy": {
       "const": {
         "maximumActiveRuns": 8,

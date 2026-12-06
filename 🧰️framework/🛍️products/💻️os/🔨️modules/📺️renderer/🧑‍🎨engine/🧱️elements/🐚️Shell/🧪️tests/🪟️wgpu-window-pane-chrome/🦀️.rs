@@ -388,6 +388,30 @@ fn a_panes_utility_rail_is_derived_per_pane() {
     assert!(pressed(&shell, "pane-perspective").is_empty(), "🧰️ its sibling pane of the same kind does not");
 }
 
+/// 🧰️ A retained utility hit carries its pane identity through the same shell route as accessibility.
+#[test]
+fn utility_pointer_dispatch_preserves_the_originating_pane() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🧰️utility-pointer/🔣️.json")).unwrap();
+    let window = fixture["windowId"].as_str().unwrap();
+    let other = fixture["otherWindowId"].as_str().unwrap();
+    let utility = fixture["utilityId"].as_str().unwrap();
+    let mut shell = split_pane_shell();
+    shell.windows.active_window_id = Some(other.to_string());
+    let session = shell.docs.session.clone().unwrap();
+    let nodes = shell.dock.derive_window_utility_nodes(&session, window, &shell.prefs, &shell.windows);
+    let action = nodes.into_iter().find_map(|node| match node {
+        UtilityNode::Toggle { id, on_change, .. } if id == utility => Some(on_change),
+        _ => None,
+    }).expect("fixture utility");
+    assert_eq!(action.action, fixture["action"].as_str().unwrap());
+    assert_eq!(action.args.as_ref().and_then(|args| args.get("windowId")).and_then(|value| value.as_str()), Some(window));
+    assert_eq!(action.args.as_ref().and_then(|args| args.get("utilityId")).and_then(|value| value.as_str()), Some(utility));
+    let hit = HitTarget { rect: Rect::new(0.0, 0.0, 10.0, 10.0), event: Some(action), control_id: Some(fixture["controlId"].as_str().unwrap().into()), kind: HitKind::Toggle, drag_axis: None, drag_data: None };
+    let _ = semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_shell_hit(&hit, &InputState::<ActionDescriptor>::default()));
+    assert_eq!(shell.windows.active_utility_for_window(window), Some(utility));
+    assert_eq!(shell.windows.active_utility_for_window(other), None);
+}
+
 /// 🔚️ **The footer pin.** Painting a whole footer registers no utility hit at all and no
 /// `framework.sync.*` leaf — React's footer has neither (its sync leaves live on the bottom-left
 /// `s-sync-status` tab's card). The wgpu boot read `Transform · Brush · Volume Brush · Relocate ·

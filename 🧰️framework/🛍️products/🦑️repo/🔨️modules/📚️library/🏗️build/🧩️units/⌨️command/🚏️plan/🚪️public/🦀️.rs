@@ -24,12 +24,16 @@ static UNIT_KEYS:LazyLock<Vec<String>>=LazyLock::new(|| {
     schema["definitions"]["Unit"]["required"].as_array().unwrap().iter().filter_map(Value::as_str).map(str::to_owned).collect()
 });
 
+#[derive(Clone,Copy)]
+enum Emit { Nx, Bazel }
+
 #[derive(Default)]
 struct Options<'a> {
     source: &'a str,
     directory: Option<&'a str>,
     file: Option<&'a str>,
     output: Option<&'a str>,
+    emit: Option<Emit>,
     json: bool,
     run: bool,
     receipts: Option<&'a str>,
@@ -44,11 +48,11 @@ fn options(args:&[String])->Option<Options<'_>> {
     if operation!="units" { return None; }
     let operation=words.next()?;
     let emit=match operation {
-        "plan"|"run"=>false,
-        "emit" if words.next()==Some("bazel")=>true,
+        "plan"|"run"=>None,
+        "emit"=>Some(match words.next()?{"nx"=>Emit::Nx,"bazel"=>Emit::Bazel,_=>return None}),
         _=>return None,
     };
-    let mut options=Options{run:operation=="run",..Options::default()};
+    let mut options=Options{run:operation=="run",emit,..Options::default()};
     let mut source=None;
     let mut language=None;
     let mut concurrency=None;
@@ -58,8 +62,8 @@ fn options(args:&[String])->Option<Options<'_>> {
         match key {
             "--for" if source.is_none()=>source=Some(value(&mut words)?),
             "--root" if options.directory.is_none()=>options.directory=Some(value(&mut words)?),
-            "--file" if !emit&&options.file.is_none()=>options.file=Some(value(&mut words)?),
-            "--out" if emit&&options.output.is_none()=>options.output=Some(value(&mut words)?),
+            "--file" if emit.is_none()&&options.file.is_none()=>options.file=Some(value(&mut words)?),
+            "--out" if emit.is_some()&&options.output.is_none()=>options.output=Some(value(&mut words)?),
             "--lang" if language.is_none()=>language=Some(value(&mut words)?),
             "--receipts" if options.run&&options.receipts.is_none()=>options.receipts=Some(value(&mut words)?),
             "--only" if options.run=>options.only.push(value(&mut words)?),
@@ -70,12 +74,12 @@ fn options(args:&[String])->Option<Options<'_>> {
     }
     options.source=match source? {
         value @ ("wit"|"python")=>value,
-        value @ "tex" if !emit=>value,
+        value @ "tex" if emit.is_none()=>value,
         value @ ("go"|"cpp") if options.run=>value,
         _=>return None,
     };
     options.concurrency=concurrency.unwrap_or(1) as usize;
-    (emit==options.output.is_some() && language.is_none_or(|value|matches!(value,"en"|"de"))).then_some(options)
+    (emit.is_some()==options.output.is_some() && language.is_none_or(|value|matches!(value,"en"|"de"))).then_some(options)
 }
 
 fn number(key:&str)->u64 { port()[key].as_u64().unwrap() }
@@ -291,7 +295,7 @@ fn record_publication(root:&Path,args:&[String],env:version::Environment<'_>,out
     code
 }
 
-fn publish_bazel(root:&Path,output:&str,source:&str,plan:&Plan,language:&str,args:&[String],env:version::Environment<'_>,
+fn publish_emission(root:&Path,output:&str,mode:Emit,source:&str,plan:&Plan,language:&str,args:&[String],env:version::Environment<'_>,
     cancelled:&dyn Fn()->bool) -> Option<i32> {
     let output=Path::new(output);
     let out=if output.is_absolute() {output.to_path_buf()} else {
@@ -306,22 +310,32 @@ fn publish_bazel(root:&Path,output:&str,source:&str,plan:&Plan,language:&str,arg
         }
         path
     };
-    let route=root.join(DOMAIN).join("🏗️emit/⚖️rule/🔣️.json");
-    if script_runtime::namespace::bounded_file(&route,BAZEL_RULE.len() as u64)?!=BAZEL_RULE.as_bytes() { return None; }
-    let rule:Value=serde_json::from_str(BAZEL_RULE).ok()?;
-    let rule=rule["source"].as_str()?;
     let maximum=number("maximumBytes") as usize;
-    let bazel=match plan.bazel(&[],language,maximum,number("maximumBazelVisits") as usize,cancelled) {
-        Ok(Some(text))=>text,
-        Err(CANCELLED)=>return Some(CANCELLED),
-        _=>return None,
+    let (spec_root,document,body,rule)=match mode {
+        Emit::Nx=>match plan.nx(maximum,cancelled){
+            Ok(result)=>(result.spec_root,result.document,result.bytes,None),
+            Err(CANCELLED)=>return Some(CANCELLED),
+            Err(_)=>return None,
+        },
+        Emit::Bazel=>{
+            let route=root.join(DOMAIN).join("🏗️emit/⚖️rule/🔣️.json");
+            if script_runtime::namespace::bounded_file(&route,BAZEL_RULE.len() as u64)?!=BAZEL_RULE.as_bytes(){return None;}
+            let rule:Value=serde_json::from_str(BAZEL_RULE).ok()?;
+            let rule=rule["source"].as_str()?.to_owned();
+            let text=match plan.bazel(&[],language,maximum,number("maximumBazelVisits") as usize,cancelled){
+                Ok(Some(text))=>text,
+                Err(CANCELLED)=>return Some(CANCELLED),
+                _=>return None,
+            };
+            ("specs","BUILD.bazel",text.into_bytes(),Some(rule))
+        }
     };
-    let mut remaining=4*maximum-bazel.len()-rule.len();
+    let mut remaining=(4*maximum).checked_sub(body.len()+rule.as_ref().map_or(0,String::len))?;
     let mut artifacts=Vec::new();
     let mut names=HashSet::new();
     for unit in plan.ordered_units() {
         if cancelled() { return Some(CANCELLED); }
-        let name=Plan::bazel_spec(unit["id"].as_str()?)?;
+        let name=Plan::emission_spec(unit["id"].as_str()?)?;
         let compact=ordered(unit,&UNIT_KEYS,source);
         let raw=serde_json::from_str::<&serde_json::value::RawValue>(&compact).ok()?;
         let pretty=match semio_framework_repo_library_build_graph::projection::write_project(raw,remaining,cancelled) {
@@ -341,17 +355,21 @@ fn publish_bazel(root:&Path,output:&str,source:&str,plan:&Plan,language:&str,arg
     #[cfg(not(windows))]
     let display=&out;
     let message=format!("{message}: {}",display.display());
-    if env("SEMIO_REPO_PROFILE").as_deref()==Some("1") { eprintln!("units.native-bazel-emit.served"); }
+    if env("SEMIO_REPO_PROFILE").as_deref()==Some("1") {
+        let target=match mode {Emit::Nx=>"nx",Emit::Bazel=>"bazel"};
+        eprintln!("units.native-{target}-emit.served");
+    }
     let write=||{
-        let specs=out.join("specs");
+        let specs=out.join(spec_root);
         fs::create_dir_all(if artifacts.is_empty() {&out} else {&specs})?;
         for (spec,text) in artifacts {
             if cancelled() { return Err(io::Error::from(io::ErrorKind::Interrupted)); }
             fs::write(specs.join(spec),text+"\n")?;
         }
         if cancelled() { return Err(io::Error::from(io::ErrorKind::Interrupted)); }
-        fs::write(out.join("units.bzl"),rule)?;
-        fs::write(out.join("BUILD.bazel"),bazel)
+        if let Some(rule)=rule {fs::write(out.join("units.bzl"),rule)?;}
+        if cancelled(){return Err(io::Error::from(io::ErrorKind::Interrupted));}
+        fs::write(out.join(document),body)
     };
     Some(record_publication(root,args,env,&message,cancelled,write))
 }
@@ -520,8 +538,8 @@ pub fn try_public(args:&[String])->Option<i32> {
         eprintln!("units.native-coordinator.served\tinventory-ms={:.1}\tplan-ms={:.1}",read_elapsed.as_secs_f64()*1000.,
             (began.elapsed()-read_elapsed).as_secs_f64()*1000.);
     }
-    if let Some(output)=options.output {
-        return publish_bazel(&root,output,options.source,&value,language,args,&env,&cancelled).or_else(||deferred("bazel"));
+    if let (Some(mode),Some(output))=(options.emit,options.output) {
+        return publish_emission(&root,output,mode,options.source,&value,language,args,&env,&cancelled).or_else(||deferred("emit"));
     }
     publish(&root,options,value,language,args,&env,&stop)
 }

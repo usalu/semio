@@ -27,7 +27,7 @@ pub(super) struct Anchor {
     version:u8,
     kind:String,
     pub filesystem_bytes:u64,
-    maximum_physical_bytes:u64,
+    pub maximum_physical_bytes:u64,
     pub underlying:Identity,
     #[serde(skip_serializing_if="Option::is_none")]
     case_fold:Option<String>,

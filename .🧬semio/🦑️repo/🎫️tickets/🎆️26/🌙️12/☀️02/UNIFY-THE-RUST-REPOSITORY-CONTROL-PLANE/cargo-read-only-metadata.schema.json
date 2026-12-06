@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Registered isolated Cargo metadata admission cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "argv",
+          "readonly"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "argv": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "readonly": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Selected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "store",
+        "verb",
+        "format",
+        "network",
+        "lock",
+        "dependencies"
+      ],
+      "properties": {
+        "store": {
+          "const": "isolated"
+        },
+        "verb": {
+          "const": "metadata"
+        },
+        "format": {
+          "const": "1"
+        },
+        "network": {
+          "const": "offline"
+        },
+        "lock": {
+          "const": "locked"
+        },
+        "dependencies": {
+          "const": "no-deps"
+        }
+      }
+    }
+  }
+}

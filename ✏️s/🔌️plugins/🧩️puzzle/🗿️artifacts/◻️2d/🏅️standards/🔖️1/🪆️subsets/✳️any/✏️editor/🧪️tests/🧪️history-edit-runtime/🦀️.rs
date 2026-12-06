@@ -696,7 +696,7 @@ fn switching_to_a_long_alternative_replays_over_turns_and_cancel_leaves_zero_tra
         let meta = ActionMeta { view_state: Some(std::sync::Arc::new(focused_view())), ..meta("local") };
         let args = semio_framework_value::ToValue::to_value(&json!({ "alternativeId": long }));
         let admitted = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "switchAlternative", Some(args), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).expect("admit the switch");
-        block_on(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("the switch answers at once");
+        block_on(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("the switch answers at once");
         let waiting = block_on(app.history_snapshot()).expect("history").reprojection.expect("the switch waits for its replay");
         assert!(waiting.kind == semio_framework::kernel::HistoryReprojectionKind::Step && waiting.total >= 360 && waiting.fault.is_none(), "{waiting:?}");
         assert_eq!(board_trace(&mut app), before, "nothing of the switch shows before its adoption");

@@ -9,8 +9,14 @@
         "maximumInputFrames": 256,
         "maximumStreamChunkBytes": 1048576,
         "maximumArguments": 256,
-        "maximumArgumentBytes": 65536
+        "maximumArgumentBytes": 65536,
+        "residentHandshakeMilliseconds": 120000
       }
+    },
+    "ResidentHandshakeMilliseconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120000
     },
     "Identity": {
       "type": "object",

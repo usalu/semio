@@ -10,6 +10,8 @@ mod affected;
 mod runner;
 #[path = "../🏃️run/🐹️go/🦀️.rs"]
 pub mod go_execution;
+#[path = "../🧾️fleet/🦀️.rs"]
+pub mod fleet_receipt;
 #[path = "🥒️case/🦀️.rs"]
 mod cases;
 
@@ -33,6 +35,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 const DOMAIN: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file";
 const BUILD_CATALOGUE: &str = semio_framework_repo_build_catalogue::JSON;
 const BUILD_CATALOGUE_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json";
+const SUITE_SCHEMA_PATH: &str = "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json";
 const SUITE_SCHEMA: &str = include_str!("../../../../../../../🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json");
 const MAXIMUM_METADATA: u64 = 256 * 1024;
 static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(POLICY_SOURCE).expect("test-file policy"));
@@ -43,7 +46,7 @@ static TABLE: LazyLock<Option<OwnedJsonSchemaValidator>> = LazyLock::new(|| {
     OwnedJsonSchemaValidator::compile(&schema.to_string()).ok()
 });
 
-pub enum Outcome { EmptyRun { output: String, notices: Vec<String>, json: bool }, Output(String), Affected { output: String, notices: Vec<String> }, Refused(String), Cancelled }
+pub enum Outcome { EmptyRun { output: String, notices: Vec<String>, json: bool }, Output(String), Affected { output: String, notices: Vec<String> }, Refused(String), RefusedPlan { output: String, notices: Vec<String> }, Cancelled }
 
 struct Options<'a> { files: Vec<&'a str>, json: bool, affected: bool, dry_run: bool, bail: bool }
 
@@ -337,6 +340,8 @@ struct DeclaredRoute {
     typecheck: &'static str,
     #[serde(rename = "budgetMs")]
     budget: u64,
+    #[serde(rename = "preparationMs", skip_serializing_if = "Option::is_none")]
+    preparation: Option<u64>,
     python: bool,
     launcher: Option<()>,
     #[serde(rename = "runsOnHost")]
@@ -360,7 +365,7 @@ impl PlannedRoute {
     fn render(&self, language: &str) -> String {
         let (file, mode, suite, typecheck, budget, extras) = match self {
             Self::Suite(row) => return row.render(language),
-            Self::Declared(row) => (&row.file, row.mode, row.suite, row.typecheck, row.budget,
+            Self::Declared(row) => (&row.file, row.mode, row.suite, row.typecheck, row.budget + row.preparation.unwrap_or(0),
                 if row.python { text(language, "plan.extra-python", &[]) } else { String::new() }),
             Self::Runner(row) => {
                 let extras = if let Some(selected) = &row.selection {
@@ -452,7 +457,7 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
         !is_oracle(file) && !file.ends_with(".go") && !file.ends_with(".rs") && !cases::candidate(file, tests)
             && !table_path(file) && !has_extension(bun, file)
     })) { return None; }
-    if metadata(&workspace,"🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json",cancelled)?? != SUITE_SCHEMA { return None; }
+    if metadata(&workspace,SUITE_SCHEMA_PATH,cancelled)?? != SUITE_SCHEMA { return None; }
     let mut tables = Vec::new();
     for row in table_policies.iter() {
         let table = read_table(&workspace, row["table"].as_str()?, cancelled)?;
@@ -482,6 +487,7 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
         if !files.is_empty() { return None; }
         return Some(Outcome::EmptyRun { output: empty_run(options.bail, options.json, language)?, notices: std::mem::take(notices), json: options.json });
     }
+    let mut rejected = false;
     let mut declared_files = HashSet::new();
     let mut suite_planner = suites::Planner::new(root, &workspace, cancelled);
     let mut cargo_evidence = runner::workspace::Evidence::default();
@@ -502,7 +508,7 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
                 output.files.push(PlannedRoute::Declared(DeclaredRoute {
                     file: owner, mode: "oracle", runner, environment: definition["environments"][0].as_str()?,
                     table: None, suite: oracle["id"].as_str()?, owner: oracle["owner"].as_str()?.into(),
-                    typecheck: "none", budget: oracle["budgetMs"].as_u64()?, python: true,
+                    typecheck: "none", budget: oracle["budgetMs"].as_u64()?, preparation: None, python: true,
                     launcher: None, runs_on_host: true, target: None,
                 }));
             }
@@ -518,7 +524,11 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
             file.strip_prefix(*root)?.strip_prefix('/').map(|module| (*id, table, module))
         }) {
             match table_ownership(table, module) {
-                TableOwnership::Helper => return Some(Outcome::Refused(text(language, "file.helper", &[("file", &file), ("table", owner["id"].as_str()?)]))),
+                TableOwnership::Helper => {
+                    notices.push(text(language, "file.helper", &[("file", &file), ("table", owner["id"].as_str()?)]));
+                    rejected = true;
+                    continue;
+                }
                 TableOwnership::Suite(rows) => {
                     let source = metadata(&workspace, &file, cancelled)??;
                     output.files.extend(suite_planner.plan(&file, module, &source, owner, &rows)?.into_iter().map(PlannedRoute::Suite));
@@ -587,6 +597,9 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
     }
     let rendered=if options.json {serde_json::to_string_pretty(&output).ok()?}
         else {output.files.iter().map(|row| row.render(language)).collect::<Vec<_>>().join("\n")};
+    if rejected {
+        return Some(Outcome::RefusedPlan { output: rendered, notices: std::mem::take(notices) });
+    }
     Some(Outcome::Output(rendered))
 }
 

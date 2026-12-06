@@ -83,8 +83,16 @@ where
         if self.closure.is_some() { "closure" } else if self.member_open_admission.is_some() { "member-open-admission" } else if let Some(open) = self.active_member_open.as_ref() { store::MemberOpenOperation::close_diagnostic(open) } else if self.local_member_genesis.is_some() { "local-member-genesis" } else if self.opened_member.is_some() { "opened-member" } else if self.active_member_ingress.is_some() { "active-member-ingress" } else if self.member_ingress.is_some() { "member-ingress" } else if self.displaced_content_retirements.is_some() { "displaced-content" } else if self.candidate_content_retirement.is_some() { "candidate-content-retirement" } else if self.candidate_content.is_some() { "candidate-content" } else if self.candidate_composition.is_some() { "candidate-composition" } else if self.displaced_pins.is_some() { "displaced-pins" } else if self.retiring_child.is_some() { "retiring-child" } else if self.candidate_children.is_some() { "candidate-children" } else if self.cancel.is_some() { "cancel" } else if self.cancel_retirement.is_some() { "cancel-retirement" } else if self.cancel_signal.is_some() { "cancel-signal" } else { "state" }
     }
 
-    /// 🧹️ Keeps original custody until every child and separate parent transfer is admitted.
+    /// 🛑️ One retirement turn of the refused members: a turn that moves nothing names its wait gate (an unfunded quote, or a quote
+    /// beyond the turn's fuel) instead of idling silently, so the stall policy and the live diagnostic report what the retirement waits on.
     pub fn drive_rejected_members(&mut self, current_content: &ChildContentView,cx:&mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        let step = self.drive_rejected_members_turn(current_content, cx, grant)?;
+        if matches!(&step, PluginLifecycleStep::Progress(progress) if *progress == RetainedCloneProgress::default()) { self.wait_on("replacement.rejected-member-retirement-made-no-progress"); }
+        Ok(step)
+    }
+
+    /// 🧹️ Keeps original custody until every child and separate parent transfer is admitted.
+    fn drive_rejected_members_turn(&mut self, current_content: &ChildContentView,cx:&mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         let demand = self.replacement_member_retirement_demands(grant.maximum_copy_bytes).map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)?;
         if grant.maximum_items == 0 || grant.maximum_copy_bytes < demand.copy_bytes || grant.maximum_capacity_bytes < demand.capacity_bytes || grant.maximum_release_bytes < demand.release_bytes || grant.maximum_depth < demand.depth { return Ok(PluginLifecycleStep::Progress(Default::default())); }
         let child = RetainedCloneGrant { maximum_depth: grant.maximum_depth - 1, ..grant };

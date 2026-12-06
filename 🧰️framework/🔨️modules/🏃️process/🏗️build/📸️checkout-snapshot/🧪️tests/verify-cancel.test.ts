@@ -19,20 +19,20 @@ function fixtureTree(){
 
 test("verification reports progress and refuses a cancelled copy observation",async()=>{
  const {scratch,root,state}=fixtureTree(),stop=new AbortController(),reason=Error("verification cancelled");
- const db=new Database(":memory:");try{expect(new Ajv().validate({type:"object",required:["version","files","cancelAfter"],properties:{version:{const:1},files:{type:"array",items:{type:"object",required:["name","text"],properties:{name:{type:"string"},text:{type:"string"}},additionalProperties:false}},cancelAfter:{type:"integer",minimum:1}},additionalProperties:false},fixture)).toBe(true);const snapshot=await captureCheckoutSnapshotV1({workspace:root,state,entries:fixture.files.map(file=>file.name)});let progress=0;await expect(verifyCheckoutSnapshotV1(snapshot.root,{signal:stop.signal,onProgress:()=>{if(++progress===fixture.cancelAfter)stop.abort(reason);}})).rejects.toBe(reason);expect(progress).toBe((db.query("select ? as count").get(fixture.cancelAfter)as{count:number}).count);expect((await verifyCheckoutSnapshotV1(snapshot.root)).ok).toBe(true);}finally{db.close();makeTestTreeWritableV1(scratch);rmSync(scratch,{recursive:true,force:true});}
+ const db=new Database(":memory:");try{expect(new Ajv().validate({type:"object",required:["version","files","cancelAfter"],properties:{version:{const:1},files:{type:"array",items:{type:"object",required:["name","text"],properties:{name:{type:"string"},text:{type:"string"}},additionalProperties:false}},cancelAfter:{type:"integer",minimum:1}},additionalProperties:false},fixture)).toBe(true);const snapshot=await captureCheckoutSnapshotV1({workspace:root,state,environment:{SEMIO_LAND_CACHE:join(scratch,"base")},entries:fixture.files.map(file=>file.name)});let progress=0;await expect(verifyCheckoutSnapshotV1(snapshot.root,{signal:stop.signal,onProgress:()=>{if(++progress===fixture.cancelAfter)stop.abort(reason);}})).rejects.toBe(reason);expect(progress).toBe((db.query("select ? as count").get(fixture.cancelAfter)as{count:number}).count);expect((await verifyCheckoutSnapshotV1(snapshot.root)).ok).toBe(true);}finally{db.close();makeTestTreeWritableV1(scratch);rmSync(scratch,{recursive:true,force:true});}
 });
 
 test("strict copied-source verification refuses a changed symbolic link",async()=>{
  if(process.platform==="win32")return;
  const {scratch,root,state}=fixtureTree();
- try{symlinkSync("package.json",join(root,"alias"));const snapshot=await captureCheckoutSnapshotV1({workspace:root,state,entries:[...fixture.files.map(file=>file.name),"alias"]});expect((await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true})).ok).toBe(true);unlinkSync(join(snapshot.root,"alias"));symlinkSync("Cargo.toml",join(snapshot.root,"alias"));const changed=await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true});expect(changed.ok).toBe(false);expect(changed.changed).toContain("alias");}finally{makeTestTreeWritableV1(scratch);rmSync(scratch,{recursive:true,force:true});}
+ try{symlinkSync("package.json",join(root,"alias"));const snapshot=await captureCheckoutSnapshotV1({workspace:root,state,environment:{SEMIO_LAND_CACHE:join(scratch,"base")},entries:[...fixture.files.map(file=>file.name),"alias"]});expect((await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true})).ok).toBe(true);unlinkSync(join(snapshot.root,"alias"));symlinkSync("Cargo.toml",join(snapshot.root,"alias"));const changed=await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true});expect(changed.ok).toBe(false);expect(changed.changed).toContain("alias");}finally{makeTestTreeWritableV1(scratch);rmSync(scratch,{recursive:true,force:true});}
 });
 
 test("bounded byte observers keep strict traversal, missing files and cancellation verdicts",async()=>{
  const {scratch,root,state}=fixtureTree();
  const extra="extra.txt",stop=new AbortController(),reason=Error("verification cancelled in the byte observer"),fileNames=fixture.files.map(file=>file.name);
  try{
-  const snapshot=await captureCheckoutSnapshotV1({workspace:root,state,entries:fileNames,readOnly:false});
+  const snapshot=await captureCheckoutSnapshotV1({workspace:root,state,environment:{SEMIO_LAND_CACHE:join(scratch,"base")},entries:fileNames,readOnly:false});
   const check=async(batch:CheckoutSnapshotFileObserverV1["read"])=>{
    const calls:string[][]=[];
    const result=await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true,fileObserver:{maximumFiles:1,read:async(files,signal)=>{calls.push([...files]);return batch(files,signal);}}});

@@ -1,0 +1,5 @@
+# Typed Publication Exact Native Work
+
+Typed publication batches successive store units against the `receiving_work` quote but previously used `with_native_receiving_quoted`. A previously loaned non-exact scope can clamp that work to any positive remainder while its callback receives no reduced work argument. In the proven one-unit remainder case, even a one-unit body action needs a second reply-handoff unit, and a sealer quote can likewise never enter. Repeating unchanged scopes makes no progress. The observed Raster failures match this contract defect, though their exact receiver remainder was not captured.
+
+The typed publication boundary now uses the existing `with_native_receiving_exact` with the same grant and work quote. The original source must top up from actual remaining stock or refuse/wait; no budget is increased and no custody is bypassed. The existing return-scope law now consumes a language-neutral JSON fixture for the one-unit residual case. Its independent SQLite oracle passed. Native Rust and both mounted Raster tests have not yet been rerun.

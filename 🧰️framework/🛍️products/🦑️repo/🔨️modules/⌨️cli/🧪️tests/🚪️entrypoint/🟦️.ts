@@ -8,16 +8,44 @@ test("native entrypoint neutral routes agree with the independent SQLite oracle"
  const validate=new Ajv({strict:false}).compile(schema);expect(validate(fixture),JSON.stringify(validate.errors)).toBe(true);const db=new Database(":memory:");
  try{db.exec("CREATE TABLE verbs(name TEXT PRIMARY KEY)");for(const name of fixture.buildVerbs)db.query("INSERT INTO verbs VALUES (?)").run(name);
  const argumentsHead=`WITH RECURSIVE a AS (SELECT key i,value FROM json_each(?1)), prefixes(i) AS (SELECT 0 UNION ALL SELECT prefixes.i+CASE WHEN a.value IN ('--lang','--workers','--graph-policy','--tool','--repo') THEN 2 ELSE 1 END FROM prefixes JOIN a ON a.i=prefixes.i WHERE a.value IN ('--lang','--workers','--graph-policy','--tool','--repo') OR a.value LIKE '--lang=%' OR a.value LIKE '--workers=%' OR a.value LIKE '--graph-policy=%' OR a.value LIKE '--tool=%' OR a.value LIKE '--repo=%' OR a.value LIKE '--service=%'), head AS (SELECT i,value FROM a WHERE i=(SELECT MAX(i) FROM prefixes))`;
- for(const row of fixture.vectors){const selected=db.query(`${argumentsHead} SELECT CASE WHEN json_extract(?1,'$[0]')='dev' AND json_extract(?1,'$[1]')='mcp' AND json_extract(?1,'$[2]')='stdio' AND json_extract(?1,'$[3]')='os' THEN 'workspace' WHEN json_extract(?1,'$[0]')='--tool' OR json_extract(?1,'$[0]') LIKE '--tool=%' OR json_extract(?1,'$[0]') LIKE '--service=%' THEN 'build' WHEN (SELECT value FROM head)='mcp' THEN 'mcp' WHEN (SELECT value FROM head)='dashboard' AND (SELECT i FROM head)=0 THEN 'build' WHEN (SELECT value FROM head) IS NULL OR ((SELECT value FROM head) IN ('--help','-h') ) THEN 'build' WHEN EXISTS (SELECT 1 FROM verbs WHERE name=(SELECT value FROM head)) THEN 'build' ELSE 'domain' END kind`).get(JSON.stringify(row.argv)) as {kind:string};
- const testAt=db.query(`${argumentsHead} SELECT head.i FROM head WHERE head.value='test' AND EXISTS (SELECT 1 FROM a flag WHERE flag.i>head.i AND flag.value IN ('--dry-run','--affected') AND NOT EXISTS (SELECT 1 FROM a boundary WHERE boundary.i<flag.i AND boundary.value='--'))`).get(JSON.stringify(row.argv)) as {i:number}|null;
+ const testRoute=db.query(`${argumentsHead},
+   tokens(i, literal) AS (
+     SELECT head.i+1, 0 FROM head WHERE head.value='test'
+     UNION ALL
+     SELECT t.i + CASE WHEN NOT t.literal AND a.value IN ('--lang','--workers','--graph-policy','--tool') THEN 2 ELSE 1 END,
+            t.literal OR a.value='--'
+       FROM tokens t JOIN a ON a.i=t.i
+   ), operands AS (
+     SELECT a.value, t.literal,
+       CASE WHEN t.literal THEN 'operand'
+            WHEN a.value='--' THEN 'boundary'
+            WHEN a.value IN ('--json','--bail','--local','--remote-only') THEN 'option'
+            WHEN a.value IN ('--lang','--workers','--graph-policy','--tool')
+              THEN CASE WHEN EXISTS (SELECT 1 FROM a following WHERE following.i=a.i+1) THEN 'option' ELSE 'invalid' END
+            WHEN a.value GLOB '--lang=*' OR a.value GLOB '--workers=*' OR a.value GLOB '--graph-policy=*' OR a.value GLOB '--tool=*' THEN 'option'
+            ELSE 'operand' END AS kind
+       FROM tokens t JOIN a ON t.i=a.i
+   ) SELECT head.i FROM head WHERE head.value='test' AND (
+     EXISTS (SELECT 1 FROM a flag WHERE flag.i>head.i AND flag.value IN ('--dry-run','--affected')
+             AND NOT EXISTS (SELECT 1 FROM a boundary WHERE boundary.i<flag.i AND boundary.value='--'))
+     OR (NOT EXISTS (SELECT 1 FROM operands WHERE kind='invalid' OR (kind='operand' AND
+           (value='' OR instr(value,'://') OR (NOT literal AND value GLOB '-*'))))
+         AND EXISTS (SELECT 1 FROM operands WHERE kind='boundary' OR (kind='operand' AND
+           (instr(value,'/') OR instr(value,char(92)) OR instr(value,'.')))))
+   )`);
+ for(const row of fixture.vectors){const selected=db.query(`${argumentsHead} SELECT CASE WHEN json_extract(?1,'$[0]')='dev' AND json_extract(?1,'$[1]')='mcp' AND json_extract(?1,'$[2]')='stdio' AND json_extract(?1,'$[3]')='os' THEN 'workspace' WHEN json_extract(?1,'$[0]')='--tool' OR json_extract(?1,'$[0]') LIKE '--tool=%' OR json_extract(?1,'$[0]') LIKE '--service=%' THEN 'build' WHEN (SELECT value FROM head)='mcp' AND NOT EXISTS (SELECT 1 FROM a WHERE i<(SELECT i FROM head) AND (value='--lang' OR value LIKE '--lang=%')) THEN 'mcp' WHEN (SELECT value FROM head)='dashboard' AND (SELECT i FROM head)=0 THEN 'build' WHEN (SELECT value FROM head) IS NULL OR ((SELECT value FROM head) IN ('--help','-h') ) THEN 'build' WHEN EXISTS (SELECT 1 FROM verbs WHERE name=(SELECT value FROM head)) THEN 'build' ELSE 'domain' END kind`).get(JSON.stringify(row.argv)) as {kind:string};
+ const testAt=testRoute.get(JSON.stringify(row.argv)) as {i:number}|null;
  const kind=testAt!==null?"build":row.argv[0]==="dev"||row.argv[0]==="mcp"||row.argv[0]==="dashboard"||!scriptArgument(row.argv)?selected.kind:"script";
  expect(kind,row.id).toBe(row.kind);
  const mcpAt=row.argv.indexOf("mcp"),boundary=row.argv.indexOf("--");
  const ordinary=selected.kind==="mcp"&&kind==="mcp"?row.argv.filter((_:string,index:number)=>index!==mcpAt):row.argv[0]==="dashboard"?[...fixture.dashboardArguments,...row.argv.slice(1)]:row.argv;
  const alias=testAt===null?ordinary:[...row.argv.slice(0,testAt.i),"test-file",...(row.argv.slice(testAt.i+1,boundary<0?undefined:boundary).includes("--affected")?[]:["--affected"]),...row.argv.slice(testAt.i+1)];
  expect(alias,row.id).toEqual(row.arguments);
- const native=db.query(`SELECT CASE json_extract(?1,'$[0]') WHEN 'dashboard' THEN 'dashboard' WHEN '--version' THEN 'build' WHEN '-V' THEN 'build' ELSE ?2 END kind`).get(JSON.stringify(row.argv),kind) as {kind:string};
- expect({kind:native.kind,arguments:native.kind==="dashboard"?row.argv.slice(1):alias},row.id).toEqual(row.native??{kind:row.kind,arguments:row.arguments});}
+ const native=db.query(`WITH RECURSIVE a AS (SELECT key i,value FROM json_each(?1)), prefixes(i) AS (SELECT 0 UNION ALL SELECT prefixes.i+CASE WHEN a.value IN ('--lang','--repo') THEN 2 ELSE 1 END FROM prefixes JOIN a ON a.i=prefixes.i WHERE a.value IN ('--lang','--repo') OR a.value LIKE '--lang=%' OR a.value LIKE '--repo=%'), head AS (SELECT i,value FROM a WHERE i=(SELECT MAX(i) FROM prefixes)) SELECT CASE WHEN (SELECT value FROM head) IN ('dashboard','mcp') THEN (SELECT value FROM head) WHEN json_extract(?1,'$[0]') IN ('--version','-V') THEN 'build' ELSE ?2 END kind, (SELECT i FROM head) position`).get(JSON.stringify(row.argv),kind) as {kind:string;position:number|null};
+ const nativeArgs=(native.kind==="dashboard"||native.kind==="mcp")&&native.position!==null?row.argv.filter((_:string,index:number)=>index!==native.position):alias;
+ const workspace=native.kind==="domain"&&db.query("SELECT EXISTS (SELECT 1 FROM json_each(?1) WHERE value=?2) hit").get(JSON.stringify(fixture.workspaceCommands),row.argv[0]) !==null&&(db.query("SELECT EXISTS (SELECT 1 FROM json_each(?1) WHERE value=?2) hit").get(JSON.stringify(fixture.workspaceCommands),row.argv[0]) as {hit:number}).hit===1;
+ const journeys=row.argv[0]==="journeys";
+ expect({kind:journeys?"build":workspace?"workspace":native.kind,arguments:journeys?[...fixture.journeysArguments,...row.argv.slice(1)]:nativeArgs},row.id).toEqual(row.native??{kind:row.kind,arguments:row.arguments});}
 
  for(const child of fixture.dashboardChildExecutables){
   const prefix=db.query("SELECT CASE lower(?1) WHEN 'repo' THEN json_array('dashboard') WHEN 'repo.exe' THEN json_array('dashboard') ELSE json_array() END prefix").get(child.executable) as {prefix:string};

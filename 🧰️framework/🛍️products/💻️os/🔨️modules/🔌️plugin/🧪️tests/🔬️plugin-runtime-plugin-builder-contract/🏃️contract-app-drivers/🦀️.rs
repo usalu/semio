@@ -94,7 +94,7 @@ where M: semio_os_kernel::ReferenceSpaceMember + semio_os_kernel::MemberFactory 
             let before_edit_id = self.0.stores.test_last_edit_id();
             let before_tail = self.0.stores.test_edit_tail_lengths();
             let mut admitted = artifact_app_laws::dispatch_fixture_action(&mut self.0, action, args.cloned(), meta, identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await?;
-            let mut admitted = semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(&mut self.0, admitted, cx).await.map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)?;
+            let mut admitted = crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(&mut self.0, admitted, cx).await.map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)?;
             let receipt = artifact_app_laws::settle_registered_typed_operation(&mut self.0, meta.instance_id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), identity,cx).await?;
             admitted.requested_effects.extend(receipt.effects);
             admitted.events.extend(receipt.events);
@@ -178,7 +178,7 @@ pub async fn contract_composed_app_raw(mounted_policy: semio_plugin_mounted_owne
 
     /// 🧩️ [`ContractApp`] over the composed member roster — same three laws by construction.
     #[doc(hidden)]
-pub struct ContractComposedApp(VcsArtifactApp<TestApp, TestMembers>, semio_plugin_mounted_owner::MountedOwnerPolicyV1);
+pub struct ContractComposedApp(pub VcsArtifactApp<TestApp, TestMembers>, pub semio_plugin_mounted_owner::MountedOwnerPolicyV1);
 
     impl std::ops::Deref for ContractComposedApp {
         type Target = VcsArtifactApp<TestApp, TestMembers>;
@@ -253,7 +253,7 @@ pub struct ContractComposedApp(VcsArtifactApp<TestApp, TestMembers>, semio_plugi
             let before_edit_id = self.0.stores.test_last_edit_id();
             let before_tail = self.0.stores.test_edit_tail_lengths();
             let mut admitted = artifact_app_laws::dispatch_fixture_action(&mut self.0, action, args.cloned(), meta, identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await?;
-            let mut admitted = semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(&mut self.0, admitted, cx).await.map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)?;
+            let mut admitted = crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(&mut self.0, admitted, cx).await.map_err(semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure::from)?;
             let receipt = artifact_app_laws::settle_registered_typed_operation(&mut self.0, meta.instance_id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), identity,cx).await?;
             admitted.requested_effects.extend(receipt.effects);
             admitted.events.extend(receipt.events);

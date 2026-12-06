@@ -1,82 +1,6 @@
 {
  "entries": [
   {
-   "id": "ndp.din16798-1.occupancy.classroom",
-   "code": "EN 16798-1",
-   "part": "",
-   "clause": "Annex B",
-   "symbol": "typical floor area per person, classroom",
-   "recommended": 2.0,
-   "naDe": 2.0,
-   "unit": "m2/person",
-   "source": {
-    "document": "EN 16798-1",
-    "edition": "to be recorded at verification",
-    "locator": "Annex B"
-   },
-   "status": "unverified",
-   "specRef": "EN 16798-1 Annex B",
-   "asWritten": "Typical design occupancy of a classroom: 2 m2 per person.",
-   "evidence": "din16798 2026-11-24: UNVERIFIED. Value recalled from the typical-occupancy list of CR 1752 and EN 15251, not keyed from the printed EN 16798-1 Annex B; needs a human double-key."
-  },
-  {
-   "id": "ndp.din16798-1.occupancy.meeting",
-   "code": "EN 16798-1",
-   "part": "",
-   "clause": "Annex B",
-   "symbol": "typical floor area per person, meeting",
-   "recommended": 2.0,
-   "naDe": 2.0,
-   "unit": "m2/person",
-   "source": {
-    "document": "EN 16798-1",
-    "edition": "to be recorded at verification",
-    "locator": "Annex B"
-   },
-   "status": "unverified",
-   "specRef": "EN 16798-1 Annex B",
-   "asWritten": "Typical design occupancy of a conference or meeting room: 2 m2 per person.",
-   "evidence": "din16798 2026-11-24: UNVERIFIED. Value recalled from the typical-occupancy list of CR 1752 and EN 15251, not keyed from the printed EN 16798-1 Annex B; needs a human double-key."
-  },
-  {
-   "id": "ndp.din16798-1.occupancy.office",
-   "code": "EN 16798-1",
-   "part": "",
-   "clause": "Annex B",
-   "symbol": "typical floor area per person, office",
-   "recommended": 10.0,
-   "naDe": 10.0,
-   "unit": "m2/person",
-   "source": {
-    "document": "EN 16798-1",
-    "edition": "to be recorded at verification",
-    "locator": "Annex B"
-   },
-   "status": "unverified",
-   "specRef": "EN 16798-1 Annex B",
-   "asWritten": "Typical design occupancy of a single office: 10 m2 per person.",
-   "evidence": "din16798 2026-11-24: UNVERIFIED. Value recalled from the typical-occupancy list of CR 1752 and EN 15251, not keyed from the printed EN 16798-1 Annex B; needs a human double-key."
-  },
-  {
-   "id": "ndp.din16798-1.occupancy.retail",
-   "code": "EN 16798-1",
-   "part": "",
-   "clause": "Annex B",
-   "symbol": "typical floor area per person, retail",
-   "recommended": 7.0,
-   "naDe": 7.0,
-   "unit": "m2/person",
-   "source": {
-    "document": "EN 16798-1",
-    "edition": "to be recorded at verification",
-    "locator": "Annex B"
-   },
-   "status": "unverified",
-   "specRef": "EN 16798-1 Annex B",
-   "asWritten": "Typical design occupancy of a department store: 7 m2 per person.",
-   "evidence": "din16798 2026-11-24: UNVERIFIED. Value recalled from the typical-occupancy list of CR 1752 and EN 15251, not keyed from the printed EN 16798-1 Annex B; needs a human double-key."
-  },
-  {
    "id": "ndp.din4108-2.mould.f_rsi_min",
    "code": "DIN 4108-2",
    "part": "",
@@ -493,6 +417,82 @@
    "specRef": "EN ISO 6946 6.7.2",
    "asWritten": "Combined method is valid for R_upper/R_lower <= 1.5; wording unverified.",
    "evidence": "fleet-1108 ndp 2026-11-08: UNVERIFIED. No third-party library in the venv (blue-prints, structuralcodes, groundhog, concreteproperties, sectionproperties) encodes this constant; value taken from the lane din4108-fix request and the oracle audit, not from the printed standard."
+  },
+  {
+   "id": "ndp.en16798-1.occupancy.classroom",
+   "code": "EN 16798-1",
+   "part": "",
+   "clause": "Annex B",
+   "symbol": "typical floor area per person, classroom",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "m2/person",
+   "source": {
+    "document": "EN 16798-1",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B"
+   },
+   "status": "unverified",
+   "specRef": "EN 16798-1 Annex B",
+   "asWritten": "Typical design occupancy of a classroom: 2 m2 per person.",
+   "evidence": "din16798 2026-11-24: UNVERIFIED. Value recalled from the typical-occupancy list of CR 1752 and EN 15251, not keyed from the printed EN 16798-1 Annex B; needs a human double-key."
+  },
+  {
+   "id": "ndp.en16798-1.occupancy.meeting",
+   "code": "EN 16798-1",
+   "part": "",
+   "clause": "Annex B",
+   "symbol": "typical floor area per person, meeting",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "m2/person",
+   "source": {
+    "document": "EN 16798-1",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B"
+   },
+   "status": "unverified",
+   "specRef": "EN 16798-1 Annex B",
+   "asWritten": "Typical design occupancy of a conference or meeting room: 2 m2 per person.",
+   "evidence": "din16798 2026-11-24: UNVERIFIED. Value recalled from the typical-occupancy list of CR 1752 and EN 15251, not keyed from the printed EN 16798-1 Annex B; needs a human double-key."
+  },
+  {
+   "id": "ndp.en16798-1.occupancy.office",
+   "code": "EN 16798-1",
+   "part": "",
+   "clause": "Annex B",
+   "symbol": "typical floor area per person, office",
+   "recommended": 10.0,
+   "naDe": 10.0,
+   "unit": "m2/person",
+   "source": {
+    "document": "EN 16798-1",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B"
+   },
+   "status": "unverified",
+   "specRef": "EN 16798-1 Annex B",
+   "asWritten": "Typical design occupancy of a single office: 10 m2 per person.",
+   "evidence": "din16798 2026-11-24: UNVERIFIED. Value recalled from the typical-occupancy list of CR 1752 and EN 15251, not keyed from the printed EN 16798-1 Annex B; needs a human double-key."
+  },
+  {
+   "id": "ndp.en16798-1.occupancy.retail",
+   "code": "EN 16798-1",
+   "part": "",
+   "clause": "Annex B",
+   "symbol": "typical floor area per person, retail",
+   "recommended": 7.0,
+   "naDe": 7.0,
+   "unit": "m2/person",
+   "source": {
+    "document": "EN 16798-1",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B"
+   },
+   "status": "unverified",
+   "specRef": "EN 16798-1 Annex B",
+   "asWritten": "Typical design occupancy of a department store: 7 m2 per person.",
+   "evidence": "din16798 2026-11-24: UNVERIFIED. Value recalled from the typical-occupancy list of CR 1752 and EN 15251, not keyed from the printed EN 16798-1 Annex B; needs a human double-key."
   },
   {
    "id": "ndp.en1990.a1.override.gamma.allowed",
@@ -5698,15 +5698,15 @@
    "status": "unverified",
    "specRef": "National Annex Table BB.1",
    "asWritten": "q_f,k = 1085 MJ/m²",
-   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 1, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf",
+   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 1, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 1, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf"
+     "status": "unverified",
+     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 1, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -5727,15 +5727,15 @@
    "status": "unverified",
    "specRef": "National Annex Table BB.1",
    "asWritten": "q_f,k = 320 MJ/m²",
-   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 3, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf",
+   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 3, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 3, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf"
+     "status": "unverified",
+     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 3, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -5756,15 +5756,15 @@
    "status": "unverified",
    "specRef": "National Annex Table BB.1",
    "asWritten": "q_f,k = 431 MJ/m²",
-   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 4, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf",
+   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 4, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 4, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf"
+     "status": "unverified",
+     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 4, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -5785,15 +5785,15 @@
    "status": "unverified",
    "specRef": "National Annex Table BB.1",
    "asWritten": "q_f,k = 2087 MJ/m²",
-   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 5, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf",
+   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 5, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 5, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf"
+     "status": "unverified",
+     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 5, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -5814,15 +5814,15 @@
    "status": "unverified",
    "specRef": "National Annex Table BB.1",
    "asWritten": "q_f,k = 584 MJ/m²",
-   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 2, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf",
+   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 2, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 2, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf"
+     "status": "unverified",
+     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 2, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -5843,15 +5843,15 @@
    "status": "unverified",
    "specRef": "National Annex Table BB.1",
    "asWritten": "q_f,k = 397 MJ/m²",
-   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 6, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf",
+   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 6, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 6, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf"
+     "status": "unverified",
+     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 6, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -5872,15 +5872,15 @@
    "status": "unverified",
    "specRef": "National Annex Table BB.1",
    "asWritten": "q_f,k = 835 MJ/m²",
-   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 7, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf",
+   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 7, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 7, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf"
+     "status": "unverified",
+     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 7, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -5901,15 +5901,15 @@
    "status": "unverified",
    "specRef": "National Annex Table BB.1",
    "asWritten": "q_f,k = 417 MJ/m²",
-   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 8, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf",
+   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 8, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 8, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf"
+     "status": "unverified",
+     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 8, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -5930,15 +5930,15 @@
    "status": "unverified",
    "specRef": "National Annex Table BB.1",
    "asWritten": "q_f,k = 139 MJ/m²",
-   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 9, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf",
+   "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 9, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 9, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf"
+     "status": "unverified",
+     "evidence": "DIN EN 1991-1-2/NA:2015-09 BB.3.2, Table BB.1 row 9, column 3, p. 19. https://www.niedersachsen.de/download/140002/Nds._MBl._Nr._3_2019_vom_24.01.2019_Anlagenband_1-Teil_1.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -5959,11 +5959,11 @@
    "status": "unverified",
    "specRef": "NORM-COMPLETE spec en1990-en1991-target E12.03 (values marked [V]; spec cites the table as E.1, the standard numbers it E.4); mean 780 MJ/m2",
    "asWritten": "Annex E Table E.4, 80 % fractile q_f,k = 948 MJ/m². German Annex BB has separate rows.",
-   "evidence": "",
+   "evidence": " Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+     "status": "unverified",
+     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
      "status": "unverified",
@@ -5988,11 +5988,11 @@
    "status": "unverified",
    "specRef": "NORM-COMPLETE spec en1990-en1991-target E12.03 (values marked [V]; spec cites the table as E.1, the standard numbers it E.4); mean 230 MJ/m2",
    "asWritten": "Annex E Table E.4, 80 % fractile q_f,k = 280 MJ/m². German Annex BB has separate rows.",
-   "evidence": "",
+   "evidence": " Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+     "status": "unverified",
+     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
      "status": "unverified",
@@ -6017,11 +6017,11 @@
    "status": "unverified",
    "specRef": "NORM-COMPLETE spec en1990-en1991-target E12.03 (values marked [V]; spec cites the table as E.1, the standard numbers it E.4); mean 310 MJ/m2",
    "asWritten": "Annex E Table E.4, 80 % fractile q_f,k = 377 MJ/m². German Annex BB has separate rows.",
-   "evidence": "",
+   "evidence": " Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+     "status": "unverified",
+     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
      "status": "unverified",
@@ -6046,11 +6046,11 @@
    "status": "unverified",
    "specRef": "NORM-COMPLETE spec en1990-en1991-target E12.03 (values marked [V]; spec cites the table as E.1, the standard numbers it E.4); mean 1500 MJ/m2",
    "asWritten": "Annex E Table E.4, 80 % fractile q_f,k = 1824 MJ/m². German Annex BB has separate rows.",
-   "evidence": "",
+   "evidence": " Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+     "status": "unverified",
+     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
      "status": "unverified",
@@ -6075,11 +6075,11 @@
    "status": "unverified",
    "specRef": "NORM-COMPLETE spec en1990-en1991-target E12.03 (values marked [V]; spec cites the table as E.1, the standard numbers it E.4); mean 420 MJ/m2",
    "asWritten": "Annex E Table E.4, 80 % fractile q_f,k = 511 MJ/m². German Annex BB has separate rows.",
-   "evidence": "",
+   "evidence": " Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+     "status": "unverified",
+     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
      "status": "unverified",
@@ -6104,11 +6104,11 @@
    "status": "unverified",
    "specRef": "NORM-COMPLETE spec en1990-en1991-target E12.03 (values marked [V]; spec cites the table as E.1, the standard numbers it E.4); mean 285 MJ/m2",
    "asWritten": "Annex E Table E.4, 80 % fractile q_f,k = 347 MJ/m². German Annex BB has separate rows.",
-   "evidence": "",
+   "evidence": " Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+     "status": "unverified",
+     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
      "status": "unverified",
@@ -6133,11 +6133,11 @@
    "status": "unverified",
    "specRef": "NORM-COMPLETE spec en1990-en1991-target E12.03 (values marked [V]; spec cites the table as E.1, the standard numbers it E.4); mean 600 MJ/m2",
    "asWritten": "Annex E Table E.4, 80 % fractile q_f,k = 730 MJ/m². German Annex BB has separate rows.",
-   "evidence": "",
+   "evidence": " Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+     "status": "unverified",
+     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
      "status": "unverified",
@@ -6162,11 +6162,11 @@
    "status": "unverified",
    "specRef": "NORM-COMPLETE spec en1990-en1991-target E12.03 (values marked [V]; spec cites the table as E.1, the standard numbers it E.4); mean 300 MJ/m2",
    "asWritten": "Annex E Table E.4, 80 % fractile q_f,k = 365 MJ/m². German Annex BB has separate rows.",
-   "evidence": "",
+   "evidence": " Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+     "status": "unverified",
+     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
      "status": "unverified",
@@ -6191,11 +6191,11 @@
    "status": "unverified",
    "specRef": "NORM-COMPLETE spec en1990-en1991-target E12.03 (values marked [V]; spec cites the table as E.1, the standard numbers it E.4); mean 100 MJ/m2",
    "asWritten": "Annex E Table E.4, 80 % fractile q_f,k = 122 MJ/m². German Annex BB has separate rows.",
-   "evidence": "",
+   "evidence": " Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+     "status": "unverified",
+     "evidence": "EN 1991-1-2:2002 Table E.4, 80th percentile. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
      "status": "unverified",
@@ -15112,15 +15112,15 @@
    "status": "unverified",
    "specRef": "EN 1991-1-1 clause 6.3.1.2 and German National Annex",
    "asWritten": "α_A reference area = 10 m2",
-   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE) and (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf",
+   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE) and (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE) and (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf"
+     "status": "unverified",
+     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE) and (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -15141,15 +15141,15 @@
    "status": "unverified",
    "specRef": "EN 1991-1-1 clause 6.3.1.2 and German National Annex",
    "asWritten": "α_A base for A, B and Z = 0.5",
-   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf",
+   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf"
+     "status": "unverified",
+     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -15170,15 +15170,15 @@
    "status": "unverified",
    "specRef": "EN 1991-1-1 clause 6.3.1.2 and German National Annex",
    "asWritten": "α_A base for C, D and E1.1 = 0.7",
-   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf",
+   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf"
+     "status": "unverified",
+     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -15199,15 +15199,15 @@
    "status": "unverified",
    "specRef": "EN 1991-1-1 clause 6.3.1.2 and German National Annex",
    "asWritten": "α_A upper limit = 1",
-   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE) and (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf",
+   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE) and (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE) and (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf"
+     "status": "unverified",
+     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.1a DE) and (6.1b DE), printed p. 8. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -15266,15 +15266,15 @@
    "status": "unverified",
    "specRef": "EN 1991-1-1 clause 6.3.1.2 and German National Annex",
    "asWritten": "α_n base for A to D and Z = 0.7",
-   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.2 DE), printed p. 9. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf",
+   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.2 DE), printed p. 9. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.2 DE), printed p. 9. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf"
+     "status": "unverified",
+     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.2 DE), printed p. 9. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -15295,15 +15295,15 @@
    "status": "unverified",
    "specRef": "EN 1991-1-1 clause 6.3.1.2 and German National Annex",
    "asWritten": "α_n numerator for A to D and Z = 0.6",
-   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.2 DE), printed p. 9. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf",
+   "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.2 DE), printed p. 9. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
      "status": "unverified",
      "evidence": ""
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.2 DE), printed p. 9. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf"
+     "status": "unverified",
+     "evidence": "Verified against DIN EN 1991-1-1/NA:2010-12 (6.2 DE), printed p. 9. https://www.niedersachsen.de/download/80784/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_01.pdf Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -38936,18 +38936,18 @@
     "edition": "2005 + AC:2009",
     "locator": "§3(7), Table 3.1"
    },
-   "status": "verified",
+   "status": "unverified",
    "specRef": "📐️specs/en1993-target.md V-502: partial factor gamma_M,f of EN 1993-1-9 Table 3.1, damage tolerant: low consequence 1.00, high consequence 1.15; safe life: low consequence 1.15, high consequence 1.35",
    "asWritten": "Resistance factor by method and consequence. DIN EN 1993-1-9/NA adopts Table 3.1 where an application part does not set a specific value.",
-   "evidence": "EN 1993-1-9:2005 Table 3.1, and DIN EN 1993-1-9/NA:2010-12 NDP to 3(7) outside application-specific parts. Annex-specific references recorded below.",
+   "evidence": "EN 1993-1-9:2005 Table 3.1, and DIN EN 1993-1-9/NA:2010-12 NDP to 3(7) outside application-specific parts. Annex-specific references recorded below. Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1993-1-9:2005 Table 3.1. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.9.2005-1.pdf#page=13"
+     "status": "unverified",
+     "evidence": "EN 1993-1-9:2005 Table 3.1. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.9.2005-1.pdf#page=13 Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1993-1-9/NA:2010-12 NDP to 3(7), general cases outside Parts 2 to 6. https://www.niedersachsen.de/download/80810/nds._mbl._nr._37_2012_vom_30.10.2012_anlagenband_37i.pdf#page=296"
+     "status": "unverified",
+     "evidence": "DIN EN 1993-1-9/NA:2010-12 NDP to 3(7), general cases outside Parts 2 to 6. https://www.niedersachsen.de/download/80810/nds._mbl._nr._37_2012_vom_30.10.2012_anlagenband_37i.pdf#page=296 Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -38965,18 +38965,18 @@
     "edition": "2005 + AC:2009",
     "locator": "§3(7), Table 3.1"
    },
-   "status": "verified",
+   "status": "unverified",
    "specRef": "📐️specs/en1993-target.md V-502: partial factor gamma_M,f of EN 1993-1-9 Table 3.1, damage tolerant: low consequence 1.00, high consequence 1.15; safe life: low consequence 1.15, high consequence 1.35",
    "asWritten": "Resistance factor by method and consequence. DIN EN 1993-1-9/NA adopts Table 3.1 where an application part does not set a specific value.",
-   "evidence": "EN 1993-1-9:2005 Table 3.1, and DIN EN 1993-1-9/NA:2010-12 NDP to 3(7) outside application-specific parts. Annex-specific references recorded below.",
+   "evidence": "EN 1993-1-9:2005 Table 3.1, and DIN EN 1993-1-9/NA:2010-12 NDP to 3(7) outside application-specific parts. Annex-specific references recorded below. Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1993-1-9:2005 Table 3.1. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.9.2005-1.pdf#page=13"
+     "status": "unverified",
+     "evidence": "EN 1993-1-9:2005 Table 3.1. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.9.2005-1.pdf#page=13 Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1993-1-9/NA:2010-12 NDP to 3(7), general cases outside Parts 2 to 6. https://www.niedersachsen.de/download/80810/nds._mbl._nr._37_2012_vom_30.10.2012_anlagenband_37i.pdf#page=296"
+     "status": "unverified",
+     "evidence": "DIN EN 1993-1-9/NA:2010-12 NDP to 3(7), general cases outside Parts 2 to 6. https://www.niedersachsen.de/download/80810/nds._mbl._nr._37_2012_vom_30.10.2012_anlagenband_37i.pdf#page=296 Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -38994,18 +38994,18 @@
     "edition": "2005 + AC:2009",
     "locator": "§3(7), Table 3.1"
    },
-   "status": "verified",
+   "status": "unverified",
    "specRef": "📐️specs/en1993-target.md V-502: partial factor gamma_M,f of EN 1993-1-9 Table 3.1, damage tolerant: low consequence 1.00, high consequence 1.15; safe life: low consequence 1.15, high consequence 1.35",
    "asWritten": "Resistance factor by method and consequence. DIN EN 1993-1-9/NA adopts Table 3.1 where an application part does not set a specific value.",
-   "evidence": "EN 1993-1-9:2005 Table 3.1, and DIN EN 1993-1-9/NA:2010-12 NDP to 3(7) outside application-specific parts. Annex-specific references recorded below.",
+   "evidence": "EN 1993-1-9:2005 Table 3.1, and DIN EN 1993-1-9/NA:2010-12 NDP to 3(7) outside application-specific parts. Annex-specific references recorded below. Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1993-1-9:2005 Table 3.1. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.9.2005-1.pdf#page=13"
+     "status": "unverified",
+     "evidence": "EN 1993-1-9:2005 Table 3.1. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.9.2005-1.pdf#page=13 Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1993-1-9/NA:2010-12 NDP to 3(7), general cases outside Parts 2 to 6. https://www.niedersachsen.de/download/80810/nds._mbl._nr._37_2012_vom_30.10.2012_anlagenband_37i.pdf#page=296"
+     "status": "unverified",
+     "evidence": "DIN EN 1993-1-9/NA:2010-12 NDP to 3(7), general cases outside Parts 2 to 6. https://www.niedersachsen.de/download/80810/nds._mbl._nr._37_2012_vom_30.10.2012_anlagenband_37i.pdf#page=296 Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },
@@ -39023,18 +39023,18 @@
     "edition": "2005 + AC:2009",
     "locator": "§3(7), Table 3.1"
    },
-   "status": "verified",
+   "status": "unverified",
    "specRef": "📐️specs/en1993-target.md V-502: partial factor gamma_M,f of EN 1993-1-9 Table 3.1, damage tolerant: low consequence 1.00, high consequence 1.15; safe life: low consequence 1.15, high consequence 1.35",
    "asWritten": "Resistance factor by method and consequence. DIN EN 1993-1-9/NA adopts Table 3.1 where an application part does not set a specific value.",
-   "evidence": "EN 1993-1-9:2005 Table 3.1, and DIN EN 1993-1-9/NA:2010-12 NDP to 3(7) outside application-specific parts. Annex-specific references recorded below.",
+   "evidence": "EN 1993-1-9:2005 Table 3.1, and DIN EN 1993-1-9/NA:2010-12 NDP to 3(7) outside application-specific parts. Annex-specific references recorded below. Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified.",
    "annexStatus": {
     "en": {
-     "status": "verified",
-     "evidence": "EN 1993-1-9:2005 Table 3.1. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.9.2005-1.pdf#page=13"
+     "status": "unverified",
+     "evidence": "EN 1993-1-9:2005 Table 3.1. https://www.phd.eng.br/wp-content/uploads/2015/12/en.1993.1.9.2005-1.pdf#page=13 Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     },
     "naDe": {
-     "status": "verified",
-     "evidence": "DIN EN 1993-1-9/NA:2010-12 NDP to 3(7), general cases outside Parts 2 to 6. https://www.niedersachsen.de/download/80810/nds._mbl._nr._37_2012_vom_30.10.2012_anlagenband_37i.pdf#page=296"
+     "status": "unverified",
+     "evidence": "DIN EN 1993-1-9/NA:2010-12 NDP to 3(7), general cases outside Parts 2 to 6. https://www.niedersachsen.de/download/80810/nds._mbl._nr._37_2012_vom_30.10.2012_anlagenband_37i.pdf#page=296 Pending reviewer: keyed from the printed standard and not reproduced by any named third-party library, so a human must double-key the value against the print before the status flips to verified."
     }
    }
   },

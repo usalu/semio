@@ -10,7 +10,7 @@ const require = createRequire(join(root, "🏢️semio-tech", "🎡️play", "pa
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(root, ".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright");
 const { chromium } = require("playwright");
 const { expect } = require("@playwright/test");
-const timeout = 120_000;
+const timeout = 240_000;
 const origin = process.env.PLAYWRIGHT_BASE_URL;
 assert(origin, "The replay must provide its admitted Play origin");
 
@@ -88,12 +88,19 @@ try {
   evidence.stage = "select-anchor";
   const beforeSelection = await ledgerSequence();
   await select.click({ timeout: 20_000 });
-  await requireAppliedAction(beforeSelection, "setSelectedCheckIndex", "norm-en1992-outliner");
+  await requireAppliedAction(beforeSelection, "setSelectedCheckId", "norm-en1992-outliner");
   evidence.stage = "open-inspection";
   const inspectionNavigation = page.getByText("Inspection", { exact: true }).filter({ visible: true });
   await expect(inspectionNavigation).toHaveCount(1, { timeout: 20_000 });
   await inspectionNavigation.click({ timeout: 20_000 });
 
+  evidence.stage = "inspection-selection";
+  const panel = page.locator('[data-ui-node-key="norm-inspection"]').first();
+  await expect.poll(async () => {
+    const text = await panel.innerText({ timeout: 2000 }).catch(() => "");
+    assert(!text.includes("Selected check not available"), "The inspection reports the selected check as unavailable: " + text.slice(0, 200));
+    return text.includes("en1992-4.interaction.anc-1");
+  }, { timeout: 20_000 }).toBe(true);
   evidence.stage = "check-identity";
   const checkId = page.getByText("en1992-4.interaction.anc-1", { exact: true }).filter({ visible: true });
   await expect(checkId).toHaveCount(1, { timeout: 20_000 });

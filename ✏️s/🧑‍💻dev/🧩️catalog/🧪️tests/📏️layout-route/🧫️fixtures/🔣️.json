@@ -1,0 +1,12 @@
+{
+  "manifest": "🌎️hub/🧩️compositions/📏️layout/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+  "cratePath": "🌎️hub/🧩️compositions/📏️layout/🧩️component/📦️packages/🦀️rust",
+  "variant": "layout",
+  "app": "s.layout.layout@1/*#editor",
+  "contribution": "✏️s/🧑‍💻dev/🎭️variants/📏️layout/🧬️schema/🔣️.json",
+  "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/📏️layout",
+  "ports": {
+    "react": 6079,
+    "wgpu": 6179
+  }
+}

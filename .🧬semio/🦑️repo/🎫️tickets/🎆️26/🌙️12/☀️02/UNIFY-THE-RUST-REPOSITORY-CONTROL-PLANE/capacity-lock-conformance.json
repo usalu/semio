@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "protocol": "capacity-lock-test-worker-v1",
+  "storeVersion": 1,
+  "marker": "successor-猫",
+  "cases": [
+    {
+      "id": "cross-process-overlap",
+      "holder": "a",
+      "contender": "b",
+      "whileHeld": "busy",
+      "afterRelease": "acquired"
+    },
+    {
+      "id": "stale-release",
+      "holder": "a",
+      "successor": "b",
+      "lateRelease": "not-held",
+      "markerUnchanged": true,
+      "successorAfterLateRelease": "held"
+    },
+    {
+      "id": "crash-release",
+      "holder": "a",
+      "crash": "kill",
+      "contender": "b",
+      "afterExit": "acquired"
+    },
+    {
+      "id": "repeated-acquisition",
+      "rounds": 8,
+      "expected": "acquired"
+    },
+    {
+      "id": "unknown-store",
+      "expected": "refused",
+      "preserveBytes": true
+    }
+  ]
+}

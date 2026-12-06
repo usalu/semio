@@ -1,6 +1,11 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://semio.tech/repo/cargo-dependency-network/v1",
+  "definitions": {
+    "OfflineWorkspaceUpdate": {
+      "const": ["update", "--workspace", "--offline", "--manifest-path"]
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [

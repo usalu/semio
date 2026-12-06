@@ -52,3 +52,18 @@ test.skipIf(!executable)("native host admission matches independent decisions fo
  for(const [at,row] of corpus.entries())expect(actual[at],row.name).toEqual(JSON.parse(JSON.stringify(evaluateHostCapacityV1(row.policy,row.host,row.ledger,row.waiters,row.now))));
  for(const [at,row] of sqlCases.entries())expect(actual[actual.length-sqlCases.length+at],row.name).toEqual(JSON.parse(JSON.stringify(sqliteHostOracleV1(neutralPolicy,row as never))));
 });
+
+test("a unit growth of a live parent is served by the memory the host has, a plain request of its size waits at the exhausted budget, and the waiting line says the host had the memory",()=>{
+ const scenarios=fixture.scenarios.filter(row=>row.name.includes("exhausted budget"));
+ expect(scenarios.length).toBe(2);
+ const verdicts=scenarios.map(scenario=>{
+  const host={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:12000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:0,...scenario.host} as HostSampleV1;
+  const ledger=(scenario.grants??[]).map((row,at)=>({...{id:"",operation:"command",pid:at+10,bootAtMs:0,jobs:1,cpu:1,reservedMegabytes:1024,observedMegabytes:null,admittedAtMs:now-(row as {age?:number}).age!},...row} as unknown as HostGrantV1));
+  const waiters=scenario.requests.map((row,at)=>({pid:at+30,arrivedAtMs:now-2,request:{...{operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:0,cpuPerJob:1},...row} as unknown as HostRequestV1} as HostWaiterV1));
+  const evaluation=evaluateHostCapacityV1(policy,host,ledger,waiters,now);
+  return {binding:evaluation.binding,room:evaluation.headroomMegabytes,verdict:evaluation.decisions[0]!.verdict,reason:evaluation.decisions[0]!.reason};
+ });
+ expect(verdicts[0]).toMatchObject({binding:"budget",verdict:"admit"});
+ expect(verdicts[0]!.room,"the budget is exhausted: only the physical room admitted the growth").toBeLessThan(534);
+ expect(verdicts[1]).toMatchObject({binding:"budget",verdict:"wait",reason:"memory"});
+});

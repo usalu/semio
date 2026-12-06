@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "fresh-danger", "level": "danger", "hold": true, "suspended": false, "stale": false, "starts": false},
+    {"name": "fresh-suspended", "level": "guard", "hold": true, "suspended": true, "stale": false, "starts": false},
+    {"name": "stale-danger", "level": "danger", "hold": true, "suspended": false, "stale": true, "starts": true},
+    {"name": "fresh-calm", "level": "calm", "hold": false, "suspended": false, "stale": false, "starts": true}
+  ]
+}

@@ -1,4 +1,5 @@
 import {test} from "bun:test";
+import nestedFixture from "./nested-envelope.json" with {type:"json"};
 import {currentCargoToolInstallEnvironmentV1} from "../../../🚀️bootstrap/📦️dependencies/🏗️native/🎟️capacity/🟦️.ts";
 import{stretchedBudgetMillisecondsV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import{withBuildTestInvocationV1}from"@semio-tech/process/testing/invocation";
@@ -72,7 +73,7 @@ import{nxAuthorizerWorkspaceCandidateV1,nxAuthorizerWorkspaceIndexV1,resolveNxAu
 import{readNxAuthorizerSourceV1}from"@semio-tech/nx-bootstrap-tools/authorizers";
 import{pathToFileURL}from"node:url";
 import{nativeCallerPhaseV1}from"../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
-import{withRequestedIssuedResourceControlV1,createRequestedIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,readIssuedScriptProcessEnvelopeV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import{withRequestedIssuedResourceControlV1,createRequestedIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,readIssuedScriptProcessEnvelopeV1,scriptInvocationEnvironment}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import fixture from"./🔣️.json";
 import schema from"./🧬️schema.json";
 const sourcePath=resolve(import.meta.dir,"../🟦️.ts"),source=ts.createSourceFile(sourcePath,readFileSync(sourcePath,"utf8"),ts.ScriptTarget.Latest,true,ts.ScriptKind.TS),fn=source.statements.find((row):row is ts.FunctionDeclaration=>ts.isFunctionDeclaration(row)&&row.name?.text==="testNativeDependencies");if(!fn?.body)throw Error("Actual Native dependency fixture owner required");
@@ -98,3 +99,18 @@ test("default pinned Cargo tools retain the actual tooling store and second cont
   expect({opened,prepared,closed,accepted},row.fault).toEqual({opened:row.opened,prepared:row.prepared,closed:row.closed,accepted:row.accepted});expect(holding).toBe(false);if(prepared){expect(activeAtProvider).toBe(true);expect(activeAfterYield).toBe(true);expect(providerControl).toBe(actual);expect(providerSignal).toBe(actual!.signal);expect(providerRoot).toBe(root);expect(providerEnvironment).toBe(base);}if(actual)expect(()=>requireIssuedResourceControlInvocationV1(actual!,original)).toThrow();if(!row.accepted)expect(caught).toBe(primary);
  }}}finally{db.close();}
 }),20000);
+
+test("nested native preparation projects the admitted Original when the ambient envelope is absent",()=>withBuildTestInvocationV1(async original=>{
+ const path=resolve(import.meta.dir,"../../../🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts"),tree=ts.createSourceFile(path,readFileSync(path,"utf8"),ts.ScriptTarget.Latest,true);
+ const owner=tree.statements.find((row):row is ts.ClassDeclaration=>ts.isClassDeclaration(row)&&row.name?.text==="NativeDependenciesScript");
+ const method=owner?.members.find((row):row is ts.MethodDeclaration=>ts.isMethodDeclaration(row)&&row.name.getText(tree)==="runWithControl");
+ if(!method)throw Error("Actual nested native owner required");
+ const text=ts.transpileModule(method.getText(tree).replace("async runWithControl","async function runWithControl")+";return runWithControl;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const root=process.cwd(),db=new Database(":memory:"),control=createIssuedResourceControlV1(original,"native-fixture:envelope",20000);
+ const ports={nativeSchema:{$defs:{NativeDependencyKind:{enum:[nestedFixture.kind]}}},requireIssuedResourceControlInvocationV1,findWorkspaceRoot:()=>root,getWorkspaceRoot:()=>root,process:{env:nestedFixture.ambient},scriptInvocationEnvironment,withRepositoryCargoPreparationV1:async(workspace:string,source:string,invocation:unknown,phase:unknown,env:Record<string,string>)=>{
+  expect([workspace,source,invocation,phase]).toEqual([root,root,original,control]);
+  for(const key of nestedFixture.expected)expect(db.query("select length(?)>0").values(env[key]??"")[0]?.[0]).toBe(1);
+  expect(JSON.parse(env.SEMIO_SCRIPT_PROCESS_INVOCATION!)).toEqual(readIssuedScriptProcessEnvelopeV1(original));
+ }};
+ try{const run=new Function(...Object.keys(ports),text)(...Object.values(ports));await run.call({invocation:original},[nestedFixture.kind],control);}finally{db.close();}
+}));

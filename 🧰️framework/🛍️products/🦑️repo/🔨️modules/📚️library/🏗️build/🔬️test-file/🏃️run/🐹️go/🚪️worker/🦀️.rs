@@ -1,8 +1,9 @@
 //! 🚪️ Executes the exact Go test selection through the existing registered tool gate.
 
-use crate::repo_cli::{owned_child,tools,version};
+use crate::repo_cli::{owned_child,script_runtime,tools,version};
 use semio_framework_repo_test_runner::direct_test_file::go_execution;
 use std::ffi::OsString;
+use std::io::{self, Read, Write};
 use std::path::Path;
 use std::process::Command;
 use std::time::{SystemTime,UNIX_EPOCH};
@@ -11,14 +12,36 @@ use std::time::{SystemTime,UNIX_EPOCH};
 pub(crate) fn configure(command: &mut Command, executable: &Path) {
     let port=go_execution::port();
     command.env(port["environment"].as_str().unwrap(),executable);
+    command.env(go_execution::plan_port()["environment"].as_str().unwrap(),executable);
 }
 
 /// 🐹️ Handles only the original Go test-file invocation and never bypasses tool admission.
 pub fn try_run(args: &[OsString]) -> Option<i32> {
     let port=go_execution::port();
-    if args.len()!=1 || args[0]!=port["argument"].as_str()? { return None; }
     let unavailable=port["unavailable"].as_i64()? as i32;
+    if let [argument, root] = args {
+        let planner = go_execution::plan_port();
+        if argument == planner["argument"].as_str()? {
+            return Some(plan(Path::new(root), planner).unwrap_or(unavailable));
+        }
+    }
+    if args.len()!=1 || args[0]!=port["argument"].as_str()? { return None; }
     Some(run(port,unavailable).unwrap_or(unavailable))
+}
+
+fn plan(root: &Path, port: &serde_json::Value) -> Option<i32> {
+    let launcher = std::env::var_os(port["environment"].as_str()?)?;
+    if Path::new(&launcher).canonicalize().ok()? != std::env::current_exe().ok()?.canonicalize().ok()? || !root.is_absolute() { return None; }
+    let root = root.canonicalize().ok()?;
+    if version::paired_root(&root).ok()?? != root { return None; }
+    let cancellation = script_runtime::observe_cancellation();
+    let cancelled = || cancellation.as_ref().is_some_and(|check| check());
+    let maximum = port["maximumRequestBytes"].as_u64()?;
+    let mut request = String::new();
+    io::stdin().lock().take(maximum + 1).read_to_string(&mut request).ok()?;
+    let output = go_execution::outer_plan(&root, &request, &cancelled)?;
+    writeln!(io::stdout().lock(), "{output}").ok()?;
+    Some(0)
 }
 
 fn run(port:&serde_json::Value,unavailable:i32)->Option<i32>{

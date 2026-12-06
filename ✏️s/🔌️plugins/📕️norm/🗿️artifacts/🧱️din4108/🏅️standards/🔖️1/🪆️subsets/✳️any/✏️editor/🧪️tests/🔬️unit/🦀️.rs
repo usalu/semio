@@ -40,7 +40,7 @@ pub(crate) mod context {
 
     pub async fn dispatch(app: &mut NormApp, command: Din4108Command) -> InvocationResult {
         let mut action_meta = meta("local");
-        if command.command_id() == "setSelectedCheckIndex" {
+        if command.command_id() == "setSelectedCheckId" {
             action_meta.view_state = Some(ViewModel {
                 window_id: Some(checks::WINDOW_CHECKS.into()),
                 focused_window_id: Some(checks::WINDOW_CHECKS.into()),

@@ -107,7 +107,8 @@ fn current_identity(cwd: &Path, env: sessions::Environment<'_>) -> Option<String
     let registry = sessions::registry(env);
     let key = sessions::text(&sessions::policy()["environment"]["session"]);
     let now = sessions::now();
-    if let Some(record) = env(key).and_then(|address| sessions::attach(&registry, &address, now)) {
+    let named = env(sessions::text(&sessions::policy()["identity"]["agentEnvironment"]));
+    if let Some(record) = env(key).and_then(|address| sessions::attach(&registry, &address, now, named.as_deref())) {
         return Some(sessions::text(&record["agent"]["id"]).into());
     }
     let mut combined = None;

@@ -58,5 +58,5 @@ test("probe flags agree with the scheduler neutral fixture",()=>{
 
 test("probe LTO agrees with the scheduler neutral fixture",()=>{
  const fixture=resolve(import.meta.dir,"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🔣️lto.tsv");
- for(const row of readFileSync(fixture,"utf8").trim().split("\n")){const [command,expected]=row.split("\t"),facts=admitFactsV1(command!.split(" "),{},calm.checkout);expect(facts?.lto??null,command).toBe(expected==="-"?null:expected);}
+ for(const row of readFileSync(fixture,"utf8").trim().split("\n")){const [command,expected]=row.split("\t"),facts=admitFactsV1(command!.split(" "),{},calm.checkout);expect(facts?.lto??null,command).toBe((expected==="-"?null:expected) as "other"|"off"|"thin"|null);}
 });

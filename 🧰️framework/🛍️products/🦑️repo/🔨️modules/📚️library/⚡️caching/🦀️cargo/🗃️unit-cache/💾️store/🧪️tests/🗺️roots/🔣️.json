@@ -1,0 +1,116 @@
+{
+ "description": "Vectors of the checkout roots of a stored unit: the roots of one checkout (kind and directory), a text an entry holds (a dependency path, an environment value, a dependency file, a message) and the text with every root replaced by its token. Both directions are checked: the neutral text names no directory, and the checkout of any other directory restores the original by replacing the tokens.",
+ "beschreibung": "Vektoren der Checkout-Wurzeln einer gespeicherten Einheit: die Wurzeln eines Checkouts (Art und Verzeichnis), ein Text eines Eintrags (Abhängigkeitspfad, Umgebungswert, Abhängigkeitsdatei, Meldung) und der Text, in dem jede Wurzel durch ihr Zeichen ersetzt ist. Beide Richtungen werden geprüft: der neutrale Text nennt kein Verzeichnis, und jeder andere Checkout stellt das Original durch Ersetzen der Zeichen wieder her.",
+ "tokens": {
+  "cwd": "@@semio-cwd@@",
+  "workspace": "@@semio-ws@@",
+  "cargoHome": "@@semio-cargo-home@@"
+ },
+ "cases": [
+  {
+   "label": "a file below the package directory",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "/w/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "/w/a"
+    }
+   ],
+   "text": "/w/a/pkg/data.txt",
+   "neutral": "@@semio-cwd@@/data.txt"
+  },
+  {
+   "label": "a file below the workspace beside the package",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "/w/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "/w/a"
+    }
+   ],
+   "text": "/w/a/other/src/lib.rs",
+   "neutral": "@@semio-ws@@/other/src/lib.rs"
+  },
+  {
+   "label": "a sibling whose name only starts like the root",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "/w/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "/w/a"
+    }
+   ],
+   "text": "/w/a/pkgx/y.rs",
+   "neutral": "@@semio-ws@@/pkgx/y.rs"
+  },
+  {
+   "label": "a path of no root stays as it is",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "/w/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "/w/a"
+    }
+   ],
+   "text": "/elsewhere/x.rs",
+   "neutral": "/elsewhere/x.rs"
+  },
+  {
+   "label": "the environment value of the manifest directory",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "/seal/0123456789ab/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "/seal/0123456789ab"
+    }
+   ],
+   "text": "/seal/0123456789ab/pkg",
+   "neutral": "@@semio-cwd@@"
+  },
+  {
+   "label": "a dependency file with several roots",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "/w/a/pkg"
+    },
+    {
+     "kind": "workspace",
+     "path": "/w/a"
+    },
+    {
+     "kind": "cargoHome",
+     "path": "/h/.cargo"
+    }
+   ],
+   "text": "lib-1.d: src/lib.rs /w/a/pkg/data.txt /h/.cargo/registry/src/x/y.rs /w/a/shared/z.rs\n",
+   "neutral": "lib-1.d: src/lib.rs @@semio-cwd@@/data.txt @@semio-cargo-home@@/registry/src/x/y.rs @@semio-ws@@/shared/z.rs\n"
+  },
+  {
+   "label": "a message that names the package directory twice",
+   "roots": [
+    {
+     "kind": "cwd",
+     "path": "/w/a/pkg"
+    }
+   ],
+   "text": "warning: unused /w/a/pkg/src/a.rs and /w/a/pkg/src/b.rs",
+   "neutral": "warning: unused @@semio-cwd@@/src/a.rs and @@semio-cwd@@/src/b.rs"
+  }
+ ]
+}

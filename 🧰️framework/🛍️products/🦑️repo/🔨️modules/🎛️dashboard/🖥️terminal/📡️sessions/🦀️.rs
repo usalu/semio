@@ -86,6 +86,7 @@ pub struct Link {
     launch_sequence: u64,
     stops: BTreeMap<String, StopIntent>,
     pub restoring: bool,
+    pub(super) receiving_sessions: bool,
     archive_restore: bool,
     archive_request: bool,
     replaying: BTreeSet<String>,
@@ -99,7 +100,7 @@ pub struct Link {
 }
 
 impl Default for Link {
-    fn default() -> Self { Self { connection: None, connecting: None, next_reconnect: Instant::now(), pending: VecDeque::new(), sent_starts: BTreeMap::new(), launch_epoch: None, launch_sequence: 0, stops: BTreeMap::new(), restoring: true, archive_restore: false, archive_request: false, replaying: BTreeSet::new(), enabled: true, outbox: Vec::new(), backoff: RECONNECT_FIRST, #[cfg(feature = "testkit")] online_for_test: false, #[cfg(feature = "testkit")] fail_sends: false } }
+    fn default() -> Self { Self { connection: None, connecting: None, next_reconnect: Instant::now(), pending: VecDeque::new(), sent_starts: BTreeMap::new(), launch_epoch: None, launch_sequence: 0, stops: BTreeMap::new(), restoring: true, receiving_sessions: false, archive_restore: false, archive_request: false, replaying: BTreeSet::new(), enabled: true, outbox: Vec::new(), backoff: RECONNECT_FIRST, #[cfg(feature = "testkit")] online_for_test: false, #[cfg(feature = "testkit")] fail_sends: false } }
 }
 
 impl Link {
@@ -449,7 +450,10 @@ impl Dashboard {
             return;
         }
         match self.send(&ClientMsg::Attach { client_id: format!("dashboard-{}", std::process::id()), resume: None }) {
-            Ok(()) => self.link.archive_restore = true,
+            Ok(()) => {
+                self.link.archive_restore = true;
+                self.link.receiving_sessions = true;
+            }
             Err(error) => self.record_io(Operation::Attach, error),
         }
     }
@@ -512,6 +516,8 @@ impl Dashboard {
             Message::Control(ServerMsg::LaunchEpoch { epoch }) => { self.link.launch_epoch = Some(epoch); }
             Message::Control(ServerMsg::Sessions { sessions, more }) => {
                 let changed = !sessions.is_empty();
+                let settled = self.link.receiving_sessions && !more;
+                self.link.receiving_sessions = more;
                 let mut projected = false;
                 for session in sessions {
                     self.observe_start(&session);
@@ -523,7 +529,7 @@ impl Dashboard {
                     }
                 }
                 if projected { self.remount(tui); }
-                if changed { self.refresh_panes(tui); }
+                if changed || settled { self.refresh_panes(tui); }
                 if !more && self.restore_focus {
                     self.focus_newest_session(tui);
                 }
@@ -618,6 +624,8 @@ impl Dashboard {
 
     fn clear_daemon_link(&mut self) {
         self.link.connection = None;
+        self.link.receiving_sessions = false;
+        for window in &mut self.windows { window.pane.follow_session_end = false; }
         self.link.launch_epoch = None;
         self.link.archive_request |= std::mem::take(&mut self.link.archive_restore);
         for intent in self.link.stops.values_mut() { intent.confirmed = false; intent.sent = false; }
@@ -703,6 +711,7 @@ impl Dashboard {
                     self.link.connection = Some(connection);
                     self.link.schedule_reconnect(false, Instant::now());
                     self.link.restoring = true;
+                    self.link.receiving_sessions = true;
                     self.state = LinkState::Connected;
                 }
                 Err(error) => { let detail=error.to_string();self.record_io(Operation::Attach,error);self.state = LinkState::Failed(detail); self.link.schedule_reconnect(true, Instant::now()); }
@@ -745,6 +754,7 @@ impl Dashboard {
 
     pub fn cancel_inventory(&mut self) {
         self.inventory = None;
+        self.pending_worker_test = None;
         self.notice = Some(self.text().state_discovery_cancelled.as_str().into());
     }
 
@@ -752,9 +762,11 @@ impl Dashboard {
     pub fn set_registry(&mut self, tui: &mut Tui, registry: std::sync::Arc<dashboard_registry::Registry>) {
         let catalogue = LauncherCatalogue::prepare(registry, &std::sync::atomic::AtomicBool::new(false)).expect("uncancelled launcher projection");
         self.set_catalogue(tui, catalogue);
+        self.resume_worker_test(tui);
     }
 
     fn set_catalogue(&mut self, tui: &mut Tui, catalogue: std::sync::Arc<LauncherCatalogue>) {
+        if self.catalogue.as_ref().is_some_and(|known| std::sync::Arc::ptr_eq(known, &catalogue)) { return; }
         for window in &mut self.windows {
             let (Body::Launcher(launcher), Some(node)) = (&mut window.body, window.tree) else { continue };
             launcher.set_catalogue(catalogue.clone());
@@ -785,11 +797,12 @@ impl Dashboard {
             match update {
                 Update::Ready(found, _) => catalogue = Some(found),
                 Update::Finished => self.inventory = None,
-                Update::Failed(error) => self.record_failure(Failure::text(Operation::Discovery,error)),
+                Update::Failed(error) => { self.pending_worker_test = None; self.record_failure(Failure::text(Operation::Discovery,error)); },
             }
             changed = true;
         }
         if let Some(catalogue) = catalogue { self.set_catalogue(tui, catalogue); }
+        changed |= self.resume_worker_test(tui);
         if let Some(job) = &self.inventory {
             self.phase = Some(job.progress.phase());
             let elapsed = job.started.elapsed().as_secs();

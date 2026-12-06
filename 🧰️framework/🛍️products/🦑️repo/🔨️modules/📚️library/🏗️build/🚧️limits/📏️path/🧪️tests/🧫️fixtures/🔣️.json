@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "contract": "limits-path-v1",
+  "bound": 256,
+  "margin": 30,
+  "cases": [
+    {
+      "id": "live-root-clear",
+      "rootLength": 27,
+      "prefixLength": 35,
+      "first": "✏️s",
+      "fileLength": 198,
+      "expected": {
+        "value": 233,
+        "status": "ok"
+      }
+    },
+    {
+      "id": "live-root-first-near",
+      "rootLength": 27,
+      "prefixLength": 35,
+      "first": "✏️s",
+      "fileLength": 199,
+      "expected": {
+        "value": 234,
+        "status": "near"
+      }
+    },
+    {
+      "id": "build-root-at-bound",
+      "rootLength": 27,
+      "prefixLength": 35,
+      "first": "✏️s",
+      "fileLength": 221,
+      "expected": {
+        "value": 256,
+        "status": "near"
+      }
+    },
+    {
+      "id": "build-root-first-over",
+      "rootLength": 27,
+      "prefixLength": 35,
+      "first": "✏️s",
+      "fileLength": 222,
+      "expected": {
+        "value": 257,
+        "status": "over"
+      }
+    },
+    {
+      "id": "cad-transformation-asset-before-the-rename",
+      "rootLength": 27,
+      "prefixLength": 35,
+      "first": "✏️s",
+      "fileLength": 210,
+      "expected": {
+        "value": 245,
+        "status": "near"
+      }
+    },
+    {
+      "id": "build-under-the-checkout-state-would-have-been-refused",
+      "rootLength": 27,
+      "prefixLength": 50,
+      "first": "✏️s",
+      "fileLength": 210,
+      "expected": {
+        "value": 260,
+        "status": "over"
+      }
+    },
+    {
+      "id": "windows-root",
+      "rootLength": 8,
+      "prefixLength": 33,
+      "first": "✏️s",
+      "fileLength": 223,
+      "expected": {
+        "value": 256,
+        "status": "near"
+      }
+    },
+    {
+      "id": "ticket-folder-is-never-materialized",
+      "rootLength": 27,
+      "prefixLength": 35,
+      "first": ".🧬semio",
+      "fileLength": 300,
+      "expected": {
+        "value": null,
+        "status": "excluded"
+      }
+    },
+    {
+      "id": "machine-state-is-never-materialized",
+      "rootLength": 27,
+      "prefixLength": 35,
+      "first": ".cache",
+      "fileLength": 300,
+      "expected": {
+        "value": null,
+        "status": "excluded"
+      }
+    },
+    {
+      "id": "dependencies-are-never-materialized",
+      "rootLength": 27,
+      "prefixLength": 35,
+      "first": "node_modules",
+      "fileLength": 300,
+      "expected": {
+        "value": null,
+        "status": "excluded"
+      }
+    },
+    {
+      "id": "root-entry-outside-the-closure-is-never-materialized",
+      "rootLength": 27,
+      "prefixLength": 35,
+      "first": "🎓️notes",
+      "fileLength": 300,
+      "expected": {
+        "value": null,
+        "status": "excluded"
+      }
+    }
+  ]
+}

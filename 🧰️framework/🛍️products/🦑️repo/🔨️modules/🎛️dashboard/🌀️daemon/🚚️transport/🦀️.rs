@@ -9,9 +9,13 @@
 //! @see https://learn.microsoft.com/windows/win32/ipc/synchronous-and-overlapped-input-and-output
 
 use super::ipc;
+use super::lease::{directory, OwnedRecord, WorkspaceLease};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use semio_ui_tui_terminal::pty::Pty;
+
+#[path = "🏷️endpoint/🦀️.rs"]
+pub(crate) mod endpoint;
 
 /// 🎫 What a readiness report is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -29,23 +33,11 @@ pub struct Event {
     pub writable: bool,
 }
 
-fn record_endpoint(root: &Path, endpoint: &str) -> std::io::Result<()> {
-    let target = ipc::endpoint_path(root);
-    let temporary = target.with_extension(format!("endpoint.{}.tmp", std::process::id()));
-    std::fs::write(&temporary, format!("{endpoint}\n"))?;
-    std::fs::rename(&temporary, &target)
-}
-
-fn forget_endpoint(root: &Path, endpoint: &str) {
-    let target = ipc::endpoint_path(root);
-    if std::fs::read_to_string(&target).is_ok_and(|text| text.trim() == endpoint) { let _ = std::fs::remove_file(target); }
-}
-
 #[cfg(unix)]
 mod platform {
     use super::*;
     use std::io::{Read, Write};
-    use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+    use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, PermissionsExt};
     use std::os::unix::io::AsRawFd;
     use std::os::unix::net::{UnixListener, UnixStream};
     use semio_ui_tui_terminal::pty::readiness;
@@ -84,8 +76,10 @@ use semio_ui_tui_terminal::pty::readiness::Interest;
     impl Stream {
         /// 🤝 Connects to the daemon of a workspace.
         pub fn connect(root: &Path) -> std::io::Result<Self> {
-            let peer = UnixStream::connect(ipc::endpoint(root))?;
+            let endpoint = endpoint::read(root)?;
+            let peer = UnixStream::connect(&endpoint.address)?;
             verify_peer(&peer)?;
+            endpoint.verify_workspace(root)?;
             Self::adopt(peer)
         }
 
@@ -160,14 +154,25 @@ use semio_ui_tui_terminal::pty::readiness::Interest;
     /// 👂 The daemon's listening socket. Its lock file tells a later daemon that the socket is alive.
     pub struct Listener {
         inner: UnixListener,
-        root: PathBuf,
+        endpoint_record: Option<OwnedRecord>,
         path: PathBuf,
+        socket_identity: (u64, u64),
         lock: PathBuf,
-        _held: std::fs::File,
+        held: std::fs::File,
     }
 
     impl Listener {
         pub fn bind(root: &Path) -> std::io::Result<Self> {
+            Self::bind_at(root, directory(root)?.1)
+        }
+
+        pub fn bind_leased(lease: &WorkspaceLease) -> std::io::Result<Self> {
+            let (root, identity) = lease.binding();
+            Self::bind_at(root, identity)
+        }
+
+        fn bind_at(root: &Path, identity: (u64, u64)) -> std::io::Result<Self> {
+            endpoint::prepare(root, identity)?;
             let path = ipc::socket_path(root);
             let directory = path.parent().ok_or_else(|| std::io::Error::other("dashboard socket needs a parent directory"))?.to_path_buf();
             std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&directory)?;
@@ -182,12 +187,20 @@ use semio_ui_tui_terminal::pty::readiness::Interest;
             let inner = UnixListener::bind(&path)?;
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
             inner.set_nonblocking(true)?;
-            std::fs::create_dir_all(ipc::daemon_dir(root))?;
-            record_endpoint(root, &path.display().to_string())?;
-            Ok(Self { inner, root: root.to_path_buf(), path, lock, _held: held })
+            let metadata = std::fs::symlink_metadata(&path)?;
+            let socket_identity = (metadata.dev(), metadata.ino());
+            let mut listener = Self { inner, endpoint_record: None, path, socket_identity, lock, held };
+            let publication = endpoint::write(root, &listener.endpoint(), identity);
+            drop(_guard);
+            listener.endpoint_record = Some(publication?);
+            Ok(listener)
         }
 
         pub fn endpoint(&self) -> String { self.path.display().to_string() }
+
+        pub fn abandon_workspace_record(&mut self) {
+            if let Some(record) = self.endpoint_record.as_mut() { record.disarm(); }
+        }
 
         pub fn accept(&mut self) -> std::io::Result<Option<Stream>> {
             loop {
@@ -204,9 +217,18 @@ use semio_ui_tui_terminal::pty::readiness::Interest;
 
     impl Drop for Listener {
         fn drop(&mut self) {
-            forget_endpoint(&self.root, &self.path.display().to_string());
-            let _ = std::fs::remove_file(&self.path);
-            let _ = std::fs::remove_file(&self.lock);
+            let Some(directory) = self.path.parent() else { return };
+            let Ok(guard) = std::fs::OpenOptions::new().read(true).write(true).open(directory.join("bind.guard")) else { return };
+            if guard.try_lock().is_err() { return; }
+            let Ok(held) = self.held.metadata() else { return };
+            let same_lock = std::fs::symlink_metadata(&self.lock).is_ok_and(|current| current.is_file()
+                && (held.dev(), held.ino()) == (current.dev(), current.ino()));
+            let same_socket = std::fs::symlink_metadata(&self.path).is_ok_and(|current| current.file_type().is_socket()
+                && self.socket_identity == (current.dev(), current.ino()));
+            if same_lock && same_socket {
+                let _ = std::fs::remove_file(&self.path);
+                let _ = std::fs::remove_file(&self.lock);
+            }
         }
     }
 
@@ -408,11 +430,15 @@ mod platform {
     impl Stream {
         /// 🔗️ Connects to the daemon of a workspace, retrying while the daemon is between two pipe instances.
         pub fn connect(root: &Path) -> std::io::Result<Self> {
-            let name = ipc::pipe_name(root);
+            let endpoint = endpoint::read(root)?;
             let deadline = std::time::Instant::now() + Duration::from_secs(1);
             loop {
-                match std::fs::OpenOptions::new().read(true).write(true).custom_flags(FILE_FLAG_OVERLAPPED).security_qos_flags(SECURITY_SQOS_PRESENT).open(&name) {
-                    Ok(file) => { verify_pipe_server(&file)?; return Self::adopt(file); }
+                match std::fs::OpenOptions::new().read(true).write(true).custom_flags(FILE_FLAG_OVERLAPPED).security_qos_flags(SECURITY_SQOS_PRESENT).open(&endpoint.address) {
+                    Ok(file) => {
+                        verify_pipe_server(&file)?;
+                        endpoint.verify_workspace(root)?;
+                        return Self::adopt(file);
+                    }
                     Err(error) if matches!(error.raw_os_error(), Some(ERROR_FILE_NOT_FOUND | ERROR_PIPE_BUSY)) && std::time::Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
                     Err(error) => return Err(error),
                 }
@@ -612,16 +638,25 @@ mod platform {
         stop: Arc<AtomicBool>,
         acceptor: Option<std::thread::JoinHandle<()>>,
         watch: Watch,
-        root: PathBuf,
+        endpoint_record: Option<OwnedRecord>,
         name: String,
     }
 
     impl Listener {
         pub fn bind(root: &Path) -> std::io::Result<Self> {
+            Self::bind_at(root, directory(root)?.1)
+        }
+
+        pub fn bind_leased(lease: &WorkspaceLease) -> std::io::Result<Self> {
+            let (root, identity) = lease.binding();
+            Self::bind_at(root, identity)
+        }
+
+        fn bind_at(root: &Path, identity: (u64, u64)) -> std::io::Result<Self> {
+            endpoint::prepare(root, identity)?;
             let name = ipc::pipe_name(root);
             let first = instance(&name, true)?;
-            std::fs::create_dir_all(ipc::daemon_dir(root))?;
-            record_endpoint(root, &name)?;
+            let endpoint_record = Some(endpoint::write(root, &name, identity)?);
             let (sender, accepted) = mpsc::channel();
             let (stop, watch, listening, done) = (Arc::new(AtomicBool::new(false)), Watch::default(), name.clone(), event()?);
             let (stopping, watching) = (stop.clone(), watch.clone());
@@ -644,10 +679,14 @@ mod platform {
                     }
                 }
             })?;
-            Ok(Self { accepted, stop, acceptor: Some(acceptor), watch, root: root.to_path_buf(), name })
+            Ok(Self { accepted, stop, acceptor: Some(acceptor), watch, endpoint_record, name })
         }
 
         pub fn endpoint(&self) -> String { self.name.clone() }
+
+        pub fn abandon_workspace_record(&mut self) {
+            if let Some(record) = self.endpoint_record.as_mut() { record.disarm(); }
+        }
 
         pub fn accept(&mut self) -> std::io::Result<Option<Stream>> {
             match self.accepted.try_recv() { Ok(pipe) => Stream::adopt(pipe).map(Some), Err(_) => Ok(None) }
@@ -656,9 +695,9 @@ mod platform {
 
     impl Drop for Listener {
         fn drop(&mut self) {
+            drop(self.endpoint_record.take());
             self.stop.store(true, Ordering::SeqCst);
             if let Some(acceptor) = self.acceptor.take() { let _ = acceptor.join(); }
-            forget_endpoint(&self.root, &self.name);
         }
     }
 

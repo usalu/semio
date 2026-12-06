@@ -1,0 +1,5 @@
+# Large Verified Artifact Stage Fixture
+
+A ticket-only fixture invokes `stageVerifiedArtifactsV1` using two independently generated 15,250,984-byte files, equal until their last byte. The replacement path therefore compares all 65,536-byte chunks before detecting the difference. A guard refusal preserved the old artifact hash; replacement succeeded; a reuse guard refusal preserved the replacement; and successful identical reuse retained the file identity. Bun and Node streaming SHA-256 checks matched fixed values independently calculated using Python `hashlib` over the same byte specification. Memory buffers were bounded to one chunk per operation; temporary files were created under the ticket generated folder and removed.
+
+The fixture passed twice through `repo tools exec --light bun -- <ticket>/large-verified-stage-fixture.ts`; EBADF did not reproduce. This synthetic result does not establish the cause of the earlier failure and does not replace the queued authentic descriptor run. No cached binary, live process, browser, or build was touched.

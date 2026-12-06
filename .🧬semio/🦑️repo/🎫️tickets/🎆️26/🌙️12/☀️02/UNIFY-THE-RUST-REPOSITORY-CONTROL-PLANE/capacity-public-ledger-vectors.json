@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "languages": ["en", "de"],
+  "memoryMegabytes": 64,
+  "cpu": 1,
+  "expectedExit": 7,
+  "invalidMarkers": ["version-only", "lock-only", "bad-version", "mixed-legacy-lock"]
+}

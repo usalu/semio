@@ -367,7 +367,7 @@ pub fn dispatch(app: &mut Puzzle2dApp, action: &str, args: Option<&Value>, windo
             | "hostEvent"
     ) {
         let dsl_args = args.map(semio_framework_value::ToValue::to_value);
-        let result = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, dsl_args.clone(), &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).and_then(|admitted| block_on(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()))).map_err(fault_of);
+        let result = block_on(semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, dsl_args.clone(), &action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::artifact_app_laws::fixture_mounted_policy().close)).and_then(|admitted| block_on(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()))).map_err(fault_of);
         return settle(app, result);
     }
     let result = dispatch_declared(app, action, action_args(args, window_id), &action_meta);

@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Repository export progress",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "intervalMilliseconds": 1000,
+        "phases": {
+          "collect": {
+            "started": {"en": "Collecting repository records", "de": "Repository-Datensätze werden gesammelt"},
+            "progress": {"en": "Collecting records", "de": "Datensätze werden gesammelt"},
+            "cancelled": {"en": "Export cancelled during collection.", "de": "Export beim Sammeln abgebrochen."}
+          },
+          "encode": {
+            "started": {"en": "Encoding the export snapshot", "de": "Der Export-Snapshot wird kodiert"},
+            "progress": {"en": "Encoding snapshot records", "de": "Snapshot-Datensätze werden kodiert"},
+            "cancelled": {"en": "Export cancelled during encoding.", "de": "Export beim Kodieren abgebrochen."}
+          },
+          "append": {
+            "started": {"en": "Preparing to append the export", "de": "Das Anhängen des Exports wird vorbereitet"},
+            "progress": {"en": "Preparing records for append", "de": "Datensätze zum Anhängen werden vorbereitet"},
+            "waiting": {"en": "Waiting for the event log", "de": "Auf das Ereignisprotokoll wird gewartet"},
+            "staged": {"en": "Append recovery record saved", "de": "Wiederherstellungsdatensatz gespeichert"},
+            "writing": {"en": "Appending export data", "de": "Export-Daten werden angehängt"},
+            "committed": {"en": "Export saved", "de": "Export gespeichert"},
+            "cancelled": {"en": "Export cancelled during append.", "de": "Export beim Anhängen abgebrochen."}
+          }
+        }
+      }
+    }
+  }
+}

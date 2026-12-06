@@ -1,0 +1,15 @@
+prototype-live-build exit=0 at 17:48:40
+integration-suite exit=server at 18:19:10
+batch din4108,din16798,din18599,en1990,en1991 exit=1
+batch en1992,en1993,en1994,en1995,en1996 exit=1
+batch en1997,en1998,en1999,iso16757,vdi3805 exit=1
+integration-suite exit=1 at 19:11:24
+retry batch din4108,din16798,din18599,en1990,en1991 exit=0 after 1 attempt(s) at 19:23:38
+retry batch en1997,en1998,en1999,iso16757,vdi3805 exit=0 after 1 attempt(s) at 19:26:48
+retry joint exit=1 at 19:27:10
+retry-integration done at 19:27:10
+joint-granted exit=1 at 20:35:08
+joint-granted exit=0 at 20:46:03
+handoff-live-cohort exit=1 at 20:46:40
+handoff-live-cohort exit=1 at 21:17:12
+handoff-live-cohort exit=1 at 21:37:58

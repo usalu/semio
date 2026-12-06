@@ -1,0 +1,16 @@
+import {readFileSync,realpathSync} from "node:fs";
+import {isAbsolute,join,relative,resolve,sep} from "node:path";
+import {runtimeParseTomlV1} from "../../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+import catalog from "../../📇️catalog.json" with {type:"json"};
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+
+const policy=schema.definitions.Policy.const;
+/** 🧭️ Selects only the exact authorized prepared renderer routes. */
+export function preparedRendererRequestV1(request:Readonly<{variant:string;renderer:string;profile:string;sourceCut?:boolean}>):boolean{return request.sourceCut===policy.sourceCut&&policy.variants.includes(request.variant)&&request.renderer===policy.renderer&&request.profile===policy.profile;}
+/** 📋️ Verifies the declared renderer manifest identities before preparing their owners. */
+export function preparedRendererCargoSelectionsV1(workspace:string):readonly Readonly<{manifest:string;packages:readonly string[]}>[]{
+ const root=resolve(workspace);if(!isAbsolute(workspace)||root!==workspace)throw Error("Canonical renderer workspace required");
+ const engineRows=catalog.packages.filter(row=>row.id!=="puzzle");if(engineRows.length!==policy.engines.length||policy.engines.some((row,index)=>row.id!==engineRows[index]?.id||row.sourceOwner!==engineRows[index]?.sourceOwner))throw Error("Exact declared renderer delivery roster required");
+ const physical=realpathSync(root);
+ return Object.freeze(policy.engines.map(row=>{const path=join(root,row.manifest),tail=relative(root,path);if(!tail||isAbsolute(tail)||tail===".."||tail.startsWith(".."+sep)||relative(physical,realpathSync(path))!==tail)throw Error("Contained renderer manifest required");const document=runtimeParseTomlV1(readFileSync(path,"utf8")) as {package?:{name?:unknown}};if(document.package?.name!==row.package)throw Error("Exact renderer Cargo package required");return Object.freeze({manifest:row.manifest,packages:Object.freeze([row.package])});}));
+}

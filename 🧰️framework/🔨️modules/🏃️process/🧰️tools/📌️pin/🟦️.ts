@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
+import { readTomlStringV1 } from "../../../⚙️runtime/🪶️portable/📄️toml/🟦️.ts";
 import type { ToolDigestSourceV1, ToolEntryV1, ToolSourceV1 } from "../📖️registry/🟦️.ts";
 
 /** 🔐️ One distribution of a pinned tool for a platform and architecture. */
@@ -31,25 +32,13 @@ const textOf = (value: unknown): string | null => {
 
 const matches = (row: unknown, where: Readonly<Record<string, unknown>>): boolean => typeof row === "object" && row !== null && Object.entries(where).every(([key, expected]) => (row as Record<string, unknown>)[key] === expected);
 
-const tomlValue = (text: string, table: string, key: string): string | null => {
-  let current = "";
-  for (const raw of text.split(/\r?\n/u)) {
-    const line = raw.trim();
-    const header = /^\[([^\]]+)\]$/u.exec(line);
-    if (header) { current = header[1]!.trim(); continue; }
-    const pair = /^([A-Za-z0-9_.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/u.exec(line);
-    if (pair && current === table && pair[1] === key) return pair[2] ?? pair[3] ?? null;
-  }
-  return null;
-};
-
 /** 🔢️ Reads one version or constraint from its source file; null when the file or the value is absent. */
 export function readToolSourceV1(source: ToolSourceV1 | undefined, root: string, port: ToolPinPortV1 = systemToolPinPortV1): string | null {
   if (source === undefined) return null;
   const text = port.read(isAbsolute(source.file) ? source.file : join(root, source.file));
   if (text === undefined) return null;
   if (source.format === "text") return text.split(/\r?\n/u)[0]!.trim() || null;
-  if (source.format === "toml") return tomlValue(text, source.table, source.key);
+  if (source.format === "toml") return readTomlStringV1(text, [...(source.table === "" ? [] : source.table.split(".")), source.key]);
   let document: unknown;
   try { document = JSON.parse(text); } catch { return null; }
   if (source.format === "json") return textOf(toolPointerV1(document, source.pointer));

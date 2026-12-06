@@ -34,6 +34,13 @@ pub fn build_tool_environment(environment: &[(String, String)]) -> Option<&str> 
     environment.iter().rev().find(|(name, _)| if cfg!(windows) { name.eq_ignore_ascii_case(BUILD_TOOL_ENVIRONMENT) } else { name == BUILD_TOOL_ENVIRONMENT }).map(|(_, value)| value.as_str())
 }
 
+fn dashboard_default_build_tool(root: &Path) -> std::io::Result<String> {
+    build_authority::default_build_tool(root).map_err(|error| std::io::Error::new(error.kind(), format!(
+        "Cannot read workspace build policy / Arbeitsbereich-Baurichtlinie kann nicht gelesen werden: {}: {error}",
+        build_authority::build_policy_path(root).display()
+    )))
+}
+
 /// 📌️ Pins the effective tool before reuse, reading the actual neutral workspace default at most once.
 pub fn bind_build_tools<'a>(root: &Path, inherited: Option<&str>, commands: impl IntoIterator<Item = &'a mut SessionCommand>) -> std::io::Result<()> {
     let mut default = None;
@@ -41,7 +48,7 @@ pub fn bind_build_tools<'a>(root: &Path, inherited: Option<&str>, commands: impl
         if !command.uses_build_tool(root) { continue; }
         let tool = match command.selected_build_tool(root, inherited) {
             Some(tool) => tool.to_string(),
-            None => { if default.is_none() { default = Some(build_authority::default_build_tool(root)?); } default.as_ref().unwrap().clone() },
+            None => { if default.is_none() { default = Some(dashboard_default_build_tool(root)?); } default.as_ref().unwrap().clone() },
         };
         if !build_authority::is_build_tool(&tool) { return Err(std::io::Error::other("neutral build tool required")); }
         command.env.retain(|(name, _)| if cfg!(windows) { !name.eq_ignore_ascii_case(BUILD_TOOL_ENVIRONMENT) } else { name != BUILD_TOOL_ENVIRONMENT });
@@ -606,9 +613,9 @@ pub fn pipe_name(root: &Path) -> String {
     format!(r"\\.\pipe\semio-dashboard-{}", workspace_key(root))
 }
 
-/// 🧭 The endpoint a client connects to: what the running daemon recorded, else the deterministic name.
+/// 🧭 The verified endpoint for display, or the deterministic name before a daemon publishes.
 pub fn endpoint(root: &Path) -> String {
-    if let Some(recorded) = std::fs::read_to_string(endpoint_path(root)).ok().map(|text| text.trim().to_string()).filter(|text| !text.is_empty()) { return recorded; }
+    if let Ok(recorded) = super::transport::endpoint::read(root) { return recorded.address; }
     #[cfg(unix)]
     { socket_path(root).display().to_string() }
     #[cfg(windows)]
@@ -636,9 +643,14 @@ pub fn now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
+fn frame_body_length(payload_len: usize) -> std::io::Result<u32> {
+    payload_len.checked_add(1).filter(|len| *len <= MAX_FRAME_BYTES)
+        .map(|len| len as u32).ok_or_else(|| std::io::Error::other("frame exceeds limit"))
+}
+
 /// 🧱 One complete frame as bytes: `u32 le len | u8 kind | payload`.
 pub fn frame(kind: u8, payload: &[u8]) -> std::io::Result<Vec<u8>> {
-    let len = payload.len().checked_add(1).filter(|len| *len <= MAX_FRAME_BYTES).ok_or_else(|| std::io::Error::other("frame exceeds limit"))? as u32;
+    let len = frame_body_length(payload.len())?;
     let mut bytes = Vec::with_capacity(5 + payload.len());
     bytes.extend_from_slice(&len.to_le_bytes());
     bytes.push(kind);
@@ -648,7 +660,12 @@ pub fn frame(kind: u8, payload: &[u8]) -> std::io::Result<Vec<u8>> {
 
 /// 🧾️ One control frame as bytes.
 pub fn control_frame(msg: &impl Serialize) -> std::io::Result<Vec<u8>> {
-    frame(KIND_CONTROL, &serde_json::to_vec(msg).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?)
+    let mut bytes = Vec::with_capacity(128);
+    bytes.extend_from_slice(&[0, 0, 0, 0, KIND_CONTROL]);
+    serde_json::to_writer(&mut bytes, msg).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    let len = frame_body_length(bytes.len() - 5)?;
+    bytes[..4].copy_from_slice(&len.to_le_bytes());
+    Ok(bytes)
 }
 
 /// 🧵️ One output or input frame as bytes.
@@ -758,4 +775,23 @@ pub fn decode_chunk(payload: &[u8]) -> std::io::Result<(&str, &[u8])> {
 
 pub fn decode_output(payload: &[u8]) -> std::io::Result<(String, Vec<u8>)> {
     decode_chunk(payload).map(|(id, data)| (id.to_string(), data.to_vec()))
+}
+
+#[cfg(test)]
+#[test]
+fn missing_workspace_build_policy_is_contextual_in_both_languages() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️policy-errors.json")).unwrap();
+    let root = std::env::temp_dir().canonicalize().unwrap();
+    assert!(!build_authority::build_policy_path(&root).exists());
+    let mut command = SessionCommand { cmd: "repo".into(), args: vec!["fleet".into(), "status".into()], ..SessionCommand::default() };
+    let error = bind_build_tools(&root, None, std::iter::once(&mut command)).unwrap_err();
+    let case = &fixture["cases"][0];
+    assert_eq!(format!("{:?}", error.kind()), case["errorKind"].as_str().unwrap());
+    let message = error.to_string();
+    assert!(message.contains(case["english"].as_str().unwrap()), "{message}");
+    assert!(message.contains(case["german"].as_str().unwrap()), "{message}");
+    assert!(message.contains(&build_authority::build_policy_path(&root).display().to_string()), "{message}");
+    command.args.insert(0, "--tool=nx".into());
+    bind_build_tools(&root, None, std::iter::once(&mut command)).unwrap();
+    assert!(command.env.iter().any(|(name, value)| name == BUILD_TOOL_ENVIRONMENT && value == "nx"));
 }

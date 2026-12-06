@@ -5,11 +5,12 @@
 import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
+import {ownProcessIdentityV1} from "../../../../🔖️identity/🟦️.ts";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
-import {elasticHostMegabytesV1,evaluateHostCapacityV1,readHostCapacityPolicyV1,withUnmanagedHostV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
+import {chargedHostMegabytesV1,elasticHostMegabytesV1,evaluateHostCapacityV1,readHostCapacityPolicyV1,withUnmanagedHostV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {hostBootAtV1,readGrants} from "../../🎫️gate/📖️status/🟦️.ts";
 import fixture from "./🔣️.json";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
@@ -21,7 +22,7 @@ const now=1_000_000_000_000,policy=readHostCapacityPolicyV1(buildPolicy.hostCapa
 type Case=(typeof fixture)["cases"][number]&{ages?:Record<string,number>;observations?:number;overrides?:Record<string,Partial<HostGrantV1>>;elastic?:boolean};
 const ledgerOf=(row:Case):HostGrantV1[]=>fixture.grants.map(each=>{
  const grant=each as (typeof fixture)["grants"][number]&{peakMegabytes?:number;deviationMegabytes?:number;observations?:number;retain?:boolean;quiet?:boolean},age=(row.ages?.[each.id]??each.ageSeconds)*1000,over=row.overrides?.[each.id]??{};
- return {id:each.id.padEnd(8,"_"),operation:each.operation,jobs:1,cpu:1,reservedMegabytes:each.reservedMegabytes,observedMegabytes:each.observedMegabytes,admittedAtMs:now-age,pid:100,bootAtMs:0,label:each.operation,priority:"batch",session:`a3fba9d52db0.${each.session}`,...grant.retain?{retainReservation:true}:{},...grant.quiet?{quiet:true,rampMilliseconds:300000}:{},...grant.peakMegabytes===undefined?{}:{peakMegabytes:grant.peakMegabytes,deviationMegabytes:grant.deviationMegabytes,observations:row.observations??grant.observations},...over} as never;
+ return {id:each.id.padEnd(8,"_"),operation:each.operation,jobs:1,cpu:1,reservedMegabytes:each.reservedMegabytes,observedMegabytes:each.observedMegabytes,admittedAtMs:now-age,pid:100,startMs:1,bootAtMs:0,label:each.operation,priority:"batch",session:`a3fba9d52db0.${each.session}`,...grant.retain?{retainReservation:true}:{},...grant.quiet?{quiet:true,rampMilliseconds:300000}:{},...grant.peakMegabytes===undefined?{}:{peakMegabytes:grant.peakMegabytes,deviationMegabytes:grant.deviationMegabytes,observations:row.observations??grant.observations},...over} as never;
 });
 const hostOf=(row:Case,pressure:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:fixture.cores,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:fixture.swapUsedMegabytes,swapOutMegabytesPerSecond:fixture.swapOutMegabytesPerSecond,load:fixture.load,openFiles:6000,openFilesMaximum:122880,attachedImages:21,compressedMegabytes:fixture.compressedMegabytes,...pressure}) as HostSampleV1;
 const probe=(megabytes:number,id="probe",waited=600):HostWaiterV1=>({arrivedAtMs:now-waited*1000,pid:1,session:"a3fba9d52db0.z",request:{id:id.padEnd(8,"_"),operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:"command",retainReservation:true}}) as never;
@@ -48,7 +49,7 @@ test("the live snapshot: the 7 minute old requests of 1200 and 1900 MB are admit
 });
 
 test("the charge: whole reservation while warming up, never under what the grant holds, never over the reservation, nothing for a quiet grant, a holder or a farm child",()=>{
- const grant=(over:Partial<HostGrantV1>):HostGrantV1=>({id:"g".repeat(8),operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,observedMegabytes:1557,admittedAtMs:now-600000,pid:1,bootAtMs:0,retainReservation:true,peakMegabytes:1600,deviationMegabytes:120,observations:26,...over} as never);
+ const grant=(over:Partial<HostGrantV1>):HostGrantV1=>({id:"g".repeat(8),operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,observedMegabytes:1557,admittedAtMs:now-600000,pid:1,startMs:1,bootAtMs:0,retainReservation:true,peakMegabytes:1600,deviationMegabytes:120,observations:26,...over} as never);
  expect(elasticHostMegabytesV1(policy,grant({}),now)).toBe(1813);
  expect(elasticHostMegabytesV1(policy,grant({admittedAtMs:now-59000}),now),"warm-up").toBeUndefined();
  expect(elasticHostMegabytesV1(policy,grant({observations:2}),now),"observations").toBeUndefined();
@@ -86,7 +87,7 @@ test("a grant that grows back is charged what it holds at once, so nothing more 
 const roots:string[]=[];afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 test("the reader merges the sidecar of a grant into its row, and a row without a valid sidecar charges its whole reservation",()=>{
  const directory=mkdtempSync(join(tmpdir(),"hcel-"));roots.push(directory);mkdirSync(join(directory,"grants"),{recursive:true});
- const at=Date.now(),boot=hostBootAtV1(directory,at),row=(id:string)=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,admittedAtMs:at-600000,observedMegabytes:1557,pid:process.pid,bootAtMs:boot,retainReservation:true});
+ const at=Date.now(),boot=hostBootAtV1(directory,at),row=(id:string)=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,admittedAtMs:at-600000,observedMegabytes:1557,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:boot,retainReservation:true});
  for(const [id,stats] of [["withstats",'{"peakMegabytes":1600,"observations":26,"deviationMegabytes":120,"riseMegabytes":0}'],["badstats_",'{"peakMegabytes":"x"}'],["nostats__",undefined]] as const){
   writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify(row(id)));
   if(stats!==undefined)writeFileSync(join(directory,"grants",`${id}.stats`),stats);
@@ -97,4 +98,11 @@ test("the reader merges the sidecar of a grant into its row, and a row without a
  expect(elasticHostMegabytesV1(policy,byId.get("withstats")!,at)).toBe(1813);
  expect(elasticHostMegabytesV1(policy,byId.get("badstats_")!,at)).toBeUndefined();
  expect(Object.keys(JSON.parse(require("node:fs").readFileSync(join(directory,"grants","withstats.json"),"utf8")))).not.toContain("peakMegabytes");
+});
+
+test("the 2026-12-05 live graph plan (6062 MB reserved, 1928 MB held, peak 3639, 100 observations, resumed 1004 s ago) is charged 3385 MB: the status line names its reservation, the ledger charges its settled residency",()=>{
+ const live={id:"UBnQ2Z01ITM32J3f2yBkvg",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:6062,observedMegabytes:1928,admittedAtMs:now-1100000,resumedAtMs:now-1004000,pid:1,startMs:1,bootAtMs:0,retainReservation:true,peakMegabytes:3639,deviationMegabytes:739,observations:100,label:"graph-plan"} as never;
+ expect(elasticHostMegabytesV1(policy,live,now)).toBe(3385);
+ expect(chargedHostMegabytesV1(policy,live,now)).toBe(3385);
+ expect(chargedHostMegabytesV1(policy,{...(live as object),resumedAtMs:now-1000} as never,now),"a resumed plan is charged in full while it warms up again").toBe(6062);
 });

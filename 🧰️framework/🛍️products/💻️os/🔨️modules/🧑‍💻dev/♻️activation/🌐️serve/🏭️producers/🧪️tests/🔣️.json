@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "selection": {"version": 1, "mode": "prototype", "renderer": "react", "command": "serve", "engines": "renderer"},
+  "rows": [
+    {"path": "browser/prototype/wasm-packages/0eac234ec2c308c96333b196", "target": "@semio-tech/framework-os-node-graph-rs:wasm"},
+    {"path": "browser/prototype/wasm-packages/901f7777ac37d0b41cc143fe", "target": "@semio-tech/framework-editor-rs:wasm"},
+    {"path": "browser/prototype/wasm-packages/c31d3002bfa916304f57c297", "target": "@semio-tech/framework-surface-rs:wasm"},
+    {"path": "infinite/prototype/fonts", "target": "semio-os-infinite:fonts"}
+  ],
+  "invalid": [{"version": 1, "mode": "debug", "renderer": "react", "command": "serve", "engines": "renderer"}]
+}

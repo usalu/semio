@@ -87,7 +87,7 @@ for(const fixture of cases)test.skipIf(fixture.signal!==null&&process.platform==
    expect(replacement.id===first.id).toBe(inherited!==undefined||Boolean(expected.adopted));
   }
   if(inherited!==undefined){
-   expect(entries(root,"grants")).toEqual([inherited.id+".json"]);
+   expect(entries(root,"grants").sort()).toEqual([inherited.id+".format",inherited.id+".json"]);
    stopCompetitor();
   }
   if(competitor!==undefined)expect((await competitor.done).code).toBe(0);

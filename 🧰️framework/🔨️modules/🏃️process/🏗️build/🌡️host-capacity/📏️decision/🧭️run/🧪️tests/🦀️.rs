@@ -1,0 +1,188 @@
+//! 🧪️ Compares native requests and tool plans against the retained public preparer.
+use super::*;
+
+fn policy() -> Policy {
+    Policy::from_build_policy(include_bytes!("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap()
+}
+
+fn label(error: &Error) -> &str {
+    match error {
+        Error::Deferred => "deferred",
+        Error::InvalidUnit => "invalid-unit",
+        Error::NoCommand => "no-command",
+        Error::Positive(flag) => flag.trim_start_matches('-'),
+        Error::InteractiveMemory => "interactive-memory",
+        Error::UnknownOperation(_) => "unknown-operation",
+        Error::InvalidRequest(_) => "request-bounds",
+        _ => panic!("{error}"),
+    }
+}
+
+#[test]
+fn capacity_run_requests_match_the_retained_public_preparation() {
+    let policy = policy();
+    let cases: Vec<Value> = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    let expected: Value = serde_json::from_str(include_str!("prepared.json")).unwrap();
+    let cwd = std::env::temp_dir().join("capacity cwd – literal");
+    for row in cases {
+        let name = row["name"].as_str().unwrap();
+        let args = row["args"].as_array().unwrap().iter().map(|arg| OsString::from(arg.as_str().unwrap())).collect::<Vec<_>>();
+        let priority = row["priority"].as_str().map(OsStr::new);
+        match prepare(&args, &cwd, "fixture-1234", priority, &policy) {
+            Err(error) => assert_eq!(row["expect"], label(&error), "{name}: {error}"),
+            Ok(prepared) => {
+                let proof = &expected[name];
+                assert_eq!(row["expect"], "request", "{name}");
+                assert_eq!(prepared.cwd(), cwd);
+                let actual = prepared.argv().iter().map(|item| item.to_str().unwrap()).collect::<Vec<_>>();
+                assert_eq!(serde_json::to_value(actual).unwrap(), proof["argv"], "{name}");
+                assert_eq!(serde_json::from_str::<Value>(&prepared.request.wire().unwrap()).unwrap(), proof["request"], "{name}");
+                let plan = prepared.request.plan(row["total"].as_u64().unwrap(), row["grantedJobs"].as_u64().unwrap(), &policy).unwrap();
+                assert_eq!(serde_json::from_str::<Value>(&plan.wire().unwrap()).unwrap(), proof["plan"], "{name}");
+                if prepared.unit_sized {
+                    let boundary=args.iter().position(|word|word=="--").unwrap();
+                    assert_eq!(explicit_memory(&args[..boundary]),None);
+                }
+                let fresh = matches!(prepared.reservation, ReservationMode::Exact {requires_fresh:true, ..});
+                assert_eq!(fresh, proof["authority"] == "fresh", "{name}");
+                assert!(prepared.request.plan(16384, 0, &policy).is_err());
+                assert!(prepared.request.plan(16384, prepared.request.preferred_jobs + 1, &policy).is_err());
+            }
+        }
+    }
+}
+
+#[test]
+fn cross_platform_command_argv_and_working_directory_are_os_values() {
+    #[cfg(unix)]
+    let literal = {
+        use std::os::unix::ffi::OsStringExt;
+        OsString::from_vec(vec![b'x', 0x80])
+    };
+    #[cfg(windows)]
+    let literal = {
+        use std::os::windows::ffi::OsStringExt;
+        OsString::from_wide(&[b'x' as u16, 0xd800])
+    };
+    let args = [OsString::from("--"), OsString::from("valid-tool"), literal.clone(), OsString::new()];
+    let cwd = std::env::temp_dir().join(literal);
+    let output = prepare(&args, &cwd, "fixture-1234", None, &policy()).unwrap();
+    let command = output.command();
+    assert_eq!(command.get_current_dir(), Some(cwd.as_path()));
+    assert_eq!(command.get_program(), OsStr::new("valid-tool"));
+    assert_eq!(command.get_args().collect::<Vec<_>>(), args[2..].iter().map(OsString::as_os_str).collect::<Vec<_>>());
+}
+
+#[test]
+fn invalid_policy_or_noncanonical_gate_identity_is_refused() {
+    assert!(matches!(Policy::from_build_policy(b"[]"), Err(Error::InvalidPolicy(_))));
+    assert!(matches!(Policy::from_host_policy(b"{}"), Err(Error::InvalidPolicy(_))));
+    assert!(matches!(prepare(&["--".into(), "true".into()], Path::new("."), "../foreign", None, &policy()), Err(Error::InvalidRequest(_))));
+}
+
+#[test]
+fn request_faults_use_the_selected_language(){
+    assert_eq!(Error::InvalidUnit.usage_message("en").as_deref(),Some("Capacity option --unit requires <crate>|<target>|<final|library>"));
+    assert_eq!(Error::Positive("--cpu").usage_message("de").as_deref(),Some("Die Kapazitätsoption --cpu erwartet eine positive ganze Zahl."));
+    assert!(Error::NoCommand.usage_message("fr").is_none());
+    assert!(Error::Deferred.usage_message("en").is_none());
+}
+
+#[test]
+fn syntax_faults_are_resolved_before_admission_policy_or_telemetry(){
+    let cases: Vec<Value> = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    for case in cases {
+        let args:Vec<_>=serde_json::from_value::<Vec<String>>(case["args"].clone()).unwrap().into_iter().map(OsString::from).collect();
+        let parsed=RunArguments::parse(&args);
+        match case["expect"].as_str().unwrap(){
+            "request" | "unknown-operation" | "request-bounds"=>assert!(parsed.is_ok(),"{}",case["name"]),
+            expected=>assert_eq!(parsed.err().as_ref().map(label),Some(expected),"{}",case["name"]),
+        }
+    }
+}
+
+#[test]
+fn registered_fixed_tools_keep_their_own_command_and_policy_booking(){
+    let policy=policy();
+    let cases:Vec<Value>=serde_json::from_str(include_str!("fixed-tools.json")).unwrap();
+    let mut command=Command::new("go");
+    command.arg("version").current_dir(std::env::temp_dir()).env_clear().env("A","B");
+    for row in cases{
+        let operation=row["operation"].as_str().unwrap();
+        let kind=row["kind"].as_str().unwrap();
+        assert_eq!(policy.accepts_fixed_tool(operation,kind),!row["result"].is_null());
+        if row["result"].is_null(){continue;}
+        let request=policy.fixed_tool("fixture-tool",operation,kind,row["priority"].as_str().map(OsStr::new),row["total"].as_u64().unwrap_or(65536)).unwrap();
+        let prepared=Prepared::for_tool(request,&command).unwrap();
+        let actual:Value=serde_json::from_str(&prepared.request.wire().unwrap()).unwrap();
+        assert_eq!(actual["fixedMegabytes"],row["fixed"]);
+        assert_eq!(actual["cpuPerJob"],row["cpu"]);
+        assert_eq!(actual["priority"],row["result"]);
+        assert_eq!(actual["minimumMegabytes"],row["minimum"]);
+        assert_eq!(actual["prerequisite"]==true,row["prerequisite"]==true);
+        assert_eq!(prepared.argv(),[OsString::from("go"),OsString::from("version")]);
+        assert_eq!(prepared.cwd(),std::env::temp_dir());
+        assert_eq!(prepared.reservation,ReservationMode::Policy);
+    }
+}
+
+#[test]
+fn fresh_cargo_requests_and_nominal_plans_match_the_public_gate() {
+    let policy=policy();
+    let fixture:Value=serde_json::from_str(include_str!("cargo-tools.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let expected=&row["expected"];
+        let total=row["totalMegabytes"].as_u64().unwrap();
+        let words:Vec<String>=serde_json::from_value(row["args"].clone()).unwrap();
+        let jobs=cargo::preferred_jobs(&words,row["environment"]["CARGO_BUILD_JOBS"].as_str(),row["cores"].as_u64().unwrap());
+        let id=expected["base"]["id"].as_str().unwrap();
+        let priority=row["environment"][Policy::priority_environment()].as_str().map(OsStr::new);
+        let sized=policy.size_cargo(id,priority,total,jobs,expected["learned"]["ratioBasisPoints"].as_u64().unwrap(),
+            expected["learned"]["rampMilliseconds"].as_u64().unwrap(),expected["measured"]==true).unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&sized.base.wire().unwrap()).unwrap(),expected["base"],"{}",row["id"]);
+        assert_eq!(serde_json::from_str::<Value>(&sized.request.wire().unwrap()).unwrap(),expected["request"],"{}",row["id"]);
+        for (key,jobs) in [("one",1),("preferred",sized.request.preferred_jobs)] {
+            let plan=sized.request.plan(total,jobs,&policy).unwrap();
+            assert_eq!(serde_json::from_str::<Value>(&plan.wire().unwrap()).unwrap(),expected[key],"{}",row["id"]);
+        }
+    }
+}
+
+#[test]
+fn supplemental_requests_match_the_compiler_booking() {
+    let cases: Value = serde_json::from_str(include_str!("growth-requests.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        let extra = row["extra"].as_u64().unwrap();
+        let floor = row["floor"].as_u64().unwrap();
+        let result = Request::supplemental("growth-1234", row["parent"].as_str(), extra, floor);
+        if row["invalid"] == true {
+            assert!(result.is_err(), "{row}");
+            continue;
+        }
+        let request = result.unwrap();
+        let wire: Value = serde_json::from_str(&request.wire().unwrap()).unwrap();
+        assert_eq!(wire["label"], row["label"]);
+        assert_eq!(wire["operation"], "cargo-growth");
+        assert_eq!(wire["fixedMegabytes"], extra);
+        assert_eq!(wire["perJobMegabytes"], 0);
+        assert_eq!(wire["minimumMegabytes"].as_u64(), (floor > 0).then_some(extra));
+        assert_eq!(wire["floorMegabytes"].as_u64(), (floor > 0).then_some(floor));
+        assert_eq!(request.minimum_booking().unwrap(), if floor > 0 { floor } else { extra });
+    }
+}
+
+#[test]
+fn queued_since_is_carried_to_the_wire_and_a_future_time_is_refused() {
+    let policy = policy();
+    let cwd = std::env::temp_dir();
+    let args = |extra: &str| ["--memory=1024", extra, "--", "tool"].map(OsString::from).to_vec();
+    let plain = prepare(&args("--cpu=1"), &cwd, "fixture-1234", None, &policy).unwrap();
+    let again = prepare(&args("--queued-since=1799999000000"), &cwd, "fixture-1234", None, &policy).unwrap();
+    let wire = |prepared: &Prepared| serde_json::from_str::<Value>(&prepared.request.wire().unwrap()).unwrap();
+    assert!(wire(&plain).get("queuedSinceMs").is_none());
+    let mut expected = wire(&plain);
+    expected["queuedSinceMs"] = 1799999000000u64.into();
+    assert_eq!(wire(&again), expected);
+    assert_eq!(prepare(&args("--queued-since=99999999999999"), &cwd, "fixture-1234", None, &policy).err(), Some(Error::Positive("--queued-since")));
+    assert_eq!(prepare(&args("--queued-since=0"), &cwd, "fixture-1234", None, &policy).err(), Some(Error::Positive("--queued-since")));
+}

@@ -7,6 +7,6 @@ exec > "$LOG" 2>&1
 cd "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript"
 export NX_DAEMON=false SEMIO_RENDERER=react SEMIO_VITE_HMR=0 CAD_JS_RENDERER_PLAY_PORT=6020 S_OS_PORT=6020
 date
-bun ./📜️script.ts serve cad react dev
+bun ./📜️script.ts serve cad react prototype
 echo "EXIT=$?"
 date

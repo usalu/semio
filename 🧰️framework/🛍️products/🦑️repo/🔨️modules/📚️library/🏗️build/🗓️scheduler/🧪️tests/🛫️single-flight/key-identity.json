@@ -1,0 +1,50 @@
+[
+  {
+    "args": [
+      "capacity",
+      "run",
+      "--",
+      "command",
+      "--lang=de",
+      "café"
+    ],
+    "fingerprint": "unbounded:01234567-89ab-4cde-8012-000000000001",
+    "key": "capacity run#6b01ccdf7efb3c1c876eac8d3b5456902177fcf645dd185821afbf5961237219"
+  },
+  {
+    "args": [
+      "capacity",
+      "run",
+      "--",
+      "command",
+      "--lang=de",
+      "café"
+    ],
+    "fingerprint": "unbounded:01234567-89ab-4cde-8012-000000000002",
+    "key": "capacity run#37b0781f485791a2cb58e550f47d34f102edc6e1e9a075d0c28ebb313fc8bf1e"
+  },
+  {
+    "args": [
+      "capacity",
+      "run",
+      "--",
+      "command",
+      "--lang=de",
+      "café"
+    ],
+    "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+    "key": "capacity run#05307209564ee6722fd26703384a9937298dd4d97fe771ef4a19a30afc441e46"
+  },
+  {
+    "args": [
+      "capacity",
+      "run",
+      "--",
+      "command",
+      "--lang=de",
+      "café"
+    ],
+    "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
+    "key": "capacity run#d67eddcec475cf301d70dbb14789280e5a04b3bcca2aadd36b1c1ae16f556456"
+  }
+]

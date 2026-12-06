@@ -159,14 +159,17 @@ with tempfile.TemporaryDirectory(prefix="rc-", dir=generated) as scratch:
                     continue
                 httpd.mode = code
                 httpd.payload = b"broken json" if code == 200 else None
-                _, fault = compare([],configured)
+                lines, fault = compare(["--text"],configured)
+                expected = messages["status.fault." + case["reason"]]
+                assert lines == [expected[language].format(status=code) for language in ("en", "de")]
                 assert fault["server"] is None
                 assert fault["serverFault"]["reason"] == case["reason"]
                 assert fault["serverFault"]["status"] == case["status"]
             with socket.socket() as vacant:
                 vacant.bind(("127.0.0.1", 0))
                 gone = f"http://127.0.0.1:{vacant.getsockname()[1]}"
-                _, unreachable = compare([],dict(configured, SEMIO_REMOTE_CACHE_ENDPOINT=gone))
+                lines, unreachable = compare(["--text"],dict(configured, SEMIO_REMOTE_CACHE_ENDPOINT=gone))
+                assert lines == [messages["status.fault.unreachable"][language] for language in ("en", "de")]
                 assert unreachable["serverFault"]["reason"] == "unreachable"
                 assert not unreachable["remote"]["reachable"]
             httpd.mode = 200

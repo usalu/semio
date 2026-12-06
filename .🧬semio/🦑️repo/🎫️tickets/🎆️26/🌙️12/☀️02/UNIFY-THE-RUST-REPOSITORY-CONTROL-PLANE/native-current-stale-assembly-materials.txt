@@ -1,0 +1,4 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/current_assembly.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/current.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/stale-current-assembly.json

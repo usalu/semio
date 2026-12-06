@@ -114,8 +114,8 @@ export const completeBuildEnvironmentInstallerV1:BuildEnvironmentInstallerV1=asy
 
 /** 🎟️ The installer of `dependencies ensure`: the capacity grant is requested here, only when the receipt was stale and material must really be synchronised. */
 export const capacityBuildEnvironmentInstallerV1:BuildEnvironmentInstallerV1=async(root,original,phase,recheck)=>{
-  const {withBuildCapacityV1}=await import("../🌡️host-capacity/🟦️.ts");
-  await withBuildCapacityV1(["dependencies","ensure"],process.env,()=>completeBuildEnvironmentInstallerV1(root,original,phase,recheck),{control:phase,admitDeferred:true});
+  const {withBuildCapacityV1,requireRanHereV1}=await import("../🌡️host-capacity/🟦️.ts");
+  requireRanHereV1(await withBuildCapacityV1(["dependencies","ensure"],process.env,()=>completeBuildEnvironmentInstallerV1(root,original,phase,recheck),{control:phase,admitDeferred:true}));
 };
 
 /** 🥾️ Acquires locked parser dependencies and returns whether material preparation completed, after producer custody closes and its exact receipt is verified. */

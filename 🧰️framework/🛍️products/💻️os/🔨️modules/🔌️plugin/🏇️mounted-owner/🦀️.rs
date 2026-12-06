@@ -111,10 +111,10 @@ impl<'turn, 'context> MountedOwnerTurnV1<'turn, 'context> {
             return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "mounted turn has stale instance, operation or generation"));
         }
         if context.is_cancelled() && phase != MountedOwnerPhaseV1::Close { return Err(ValueError::literal(ValueRefusalKind::Canceled, "mounted turn was cancelled")); }
-        if if phase==MountedOwnerPhaseV1::Close {context.retirement_should_yield()}else{context.should_yield()} { return Ok(None); }
+        if if phase==MountedOwnerPhaseV1::Close {context.retirement_should_yield()}else{context.should_yield()} { context.note_silent_gate("mounted:admit-should-yield",None);return Ok(None); }
         let policy_grant=policy.grant(phase);let original=context.retained_grant();
         let grant=RetainedCloneGrant {maximum_items:policy_grant.maximum_items.min(original.maximum_items),maximum_copy_bytes:policy_grant.maximum_copy_bytes.min(original.maximum_copy_bytes),maximum_capacity_bytes:policy_grant.maximum_capacity_bytes.min(original.maximum_capacity_bytes),maximum_release_bytes:policy_grant.maximum_release_bytes.min(original.maximum_release_bytes),maximum_depth:policy_grant.maximum_depth.min(original.maximum_depth)};
-        if grant.maximum_items == 0 { return Ok(None); }
+        if grant.maximum_items == 0 { context.note_silent_gate("mounted:admit-no-items",None);return Ok(None); }
         let ceiling=RetainedCloneGrant{maximum_items:grant.maximum_items,..original};
         Ok(Some(Self { identity: expected, phase, grant, ceiling, progress: RetainedCloneProgress::default(), current_progress: RetainedCloneProgress::default(), context }))
     }

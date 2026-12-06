@@ -5,7 +5,7 @@ import manifestPolicy from "../📜️manifest/🔣️.json" with {type:"json"};
 import policy from "../🔣️.json" with {type:"json"};
 import {snapshotInClosureV1} from "../⏩️advance/🟦️.ts";
 import {readUsedRecordV1,recordUsedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📋️used-record/🟦️.ts";
-import {SNAPSHOT_OWN_BACKUP_SUFFIX_V1,snapshotEnumerateV1,snapshotObservedFilesV1,snapshotLeasedDeltaV1,snapshotFingerprintV1,snapshotReadManifestV1,snapshotRequireManifestV1,validateSnapshotDocumentV1,type SnapshotPolicyV1,type SnapshotToolV1} from "../🟦️.ts";
+import {SNAPSHOT_OWN_BACKUP_SUFFIX_V1,snapshotEnumerateV1,snapshotObservedFilesV1,snapshotLeasedDeltaV1,snapshotFingerprintV1,snapshotRequirePackedManifestV1,validateSnapshotDocumentV1,type SnapshotPolicyV1,type SnapshotToolV1} from "../🟦️.ts";
 
 const rules=policy as SnapshotPolicyV1;
 const place=(root:string,path:string):string=>join(root,...path.split("/"));
@@ -41,10 +41,12 @@ export const snapshotReadUsedV1=readUsedRecordV1;
 /** 🧲️ The lock files of a snapshot lane, saved before the command starts: where the copies are and the hash of each. */
 export type FrozenOwnV1=Readonly<{directory:string;hashes:ReadonlyMap<string,string>}>;
 
+const packedKeysV1=(file:string):Iterable<string>=>{try{return snapshotRequirePackedManifestV1(file).entries.column(0).keys();}catch{return [];}};
+
 /** 🧲️ Saves the lane's own-writable files from its admitted cut before the child starts. */
 export function snapshotFreezeOwnV1(request:Readonly<{base:string;lane:string;snapshotRoot:string;cut?:FrozenCutV1;owned?:readonly string[]}>,limits:SnapshotPolicyV1=rules):FrozenOwnV1{
  const names=new Set(limits.ownWrites.names),paths=new Set<string>(),directory=join(request.base,request.lane+SNAPSHOT_OWN_BACKUP_SUFFIX_V1),hashes=new Map<string,string>();
- const known=request.owned??request.cut?.prints.keys()??Object.keys(snapshotReadManifestV1(join(request.base,request.lane+"."+limits.storage.manifestFile)).entries);
+ const known=request.owned??request.cut?.prints.keys()??packedKeysV1(join(request.base,request.lane+"."+limits.storage.manifestFile));
  for(const path of known)if(names.has(path.slice(path.lastIndexOf("/")+1)))paths.add(path);
  rmSync(directory,{recursive:true,force:true});
  for(const path of [...paths].sort(bytes)){
@@ -88,14 +90,9 @@ export function snapshotCutV1(base:string,lane:string,limits:SnapshotPolicyV1=ru
 }
 
 function readCutV1(source:string|number):FrozenCutV1&{lockfiles:ReadonlyMap<string,string|null>}{
- const {entries}=snapshotRequireManifestV1(source),prints=new Map<string,string>(),hashes=new Map<string,string|null>(),lockfiles=new Map<string,string|null>();
- for(const path of Object.keys(entries)){
-  const row=entries[path];
-  if(!Array.isArray(row)||row.length!==2||typeof row[0]!=="string"||(row[1]!==null&&typeof row[1]!=="string"))throw Error("Invalid snapshot entry / Ungültiger Snapshot-Eintrag");
-  if(manifestPolicy.lockfiles.includes(path.slice(path.lastIndexOf("/")+1)))lockfiles.set(path,row[1]);
-  prints.set(path,row[0]);hashes.set(path,row[1]);
- }
- return {prints,hashes,lockfiles};
+ const {entries}=snapshotRequirePackedManifestV1(source),lockfiles=new Map<string,string|null>(),hashes=entries.column(1);
+ for(const path of entries.keysWithBasename(manifestPolicy.lockfiles))lockfiles.set(path,hashes.get(path)!);
+ return {prints:entries.column(0) as ReadonlyMap<string,string>,hashes,lockfiles};
 }
 
 /** 📌️ Holds the admitted file independently of subsequent atomic replacement of its lane path. */

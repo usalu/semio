@@ -13,5 +13,6 @@
   {"name": "an open breaker lengthens the wait", "attempt": 0, "breaker": 9000, "unit": 0, "milliseconds": 9000},
   {"name": "the breaker wait is bounded", "attempt": 0, "breaker": 600000, "unit": 0, "milliseconds": 20000},
   {"name": "a negative breaker is none", "attempt": 0, "breaker": -5, "unit": 0.99, "milliseconds": 2495}
- ]
+ ],
+ "lookupOutage": {"owners": 12, "recoveryOwners": 6, "unavailableStatus": 503, "localNodes": 12, "ownerRetrySleeps": 1, "recoveryRequests": 1}
 }

@@ -28,10 +28,10 @@ function BoxPreviewItem({ item }: { readonly item: DisplayItem }): ReactNode {
   const hRaw = readNumber(p.height);
   if (!a || !b) return null;
   const h = hRaw === null || hRaw <= 0 ? 0.06 : hRaw;
-  const { position, scale } = computeBoxPreviewLayout(a, b, h);
+  const { position, scale, yaw } = computeBoxPreviewLayout(a, b, h, undefined, readNumber(p.yaw) ?? 0);
   const archived = item.role === "archived";
   return (
-    <group position={position} scale={scale}>
+    <group position={position} rotation={[0, 0, yaw]} scale={scale}>
       <mesh raycast={raycastNone}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial

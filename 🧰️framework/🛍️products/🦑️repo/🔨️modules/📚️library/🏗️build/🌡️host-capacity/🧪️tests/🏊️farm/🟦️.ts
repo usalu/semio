@@ -12,7 +12,7 @@ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(tmpd
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
 const fast=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
-const grants=(directory:string)=>existsSync(join(directory,"grants"))?readdirSync(join(directory,"grants")):[];
+const grants=(directory:string)=>existsSync(join(directory,"grants"))?readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json")):[];
 const queue=(directory:string)=>existsSync(join(directory,"queue"))?readdirSync(join(directory,"queue")):[];
 const settled=async(directory:string,count:number)=>{const started=Date.now();while(grants(directory).length!==count&&Date.now()-started<2000)await new Promise(done=>setTimeout(done,10));return grants(directory).length;};
 
@@ -32,7 +32,7 @@ test("the farm books no fixed block, so one worker of the per-job size is the sm
 
 test("a fresh grant is requested beside the grant the invocation holds, answered with jobs and megabytes, held until released and then given back",async()=>{
  const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8"},sample=async()=>({host:host(),swappedOutMegabytes:0}),lines:string[]=[];
- await withBuildCapacityV1(["show","projects"],environment,async outer=>{
+ await withBuildCapacityV1(["run","@x/y:build","--parallel=1"],environment,async outer=>{
   expect(outer.handle).toBeDefined();expect(grants(directory).length).toBe(1);
   const request=requestBuildFarmCapacityV1({preferredJobs:6,environment,directory,policy:fast,write:line=>lines.push(line),sample}),granted=await request.granted;
   expect(granted).toBeDefined();expect(granted!.jobs).toBeGreaterThanOrEqual(1);expect(granted!.jobs).toBeLessThanOrEqual(6);expect(granted!.megabytes).toBe(fast.kinds.script.megabytes);
@@ -71,7 +71,7 @@ test("a request leaves no listener on the long-lived signal of its invocation on
 
 test("on a 16 GB machine the workers of the farm are admitted inside the reservation of the build that asks, charged to it, and the host books the build once",async()=>{
  const directory=fresh(),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8"},machine={available:12000},sample=async()=>({host:host({totalMegabytes:16384,availableMegabytes:machine.available}),swappedOutMegabytes:0}),lines:string[]=[];
- await withBuildCapacityV1(["show","projects"],environment,async outer=>{
+ await withBuildCapacityV1(["run","@x/y:build","--parallel=1"],environment,async outer=>{
   const reserved=outer.handle!.reservedMegabytes;
   machine.available=3000;
   const request=requestBuildFarmCapacityV1({preferredJobs:8,environment,directory,policy:fast,write:line=>lines.push(line),sample}),granted=await request.granted;

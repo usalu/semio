@@ -51,7 +51,16 @@
         "layerIndexLockStaleMilliseconds": 30000,
         "ownersPerRelease": 32,
         "ownersPerShrinkRelease": 8,
-        "lookReleaseGrowthBytes": 134217728
+        "lookReleaseGrowthBytes": 134217728,
+        "closureRecipeCacheEntries": 262144,
+        "closureRecipeCacheBytes": 67108864,
+        "closureFailureCacheEntries": 1024,
+        "closureFailureCacheBytes": 1024,
+        "closureInputCacheEntries": 65536,
+        "closureInputCacheBytes": 67108864,
+        "closureWalkFactCacheEntries": 65536,
+        "closureWalkFactCacheBytes": 65536,
+        "closureBundleCacheEntries": 512
       }
     },
     "LimitsDescriptions": {
@@ -103,7 +112,16 @@
           "layerIndexLockStaleMilliseconds": "The age (30 s) from which the lock of the row dictionary counts as abandoned and is taken over.",
           "ownersPerRelease": "After how many finished owners the shared script cache drops the source reads, reach sets, closure walks and path names the owners left behind, whatever a footprint reading says: the reading of a host that compresses the pages of a busy worker can stand far below the bytes the worker holds, so the release cannot wait for it.",
           "ownersPerShrinkRelease": "After how many finished owners the shared script cache is released while the footprint of the worker stands at its hard share, and half of the in-process closure entries are spilled to the store.",
-          "lookReleaseGrowthBytes": "How many bytes the managed memory (heap in use plus external) of the process may grow beyond its lowest reading before the shared script cache is released after a look at a stored owner record: a look usually reads the cache and leaves nothing (the release then costs a rebuild of the module graph for the next looks), a look that resolves closure references leaves megabytes, so the release follows the growth, not a count of looks."
+          "lookReleaseGrowthBytes": "How many bytes the managed memory (heap in use plus external) of the process may grow beyond its lowest reading before the shared script cache is released after a look at a stored owner record: a look usually reads the cache and leaves nothing (the release then costs a rebuild of the module graph for the next looks), a look that resolves closure references leaves megabytes, so the release follows the growth, not a count of looks.",
+          "closureRecipeCacheEntries": "The most entries of the cache of known closure recipes.",
+          "closureRecipeCacheBytes": "The most bytes of the cache of known closure recipes.",
+          "closureFailureCacheEntries": "The most entries of the cache of remembered closure failures.",
+          "closureFailureCacheBytes": "The most bytes of the cache of remembered closure failures.",
+          "closureInputCacheEntries": "The most entries of the cache of known closure inputs.",
+          "closureInputCacheBytes": "The most bytes of the cache of known closure inputs.",
+          "closureWalkFactCacheEntries": "The most entries of the cache of walk facts by digest.",
+          "closureWalkFactCacheBytes": "The most bytes of the cache of walk facts by digest.",
+          "closureBundleCacheEntries": "The most entries of the cache of closure bundles."
         },
         "de": {
           "runningTickMilliseconds": "Wie oft die noch zu inferierenden Projekte gemeldet werden, während eine Berechnung läuft.",
@@ -152,7 +170,16 @@
           "layerIndexLockStaleMilliseconds": "Das Alter (30 s), ab dem die Sperre des Zeilenwörterbuchs als verlassen gilt und übernommen wird.",
           "ownersPerRelease": "Nach wie vielen fertigen Projekten der gemeinsame Skript-Cache die Quelllesungen, Erreichbarkeitsmengen, Abschlussläufe und Pfadnamen verwirft, die die Projekte hinterlassen haben, unabhängig von einer Footprint-Messung: Die Messung eines Rechners, der die Seiten eines ausgelasteten Workers komprimiert, kann weit unter den Bytes stehen, die der Worker hält, daher darf die Freigabe nicht auf sie warten.",
           "ownersPerShrinkRelease": "Nach wie vielen fertigen Projekten der gemeinsame Skript-Cache freigegeben wird, solange der Footprint des Workers auf seinem harten Anteil steht, und die Hälfte der Abschlusseinträge im Prozess in den Speicher ausgelagert wird.",
-          "lookReleaseGrowthBytes": "Um wie viele Bytes der verwaltete Speicher (Heap in Benutzung plus extern) des Prozesses über seinen niedrigsten Stand wachsen darf, bevor der gemeinsame Skript-Cache nach einem Nachschlagen eines gespeicherten Projektdatensatzes freigegeben wird: Ein Nachschlagen liest meist nur den Cache und hinterlässt nichts (die Freigabe kostete dann den Neuaufbau des Modulgraphen für die nächsten), eines, das Abschlussverweise auflöst, hinterlässt Megabytes, daher folgt die Freigabe dem Wachstum und nicht einer Anzahl von Nachschlagevorgängen."
+          "lookReleaseGrowthBytes": "Um wie viele Bytes der verwaltete Speicher (Heap in Benutzung plus extern) des Prozesses über seinen niedrigsten Stand wachsen darf, bevor der gemeinsame Skript-Cache nach einem Nachschlagen eines gespeicherten Projektdatensatzes freigegeben wird: Ein Nachschlagen liest meist nur den Cache und hinterlässt nichts (die Freigabe kostete dann den Neuaufbau des Modulgraphen für die nächsten), eines, das Abschlussverweise auflöst, hinterlässt Megabytes, daher folgt die Freigabe dem Wachstum und nicht einer Anzahl von Nachschlagevorgängen.",
+          "closureRecipeCacheEntries": "Die höchste Zahl an Einträgen des Caches bekannter Hüllenrezepte.",
+          "closureRecipeCacheBytes": "Die höchste Byte-Zahl des Caches bekannter Hüllenrezepte.",
+          "closureFailureCacheEntries": "Die höchste Zahl an Einträgen des Caches gemerkter Hüllenfehler.",
+          "closureFailureCacheBytes": "Die höchste Byte-Zahl des Caches gemerkter Hüllenfehler.",
+          "closureInputCacheEntries": "Die höchste Zahl an Einträgen des Caches bekannter Hüllen-Eingaben.",
+          "closureInputCacheBytes": "Die höchste Byte-Zahl des Caches bekannter Hüllen-Eingaben.",
+          "closureWalkFactCacheEntries": "Die höchste Zahl an Einträgen des Caches der Durchlauf-Fakten je Digest.",
+          "closureWalkFactCacheBytes": "Die höchste Byte-Zahl des Caches der Durchlauf-Fakten je Digest.",
+          "closureBundleCacheEntries": "Die höchste Zahl an Einträgen des Caches der Hüllenbündel."
         }
       }
     }

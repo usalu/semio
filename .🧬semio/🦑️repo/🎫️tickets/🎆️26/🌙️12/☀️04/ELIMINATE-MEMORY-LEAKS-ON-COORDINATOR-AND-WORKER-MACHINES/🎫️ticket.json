@@ -3,7 +3,7 @@
   "emoji": "🩸",
   "status": "closed",
   "description": "The memory has been raising continuously on fleet machines. Make sure all machines (regardless if coordinator or worker) don't have any memory leaks. Initial survey on coordinator: fseventsd 6.1 GB RSS after 1d16h, replica supervisor boot-child 450-700 MB after 15 min, `repo service host run` --eval child ~800 MB after 12h and growing. Measure, root-cause and fix every long-running repo process (replica supervisor, relay, service host, remote-execution sidecar agent/scheduler/cache, warden, fleet boot entry) and verify flat memory.",
-  "summary": "g1-m03 published again at 21:00 and was measured 21:00-21:30 (7 samples): calm, swap 221 MB, repo processes bounded (replica 0.9-1.6 GB restarted, service host 0.3-0.8 GB, unit cache 35-40 MB, slice pool within one load); git fsmonitor hit 307 MB and was stopped by the 256 MB bound at the next check. Only g1-m09 (offline since 2026-11-14) remains unmeasured. See summary.md.",
+  "summary": "Long-lived bun --eval processes are bounded per-command repo workers (15-min fleet census, no growth); g1-m05 mirror stall self-healed through the launcher wedge detection; g1-m11 still needs the user to restart fseventsd; g1-m09 is offline.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2818"
   },
@@ -17,7 +17,13 @@
     "7be7dd7c-cf0b-439f-9a46-121a37c5c4bf",
     "18e3b261-b0e8-4464-ae0d-a3ddf8b6dd33",
     "27cc9279-8925-4fe7-9ef9-c409cde33f87",
-    "0cec1b6c-bf6a-4cca-93bc-b409832b02f6"
+    "0cec1b6c-bf6a-4cca-93bc-b409832b02f6",
+    "bf537f40-92c3-4ddc-a109-ba663f94e002",
+    "97a74e69-3c36-4934-ba7f-6676049254c0",
+    "4829d6b5-183e-4335-b33b-0133ec21dc0b",
+    "f646670c-8641-4245-80e0-91d81fb6d2f3",
+    "42b1a3c3-8ad0-49cd-82af-30aa2d81fd84",
+    "30aa2f84-6e03-4e8f-94ad-7fe671037f4b"
   ],
   "interactions": [
     {
@@ -288,6 +294,229 @@
       "client": "claude-code",
       "checkpoint": "c7d39e7de9493bf026c64ab1d3e87e4c04b03a98",
       "summary": "g1-m03 published again at 21:00 and was measured 21:00-21:30 (7 samples): calm, swap 221 MB, repo processes bounded (replica 0.9-1.6 GB restarted, service host 0.3-0.8 GB, unit cache 35-40 MB, slice pool within one load); git fsmonitor hit 307 MB and was stopped by the 256 MB bound at the next check. Only g1-m09 (offline since 2026-11-14) remains unmeasured. See summary.md."
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-05 08:08:55",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Overnight check: fleet snapshot at 07:32, 10 h wait for g1-m09, and coordinator fseventsd back at 3.8 GB sampled for 30 minutes."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-05 08:35:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Overnight check 2026-12-05: every reporting machine's repo processes stayed in their 12-04 bands (replica 0.94-1.65 GB, boot shell 0.96-1.67 GB, service hosts 0.30-0.75 GB, unit cache 32-113 MB). g1-m09 silent through a 10 h wait. Coordinator fseventsd 6 MB -\u003e 3.8 GB overnight; 30-min sample (sample-fseventsd.sh) shows 3.1-5.1 GB rising and falling at 100-145 % CPU under a continuous event flood from agent tree copies (cp -cR into ~/.l, overlay copies, staging chains) outside the worktree: buffering, no trend, not a repo process. wait-offline-machines.sh takes the machines to wait for. See summary.md."
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-05 11:21:38",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Coordinator fseventsd grew from 6 MB to 3.8–6.4 GB. Traced to the code-snapshot publication loop: a 10 s race abandoned store copies without stopping them, so the retries piled up overlapping full copies. Publication now runs under the store guard's turn, with per-file beat and abort."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-05 12:23:17",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Coordinator fseventsd growth (6 MB -\u003e 3.8-6.4 GB) came from the replica's code-snapshot publication loop: a 10 s Promise.race abandoned share copies without stopping them, and retries every \u003c= 30 s piled up overlapping full copies (121 -\u003e 299 .tmp-* dirs; FSEvents census top source). Publication, verification and pruning now run under the store guard's turn with a per-file beat and abort (one walk at a time; abandoned copies stop and clean up). Fixture publicationProgress + schema + Python oracle + TS test. Resilience 26/27 and replica boot 23/24 (each remaining failure is a load timing limit; smoke-boot.ts boots the daemon in 37.7 s at load 55). Live 1 h later: .tmp-* 299 -\u003e 44, coordinator fseventsd 6.4 -\u003e 2.7 GB. See summary.md.",
+      "files": [
+        {
+          "path": "README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/sample-fseventsd.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/fsevents-census.swift"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/wait-offline-machines.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/smoke-boot.ts"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-05 14:32:05",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "prompt": "Coordinator swap again full (61-71 GB): Spotlight mds_stores and fseventsd footprints hidden from the warden. Keep the store out of Spotlight, give the warden a system-daemon watch with a non-interactive restart, and fix load-sensitive self-check and tests."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-05 14:32:32",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Coordinator swap filled again (55.8 -\u003e 71.5 GB). The cause was macOS services, not repo processes: Spotlight mds_stores (264-284 GB footprint) and fseventsd (51-69 GB), which had drowned in the publication-loop flood. Repo processes stayed at or below 5 GB. The warden could not see this: the native footprint call is refused for root daemons. Added: seedV1 marks the store with .metadata_never_index (live store marked); new 🩻️system-daemons module (schema, fixture, Python oracle, Ajv, live top vs native footprint check) that the warden uses every 5 min to show runaway Spotlight/FSEvents daemons in its state and mirror, with bilingual restart lines, and in enforce mode to restart them through /usr/bin/sudo -n /usr/bin/killall where an administrator allowed it; self-check --boot-seconds so a loaded machine no longer refuses good code; load-stretched test limits and a seal retry in the incident test. Tests: resilience 27/27, replica boot 24/24, system-daemons 6/6, warden daemon loop 3/3. mds_stores has since restarted (876 MB); fseventsd still needs sudo killall fseventsd. See summary.md.",
+      "files": [
+        {
+          "path": "README.md"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🧪️tests/🐍️.py"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🧪️tests/🧫️fixtures/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🩻️system-daemons/🟦️.test.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️boot.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/publication-census.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/fsevents-census.swift"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-05 15:13:16",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "prompt": "Fleet series after the final fixes and g1-m13 diagnosis."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-05 15:13:24",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Fleet series after the final fixes (14:33-15:03, 7 samples): repo processes bounded on every reporting machine (replica 0.9-1.8 GB, boot shell 0.9-2.0 GB, service hosts 0.2-0.8 GB, unit cache under 0.3 GB). The g1-m01 replica peak of 3.9 GB was a boot catch-up of a fresh child that fell to 1.5-1.8 GB within two minutes. The new warden daemon watch is live on 16 machines and names the remaining runaways: fseventsd on g1-server (70.6 GB), g1-m11 (30.7 GB) and g1-m01 (21.5 GB), which need sudo killall fseventsd or the sudoers grant. g1-m13: all store writers stopped together at 07:05-07:14 after a danger memory record; it answers ping, so the share mount is wedged there (remount or reboot on the machine). See summary.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/summary.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-05 19:21:47",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "prompt": "Verify the coordinator after the fseventsd restart and g1-m13 after its reboot."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-05 19:21:54",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Coordinator after the fseventsd restart (15:43): swap 71.5 GB -\u003e 2-4.5 GB and stayed there. Spotlight's post-restart reindex peaked at 12 GB and returned to 3.8 GB by itself. g1-m13 rebooted at 18:51; its 30-min series is bounded (replica 0.9-1.2 GB, boot shell 1.4-1.7 GB, service host back to 0.45 GB). Remaining, all needing someone at the machine: fseventsd restarts on g1-m01 (22.5 GB) and g1-m11 (31.7 GB), g1-m09 powered off, g1-m05 share link. Watchers: await-fseventsd-restart.sh, await-fleet-actions.py. See summary.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/await-fseventsd-restart.sh"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/await-fleet-actions.py"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-05 20:04:31",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "prompt": "Investigate long-lived bun --eval processes and the g1-m05 mirror stall"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-05 20:04:39",
+      "author": "Ueli Saluz \u003cueli@semio-tech.com\u003e",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Long-lived bun --eval processes are bounded per-command repo workers (15-min fleet census, no growth); g1-m05 mirror stall self-healed through the launcher wedge detection; g1-m11 still needs the user to restart fseventsd; g1-m09 is offline.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/eval-growth-census.py"
+        }
+      ]
     }
   ]
 }

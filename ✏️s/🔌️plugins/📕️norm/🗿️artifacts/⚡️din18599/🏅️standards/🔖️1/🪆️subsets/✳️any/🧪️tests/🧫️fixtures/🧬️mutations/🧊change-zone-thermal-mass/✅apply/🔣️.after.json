@@ -20,7 +20,7 @@
       "thetaICoolC": 26.0,
       "occupants": 4,
       "internalGainsWM2": 3.5,
-      "lightingPowerWM2": 7.5,
+      "lightingPowerWM2": 6.0,
       "thermalMassClass": "Heavy",
       "cWirkWhM2k": 120.0
     }

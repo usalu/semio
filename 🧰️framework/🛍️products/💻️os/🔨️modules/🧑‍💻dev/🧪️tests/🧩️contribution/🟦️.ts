@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import { describe, it, expect } from "vitest";
 import Ajv from "ajv";
 import { readFileSync, mkdirSync, writeFileSync, mkdtempSync, symlinkSync, rmSync } from "node:fs";
@@ -63,9 +64,7 @@ describe("owned development contributions", () => {
     expect(() => loadDevContribution(process.cwd(), { brand: "fixture" })).toThrow();
   });
   it("rejects a real symlink crossing its owner even when the path looks owned", () => {
-    const workspace = resolve(import.meta.dirname, "../../../../../../.."), generated = resolve(workspace, ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️11/CLEAN-ARCHITECTURE-LAYERING-ENFORCEMENT/🗑️generated");
-    mkdirSync(generated, { recursive: true });
-    const ticket = mkdtempSync(resolve(generated, "dev-contribution-boundary-"));
+    const ticket = mkdtempSync(resolve(tmpdir(), "dev-contribution-boundary-"));
     mkdirSync(resolve(ticket, "owner"), { recursive: true });
     mkdirSync(resolve(ticket, "outside"));
     writeFileSync(resolve(ticket, "outside/file.ts"), "export {};");

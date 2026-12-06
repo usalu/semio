@@ -31,14 +31,28 @@ def file_checks(document, owning, prefixes, checks):
     return out
 
 
-cases = [
-    (["members"], ["g."], [("en.shear.m2", "m1")], ["m1"]),
-    (["members"], ["g."], [("en.6.2.shear.m2", ""), ("en.6.2.shear.m2", "p"), ("en.m1.m2", "")], ["m2", "m2", "m1"]),
-    (["members"], ["g."], [("en.section.s1", "s1"), ("en.section.s2", "s2")], ["m1", "s2"]),
-    (["members"], ["g."], [("g.annex", "p"), ("en.other", "p")], ["", "p"]),
-    ([], [], [("en.shear.s2", "")], ["s2"]),
-]
-for owning, prefixes, checks, want in cases:
-    got = file_checks(DOCUMENT, owning, prefixes, checks)
-    assert got == want, (checks, got, want)
-print(json.dumps({"cases": len(cases)}))
+CASES = {
+    "ownership-subject-is-owning-row": (["members"], ["g."], [("en.shear.m2", "m1")], ["m1"]),
+    "ownership-embedded-id-wins": (["members"], ["g."], [("en.6.2.shear.m2", ""), ("en.6.2.shear.m2", "p"), ("en.m1.m2", "")], ["m2", "m2", "m1"]),
+    "ownership-referenced-row-first-user": (["members"], ["g."], [("en.section.s1", "s1"), ("en.section.s2", "s2")], ["m1", "s2"]),
+    "ownership-document-level-declared": (["members"], ["g."], [("g.annex", "p"), ("en.other", "p")], ["", "p"]),
+    "ownership-rows-own-every-collection": ([], [], [("en.shear.s2", "")], ["s2"]),
+}
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(case):
+        def handle(ctx):
+            owning, prefixes, checks, want = CASES[case]
+            got = file_checks(DOCUMENT, owning, prefixes, checks)
+            assert got == want, (checks, got, want)
+            return Outcome({"case": case, "owners": got})
+
+        return handle
+
+    built = Adapter("python")
+    for case in CASES:
+        built = built.subject(case, serve(case))
+    return built

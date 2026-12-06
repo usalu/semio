@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "expected": [
+    {
+      "manifest": "🧰️framework/🔨️modules/🗺️surface/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "packages": [
+        "semio-framework-surface-component"
+      ]
+    },
+    {
+      "manifest": "🧰️framework/🔨️modules/✍️editor/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "packages": [
+        "semio-framework-editor-component"
+      ]
+    },
+    {
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+      "packages": [
+        "semio-os-node-graph-component"
+      ]
+    }
+  ],
+  "variants": [
+    {"variant":"raster","renderer":"react","profile":"prototype","sourceCut":true,"accept":true},
+    {"variant":"raster","renderer":"wgpu","profile":"prototype","sourceCut":true,"accept":false},
+    {"variant":"raster","renderer":"react","profile":"release","sourceCut":true,"accept":false},
+    {"variant":"raster","renderer":"react","profile":"prototype","sourceCut":false,"accept":false},
+    {"variant":"layout","renderer":"react","profile":"prototype","sourceCut":true,"accept":true},
+    {"variant":"layout","renderer":"wgpu","profile":"prototype","sourceCut":true,"accept":false},
+    {"variant":"layout","renderer":"react","profile":"release","sourceCut":true,"accept":false},
+    {"variant":"layout","renderer":"react","profile":"prototype","sourceCut":false,"accept":false},
+    {
+      "variant": "gis2d",
+      "renderer": "react",
+      "profile": "prototype",
+      "accept": true,
+      "sourceCut": true
+    },
+    {
+      "variant": "s",
+      "renderer": "react",
+      "profile": "prototype",
+      "accept": false,
+      "sourceCut": true
+    },
+    {
+      "variant": "gis2d",
+      "renderer": "wgpu",
+      "profile": "prototype",
+      "accept": false,
+      "sourceCut": true
+    },
+    {
+      "variant": "gis2d",
+      "renderer": "react",
+      "profile": "release",
+      "accept": false,
+      "sourceCut": true
+    },
+    {
+      "variant": "gis2d",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": false,
+      "accept": false
+    }
+  ],
+  "browser": {
+    "source": "🧰️framework/🔨️modules/🗺️surface/🧪️tests/🕸️browser/🟦️.ts",
+    "filter": "./🧰️framework/🔨️modules/🗺️surface/🧪️tests/🕸️browser/🟦️.ts",
+    "owner": "🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust"
+  }
+}

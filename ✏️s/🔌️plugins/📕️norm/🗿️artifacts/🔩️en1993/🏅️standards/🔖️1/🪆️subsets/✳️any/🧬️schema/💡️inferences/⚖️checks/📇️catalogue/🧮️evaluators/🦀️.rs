@@ -30,7 +30,7 @@ pub use transverse_butt_weld::transverse_butt_weld_fatigue;
 mod built_up_weld;
 pub use built_up_weld::built_up_weld_fatigue;
 
-#[path = "🔩️plain-and-fastened-fatigue/🦀️.rs"]
+#[path = "🔩️plain-fastened/🦀️.rs"]
 mod plain_and_fastened_fatigue;
 pub use plain_and_fastened_fatigue::plain_and_fastened_fatigue;
 

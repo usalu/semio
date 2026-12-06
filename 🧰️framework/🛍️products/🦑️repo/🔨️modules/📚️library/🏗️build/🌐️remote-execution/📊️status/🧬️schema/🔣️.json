@@ -8,8 +8,14 @@
         "maximumTransportMilliseconds": 12000,
         "maximumFrameBytes": 2097152,
         "maximumServerBytes": 524288,
-        "maximumCapabilityBytes": 65536
+        "maximumCapabilityBytes": 65536,
+        "loopbackConnectMilliseconds": 750,
+        "loopbackPollMilliseconds": 50,
+        "loopbackMaximumHeaderBytes": 16384
       }
+    },
+    "LoopbackSchedulerRead": {
+      "const": {"method":"GET","path":"/status"}
     },
     "Endpoint": {"type":"string","minLength":1,"maxLength":512},
     "Resolution": {

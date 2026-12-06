@@ -29,7 +29,7 @@ test("record admission and the verdict agree on every vector",()=>{
  }
 });
 
-test("record liveness agrees, a record without creation time is judged by its pid",()=>{
+test("record liveness agrees, a record without creation time stays unknown",()=>{
  for(const pid of [process.pid,0,-3,1.5,"x",undefined,2_000_000_000])for(const start of [undefined,0,T,"x",process.pid]){
   expect(js.processRecordAliveV1(pid,start),JSON.stringify([pid,start])).toBe(ts.processRecordAliveV1(pid,start));
  }

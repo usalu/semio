@@ -1,0 +1,79 @@
+[
+  {
+    "name": "outer marker and git own nested worktrees",
+    "kind": "outer",
+    "environment": {
+      "SEMIO_AGENT": "Named Å",
+      "CODEX_THREAD_ID": "ignored"
+    },
+    "agentId": "Named__",
+    "weight": 1
+  },
+  {
+    "name": "nearest git wins when neither directory is a marked repository",
+    "kind": "git",
+    "environment": {
+      "CLAUDE_CODE_SESSION_ID": "claude-one",
+      "CODEX_THREAD_ID": "codex-two"
+    },
+    "agentId": "claude-one",
+    "weight": 1
+  },
+  {
+    "name": "nearest standalone marker",
+    "kind": "marker",
+    "environment": {
+      "CODEX_THREAD_ID": "codex / one"
+    },
+    "agentId": "codex___one",
+    "weight": 1
+  },
+  {
+    "name": "unmarked invocation gets the zero worktree",
+    "kind": "zero",
+    "environment": {
+      "SEMIO_AGENT": "plain"
+    },
+    "agentId": "plain",
+    "weight": 1
+  },
+  {
+    "name": "stale inherited address does not block derive",
+    "kind": "stale",
+    "environment": {
+      "SEMIO_AGENT": "fallback",
+      "SEMIO_AGENT_SESSION": "000000000000.amissing"
+    },
+    "agentId": "fallback",
+    "weight": 1
+  },
+  {
+    "name": "inherited stored identity supersedes explicit environment",
+    "kind": "inherit",
+    "environment": {
+      "SEMIO_AGENT": "ignored",
+      "CLAUDE_CODE_SESSION_ID": "ignored"
+    },
+    "agentId": "anchor",
+    "weight": 7
+  },
+  {
+    "name": "unwritable registry still derives a valid scheduled identity",
+    "kind": "read-only",
+    "environment": {
+      "SEMIO_AGENT": "derived"
+    },
+    "agentId": "derived",
+    "weight": 1
+  },
+  {
+    "name": "unparseable inherited address does not block derive",
+    "kind": "stale",
+    "environment": {
+      "SEMIO_AGENT_SESSION": "../invalid",
+      "SEMIO_AGENT": "safe"
+    },
+    "agentId": "safe",
+    "weight": 1
+  }
+]

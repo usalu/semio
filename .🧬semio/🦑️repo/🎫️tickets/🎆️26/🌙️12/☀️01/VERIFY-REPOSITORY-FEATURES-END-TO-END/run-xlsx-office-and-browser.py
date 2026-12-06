@@ -11,7 +11,7 @@ name = Path(sys.argv[2]).name if len(sys.argv) > 2 else "xlsx-office-partitioned
 generated.mkdir(parents=True, exist_ok=True)
 python = ["repo", "tools", "exec", "--light", "python", "--", "-B"]
 replay = [*python, str(ticket / "xlsx-replay.py")]
-matrix = ["--strict-marketplace", "--escaped-text", "--phonetic", "--clear-shared-formula-master", "--array-formula", "--array-clipboard", "--sheet-removal"]
+matrix = ["--all-cases"]
 setup = subprocess.run([*python, str(ticket / "restore-xlsx-schema-inputs.py")]).returncode
 if setup != 0:
     raise SystemExit(f"XLSX schema setup failed with status {setup}")

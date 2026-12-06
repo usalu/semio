@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { cargoResolverLockPathV1 } from "../🎯️recipe/🔒️resolver-lock/📋️argument/🟦️.ts";
 import physicalBudgetSchema from "./🧬️schema/📏️physical-budget.json" with { type: "json" };
 import type { FileObservationControlV1, FileObservationProgressV1 } from "../../../../📁️filesystem/🧾️observation/🟦️.ts";
 import budgetSchema from "../../../⏱️budget/🧬️schema/🔣️.json" with { type: "json" };
@@ -87,14 +88,37 @@ export function cargoProvenancePathV1(path: string, roots: CargoProvenanceRootsV
   return path.split(sep).join("/");
 }
 
-/** 📂️ A repository-relative `/` path when `path` is an in-repository source outside the build directory, otherwise `null`. */
+/** 📂️ A repository-relative `/` path outside build and Cargo home, otherwise `null`. */
 export function cargoProvenanceSourceV1(path: string, roots: CargoProvenanceRootsV1): string | null {
-  return insideV1(roots.repository, path) && !insideV1(roots.build, path) ? relative(resolve(roots.repository), resolve(path)).split(sep).join("/") : null;
+  return insideV1(roots.repository, path) && !insideV1(roots.build, path) && !insideV1(roots.cargoHome, path) ? relative(resolve(roots.repository), resolve(path)).split(sep).join("/") : null;
 }
 
 /** #️⃣ SHA-256 of rows ordered by their UTF-8 bytes (fields joined by NUL) and serialized as one JSON array: equal rows give equal digests in every implementation. */
-export function cargoProvenanceRowsDigestV1(rows: readonly (readonly string[])[]): string {
+export function cargoProvenanceRowsDigestV1(rows: readonly (readonly (string | null)[])[]): string {
   return createHash("sha256").update(JSON.stringify([...rows].sort((left, right) => Buffer.compare(Buffer.from(left.join("\0")), Buffer.from(right.join("\0")))))).digest("hex");
+}
+
+/** 🧭️ Selects invocation probes relevant to a component unit closure and the shared Cargo invocation. */
+export function cargoComponentInvocationInputsV1(observed: Readonly<{ invocationInputs?: readonly CargoInvocationInputV1[]; manifest?: string; cwd?: string; args?: readonly string[]; units: readonly Readonly<{ message?: Readonly<Record<string, unknown>> }>[] }>, roots: CargoProvenanceRootsV1): readonly CargoInvocationInputV1[] {
+  const rows = observed.invocationInputs ?? [];
+  if (!observed.manifest || !observed.cwd) return rows;
+  const paths = new Set<string>(), names = ["Cargo.toml", "Cargo.lock", ".cargo/config.toml", ".cargo/config", "rust-toolchain.toml", "rust-toolchain"];
+  const manifests = [observed.manifest, ...observed.units.map((unit) => unit.message?.manifest_path).filter((value): value is string => typeof value === "string")];
+  for (let directory of [observed.cwd, ...manifests.map((manifest) => dirname(manifest))]) for (;;) {
+    for (const name of names) paths.add(resolve(directory, name));
+    const parent = dirname(directory);
+    if (parent === directory) break;
+    directory = parent;
+  }
+  for (const name of ["config.toml", "config"]) paths.add(resolve(roots.cargoHome, name));
+  const lock = cargoResolverLockPathV1(observed.args ?? []);
+  if (lock) paths.add(resolve(lock));
+  return rows.filter((row) => paths.has(resolve(row.path)));
+}
+
+/** 🍃️ Binds present and absent Cargo invocation probes into one path-normalized leaf. */
+export function cargoInvocationLeafV1(rows: readonly CargoInvocationInputV1[], roots: CargoProvenanceRootsV1): string {
+  return cargoProvenanceRowsDigestV1(rows.map((row) => ["invocation", cargoProvenancePathV1(row.path, roots), row.sha256 ?? ""]));
 }
 
 /** 🍃️ The provenance leaf of one compiled unit: every input it read and every artifact it wrote, path-normalized, as one rows digest. */

@@ -1,0 +1,122 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.hub.retained-preview2/v1",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "package": "@bytecodealliance/preview2-shim",
+        "packageVersion": "0.30.0",
+        "sourceDirectory": "dist/browser",
+        "owner": "browser-support:preview2-retained",
+        "files": [
+          "cli.js",
+          "clocks.js",
+          "common.js",
+          "config.js",
+          "environment.js",
+          "filesystem.js",
+          "http.js",
+          "in-memory-filesystem.js",
+          "in-memory-http.js",
+          "in-memory-sockets.js",
+          "index.js",
+          "io.js",
+          "opfs-filesystem.js",
+          "random.js",
+          "sockets.js"
+        ],
+        "maximumSourceBytes": 2097152,
+        "archive": {
+          "version": 1,
+          "maximumCompressedBytes": 33554432,
+          "maximumInflatedBytes": 67108864,
+          "maximumEntries": 4096,
+          "maximumFileBytes": 16777216,
+          "maximumPathBytes": 256,
+          "maximumMetadataBytes": 65536,
+          "progressEntries": 64
+        },
+        "sourceFiles": {
+          "lock": "bun.lock",
+          "manifest": "package.json",
+          "patch": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🩹️preview2-shim-patches/🟦️.ts",
+          "wasi": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🌐️wasi/🟦️.ts"
+        },
+        "dependencies": {
+          "@bytecodealliance/jco-node-fs": "0.3.2"
+        }
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "sourceDigest",
+        "lockSha256",
+        "manifestSha256",
+        "archiveIntegrity",
+        "patchSha256",
+        "wasiSha256",
+        "outputs"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "lockSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifestSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "archiveIntegrity": {
+          "type": "string",
+          "pattern": "^sha512-[A-Za-z0-9+/]{86}==$"
+        },
+        "patchSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "wasiSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 15,
+          "maxItems": 15,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "sha256",
+              "bytes"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

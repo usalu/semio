@@ -185,8 +185,11 @@ export function locateToolV1(row: ToolRowV1, pin: string, context: ToolContextV1
   return undefined;
 }
 
-/** 🆚️ Compares one tool with its pin: resolves the pin, finds a copy, asks it for its version and decides. */
-export async function verifyToolV1(row: ToolRowV1, context: ToolContextV1, signal: AbortSignal): Promise<ToolReportV1> {
+/** 📦️ A successful issued probe's complete observed text before version interpretation. */
+export type ToolProbeOutputV1 = Readonly<{pin:string;location:string;output:string}>;
+
+/** 🔎️ Resolves and observes one tool under the caller's issued control. */
+export async function observeToolV1(row: ToolRowV1, context: ToolContextV1, signal: AbortSignal): Promise<ToolReportV1|ToolProbeOutputV1> {
   signal.throwIfAborted();
   let pin: string;
   try {
@@ -203,17 +206,36 @@ export async function verifyToolV1(row: ToolRowV1, context: ToolContextV1, signa
     location = locateToolV1(row, pin, context);
     if (location === undefined) return Object.freeze({id: row.id, pin, found: null, location: null, status: "missing"});
     const output = await context.capture(location, row.probe.arguments.map(argument => argument.replace("{pin}", pin)), context.root, signal);
+    return Object.freeze({pin,location,output});
+  } catch (error) {
+    signal.throwIfAborted();
+    if ((error as Error).name === "ToolHookTimeout" || (error as Error).name === "ToolHookHeld") throw error;
+    return Object.freeze({id: row.id, pin, found: null, location: location ?? null, status: "failed", message: (error as Error).message});
+  }
+}
+
+/** 🆚️ Compares an issued probe with its pin using the retained tool policy. */
+export function finishToolProbeV1(row:ToolRowV1,observed:ToolReportV1|ToolProbeOutputV1,signal:AbortSignal):ToolReportV1 {
+  signal.throwIfAborted();
+  if (!("output" in observed)) return observed;
+  const {pin,location,output}=observed;
+  try {
+    if (row.probe.mode === "hook") throw new Error("Verification hook has no tool output");
     if (row.probe.mode === "listed") {
       const listed = new RegExp(row.probe.pattern.replace("{pin}", pin.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")), "mu").exec(output)?.[1] ?? null;
       return Object.freeze({id: row.id, pin, found: listed, location, status: listed === null ? "differs" : "ok"});
     }
     const found = new RegExp(row.probe.pattern, "mu").exec(output)?.[1] ?? null;
     return Object.freeze({id: row.id, pin, found, location, status: found === null ? "failed" : toolVersionMatchesV1(found, pin) ? "ok" : "differs"});
-  } catch (error) {
+  } catch(error) {
     signal.throwIfAborted();
-    if ((error as Error).name === "ToolHookTimeout" || (error as Error).name === "ToolHookHeld") throw error;
-    return Object.freeze({id: row.id, pin, found: null, location: location ?? null, status: "failed", message: (error as Error).message});
+    return Object.freeze({id:row.id,pin,found:null,location,status:"failed",message:(error as Error).message});
   }
+}
+
+/** 🎯️ Verifies one selected tool before returning a report. */
+export async function verifyToolV1(row: ToolRowV1, context: ToolContextV1, signal: AbortSignal): Promise<ToolReportV1> {
+  return finishToolProbeV1(row,await observeToolV1(row,context,signal),signal);
 }
 
 /** ✅️ Verifies every row of a selection one after the other; a cancelled signal stops between tools. */

@@ -1,6 +1,6 @@
-@capability-en1997-1-evaluate
-@oracle-en1997-1-compliance-independent
-@comparison-numerical-v1
+@capability-en1997-1-scene
+@no-oracle-en1997-scene-projection-laws
+@comparison-ordered-json-v1
 Feature: EN 1997 structural scene
   The pure projection of the geotechnical snapshot and its check report must be deterministic, valid,
   incremental and numerically equal to independent numpy, scipy and shapely computations.
@@ -19,3 +19,17 @@ Feature: EN 1997 structural scene
   - Every check family is drawn: Given the check families of the owner table When each is looked up Then exactly one of the dedicated diagrams or the outcome diagram of its entity draws it
   - Every numeric field has a grip: Given the snapshot schema When the numeric fields of each row collection are listed Then each has a geometric grip, a gauge writing it with twenty schema steps per metre, or a documented exemption, and a dragged value changes the projected scene
   - Characteristic bases are drawn and editable: Given a characteristic value basis of a layer When the scene is projected Then a disc stands in the layer with a parameter and a basis choice grip writing the typed tokens
+
+  The rows below are specification vectors of the production projection: each names one entity of the committed default document and the kind, drag handle count and diagram count its scene projection, handle set and focused diagrams must give. The remaining assertions above stay with the Rust unit tests of the scene crate.
+
+  @id-scene-law
+  @level-quick
+  @mode-conformance
+  Scenario Outline: the entity <entity> of the default document projects to its kind, handles and diagrams
+    Given the committed document shared://📄️documents/📍️default/🔣️.json
+    When the scene is projected
+    Then entity "<entity>" is of kind "<kind>" with <handles> handles and <diagrams> diagrams
+    Examples:
+      | id | entity | kind | handles | diagrams |
+      | footing-F1 | footing-F1 | solid | 0 | 0 |
+      | pile-P1 | pile-P1 | solid | 0 | 0 |

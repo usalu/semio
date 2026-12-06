@@ -27,12 +27,15 @@ impl Relay {
         workspace.ok(&["daemon", "start"]);
         let endpoint = workspace.root.join(".🧬semio/🦑️repo/⚡️cache/🎛️dashboard/daemon.endpoint");
         let original = fs::read_to_string(&endpoint).unwrap();
+        let mut receipt: serde_json::Value = serde_json::from_str(&original).unwrap();
+        let upstream = receipt["endpoint"].as_str().unwrap();
         let child = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "relay::forward_in_child", "--nocapture"])
-            .current_dir(&workspace.root).env(DAEMON, original.trim()).spawn().unwrap();
+            .current_dir(&workspace.root).env(DAEMON, upstream).spawn().unwrap();
         let relay = Self { child, endpoint, original };
         until_exists(&workspace.root.join(SOCKET));
-        fs::write(&relay.endpoint, SOCKET).unwrap();
+        receipt["endpoint"] = SOCKET.into();
+        fs::write(&relay.endpoint, serde_json::to_vec(&receipt).unwrap()).unwrap();
         relay
     }
 

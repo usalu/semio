@@ -57,6 +57,42 @@ for (const row of corpus.replies) {
   });
 }
 
+test("the OS owner selects the native warm result only after its own admission", () => {
+  const {request, initialized: confirmation, ping, backend} = corpus.resumedInitialize;
+  const output: WarmMcpFrame[] = [], forwarded: WarmMcpFrame[] = [];
+  const gateway = new WarmMcpGateway({
+    toClient: frame => void output.push(frame), log: () => undefined,
+    startServer: () => ({send: frame => void forwarded.push(frame), stop: () => undefined}),
+  });
+  InitializeRequestSchema.parse(request);
+  const initialized = request as WarmMcpFrame;
+  const prepared = warmMcpReply(initialized)!;
+  gateway.markUsable();
+  gateway.fromClient(initialized, prepared);
+  expect(output).toHaveLength(1);
+  expect(output[0]).toBe(prepared);
+  const changed = { ...prepared, result: { protocolVersion: "changed" } };
+  gateway.fromClient(initialized, changed);
+  expect(output[1]).toEqual(prepared);
+  expect(output[1]).not.toBe(changed);
+  gateway.fromClient(ping as WarmMcpFrame);
+  expect(output[2]).toEqual({ jsonrpc: "2.0", id: ping.id, result: {} });
+  gateway.fromClient(confirmation as WarmMcpFrame);
+  expect(forwarded).toEqual([backend as WarmMcpFrame]);
+  gateway.clientClosed();
+
+  const denied: WarmMcpFrame[] = [];
+  const refused = new WarmMcpGateway({
+    toClient: frame => void denied.push(frame), log: () => undefined,
+    startServer: () => { throw Error("unadmitted OS backend"); },
+  });
+  refused.stagingFinished(1);
+  refused.fromClient(initialized, prepared);
+  expect(denied).toHaveLength(1);
+  expect(denied[0]?.result).toBeUndefined();
+  expect(denied[0]?.error).toMatchObject({code:-32603});
+});
+
 for (const journey of corpus.journeys) {
   test(`warm gateway journey: ${journey.name}`, () => {
     const { seen, logs } = run(journey.steps as Step[]);
@@ -140,15 +176,19 @@ test("warm gateway replies satisfy the reference SDK schemas", () => {
 
 test("queued cancellation agrees with the reference SDK and SQLite", () => {
   const journey = corpus.journeys.find(row => row.name === "cancel-before-dispatch")!;
-  const staged = journey.steps.findIndex(step => step.staged === 0);
-  const frames = journey.steps.slice(0, staged).map(step => step.client);
+  const steps = journey.steps as Step[];
+  const staged = steps.findIndex(step => step.staged === 0);
+  if (staged < 0) throw new Error("Missing staging step");
+  const frames = steps.slice(0, staged).map(step => step.client);
   const { params } = CancelledNotificationSchema.parse(frames.pop());
-  const late = CancelledNotificationSchema.parse(journey.steps[staged + 1]!.client);
+  const cancelled = params.requestId;
+  if (cancelled === undefined) throw new Error("Missing queued request ID");
+  const late = CancelledNotificationSchema.parse(steps[staged + 1]?.client);
   const db = new Database(":memory:");
   try {
     const outstanding = db.query("select value from json_each(?1) where json_extract(value, '$.id') is not ?2 order by key")
-      .all(JSON.stringify(frames), params.requestId) as { value: string }[];
-    expect(replay(journey.steps as Step[]).map(entry => entry.toServer)).toEqual([
+      .all(JSON.stringify(frames), cancelled) as { value: string }[];
+    expect(replay(steps).map(entry => entry.toServer)).toEqual([
       ...outstanding.map(row => JSON.parse(row.value)),
       { jsonrpc: "2.0", ...late },
     ]);

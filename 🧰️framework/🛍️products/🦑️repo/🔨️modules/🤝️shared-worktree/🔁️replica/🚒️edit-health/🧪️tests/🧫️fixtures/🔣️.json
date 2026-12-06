@@ -758,5 +758,1349 @@
     }
    ]
   }
+ ],
+ "relevances": [
+  {
+   "id": "no-scope-waits",
+   "scope": null,
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "other/z.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "isolated-diagnostic-is-skipped",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "other/z.ts"
+     ]
+    }
+   ],
+   "kept": []
+  },
+  {
+   "id": "named-file-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "m/x/🧪️tests/🟦️.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "direct-import-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "m/x/a.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "transitive-shared-import-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "shared/b.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "member-directory-fixture-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "m/x/fixtures/f.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "sibling-barrel-of-an-imported-folder-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "shared/index.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "config-above-the-test-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "m/config.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "sibling-folder-of-the-member-is-skipped",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "m/y/q.ts"
+     ]
+    }
+   ],
+   "kept": []
+  },
+  {
+   "id": "checkout-root-file-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "root.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "empty-diagnostic-list-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": []
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "truncated-diagnostic-list-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "other/f00.ts",
+      "other/f01.ts",
+      "other/f02.ts",
+      "other/f03.ts",
+      "other/f04.ts",
+      "other/f05.ts",
+      "other/f06.ts",
+      "other/f07.ts",
+      "other/f08.ts",
+      "other/f09.ts",
+      "other/f10.ts",
+      "other/f11.ts",
+      "other/f12.ts",
+      "other/f13.ts",
+      "other/f14.ts",
+      "other/f15.ts",
+      "other/f16.ts",
+      "other/f17.ts",
+      "other/f18.ts",
+      "other/f19.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "one-below-the-cap-is-skipped",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "other/f00.ts",
+      "other/f01.ts",
+      "other/f02.ts",
+      "other/f03.ts",
+      "other/f04.ts",
+      "other/f05.ts",
+      "other/f06.ts",
+      "other/f07.ts",
+      "other/f08.ts",
+      "other/f09.ts",
+      "other/f10.ts",
+      "other/f11.ts",
+      "other/f12.ts",
+      "other/f13.ts",
+      "other/f14.ts",
+      "other/f15.ts",
+      "other/f16.ts",
+      "other/f17.ts",
+      "other/f18.ts"
+     ]
+    }
+   ],
+   "kept": []
+  },
+  {
+   "id": "several-failures-in-a-lane-wait-for-one-reachable",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "other/z.ts",
+      "shared/b.ts",
+      "other/y.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "a-lane-without-a-proof-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "rust",
+     "files": [
+      "crates/a/src/lib.rs"
+     ]
+    }
+   ],
+   "kept": [
+    "rust"
+   ]
+  },
+  {
+   "id": "only-the-reachable-lane-is-kept",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "other/z.ts"
+     ]
+    },
+    {
+     "lane": "rust",
+     "files": [
+      "crates/a/src/lib.rs"
+     ]
+    }
+   ],
+   "kept": [
+    "rust"
+   ]
+  },
+  {
+   "id": "backslash-and-case-paths-compare-safely",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "Shared\\B.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "dot-slash-and-backslash-paths-normalize-to-skipped",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      ".\\other\\z.ts"
+     ]
+    }
+   ],
+   "kept": []
+  },
+  {
+   "id": "drive-letter-path-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "C:/abs/z.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "parent-escape-path-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "../out/z.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "absolute-path-waits",
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "/abs/z.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "cargo-unrelated-lanes-are-skipped",
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "rust",
+     "files": [
+      "crates/c/src/lib.rs"
+     ]
+    },
+    {
+     "lane": "typescript",
+     "files": [
+      "ui/x.ts"
+     ]
+    }
+   ],
+   "kept": []
+  },
+  {
+   "id": "cargo-member-crate-waits",
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "rust",
+     "files": [
+      "crates/b/src/lib.rs"
+     ]
+    }
+   ],
+   "kept": [
+    "rust"
+   ]
+  },
+  {
+   "id": "cargo-typescript-inside-a-crate-waits",
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "typescript",
+     "files": [
+      "crates/a/tests/t.ts"
+     ]
+    }
+   ],
+   "kept": [
+    "typescript"
+   ]
+  },
+  {
+   "id": "cargo-workspace-manifest-waits",
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "rust",
+     "files": [
+      "Cargo.toml"
+     ]
+    }
+   ],
+   "kept": [
+    "rust"
+   ]
+  },
+  {
+   "id": "cargo-sibling-manifest-above-waits",
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     }
+    }
+   },
+   "broken": [
+    {
+     "lane": "rust",
+     "files": [
+      "crates/Cargo.toml"
+     ]
+    }
+   ],
+   "kept": [
+    "rust"
+   ]
+  }
+ ],
+ "resolutions": [
+  {"id": "cargo-workspace-offline-update", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--store=shared", "--configuration=prototype", "--", "update", "--offline", "--workspace", "--manifest-path", "Cargo.toml"], "scope": {"version": 1, "proof": "cargo-workspace-lock", "lanes": {"typescript": {"files": [], "directories": []}}}},
+  {"id": "cargo-workspace-update-online-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--workspace", "--manifest-path", "Cargo.toml"], "scope": null},
+  {"id": "cargo-workspace-update-unknown-is-unproven", "files": {"Cargo.toml": "[workspace]\nmembers=[]\n"}, "cwd": ".", "operation": ["cargo", "--", "update", "--offline", "--workspace", "--manifest-path", "Cargo.toml", "--unknown"], "scope": null},
+  {
+   "id": "exact-test-closure-and-member",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nexport const a=b;\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "test-file",
+    "m/x/🧪️tests/🟦️.ts"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "inert-flags-keep-the-proof",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nexport const a=b;\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "test-file",
+    "--json",
+    "--bail",
+    "--lang=en",
+    "--",
+    "m/x/🧪️tests/🟦️.ts"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "relative-to-the-working-directory",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nexport const a=b;\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n"
+   },
+   "cwd": "m/x",
+   "operation": [
+    "test-file",
+    "🧪️tests/🟦️.ts"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/🧪️tests/🟦️.ts",
+       "shared/b.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "json-configuration-in-the-closure",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import c from \"./c.json\";\nexport const a=c;\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n",
+    "m/x/c.json": "{}\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "test-file",
+    "m/x/🧪️tests/🟦️.ts"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "named-tests",
+    "lanes": {
+     "typescript": {
+      "files": [
+       "m/x/a.ts",
+       "m/x/c.json",
+       "m/x/🧪️tests/🟦️.ts"
+      ],
+      "directories": [
+       "m/x"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "affected-selection-is-not-proven",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nexport const a=b;\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "test-file",
+    "--affected",
+    "shared/b.ts"
+   ],
+   "scope": null
+  },
+  {
+   "id": "unknown-flag-is-not-proven",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nexport const a=b;\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "test-file",
+    "--grep",
+    "x",
+    "m/x/🧪️tests/🟦️.ts"
+   ],
+   "scope": null
+  },
+  {
+   "id": "missing-test-file-is-not-proven",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nexport const a=b;\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "test-file",
+    "m/x/🧪️tests/missing.ts"
+   ],
+   "scope": null
+  },
+  {
+   "id": "no-test-file-is-not-proven",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nexport const a=b;\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "test-file"
+   ],
+   "scope": null
+  },
+  {
+   "id": "data-file-is-not-proven",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nexport const a=b;\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n",
+    "m/x/c.json": "{}\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "test-file",
+    "m/x/c.json"
+   ],
+   "scope": null
+  },
+  {
+   "id": "unresolved-import-is-not-proven",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import {b} from \"./gone.ts\";\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "test-file",
+    "m/x/🧪️tests/🟦️.ts"
+   ],
+   "scope": null
+  },
+  {
+   "id": "dynamic-import-is-not-proven",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "export const a=await import(process.env.X!);\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "test-file",
+    "m/x/🧪️tests/🟦️.ts"
+   ],
+   "scope": null
+  },
+  {
+   "id": "other-command-is-not-proven",
+   "files": {
+    "m/x/🧪️tests/🟦️.ts": "import {a} from \"../a.ts\";\nexport const t=a;\n",
+    "m/x/a.ts": "import {b} from \"../../shared/b.ts\";\nexport const a=b;\n",
+    "shared/b.ts": "export const b=1;\n",
+    "other/z.ts": "export const z=1;\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "typecheck",
+    "m/x/a.ts"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-package-closure",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/*\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\n",
+    "crates/c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.1.0\"\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "check",
+    "-p",
+    "a",
+    "--lib"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "cargo-leaf-package",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/*\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\n",
+    "crates/c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.1.0\"\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "test",
+    "-p",
+    "c"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "crates/c"
+      ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "crates/c"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "cargo-without-separator",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/*\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\n",
+    "crates/c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.1.0\"\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "check",
+    "--package=c"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "crates/c"
+      ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "crates/c"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "cargo-manifest-of-the-working-directory",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/*\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\n",
+    "crates/c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.1.0\"\n"
+   },
+   "cwd": "crates/a",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "check"
+   ],
+   "scope": {
+    "version": 1,
+    "proof": "cargo-packages",
+    "lanes": {
+     "typescript": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     },
+     "rust": {
+      "files": [],
+      "directories": [
+       "crates/a",
+       "crates/b"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "cargo-workspace-wide-is-not-proven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/*\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\n",
+    "crates/c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.1.0\"\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "check",
+    "--workspace"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-virtual-root-without-package-is-not-proven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/*\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\n",
+    "crates/c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.1.0\"\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "check"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-unknown-package-is-not-proven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/*\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\n",
+    "crates/c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.1.0\"\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "check",
+    "-p",
+    "zzz"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-unknown-flag-is-not-proven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/*\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\n",
+    "crates/c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.1.0\"\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "check",
+    "-p",
+    "a",
+    "--unstable-flag"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-publish-is-not-proven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/*\"]\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\n",
+    "crates/c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.1.0\"\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "publish",
+    "-p",
+    "a"
+   ],
+   "scope": null
+  },
+  {
+   "id": "cargo-patched-manifest-is-not-proven",
+   "files": {
+    "Cargo.toml": "[workspace]\nmembers=[\"crates/*\"]\n[patch.crates-io]\nx={path=\"crates/c\"}\n",
+    "crates/a/Cargo.toml": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n[dependencies]\nb={path=\"../b\"}\n",
+    "crates/b/Cargo.toml": "[package]\nname=\"b\"\nversion=\"0.1.0\"\n",
+    "crates/c/Cargo.toml": "[package]\nname=\"c\"\nversion=\"0.1.0\"\n"
+   },
+   "cwd": ".",
+   "operation": [
+    "cargo",
+    "--store=shared",
+    "--configuration=prototype",
+    "--",
+    "check",
+    "-p",
+    "a"
+   ],
+   "scope": null
+  }
  ]
 }

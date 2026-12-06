@@ -1,0 +1,8 @@
+[
+  {"id":"allowlisted-root-appears","mutation":"root-appearance","expected":["anchor","new"]},
+  {"id":"nested-directory-removed","mutation":"remove-directory","expected":["tree/"]},
+  {"id":"file-becomes-directory","mutation":"file-to-directory","expected":["tree/","tree/swap/","tree/swap/child"]},
+  {"id":"directory-becomes-file","mutation":"directory-to-file","expected":["tree/","tree/swap"]},
+  {"id":"link-becomes-directory","mutation":"link-to-directory","expected":["tree/","tree/swap/","tree/swap/child"]},
+  {"id":"quiet-wait-deletion","mutation":"quiet-wait-delete","expected":["tree/"]}
+]

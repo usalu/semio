@@ -1,0 +1,42 @@
+[
+  {
+    "literal": {
+      "unixBytes": [
+        255
+      ]
+    },
+    "key": "capacity run#e5f8a9fc79f52cd494b1d4ddc671c58b5de171183c4ce7e1025a1df77a0edf3e"
+  },
+  {
+    "literal": {
+      "unixBytes": [
+        254
+      ]
+    },
+    "key": "capacity run#ce9eeeed290f77dd193d7fb0afaba2d770bb3dff1ed15abc042b31497ba201a1"
+  },
+  {
+    "literal": {
+      "windowsWide": [
+        55296
+      ]
+    },
+    "key": "capacity run#c078960015bff387aacf807b70e8e6e829cfb565b4d65a9ff6de1e4c8c5c1f3a"
+  },
+  {
+    "literal": {
+      "windowsWide": [
+        55297
+      ]
+    },
+    "key": "capacity run#e222a0dcd44ef6da211bad5fbbff956fdd226f0dee7403e55dcfa6b0ee8d5e8a"
+  },
+  {
+    "literal": "�",
+    "key": "capacity run#a45cd74dab24d7634faffaa978381f10e3caa811ddf1cf12fdf9a523be7e0657"
+  },
+  {
+    "literal": "--lang=de",
+    "key": "capacity run#f0f06f82c09748b90edbdb9507c5416cec9aeff5beea7bbb1732c098c33dae7d"
+  }
+]

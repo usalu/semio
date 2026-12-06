@@ -1,0 +1,70 @@
+{
+  "arguments": [
+    [
+      "mcp"
+    ],
+    [
+      "--lang=en",
+      "mcp",
+      "codex"
+    ],
+    [
+      "--repo",
+      "{root}",
+      "--lang=de",
+      "mcp"
+    ],
+    [
+      "--lang",
+      "de",
+      "--repo={root}",
+      "mcp",
+      "generic"
+    ],
+    [
+      "mcp",
+      "--lang=en",
+      "--repo",
+      "{root}"
+    ],
+    [
+      "--json",
+      "mcp"
+    ]
+  ],
+  "capabilities": [
+    "tools",
+    "tasks"
+  ],
+  "invalidArguments": [
+    [
+      "--lang=fr",
+      "mcp",
+      "--dry-run"
+    ],
+    [
+      "mcp",
+      "--dry-run",
+      "--lang"
+    ],
+    [
+      "mcp",
+      "--repo",
+      "--lang=en",
+      "{root}"
+    ]
+  ],
+  "requiredTools": [
+    "goal_open",
+    "run",
+    "stage_lock",
+    "stage_cargo",
+    "test_file",
+    "ticket_open"
+  ],
+  "requiredResources": [
+    "repo://",
+    "repo://build-surface",
+    "repo://tickets"
+  ]
+}

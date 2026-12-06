@@ -61,7 +61,7 @@ function capturingShardClient(posted: unknown[]): ShardClient {
 
 /** 🪶️ The worker's own splice, taken from its source text so the test runs the shipped code, not a copy. */
 function workerSplice(): (entry: { pendingAssets: unknown[] }, events: unknown[]) => any[] {
-  const source = readFileSync(join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts"), "utf8");
+  const source = readFileSync(join(repoRoot, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts"), "utf8").replaceAll("\r\n", "\n");
   const start = source.indexOf("function spliceInstanceOpenAssets(");
   const end = source.indexOf("\n}\n", start) + 3;
   return new Function(`${source.slice(start, end).replaceAll("\\`", "`")}; return spliceInstanceOpenAssets;`)() as never;
@@ -153,6 +153,25 @@ describe("package assets in the browser kernel", () => {
       const opened = posted.filter(event => event.kind === "activate");
       expect(opened.map(event => Array.from(new Uint8Array(event.assets[0][1])))).toEqual([[31, 41], [31, 41]]);
     } finally { globalThis.fetch = original; }
+  });
+
+  it("retains package assets through earlier worker turns until the first instance-open", () => {
+    const fixture = JSON.parse(readFileSync(join(here, "🧫️splice-cases.json"), "utf8")) as {cases:{id:string;turns:string[][]}[]};
+    const splice = workerSplice();
+    for (const row of fixture.cases) {
+      const assets = [["font", new Uint8Array([1, 2, 3])]];
+      const entry = { pendingAssets: assets };
+      let delivered = false;
+      for (const kinds of row.turns) {
+        const events = kinds.map(kind => ({kind, payload:{assets:[]}}));
+        const result = splice(entry, events);
+        for (const open of result.filter(event => event.kind === "instance-open")) {
+          expect(open.payload.assets, row.id).toEqual(delivered ? [] : assets);
+          delivered = true;
+        }
+        expect(entry.pendingAssets, row.id).toEqual(delivered ? [] : assets);
+      }
+    }
   });
 
   it("delivers a plugin's declared assets with the activation and the worker splices them, byte for byte, into the first instance-open", async () => {

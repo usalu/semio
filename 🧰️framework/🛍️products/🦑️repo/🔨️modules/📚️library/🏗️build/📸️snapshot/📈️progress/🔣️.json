@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Productive source snapshot progress",
+  "definitions": {
+    "Protocol": {"const": {"environment":"SEMIO_SOURCE_SNAPSHOT_PROGRESS","enabled":"1","prefix":"[source-snapshot] ","maximumLineBytes":128,"operationBatch":128,"minimumPublicationMilliseconds":5000,"resource":"source-snapshot:capture"}},
+    "Record": {"type":"object","required":["version","completed"],"additionalProperties":false,"properties":{"version":{"const":1},"completed":{"type":"integer","minimum":1,"maximum":9007199254740991}}}
+  }
+}

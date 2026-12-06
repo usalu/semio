@@ -1,0 +1,7 @@
+[
+  {"name":"same generation can finish","state":"running","generation":1,"accepted":true},
+  {"name":"same cancelled runner can settle after reaping","state":"stopping","generation":1,"accepted":true},
+  {"name":"replacement generation is not this runner","state":"replacement","generation":1,"accepted":false},
+  {"name":"watcher cannot finish a peer's work","state":"watcher","generation":1,"accepted":false},
+  {"name":"already finished does not append twice","state":"finished","generation":1,"accepted":false}
+]

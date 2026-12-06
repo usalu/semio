@@ -9,7 +9,6 @@ import {requireNativeStorageRootCapabilityV1} from "../../../../../../../../🔨
 
 const policy=UNIT_CACHE_POLICY_V1.seal,digestPattern=new RegExp(`^[0-9a-f]{${policy.digestCharacters}}$`,"u");
 const loaders:Readonly<Record<string,"ts"|"tsx"|"js"|"jsx">>=Object.freeze({".ts":"ts",".mts":"ts",".cts":"ts",".tsx":"tsx",".js":"js",".mjs":"js",".cjs":"js",".jsx":"jsx"});
-const staticImports=/(?:^|[;{}\n])[ \t]*(?:import(?![ \t]+type[ \t{*])(?:[^"';]*?[ \t}*]from)?|export(?![ \t]+type[ \t{*])[ \t]*(?:\*(?:[ \t]+as[ \t]+[\w$]+)?|\{[^}"';]*\})[ \t]*from)[ \t]*(["'])(\.{1,2}\/[^"'\n]+)\1/gu;
 const fileLiterals=/(["'])(\.{1,2}\/[^"'\\\r\n]+\.(?:[cm]?[jt]sx?|json))\1/gu;
 
 /** 🚧️ One place that keeps a module set from being sealed: a file that does not parse, does not load or changed while it was read (`line` and `column` are 0 when the whole file or set is meant). */
@@ -25,16 +24,30 @@ const hash=(value:string|Uint8Array):string=>createHash("sha256").update(value).
 const slashed=(path:string):string=>path.replaceAll("\\","/");
 const sleepSyncV1=(milliseconds:number):void=>{Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds);};
 
+class SealScanErrorV1 extends Error {
+ constructor(readonly rows:readonly SealBlockV1[]){super(rows[0]?.message);}
+}
+
 /** 📥️ Reads every file the entries can run: static imports and quoted file literals (lazy `require`, `new URL`, `with {type:"json"}`) of every code file, transitively. A file a static import names that cannot be read fails the capture. */
 function captureV1(entries:readonly string[]):Map<string,Buffer>{
- const files=new Map<string,Buffer>(),pending=[...entries];let bytes=0;
+ const scanners=new Map<string,TranspilerV1>(),files=new Map<string,Buffer>(),pending=[...entries];let bytes=0;
  while(pending.length){
   const path=pending.pop()!;if(files.has(path))continue;
   const data=readFileSync(path);files.set(path,data);bytes+=data.length;
   if(files.size>policy.maximumFiles||bytes>policy.maximumBytes)throw Error(`the module set exceeds ${policy.maximumFiles} files or ${policy.maximumBytes} bytes`);
-  if(!(extname(path) in loaders))continue;
+  const loader=loaders[extname(path)];if(!loader)continue;
   const text=data.toString("utf8");
-  for(const match of text.matchAll(staticImports))pending.push(resolve(dirname(path),match[2]!));
+  let scanner=scanners.get(loader);
+  if(!scanner){scanner=new TranspilerV1({loader,target:"runtime"});scanners.set(loader,scanner);}
+  let imports:ReturnType<TranspilerV1["scanImports"]>;
+  try{imports=scanner.scanImports(text.replace(/^#![^\r\n]*/u,""));}
+  catch(error){
+   const rows=sealSyntaxRowsV1(new Map([[path,data]]));
+   throw new SealScanErrorV1(rows.length?rows:[{path,line:0,column:0,message:String((error as Error).message)}]);
+  }
+  for(const record of imports){
+   if(record.kind==="import-statement"&&(record.path.startsWith("./")||record.path.startsWith("../")))pending.push(resolve(dirname(path),record.path));
+  }
   for(const match of text.matchAll(fileLiterals)){const target=resolve(dirname(path),match[2]!);if(!/\.d\.[cm]?ts$/u.test(target)&&!files.has(target)&&existsSync(target))pending.push(target);}
  }
  return files;
@@ -165,7 +178,7 @@ function sealUnleasedV1(root:string,entries:readonly string[],options:SealOption
    if(rows.length){blocked=rows;continue;}
    if(!same(first,captureV1(live))){blocked=[{path:"",line:0,column:0,message:"the files changed while they were read"}];continue;}
    return publishV1(store,pointer,first,live,options,nowMs);
-  }catch(error){blocked=[{path:"",line:0,column:0,message:String((error as Error).message).replace(/\s+/gu," ").trim().slice(0,300)}];}
+  }catch(error){blocked=error instanceof SealScanErrorV1?error.rows:[{path:"",line:0,column:0,message:String((error as Error).message).replace(/\s+/gu," ").trim().slice(0,300)}];}
  }
  const last=lastGoodV1(store,pointer,blocked,nowMs);if(last)return last;
  const first=blocked[0]!;throw Error(`no sealed snapshot of the tooling could be made after ${attempts} attempt(s): ${first.path?`${first.path}:${first.line}:${first.column} `:""}${first.message}`);

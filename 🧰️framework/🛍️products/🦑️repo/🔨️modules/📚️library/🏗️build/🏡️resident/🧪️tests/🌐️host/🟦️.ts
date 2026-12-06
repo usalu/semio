@@ -1,9 +1,11 @@
 import {afterAll,describe,expect,test} from "bun:test";
+import Ajv from "ajv";
+import residentSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,utimesSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {pathToFileURL} from "node:url";
+import {fileURLToPath,pathToFileURL} from "node:url";
 import {spawnSync} from "node:child_process";
 import {HERE,ORACLE,sleep} from "../🟦️.ts";
 import {createIndexPoolV1} from "../../🏛️service/🌐️host/🧊️pool/🟨️.mjs";
@@ -169,6 +171,30 @@ const timer=setInterval(()=>{if(existsSync(workerData.end)){clearInterval(timer)
   const loaded=await load;expect(Object.keys((loaded.graph as any).projects??loaded.graph).length).toBeGreaterThan(0);expect(loaded.generationPin).toBe("pin-"+root.length);
   expect(beats.length).toBeGreaterThan(2);expect(notes).toBeGreaterThanOrEqual(beats.length);expect(pool.stats().completed).toBe(1);expect(pool.memory().every(row=>row.running===false)).toBe(true);
   await h.service.stop("test");
+ },30000);
+ test("isolated service status identifies its actual active slice worker and progress",async()=>{
+  const fixture=JSON.parse(readFileSync(fileURLToPath(new URL("./slice-status.json",import.meta.url)),"utf8"));
+  const pool=createSlicePoolV1({workerUrl:slow,maximum:1,heartbeatMilliseconds:100}),root=workspace("w-status-worker");
+  const h=inProcess("status-worker",{},0,{workers:{status:()=>pool.workers()}});await h.service.start();
+  const before=Date.now(),load=pool.run({root,graphText,busyMilliseconds:2500,reportPhase:fixture.phase});
+  try{
+   let status:any;for(let i=0;i<100;i++){status=await requestHostStatusV1({implementation:h.implementation,environment:h.env});if(status?.sliceWorkers?.[0]?.phase===fixture.phase)break;await sleep(20);}
+   expect(validatorV1("ServiceStatus")(status)).toEqual([]);expect(new Ajv({strict:false}).validate({...residentSchema,"$ref":"#/definitions/ServiceStatus"},status)).toBe(true);expect(status.sliceWorkers).toHaveLength(1);const row=status.sliceWorkers[0];
+   expect(row).toMatchObject({phase:fixture.phase,done:fixture.done,total:fixture.total});expect(row.startedAt).toBeGreaterThanOrEqual(before);expect(row.startedAt).toBeLessThanOrEqual(Date.now());expect(row.pid).toBeGreaterThan(0);expect(()=>process.kill(row.pid,0)).not.toThrow();
+   await load;const after=await requestHostStatusV1({implementation:h.implementation,environment:h.env});expect(after.sliceWorkers).toEqual([]);
+  }finally{await pool.close();await h.service.stop("test");}
+ },30000);
+ test("isolated service status identifies its actual active slice worker and progress",async()=>{
+  const fixture=JSON.parse(readFileSync(fileURLToPath(new URL("./slice-status.json",import.meta.url)),"utf8"));
+  const pool=createSlicePoolV1({workerUrl:slow,maximum:1,heartbeatMilliseconds:100}),root=workspace("w-status-worker");
+  const h=inProcess("status-worker",{},0,{workers:{status:()=>pool.workers()}});await h.service.start();
+  const before=Date.now(),load=pool.run({root,graphText,busyMilliseconds:2500,reportPhase:fixture.phase});
+  try{
+   let status:any;for(let i=0;i<100;i++){status=await requestHostStatusV1({implementation:h.implementation,environment:h.env});if(status?.sliceWorkers?.[0]?.phase===fixture.phase)break;await sleep(20);}
+   expect(validatorV1("ServiceStatus")(status)).toEqual([]);expect(status.sliceWorkers).toHaveLength(1);const row=status.sliceWorkers[0];
+   expect(row).toMatchObject({phase:fixture.phase,done:fixture.done,total:fixture.total});expect(row.startedAt).toBeGreaterThanOrEqual(before);expect(row.startedAt).toBeLessThanOrEqual(Date.now());expect(row.pid).toBeGreaterThan(0);expect(()=>process.kill(row.pid,0)).not.toThrow();
+   await load;const after=await requestHostStatusV1({implementation:h.implementation,environment:h.env});expect(after.sliceWorkers).toEqual([]);
+  }finally{await pool.close();await h.service.stop("test");}
  },30000);
  test("the phase counters a worker reports reach the heartbeat of its pool as detail",async()=>{
   const pool=createSlicePoolV1({workerUrl:slow,maximum:1,heartbeatMilliseconds:100}),details:any[]=[],root=workspace("w-detail");

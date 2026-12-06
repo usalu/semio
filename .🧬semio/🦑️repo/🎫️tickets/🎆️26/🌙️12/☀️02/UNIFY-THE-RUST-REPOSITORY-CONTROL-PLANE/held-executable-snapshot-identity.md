@@ -1,0 +1,7 @@
+# Executable identity in a held source snapshot
+
+A peer reported a TypeScript arity error in the executable-mode digest test. The test identified a running-code discrepancy. The Source digest contract includes a marker for executable inputs, but final validation of a held snapshot recomputed the digest from content hashes alone. A held checkout with an executable input could consequently fail its terminal identity check.
+
+The terminal check now passes the held path fingerprints to the shared digest framing function. Missing fingerprints in a supplied table are rejected. The independent Python SHA-256 calculation matched the TypeScript result with and without executable permission and confirmed that changing permission leaves the raw content hash intact. The neutral capture/refresh and lane-delta tests passed 22 assertions. The delta fixture reader also checks that every supplied file has string content so its inferred JSON union type matches what the test writes. The retained terminal test ran a real child against the held checkout, verified the executable inside that child, and published matching native-source and terminal receipts. Its seven assertions also covered rejection after source drift. [Held terminal](🗑️generated/routes/held-executable-terminal.log)
+
+[Digest oracle](🗑️generated/routes/held-executable-digest.log) · [Capture and delta tests](🗑️generated/routes/snapshot-executable-delta.log)

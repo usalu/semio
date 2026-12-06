@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Verified fleet test result",
+  "description": "A pure verdict over the existing authenticated remote result and the caller's physically resolved checkout file selections.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "argument": "--verify-fleet-test-receipt-v1",
+        "maximumBytes": 8519680,
+        "maximumResponseBytes": 128,
+        "timeoutMilliseconds": 2500
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "schema",
+        "requested",
+        "result"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "schema": {
+          "type": "object"
+        },
+        "requested": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "result": {
+          "type": "object"
+        }
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "verified"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

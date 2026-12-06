@@ -33,6 +33,7 @@ import { paintEvidence } from "./🔍️wgpu-paint-oracle.mjs";
 import { addGenerationPassed, liveMeshSurfaces, parseWorld3dTraces, publishedExampleEvidence, viewerPublished } from "./🐍️wgpu-journey-contract.mjs";
 import { ORACLES } from "./🐍️example-oracle.mjs";
 import { PNG } from "pngjs";
+import { screenshotEvidence } from "./🔍️wgpu-screenshot-evidence.mjs";
 
 const baseUrl = process.env.SEMIO_PROBE_URL ?? "http://127.0.0.1:6118/?plugin=generation3d";
 const outDir = join(import.meta.dir, "🗑️generated", process.env.SEMIO_PROBE_OUT ?? "wgpu-journey/run");
@@ -295,8 +296,7 @@ const sceneSurfaces = async (windowIds) => {
 //#region ⚖️Convergence
 const liveWindowIds = async () => (await dump(undefined))?.structure?.windowIds ?? [];
 
-/** ⚖️ A step converged when a live scene surface carries instances AND the renderer's own World3d
- * census published a non-empty mesh list AND no `[role=alert]` is up — stable across two samples. */
+/** ⚖️ A step converged with current geometry and positive surface draws, stable across two samples. */
 const measure = async (fromIndex = 0, exampleId = null, surfaceId = null) => {
   const ids = await liveWindowIds();
   const stats = {};
@@ -305,7 +305,7 @@ const measure = async (fromIndex = 0, exampleId = null, surfaceId = null) => {
   const traces = world3dTraces(fromIndex);
   const sceneInstances = Math.max(0, ...Object.values(stats).map((s) => s?.sceneInstances ?? 0));
   const quadCount = Math.max(0, ...Object.values(stats).map((s) => s?.quadCount ?? 0));
-  const meshy = liveMeshSurfaces(traces, ids, stats);
+  const meshy = liveMeshSurfaces(traces, ids, stats, {allowLines: exampleId === "rectangle-wire-preview"});
   const currentMeshes = surfaceId ? meshy.filter((surface) => surface.surface === surfaceId) : meshy;
   const publication = exampleId ? publishedExampleEvidence(ORACLES[exampleId], (await dump(surfaceId))?.meshStats, surfaceId) : null;
   return {
@@ -350,7 +350,9 @@ const waitConverged = async (label, seconds, extra = {}) => {
   results.push(row);
   note(`${label}: ${row.verdict} in ${row.seconds}s sceneInstances=${row.sceneInstances} meshSurfaces=${JSON.stringify(row.meshSurfaces)} alert=${JSON.stringify(row.alert)}`);
   await dropOverlay();
-  await page.screenshot({ path: join(outDir, `${String(results.length).padStart(2, "0")}-${label.replace(/[^a-z0-9]+/gi, "-").slice(0, 60)}.png`) }).catch(() => {});
+  const screenshotPath = `${String(results.length).padStart(2, "0")}-${label.replace(/[^a-z0-9]+/gi, "-").slice(0, 60)}.png`;
+  try { row.screenshot = screenshotEvidence(screenshotPath, await page.screenshot({path:join(outDir,screenshotPath)})); }
+  catch (error) { row.screenshot = {error:String(error)}; }
   return row;
 };
 //#endregion ⚖️Convergence

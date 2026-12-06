@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "documents": [
+    {
+      "name": "values with null, escapes, Unicode and nested members",
+      "text": "{\"flags\":\"a\\u0000b\",\"files\":{\"a.ts\":\"h1\",\"dir/b\\\"q.ts\":null,\"\\u00fcber/☃.ts\":\"h\\\\3\",\"🧰️/x.ts\":\"h4\"},\"nested\":{\"skip\":[1,{\"x\":\"}\"}]},\"lockfiles\":{},\"sources\":\"s\",\"version\":1}",
+      "tables": {"files": "value", "lockfiles": "value"}
+    },
+    {
+      "name": "pairs of identity and hash",
+      "text": " { \"version\" : 1 , \"open\" : false , \"entries\" : { \"x/Cargo.lock\" : [ \"1:2:3:f\" , \"ab\" ] , \"y.ts\" : [ \"4:5:6:x\" , null ] , \"w\\\\\\\"z\" : [ \"7:8\\n:9\" , \"cd\" ] } } ",
+      "tables": {"entries": "pair"}
+    }
+  ],
+  "rejected": [
+    "{\"files\":{\"a\":1}}",
+    "{\"files\":{\"a\":\"x\"}",
+    "{\"files\":{\"a\":\"x\"}} trailing",
+    "{\"other\":1}",
+    "[]"
+  ],
+  "basenames": {"names": ["Cargo.lock", "bun.lock"], "keys": ["Cargo.lock", "a/Cargo.lock", "a/xCargo.lock", "b/bun.lock", "c/bun.lock.bak"], "expected": ["Cargo.lock", "a/Cargo.lock", "b/bun.lock"]},
+  "synthetic": {"files": 200000, "pathBytes": 100, "maximumResidentMegabytes": 120, "minimumShrinkFactor": 2.5}
+}

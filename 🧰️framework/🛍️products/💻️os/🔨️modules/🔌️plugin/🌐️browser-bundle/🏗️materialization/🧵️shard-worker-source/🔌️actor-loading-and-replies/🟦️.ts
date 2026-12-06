@@ -209,11 +209,13 @@ async function closeOriginalActor(actorId, activationGeneration) {
 // event's \`assets\` field right before the first \`poll\` — they must be resident before the guest's
 // first \`surface-visible\`, not fetched lazily on read.
 function spliceInstanceOpenAssets(entry, events) {
-  if (entry.pendingAssets.length === 0) return events;
+  if (entry.pendingAssets.length === 0 || !events.some((event) => event.kind === "instance-open")) return events;
   const pending = entry.pendingAssets;
   entry.pendingAssets = [];
+  let delivered = false;
   return events.map((event) => {
-    if (event.kind !== "instance-open") return event;
+    if (event.kind !== "instance-open" || delivered) return event;
+    delivered = true;
     return { kind: event.kind, payload: { ...event.payload, assets: [...(event.payload.assets ?? []), ...pending] } };
   });
 }

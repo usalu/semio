@@ -7,7 +7,7 @@
 
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
-use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_transform_tool_emit, CadToolEntry, CadTransformRecord};
+use semio_s_artifact_cad_cad_transform::{cad_transform_tool_emit, CadToolEntry, CadTransformRecord};
 use semio_s_artifact_cad_cad_kit::{apply_transformation_entries, ids_or_selection};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
@@ -94,12 +94,12 @@ pub mod apply_transformation {
         pub qid: String,
     }
 
-    /// 🔄️ Refused by name while the derivation rules that bake a transformation into the target pane's model child are
-    /// unwritten (`apply_transformation_entries` yields nothing) — never an empty success.
+    /// 🔄️ Bakes the bundled transformation into the target pane's model child; refused by name when no pane pair or asset
+    /// yields entries (`apply_transformation_entries` is empty) — never an empty success.
     pub fn handle(payload: &ApplyTransformation, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-        let entries = apply_transformation_entries(&cad_pane_models(doc.snapshot, &doc.children), &payload.qid);
+        let entries = apply_transformation_entries(doc.snapshot, &doc.children, &payload.qid);
         if entries.is_empty() {
-            return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.apply.transformation-unavailable"), format!("applyTransformation cannot bake \"{}\": no derivation rule bakes this transformation into a pane model yet", payload.qid)).with_param("qid", payload.qid.as_str()));
+            return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.apply.transformation-unavailable"), format!("applyTransformation cannot bake \"{}\": this transformation has no source and target pane or bundled asset", payload.qid)).with_param("qid", payload.qid.as_str()));
         }
         Ok(cad_transform_tool_emit(doc, "applyTransformation", entries))
     }

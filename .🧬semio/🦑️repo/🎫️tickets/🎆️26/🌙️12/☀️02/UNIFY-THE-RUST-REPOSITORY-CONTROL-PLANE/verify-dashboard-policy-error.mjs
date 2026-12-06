@@ -1,0 +1,14 @@
+import Ajv from "ajv";
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+const root = process.cwd();
+const file = "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/✉️ipc/🧪️policy-errors.json";
+const cases = JSON.parse(readFileSync(file, "utf8"));
+const validate = new Ajv({allErrors:true}).compile({type:"object",additionalProperties:false,required:["version","cases"],properties:{version:{const:1},cases:{type:"array",minItems:1,items:{type:"object",additionalProperties:false,required:["name","errorKind","english","german"],properties:{name:{type:"string",minLength:1},errorKind:{const:"NotFound"},english:{type:"string",minLength:1},german:{type:"string",minLength:1}}}}}});
+assert.ok(validate(cases), JSON.stringify(validate.errors));
+const row = cases.cases[0], old = "No such file or directory (os error 2)";
+const path = "/private/workspace/🧰️framework/build/🔣️policy.json";
+const check = message => message.includes(row.english) && message.includes(row.german) && message.includes(path);
+assert.equal(check(old), false);
+assert.equal(check(`${row.english} / ${row.german}: ${path}: ${old}`), true);
+console.log("Ajv fixture and independent missing-policy message checks passed");

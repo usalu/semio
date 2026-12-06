@@ -72,6 +72,10 @@
       "uri": "repo://binary",
       "mimeType": "application/octet-stream",
       "blob": "AQI="
+    },
+    {
+      "uri": "repo://notes",
+      "text": "Maß 東京🙂"
     }
   ],
   "reopenPrompt": {

@@ -1,0 +1,8 @@
+[
+  {"tool":"go","expectedProbe":true,"jobs":1,"inherited":"6","expected":"1"},
+  {"tool":"go","expectedProbe":true,"jobs":4,"inherited":"1","expected":"4"},
+  {"tool":"go","expectedProbe":false,"jobs":4,"inherited":"6","expected":"6"},
+  {"tool":"go","expectedProbe":false,"jobs":4,"inherited":null,"expected":null},
+  {"tool":"uv","expectedProbe":true,"jobs":3,"inherited":"3","expected":"3"},
+  {"tool":"cargo","expectedProbe":true,"jobs":3,"inherited":null,"expected":null}
+]

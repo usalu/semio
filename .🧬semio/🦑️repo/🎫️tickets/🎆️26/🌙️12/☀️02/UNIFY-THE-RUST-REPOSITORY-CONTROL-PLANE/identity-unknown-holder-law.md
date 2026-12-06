@@ -1,0 +1,7 @@
+# Unknown process birth never releases a holder
+
+The schema requires a positive process start time. The TS and plain-JavaScript identity law now rejects absent or zero birth in `requireProcessIdentityV1`; incomplete observed records retain a zero sentinel only as an observation. Their verdict is `unknown` before consulting the PID, and both holder liveness and dead checks keep them conservatively. Thus a missing birth paired with a gone PID cannot release the recorded holder. Valid identities retain the existing same/gone/reused rules.
+
+The distinction is necessary because existing claim, cache and cleanup consumers use `parseProcessIdentityV1` as an observation: converting that result to `undefined` would make some consumers remove records as malformed. The CAS pin paths using strict `require` fail closed when a record lacks birth. Existing unrelated age-based independent authorities are unchanged. The JS twin follows the same law.
+
+`identity/🧪️tests/identity-unknown.json` supplies neutral cases; the test also evaluates them with an independent Python oracle. The missing-birth/gone case failed before the change and passed afterwards. The maintained identity and JS-twin suites passed 13 tests and 400 assertions including a real child. The combined normal-admission TypeScript noEmit over identity and Linux sampling owners/tests passed with no diagnostics after correcting the fixture’s JSON string type. This is a scoped check, not a release qualification.

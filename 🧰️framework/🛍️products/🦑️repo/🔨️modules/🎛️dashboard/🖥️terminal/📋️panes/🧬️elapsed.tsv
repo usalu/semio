@@ -1,0 +1,8 @@
+pending	0	-	9000	-
+running	2000	-	7500	5
+stopping	2000	-	8000	6
+exited	2000	7100	99000	5
+failed	0	4000	5000	-
+interrupted	2000	-	5000	-
+running	6000	-	5000	-
+exited	6000	5000	9000	-

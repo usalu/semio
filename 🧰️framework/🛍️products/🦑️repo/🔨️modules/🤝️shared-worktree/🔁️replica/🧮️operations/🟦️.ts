@@ -8,6 +8,7 @@ import {NO_REFUSED_PATHS_V1,codeDirectoryV1,existingCompanionsV1,importClosureV1
 import {readAttestationV1,readAttestationsV1,readRetirementsV1} from "../../🩺️attest/🟦️.ts";
 import {CompactTableV1,ReplicaBookV1,localPathsV1} from "../📇️book/🟦️.ts";
 import {packLocalV1} from "../🧷️packgate/🟦️.ts";
+import {machineStateUnindexedV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {createHash} from "node:crypto";
 import {createReadStream,type Stats} from "node:fs";
 import {copyFile,mkdir,mkdtemp,opendir,readFile,readdir,rm,stat,symlink,unlink,writeFile} from "node:fs/promises";
@@ -16,10 +17,11 @@ import {join,relative,resolve,sep} from "node:path";
 import {Bits,ReplicaFoundV1,absolute,admit,applyQueue,closeReplicaV1,digest,enqueueId,filesKey,gone,guarded,indexes,linksWork,loadLocal,messageOf,noteOnce,openReplicaV1,paceEntries,pacer,packLocalOf,persist,pool,publishOnceV1,readIgnoreText,readLock,readMachine,requireReplicaShapeV1,runV1,segmentName,settle,skew,storeReachableV1,syncEnabledV1,tablesV1,type CompactResultV1,type Drift,type JoinResultV1,type Machine,type PublishResultV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaSinkV1,type ReplicaV1,type SnapshotResultV1,type Spans,type StatusReportV1,type StoreFoldV1,type VerifyReportV1} from "../🟦️.ts";
 
 const segmentPattern=/^[0-9]{12}\.jsonl$/u,hexPattern=/^[0-9a-f]{64}$/u,driftLimit=1000,staleStagingMilliseconds=6*3_600_000,collectBatch=2048;
-/** 🌱️ Seeds the store from the first machine: creates the store directories and publishes the whole shared tree with batched events, reporting done/total. */
+/** 🌱️ Seeds the store from the first machine: creates the store directories, keeps Spotlight out of the store (it lives on the seeding machine's disk, where every published blob and code snapshot would otherwise queue an import in `mds_stores`), and publishes the whole shared tree with batched events, reporting done/total. */
 export async function seedV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<PublishResultV1>{
  const store=storePathsV1(options.storeRoot);
  for(const directory of [store.root,store.origins,store.blobs,store.tmp,store.snapshots])await mkdir(directory,{recursive:true});
+ machineStateUnindexedV1(options.storeRoot);
  const replica=await openReplicaV1(options,sink);
  try{return await publishOnceV1(replica,signal);}finally{await closeReplicaV1(replica);}
 }
@@ -462,7 +464,7 @@ export async function dryOpenReplicaV1(worktree:string):Promise<string|null>{
  finally{await rm(mirror,{recursive:true,force:true}).catch(()=>{});}
 }
 
-/** 💨️ Boots the daemon of the checked code once in a throw-away worktree and store: seeds three files, opens and closes the state (which writes a checkpoint), then runs `runV1` on it until its first attestation reaches the scratch store, so that a daemon that cannot start, cannot load its own checkpoint or cannot attest is found before any real machine restarts into it. `null` when it booted, else the reason. */
+/** 💨️ Boots the daemon of the checked code once in a throw-away worktree and store: seeds three files, opens and closes the state (which writes a checkpoint), then runs `runV1` on it until its first attestation reaches the scratch store, so that a daemon that cannot start, cannot load its own checkpoint or cannot attest is found before any real machine restarts into it. `milliseconds` is the boot budget; the restart check passes two thirds of its own (growing) self-check timeout through `self-check --boot-seconds`, so a loaded host retries with more time instead of refusing good code forever. `null` when it booted, else the reason. */
 export async function smokeBootV1(signal?:AbortSignal,milliseconds:number=60_000):Promise<string|null>{
  const base=await mkdtemp(join(tmpdir(),"fleet-smoke-")),worktree=join(base,"w"),store=join(base,"s");
  try{

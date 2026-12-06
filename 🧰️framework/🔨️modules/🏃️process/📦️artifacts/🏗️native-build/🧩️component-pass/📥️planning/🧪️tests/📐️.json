@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["cases"],"properties":{"cases":{"type":"array","minItems":3,"items":{"type":"object","additionalProperties":false,"required":["name","cancel","fail","outcome"],"properties":{"name":{"type":"string"},"cancel":{"type":"boolean"},"fail":{"type":"boolean"},"outcome":{"enum":["ok","cancel","failure"]}}}}}}

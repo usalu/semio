@@ -1,0 +1,11 @@
+# Native inherited exact capacity grants
+
+The nested Rust execution path binds an explicit run to a live retained grant in the previously selected native ledger. It checks the kernel ancestry in both directions along the chain by reading the same parent edges and birth times twice. It then verifies the grant ID, boot and recorded birth, format and freshness, path identity, physical CPU and memory, plan, and revision before launching. The same owned-child lifecycle monitors the ancestor reservation during execution and reaps the command on preemption or authority loss. The borrower does not write or retire the parent grant. An interactive-service request still requires its own reservation. Both fresh and inherited executions publish the caller’s readiness signal after validation and before spawn. A publication error prevents launch, and the fresh owner retires its unused grant.
+
+The physical macOS fixture runs this path with separate real owner, borrower and command processes. It exercises normal exit 7, insufficient memory, wrong grant and plan, pre-launch cancellation, fresh-only refusal, failed readiness, same-ID replacement, and preemption at exit 75. It verifies retained grant bytes, successor ownership and an empty native queue. Nine neutral cases passed Ajv and a separate JavaScript decision oracle. Exact ARM64 Linux musl and AMD64 Windows GNU locked test-source compilation passed. Actual process execution was verified on macOS. Public route qualification is separate from these physical library entry tests.
+
+On Windows the process observer resolves the documented process-information query dynamically. It checks the result’s size and the PID before using its parent field. If the operation is unavailable or identity is inconclusive, the observer supplies no authority. [Windows process information](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntqueryinformationprocess)
+
+The macOS suites finished with 12 ledger, seven admission, and three process identity tests passing. The denied fresh readiness test also confirmed conditional retirement of the reserved row and an empty queue.
+
+The tracked witness paths are listed in native-capacity-admission-inherited-materials.txt.

@@ -1,0 +1,9 @@
+# Prepared WGPU Entry
+
+The playground owner now exposes the renderer's authored Cargo selection, the existing browser-input preparation, a held-cut renderer preparation and a received-cut serve entry. The live WGPU path retains its existing input-generation order.
+
+The held-cut renderer entry derives the digest-qualified output from the original products root, checks any existing observation through the retained compiler store and source-cut verifier, and otherwise invokes the renderer's prepared build before checking again. The received-cut server requires the actual received control and overlay execution root and uses the catalog's WGPU port and composition arguments.
+
+Focused `repo tools exec --light bun` tests passed: 9 tests and 41 assertions. They cover the authored package against two TOML readers, invalid copied cut rejection before work, existing browser-input ordering and renderer witness sequencing. They do not execute a renderer build, a complete source-cut publication verification, or a server. The renderer witness uses the existing compiler-store and physical observation custody; the returned path is not continuing product-reader authority, so a later server or activation must re-open and recheck its own artifact.
+
+The renderer entry now returns the output file identities from the exact selected verifier-approved observation, while the compiler store remains held. A subsequent combined parent, dispatch, activation and WGPU-server fixture run passed 16 tests and 276 assertions. The WGPU parent fixture independently validates the ready record with Ajv, checks its exact digest and file rows, and requires emission after activation and before child launch while its simulated owner is active. The real held-cut authority tests remain separate; this is not a full build or server acceptance.

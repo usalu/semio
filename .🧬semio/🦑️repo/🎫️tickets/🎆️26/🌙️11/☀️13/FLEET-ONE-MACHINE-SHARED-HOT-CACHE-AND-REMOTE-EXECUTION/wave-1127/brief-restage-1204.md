@@ -35,3 +35,19 @@ Before queueing or after any restage, run `cd T/🧰️scripts/H403 && python3 .
 
 ## Addendum 21:05 (12/04): chain bases need a declared order
 RS22 found real conflicts that the precheck had hidden: a base matching *any* queued stage's tree file was skipped as a chain base. Now a base counts as a chain base only when it equals the **same path's** tree file of a stage that lands **before** it: a running stage, or one reachable through the stage's `after` ids, transitively. `pick-batch.py` and `precheck/conflicts.py` both apply this rule. If your stage chains on a predecessor, list that predecessor's id in `after`. Then the precheck stops flagging it, and the train keeps the order.
+
+## Addendum 03:10 (12/05): the precheck simulates chains on live
+`precheck/conflicts.py` now replays every chain on live (PC1). It also counts as running only the batches that have a START line and no END yet; before, every stage that had ever started was counted, including landed ones.
+- `chain-conflict:<path>@<id>` means the simulated merge fails at stage `<id>`. Restage that stage first, then rebase each successor's same-path file onto its new tree.
+- `chain-no-base:` means a base blob is missing somewhere in the chain.
+- A stage is restage-ready only when the precheck prints OK for it.
+- Held lines carry `HOLD-<lane>` in their `after` column, so the runner skips them. The owning lane removes the hold in the same atomic write that requeues the restaged id.
+
+## Addendum 06:00 (12/05): stage titles of 200 characters or fewer
+The changeset schema refuses any stage whose `title` is longer than 200 characters. The land refuses it, and so does `repo stage chain`. Eight queued stages broke this rule. The precheck now prints `title-too-long:<n>` for them. Keep every title at 200 characters or fewer when you stage or restage.
+
+## Addendum 07:50 (12/05): prove on the chain, not on live alone
+In B023046, L2d was refused after 7 h. Its tests import `fieldValueV1`, which no stage that lands before it exports. The precheck merges files, so it cannot see missing exports. Before you queue or requeue:
+- Build the stage's whole chain with ST1's `repo stage chain <stage> --queue … --flight …`, through a boot overlay that holds `/Users/ueli/semio-wave-sp/1204/ST1/stage`. The chain is live, plus what is in flight, plus every `after` predecessor, plus your stage.
+- Run tsc restricted to the chain's files, and every test file of your stage, on that overlay.
+- If `--flight` throws on a predecessor's title over 200 characters, report it. Do not drop that stage silently.

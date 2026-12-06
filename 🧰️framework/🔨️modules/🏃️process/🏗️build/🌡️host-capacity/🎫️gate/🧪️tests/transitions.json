@@ -1,0 +1,80 @@
+{
+  "waiter": {
+    "request": {
+      "id": "test_job-1",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 64,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1
+    },
+    "pid": 123,
+    "startMs": 800,
+    "arrivedAtMs": 1000
+  },
+  "grant": {
+    "id": "test_job-1",
+    "operation": "command",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 64,
+    "admittedAtMs": 1200,
+    "observedMegabytes": null,
+    "pid": 123,
+    "startMs": 800,
+    "bootAtMs": 0,
+    "revision": 1
+  },
+  "queueFile": "000000000001000-test_job-1.json",
+  "grantFile": "test_job-1.json",
+  "formatFile": "test_job-1.format",
+  "grantChanges": [
+    {
+      "base": 64,
+      "fromRevision": 1,
+      "want": 128,
+      "revision": 2,
+      "accepted": true,
+      "stored": 128,
+      "storedRevision": 2
+    },
+    {
+      "base": 64,
+      "fromRevision": 1,
+      "want": 96,
+      "revision": 2,
+      "accepted": false,
+      "stored": 128,
+      "storedRevision": 2
+    },
+    {
+      "base": 64,
+      "fromRevision": 1,
+      "want": 128,
+      "revision": 2,
+      "accepted": true,
+      "stored": 128,
+      "storedRevision": 2
+    },
+    {
+      "base": 128,
+      "fromRevision": 2,
+      "want": 64,
+      "revision": 3,
+      "accepted": true,
+      "stored": 64,
+      "storedRevision": 3
+    },
+    {
+      "base": 64,
+      "fromRevision": 1,
+      "want": 96,
+      "revision": 2,
+      "accepted": false,
+      "stored": 64,
+      "storedRevision": 3
+    }
+  ]
+}

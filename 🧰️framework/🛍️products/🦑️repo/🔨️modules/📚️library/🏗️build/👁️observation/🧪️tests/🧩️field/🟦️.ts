@@ -1,11 +1,11 @@
-import{expect,test}from"bun:test";
+import{expect,spyOn,test}from"bun:test";
 import{spawnSync}from"node:child_process";
 import{mkdtempSync,rmSync,writeFileSync}from"node:fs";
 import{join}from"node:path";
 import{fileURLToPath}from"node:url";
 import corpus from"./🔣️.json";
 import{fieldFactV1}from"../../🧩️field/🟨️.mjs";
-import{captureObservedSourceInputsV1,observationsHold,observedFieldV1}from"../../🟨️.mjs";
+import{captureObservedSourceInputsV1,observationsHold,observedFieldV1,registerFieldExtractorV1}from"../../🟨️.mjs";
 
 const artifactRoot=process.env.SEMIO_TEST_ARTIFACT_DIR;
 test("field digests equal the Python oracle for every pointer of the corpus",()=>{
@@ -48,7 +48,33 @@ test("a package store file is keyed by the identity of its package, not by its b
   writeFileSync(join(store,"package.json"),JSON.stringify({name:"lib",version:"1.2.3"}));writeFileSync(join(store,"dist","main.js"),"a");
   const file=join(store,"dist","main.js"),fact=fieldFactV1(file,"package-identity","",()=>undefined,path=>require("node:fs").readFileSync(path,"utf8")),row={kind:"field",path:file,fact};
   expect(fact.digest.startsWith("!")).toBe(false);
-  writeFileSync(file,"changed bytes");expect(await observationsHold([row])).toBe(true);
-  writeFileSync(join(store,"package.json"),JSON.stringify({name:"lib",version:"1.2.4"}));expect(await observationsHold([row])).toBe(false);
+  writeFileSync(file,"changed bytes");
+  const clock=spyOn(Date,"now").mockReturnValue(Date.now()+60_000);
+  try{
+   expect(await observationsHold([row])).toBe(true);
+   writeFileSync(join(store,"package.json"),JSON.stringify({name:"lib",version:"1.2.4"}));
+   expect(await observationsHold([row])).toBe(false);
+  }finally{clock.mockRestore();}
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("the field receipt and returned value come from one extraction during a live edit",async()=>{
+ if(!artifactRoot)throw Error("Original test artifact directory required");
+ const root=mkdtempSync(join(artifactRoot,"fr-")),path=join(root,"field.json");
+ const vector=corpus.replacement,format="test-field-live-edit";
+ let extractions=0;
+ try{
+  writeFileSync(path,JSON.stringify(vector.before));
+  registerFieldExtractorV1(format,text=>{
+   extractions++;
+   writeFileSync(path,JSON.stringify(vector.after));
+   return JSON.parse(text!);
+  });
+  const result=await captureObservedSourceInputsV1(async()=>observedFieldV1(path,format,""),undefined,false);
+  expect(result.value).toBe(vector.before);
+  expect(extractions).toBe(vector.extractions);
+  const row=result.observations.find(row=>row.kind==="field")!;
+  expect(row.fact.digest).toBe(fieldFactV1(path,"json","",()=>JSON.stringify(vector.before)).digest);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

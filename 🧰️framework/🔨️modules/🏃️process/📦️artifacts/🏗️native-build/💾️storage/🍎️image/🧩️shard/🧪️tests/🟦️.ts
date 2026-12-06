@@ -7,7 +7,7 @@ import{testScratchRootV1}from"../../../../../../🧪️testing/🏖️sandbox/�
 import{testPythonV1}from"../../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import{validateJsonSchemaSubset}from"../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import{acquireResourceLease}from"../../../../../../🔒️leases/🟦️.ts";
-import{createNativeImageDarwinKickPortV1,type NativeImageKickPortV1}from"../../👟️kick/🟦️.ts";
+import{createNativeImageDarwinKickPortV1,nativeImageKickBackoffUntilV1,type NativeImageKickPortV1}from"../../👟️kick/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
 import{appendNativeImageShardEventV1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardRootV1,measureNativeImageShardV1,nativeImageShardPartitionOfV1,nativeImageShardPathV1,nativeImageShardVolumeFactsV1,nativeImageShardAdmissionV1,nativeImageShardAggregateV1,nativeImageShardBirthEventV1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageShardCommittedBytesV1,nativeImageShardWantBytesV1,nativeImageShardSizedBytesV1,nativeImageShardGrowTargetV1,growNativeImageShardV1,nativeImageShardOvercommittedTextV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardIdV1,nativeImageShardKeyV1,nativeImageShardLayoutV1,nativeImageShardLayoutsV1,nativeImageShardMountedV1,nativeImageShardMountPointV1,nativeImageShardRowV1,nativeImageShardPathBudgetV1,nativeImageShardPartialTextV1,nativeImageShardReclaimDueV1,nativeImageShardRefusedTextV1,nativeImageShardSelectV1,reclaimLeakedNativeImageShardsV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,repairNativeImageShardsV1,requireNativeImageShardRuleV1,retireNativeImageShardV1,NATIVE_IMAGE_SHARD_V1,type NativeImageShardBornEventV1,type NativeImageShardEventV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1,type NativeImageShardStateV1}from"../🟦️.ts";
@@ -313,8 +313,16 @@ test("a pass kicks each due image under its own lease: a held lease, a failure a
  const outcome=await reclaimNativeImageShardsV1({layouts,rule:reclaimRule,hooks:{check:()=>{},sleep:async()=>{},progress:done=>steps.push(done)},ports:{measure:layout=>facts[layout.id],lease:table.lease,port:layout=>layout.id==="home"?null:fakePort(log,layout.id,...sizes[layout.id]!,layout.id==="aaa"),kicked:layout=>log.push("kicked "+layout.id)}});
  expect(outcome.rows.map(row=>[row.id,row.status])).toEqual([["home","not-due"],["aaa","kicked"],["bbb","lease-held"],["ccc","kicked"]]);
  expect(log).toEqual(["ensure aaa","kick aaa","dispose aaa","kicked aaa","ensure ccc","kick ccc","dispose ccc","kicked ccc"]);
- expect(outcome.beforeBytes).toBe(17*GiB);expect(outcome.afterBytes).toBe(11*GiB);expect(outcome.effective).toBe(true);expect(outcome.settled).toBe(true);
+ expect(outcome.beforeBytes).toBe(10*GiB);expect(outcome.afterBytes).toBe(4*GiB);expect(outcome.effective).toBe(true);expect(outcome.settled).toBe(true);
  expect([...table.shared.values()].every(count=>count===0)).toBe(true);expect(steps.at(-1)).toBe(100);expect(steps).toEqual([...steps].sort((a,b)=>a-b));
+});
+test("an image that gave nothing back is neither counted as reclaimed nor kicked again while it is backed off",async()=>{
+ const log:string[]=[],table=leaseTable(),until=new Map<string,number>();
+ const run=()=>reclaimNativeImageShardsV1({layouts:layouts.slice(1,3),rule:reclaimRule,hooks:{check:()=>{},sleep:async()=>{}},ports:{measure:()=>dueFacts,lease:table.lease,port:layout=>fakePort(log,layout.id,10*GiB,layout.id==="aaa"?4*GiB:12*GiB,layout.id==="aaa"),backedOff:layout=>(until.get(layout.id)??0)>1,kicked:(layout,outcome)=>{if(!outcome.effective)until.set(layout.id,nativeImageKickBackoffUntilV1(0,2));}}});
+ const first=await run();
+ expect(first.rows.map(row=>row.status)).toEqual(["kicked","kicked"]);expect(first.beforeBytes).toBe(10*GiB);expect(first.afterBytes).toBe(4*GiB);expect(first.effective).toBe(true);
+ const second=await run();
+ expect(second.rows.map(row=>row.status)).toEqual(["kicked","backed-off"]);expect(log.filter(line=>line==="kick bbb")).toHaveLength(1);
 });
 test("one image failing its kick is reported and kept apart: the others are served and cancellation still propagates at once",async()=>{
  const table=leaseTable(),broken:NativeImageKickPortV1={...fakePort([],"bbb",GiB,GiB),async kick(){throw Error("busy");}};

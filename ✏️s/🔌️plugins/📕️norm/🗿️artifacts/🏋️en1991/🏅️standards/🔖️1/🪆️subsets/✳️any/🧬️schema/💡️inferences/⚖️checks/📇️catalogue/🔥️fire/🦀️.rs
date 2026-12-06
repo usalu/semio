@@ -127,7 +127,7 @@ fn e12_03_1(c: &Case) -> R {
 
     Ok(vec![
         Outcome::info("p1", "Annual probability of an initial fire", "Jährliche Wahrscheinlichkeit eines Entstehungsbrandes", QuantityKind::Dimensionless, p1)
-            .steps(format!("BB.10: p₁(A_f) = {area_probability:.5e}, Table BB.3 average = {average:.5e}.")),
+            .steps(format!("BB.10: p₁(A_f) = {area_probability:.5e}, Table BB.3 average = {average:.5e}.")).steps_de(format!("BB.10: p₁(A_f) = {area_probability:.5e}, Mittelwert nach Tabelle BB.3 = {average:.5e}.")),
         Outcome::info("p2", "Manual response failure probability", "Ausfallwahrscheinlichkeit der manuellen Brandbekämpfung", QuantityKind::Dimensionless, manual)
             .steps(format!("BB.11: p₂ = {occupants:.5e} × {brigade:.5e}.")),
         Outcome::info("pfi", "Annual probability of a damaging fire", "Jährliche Wahrscheinlichkeit eines Schadenfeuers", QuantityKind::Dimensionless, reliability.damaging_fire)

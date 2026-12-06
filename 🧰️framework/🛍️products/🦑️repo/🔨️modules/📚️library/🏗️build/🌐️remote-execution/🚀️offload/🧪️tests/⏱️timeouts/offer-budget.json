@@ -1,0 +1,7 @@
+[
+  {"local":null,"required":false,"limit":null},
+  {"local":0,"required":false,"limit":30000},
+  {"local":38387.2,"required":false,"limit":38388},
+  {"local":400000,"required":false,"limit":300000},
+  {"local":38000,"required":true,"limit":null}
+]

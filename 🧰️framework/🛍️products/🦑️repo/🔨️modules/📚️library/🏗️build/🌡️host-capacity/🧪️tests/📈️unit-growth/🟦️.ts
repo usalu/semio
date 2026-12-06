@@ -107,7 +107,7 @@ test("canceling a supplemental waiter releases its parent custody",async()=>{
  const request={id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
  await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
   parentId=parent.id;const port=createGrantGrowthPortV1({environment:{...environment,...parent.environment,SEMIO_HOST_CAPACITY_PHASE_MARKS:"off"},directory,policy:fast,sample}),signal=new AbortController();
-  const pending=port.acquire(ask({extraMegabytes:1000,signal:signal.signal,waitMilliseconds:10000}));
+  const pending=port.acquire(ask({extraMegabytes:1000,signal:signal.signal,waitMilliseconds:10000,recalculate:()=>1000}));
   const readParent=()=>JSON.parse(readFileSync(join(directory,"grants",`${parent.id}.json`),"utf8"));
   expect(await eventually(()=>readParent().rebuildBookedAtMs!==undefined)).toBe(true);expect(await eventually(()=>queue(directory).length>0)).toBe(true);signal.abort();const answer=await pending;
   expect(answer.granted).toBe(false);if(!answer.granted)expect(answer.reason).toBe("cancelled");
@@ -154,3 +154,60 @@ test("growth identifies the requester before capacity admission",async()=>{
   try{const expected=db.query("select \"[capacity] growth request \" || ?1 || \": \" || ?2 || \" MB / [capacity] Wachstumsanfrage \" || ?1 || \": \" || ?2 || \" MB\" as line").get(row.unit,row.extraMegabytes) as {line:string};expect(lines[0]).toBe(expected.line);}finally{if(answer.granted)answer.release();}
  }}finally{db.close();}
 },60000);
+
+
+test("rebooked parent needs no redundant supplemental reservation",async()=>{
+ const directory=fresh(),sample=async()=>({host:host(),swappedOutMegabytes:0}),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
+ const request={id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+ await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
+  const port=createGrantGrowthPortV1({environment:{...environment,...parent.environment,SEMIO_HOST_CAPACITY_PHASE_MARKS:"off"},directory,policy:fast,sample});
+  let checked=0;const answer=await port.acquire(ask({extraMegabytes:1000,waitMilliseconds:10000,recalculate:()=>{checked++;return 0;}}));
+  try{expect(answer.granted).toBe(true);expect(checked).toBe(1);expect(grants(directory)).toHaveLength(1);if(answer.granted)expect(answer.megabytes).toBe(0);}finally{if(answer.granted)answer.release();}
+  expect(await eventually(()=>JSON.parse(readFileSync(join(directory,"grants",`${parent.id}.json`),"utf8")).rebuildBookedAtMs===undefined)).toBe(true);
+ });
+},20000);
+
+
+test("rebooked parent books and retires only the recalculated difference",async()=>{
+ const directory=fresh(),sample=async()=>({host:host(),swappedOutMegabytes:0}),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
+ const request={id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+ await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
+  const port=createGrantGrowthPortV1({environment:{...environment,...parent.environment,SEMIO_HOST_CAPACITY_PHASE_MARKS:"off"},directory,policy:fast,sample});
+  const answer=await port.acquire(ask({extraMegabytes:1000,waitMilliseconds:10000,recalculate:()=>300}));
+  try{expect(answer.granted).toBe(true);if(answer.granted)expect(answer.megabytes).toBe(300);const rows=grants(directory);expect(rows).toHaveLength(2);const supplemental=rows.find(name=>name!==`${parent.id}.json`)!;expect(JSON.parse(readFileSync(join(directory,"grants",supplemental),"utf8")).reservedMegabytes).toBe(300);}finally{if(answer.granted)answer.release();}
+  expect(await eventually(()=>grants(directory).length===1)).toBe(true);
+ });
+},20000);
+
+
+test("a real queued supplemental timeout reports the exact queued amount",async()=>{
+ const directory=fresh(),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
+ let parentId="";
+ const sample=async()=>{let pinned=false;try{pinned=JSON.parse(readFileSync(join(directory,"grants",`${parentId}.json`),"utf8")).rebuildBookedAtMs!==undefined;}catch{}return{host:host(pinned?{availableMegabytes:300,pressure:"critical"}:{}),swappedOutMegabytes:0};};
+ const request={id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+ await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
+  parentId=parent.id;
+  const port=createGrantGrowthPortV1({environment:{...environment,...parent.environment,SEMIO_HOST_CAPACITY_PHASE_MARKS:"off"},directory,policy:fast,sample});
+  const result=await port.acquire(ask({extraMegabytes:1000,waitMilliseconds:300,recalculate:()=>1000}));
+  expect(result).toEqual({granted:false,reason:"timeout",queuedMegabytes:1000});
+  expect(await eventually(()=>queue(directory).length===0)).toBe(true);
+ });
+},20000);
+
+
+test("a changed parent after rebooking receives the full growth wait",async()=>{
+ const directory=fresh(),environment={LANG:"en_US.UTF-8",SEMIO_HOST_CAPACITY_DIRECTORY:directory},control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
+ let parentId="";
+ const sample=async()=>{let pinned=false;try{pinned=JSON.parse(readFileSync(join(directory,"grants",`${parentId}.json`),"utf8")).rebuildBookedAtMs!==undefined;}catch{}return{host:host(pinned?{availableMegabytes:300,pressure:"critical"}:{}),swappedOutMegabytes:0};};
+ const request={id:newHostCapacityIdV1(),operation:"command",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:4096,perJobMegabytes:0,cpuPerJob:1,retainReservation:true};
+ await withHostCapacityV1({directory,policy:fast,request,environment,control,sample,observe:async()=>100,write:()=>undefined},async parent=>{
+  parentId=parent.id;const port=createGrantGrowthPortV1({environment:{...environment,...parent.environment,SEMIO_HOST_CAPACITY_PHASE_MARKS:"off"},directory,policy:fast,sample});
+  for(const [actual,valid,lower] of [[1000,false,250],[800,true,250],[1000,true,25]] as const){
+   const start=Date.now();
+   const result=await port.acquire({...ask({extraMegabytes:1000,waitMilliseconds:400,recalculate:()=>actual}),retry:{waitMilliseconds:50,queuedMegabytes:1000,valid:()=>valid}} as any);
+   expect(result).toMatchObject({granted:false,reason:"timeout",queuedMegabytes:actual});
+   expect(Date.now()-start).toBeGreaterThanOrEqual(lower);
+   if(actual===1000&&valid)expect(Date.now()-start).toBeLessThan(350);
+  }
+ });
+},20000);

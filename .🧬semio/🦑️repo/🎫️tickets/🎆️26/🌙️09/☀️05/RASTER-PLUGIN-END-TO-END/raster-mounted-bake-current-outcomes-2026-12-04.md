@@ -1,0 +1,7 @@
+# Current Mounted Bake Outcomes
+
+The 22:03 native suite passed `layer_baking_at_asset_capacity_publishes_and_restores_retained_history`. Both `flatten_retained_publication_restores_the_original_stack_through_history` and `merge_down_retained_publication_keeps_other_layers_and_round_trips_history` failed, but each emitted Raster bake phases through 41, the final mutation construction phase. Their identical actual refusal occurred later at history undo admission: `the previous initiating event exceeded its issued stock`.
+
+`dispatch_fixture_action` calls the framework testkit `issue_initiating_event` before admitting undo. That routine computes the retained progress since the prior event began and refuses if it does not fit the prior event ceiling. The current failure displays neither the delta nor the issued ceiling, so the exhausted currency, its source, and whether the receipt is correct remain unproven. The earlier Worker-stage interpretation is superseded for this run; old run totals cannot be reused as measurements for this source and run.
+
+The smallest evidence-gathering change is a diagnostics-gated line at that exact refusal reporting current retained progress, event-start progress, derived delta, and the issued ceiling, followed by one filtered failing history case. The repair depends on that accounting evidence; increasing stock or changing Raster baking would be speculative. No source was changed and no build started during this audit.

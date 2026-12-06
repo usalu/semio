@@ -253,7 +253,7 @@ pub(super) fn check_joints(document: &En1993Snapshot, annex: AnnexChoice, params
         } else if joint.kind == semio_s_artifact_norm_en1993_model::JointKind::Welded {
             let beta = part_1_8::beta_w(&joint.weld_grade);
             let weld_par = if joint.weld_force_longitudinal != 0.0 { joint.weld_force_longitudinal.abs() } else { shear_ed };
-            let weld_perp = joint.weld_force_transverse;
+            let weld_perp = if joint.weld_force_transverse != 0.0 { joint.weld_force_transverse.abs() } else { tension_ed };
             let fw_s = part_1_8::fillet_weld_simplified_n(joint.weld_throat, joint.weld_length, joint.weld_fu, beta, params.gamma_m2);
             let weld_ed = weld_par.hypot(weld_perp);
             let (f_ed_dir, fw_d) = part_1_8::fillet_weld_directional_n(joint.weld_throat, joint.weld_length, joint.weld_fu, beta, params.gamma_m2, weld_par, weld_perp);

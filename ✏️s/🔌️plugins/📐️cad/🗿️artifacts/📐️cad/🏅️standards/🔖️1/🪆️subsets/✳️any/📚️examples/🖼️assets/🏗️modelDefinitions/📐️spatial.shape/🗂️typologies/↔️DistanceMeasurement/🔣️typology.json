@@ -10,7 +10,7 @@
     "native": { "en": "Measured distance between two points, produced by measure.distance.", "de": "Gemessener Abstand zwischen zwei Punkten, erzeugt von measure.distance." },
     "reuse": { "en": "Measured distance between two points, produced by measure.distance.", "de": "Gemessener Abstand zwischen zwei Punkten, erzeugt von measure.distance." }
   },
-  "actions": [],
+  "actions": ["measure.vertexDistance"],
   "interactions": ["measure.distance"],
   "primitiveKinds": ["anchor"]
 }

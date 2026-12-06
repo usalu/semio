@@ -8,7 +8,7 @@
 5. no default language: no enum named `Lang`, `Locale` or `Language` has a `#[default]`, and no `if locale == Locale::De { De } else { En }` fallback exists.
 6. clause labels and NDP locators: `ClauseId::new(..)` and `clause(..)` literals, and `.at(..)` locators naming an annex or table, hold only designators (`Annex`, `Table`, standard codes, numbers) rendered per locale, and no English prose.
 """
-import json, pathlib, re, sys
+import contextlib, io, json, pathlib, re, sys
 
 NORM = pathlib.Path(__file__).resolve().parents[3]
 ART = NORM / "🗿️artifacts"
@@ -134,6 +134,24 @@ def main():
     if not bad:
         print("ok: no English-only user-visible sink")
     return 1 if bad else 0
+
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(law):
+        def handle(ctx):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = law()
+            if code:
+                raise AssertionError(out.getvalue())
+            return Outcome({"law": ctx.scenario["id"], "violations": 0})
+
+        return handle
+
+    return Adapter("python").subject("i18n-sinks-bilingual", serve(main))
 
 
 if __name__ == "__main__":

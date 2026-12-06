@@ -514,7 +514,89 @@
             },
             "kind": "view",
             "iconId": "camera",
-            "args": [],
+            "args": [
+              {
+                "id": "camera",
+                "label": {
+                  "native": {
+                    "en": "Camera",
+                    "de": "Kamera"
+                  },
+                  "reuse": {
+                    "en": "Camera",
+                    "de": "Kamera"
+                  }
+                },
+                "schema": {
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "id": "x",
+                      "label": {
+                        "native": {
+                          "en": "X",
+                          "de": "X"
+                        },
+                        "reuse": {
+                          "en": "X",
+                          "de": "X"
+                        }
+                      },
+                      "schema": {
+                        "kind": "number",
+                        "integer": false
+                      },
+                      "required": false,
+                      "default": 0.0
+                    },
+                    {
+                      "id": "y",
+                      "label": {
+                        "native": {
+                          "en": "Y",
+                          "de": "Y"
+                        },
+                        "reuse": {
+                          "en": "Y",
+                          "de": "Y"
+                        }
+                      },
+                      "schema": {
+                        "kind": "number",
+                        "integer": false
+                      },
+                      "required": false,
+                      "default": 0.0
+                    },
+                    {
+                      "id": "zoom",
+                      "label": {
+                        "native": {
+                          "en": "Zoom",
+                          "de": "Zoom"
+                        },
+                        "reuse": {
+                          "en": "Zoom",
+                          "de": "Zoom"
+                        }
+                      },
+                      "schema": {
+                        "kind": "number",
+                        "integer": false
+                      },
+                      "required": false,
+                      "default": 1.0
+                    }
+                  ]
+                },
+                "required": true,
+                "default": {
+                  "x": 0.0,
+                  "y": 0.0,
+                  "zoom": 1.0
+                }
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -756,7 +838,17 @@
                 "schema": {
                   "kind": "string"
                 },
-                "required": true
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "Interaction address of the entity to frame, as the selection names it",
+                    "de": "Interaktionsadresse des zu zeigenden Elements, wie die Auswahl es benennt"
+                  },
+                  "reuse": {
+                    "en": "Interaction address of the entity to frame, as the selection names it",
+                    "de": "Interaktionsadresse des zu zeigenden Elements, wie die Auswahl es benennt"
+                  }
+                }
               }
             ],
             "inPalette": false,
@@ -804,6 +896,40 @@
             "kind": "mutation",
             "iconId": "sparkles",
             "args": [
+              {
+                "id": "ids",
+                "label": {
+                  "native": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  },
+                  "reuse": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  }
+                },
+                "schema": {
+                  "kind": "array",
+                  "items": {
+                    "kind": "string",
+                    "format": {
+                      "kind": "entityId",
+                      "entityKind": "fem2d/node"
+                    }
+                  }
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  },
+                  "reuse": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  }
+                }
+              },
               {
                 "id": "dx",
                 "label": {
@@ -896,6 +1022,40 @@
             "iconId": "sparkles",
             "args": [
               {
+                "id": "ids",
+                "label": {
+                  "native": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  },
+                  "reuse": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  }
+                },
+                "schema": {
+                  "kind": "array",
+                  "items": {
+                    "kind": "string",
+                    "format": {
+                      "kind": "entityId",
+                      "entityKind": "fem2d/node"
+                    }
+                  }
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  },
+                  "reuse": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  }
+                }
+              },
+              {
                 "id": "angle",
                 "label": {
                   "native": {
@@ -968,6 +1128,40 @@
             "kind": "mutation",
             "iconId": "sparkles",
             "args": [
+              {
+                "id": "ids",
+                "label": {
+                  "native": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  },
+                  "reuse": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  }
+                },
+                "schema": {
+                  "kind": "array",
+                  "items": {
+                    "kind": "string",
+                    "format": {
+                      "kind": "entityId",
+                      "entityKind": "fem2d/node"
+                    }
+                  }
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  },
+                  "reuse": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  }
+                }
+              },
               {
                 "id": "sx",
                 "label": {
@@ -4453,7 +4647,7 @@
             "iconId": "mouse-pointer-2",
             "group": "Select",
             "category": "selection",
-            "allowsActionsWhileActive": false
+            "allowsActionsWhileActive": true
           },
           {
             "id": "selectMarquee",
@@ -4470,7 +4664,7 @@
             "iconId": "square-dashed",
             "group": "Select",
             "category": "selection",
-            "allowsActionsWhileActive": false
+            "allowsActionsWhileActive": true
           },
           {
             "id": "selectLasso",
@@ -4487,7 +4681,7 @@
             "iconId": "lasso",
             "group": "Select",
             "category": "selection",
-            "allowsActionsWhileActive": false
+            "allowsActionsWhileActive": true
           },
           {
             "id": "transformMove",
@@ -7821,6 +8015,19 @@
             }
           },
           {
+            "code": "fem.gumball.empty-selection",
+            "label": {
+              "native": {
+                "en": "Select nodes first, or name the nodes to transform.",
+                "de": "Zuerst Knoten auswählen oder die zu transformierenden Knoten nennen."
+              },
+              "reuse": {
+                "en": "Select nodes first, or name the nodes to transform.",
+                "de": "Zuerst Knoten auswählen oder die zu transformierenden Knoten nennen."
+              }
+            }
+          },
+          {
             "code": "fem.gumball.transient-context-required",
             "label": {
               "native": {
@@ -10048,7 +10255,112 @@
             },
             "kind": "view",
             "iconId": "camera",
-            "args": [],
+            "args": [
+              {
+                "id": "camera",
+                "label": {
+                  "native": {
+                    "en": "Camera",
+                    "de": "Kamera"
+                  },
+                  "reuse": {
+                    "en": "Camera",
+                    "de": "Kamera"
+                  }
+                },
+                "schema": {
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "id": "position",
+                      "label": {
+                        "native": {
+                          "en": "Position",
+                          "de": "Position"
+                        },
+                        "reuse": {
+                          "en": "Position",
+                          "de": "Position"
+                        }
+                      },
+                      "schema": {
+                        "kind": "vector",
+                        "dims": 3
+                      },
+                      "required": true
+                    },
+                    {
+                      "id": "target",
+                      "label": {
+                        "native": {
+                          "en": "Target",
+                          "de": "Ziel"
+                        },
+                        "reuse": {
+                          "en": "Target",
+                          "de": "Ziel"
+                        }
+                      },
+                      "schema": {
+                        "kind": "vector",
+                        "dims": 3
+                      },
+                      "required": true
+                    },
+                    {
+                      "id": "zoom",
+                      "label": {
+                        "native": {
+                          "en": "Zoom",
+                          "de": "Zoom"
+                        },
+                        "reuse": {
+                          "en": "Zoom",
+                          "de": "Zoom"
+                        }
+                      },
+                      "schema": {
+                        "kind": "number",
+                        "integer": false
+                      },
+                      "required": true
+                    },
+                    {
+                      "id": "up",
+                      "label": {
+                        "native": {
+                          "en": "Up",
+                          "de": "Oben"
+                        },
+                        "reuse": {
+                          "en": "Up",
+                          "de": "Oben"
+                        }
+                      },
+                      "schema": {
+                        "kind": "vector",
+                        "dims": 3
+                      },
+                      "required": false
+                    }
+                  ]
+                },
+                "required": true,
+                "default": {
+                  "position": [
+                    24.0,
+                    -20.0,
+                    14.0
+                  ],
+                  "target": [
+                    6.0,
+                    3.0,
+                    3.0
+                  ],
+                  "zoom": 1.0
+                }
+              }
+            ],
             "inPalette": false,
             "semantics": {
               "effects": {
@@ -10155,7 +10467,17 @@
                 "schema": {
                   "kind": "string"
                 },
-                "required": true
+                "required": true,
+                "description": {
+                  "native": {
+                    "en": "Interaction address of the entity to frame, as the selection names it",
+                    "de": "Interaktionsadresse des zu zeigenden Elements, wie die Auswahl es benennt"
+                  },
+                  "reuse": {
+                    "en": "Interaction address of the entity to frame, as the selection names it",
+                    "de": "Interaktionsadresse des zu zeigenden Elements, wie die Auswahl es benennt"
+                  }
+                }
               }
             ],
             "inPalette": false,
@@ -10203,6 +10525,40 @@
             "kind": "mutation",
             "iconId": "sparkles",
             "args": [
+              {
+                "id": "ids",
+                "label": {
+                  "native": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  },
+                  "reuse": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  }
+                },
+                "schema": {
+                  "kind": "array",
+                  "items": {
+                    "kind": "string",
+                    "format": {
+                      "kind": "entityId",
+                      "entityKind": "fem3d/node"
+                    }
+                  }
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  },
+                  "reuse": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  }
+                }
+              },
               {
                 "id": "dx",
                 "label": {
@@ -10312,6 +10668,40 @@
             "kind": "mutation",
             "iconId": "sparkles",
             "args": [
+              {
+                "id": "ids",
+                "label": {
+                  "native": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  },
+                  "reuse": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  }
+                },
+                "schema": {
+                  "kind": "array",
+                  "items": {
+                    "kind": "string",
+                    "format": {
+                      "kind": "entityId",
+                      "entityKind": "fem3d/node"
+                    }
+                  }
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  },
+                  "reuse": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  }
+                }
+              },
               {
                 "id": "ax",
                 "label": {
@@ -10442,6 +10832,40 @@
             "kind": "mutation",
             "iconId": "sparkles",
             "args": [
+              {
+                "id": "ids",
+                "label": {
+                  "native": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  },
+                  "reuse": {
+                    "en": "Entities",
+                    "de": "Elemente"
+                  }
+                },
+                "schema": {
+                  "kind": "array",
+                  "items": {
+                    "kind": "string",
+                    "format": {
+                      "kind": "entityId",
+                      "entityKind": "fem3d/node"
+                    }
+                  }
+                },
+                "required": false,
+                "description": {
+                  "native": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  },
+                  "reuse": {
+                    "en": "Nodes to transform; empty transforms the selection",
+                    "de": "Zu transformierende Knoten; leer transformiert die Auswahl"
+                  }
+                }
+              },
               {
                 "id": "sx",
                 "label": {
@@ -17540,6 +17964,19 @@
               "reuse": {
                 "en": "The transform step is not known.",
                 "de": "Der Transformationsschritt ist unbekannt."
+              }
+            }
+          },
+          {
+            "code": "fem.gumball.empty-selection",
+            "label": {
+              "native": {
+                "en": "Select nodes first, or name the nodes to transform.",
+                "de": "Zuerst Knoten auswählen oder die zu transformierenden Knoten nennen."
+              },
+              "reuse": {
+                "en": "Select nodes first, or name the nodes to transform.",
+                "de": "Zuerst Knoten auswählen oder die zu transformierenden Knoten nennen."
               }
             }
           },

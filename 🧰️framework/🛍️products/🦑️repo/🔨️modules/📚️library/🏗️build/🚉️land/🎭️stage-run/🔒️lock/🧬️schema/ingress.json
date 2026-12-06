@@ -1,0 +1,15 @@
+{
+ "$schema":"http://json-schema.org/draft-07/schema#",
+ "title":"Native Stage argument selection",
+ "type":"object","additionalProperties":false,"required":["cases"],
+ "properties":{"cases":{"type":"array","items":{
+  "type":"object","additionalProperties":false,"required":["name","arguments","selection"],
+  "properties":{
+   "name":{"type":"string"},
+   "arguments":{"type":"array","items":{"type":"string"}},
+   "selection":{"oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["command","stage","json","arguments"],"properties":{
+    "command":{"enum":["lock","cargo"]},"stage":{"type":"string"},"json":{"type":"boolean"},"arguments":{"type":"array","items":{"type":"string"}}
+   }}]}
+  }
+ }}}
+}

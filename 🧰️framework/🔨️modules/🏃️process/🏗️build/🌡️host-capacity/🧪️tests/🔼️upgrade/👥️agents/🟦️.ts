@@ -2,6 +2,7 @@
  * @see ../🐍️oracle/🐍️.py
  * @see ./🥒️.feature
  * @see ../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️18/GET-CODEBASE-RUNNING-END-TO-END-AGAIN/result-agents16.md */
+import {ownProcessIdentityV1} from "../../../../../🔖️identity/🟦️.ts";
 import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -18,8 +19,8 @@ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"ag16-")
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 const machine=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:0,platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes:15490,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:27,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
 const session=(index:number)=>`a0000000000${index}.claude`;
-const running=(id:string,owner:number,reservedMegabytes:number,observedMegabytes=400):HostGrantV1=>({id,operation:"run",jobs:8,cpu:8,reservedMegabytes,admittedAtMs:900_000,observedMegabytes,pid:1000+owner,bootAtMs:1,session:session(owner),rampMilliseconds:168_836,resumedAtMs:901_000,upgradedAtMs:901_000});
-const quiet=(id:string,owner:number,arrivedAtMs:number):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:1502,admittedAtMs:arrivedAtMs,observedMegabytes:200,pid:1000+owner,bootAtMs:1,session:session(owner),quiet:true,arrivedAtMs,rampMilliseconds:60_000});
+const running=(id:string,owner:number,reservedMegabytes:number,observedMegabytes=400):HostGrantV1=>({id,operation:"run",jobs:8,cpu:8,reservedMegabytes,admittedAtMs:900_000,observedMegabytes,pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),rampMilliseconds:168_836,resumedAtMs:901_000,upgradedAtMs:901_000});
+const quiet=(id:string,owner:number,arrivedAtMs:number):HostGrantV1=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:1502,admittedAtMs:arrivedAtMs,observedMegabytes:200,pid:1000+owner,startMs:1,bootAtMs:1,session:session(owner),quiet:true,arrivedAtMs,rampMilliseconds:60_000});
 const full=(id:string,fixedMegabytes:number,perJobMegabytes:number):HostRequestV1=>({id,operation:"run",priority:"interactive",minimumJobs:1,preferredJobs:8,fixedMegabytes,perJobMegabytes,cpuPerJob:1,rampMilliseconds:168_836});
 const growth=(grant:HostGrantV1,request:HostRequestV1):HostWaiterV1=>({request:{...request,minimumJobs:request.preferredJobs},arrivedAtMs:grant.arrivedAtMs!,pid:grant.pid,upgrade:true,session:grant.session!,weight:1});
 const verdict=(decisions:readonly {id:string;verdict:string;jobs:number;reservedMegabytes:number;reason:string}[],id:string)=>{const row=decisions.find(item=>item.id===id)!;return [row.verdict,row.jobs,row.reservedMegabytes,row.reason];};
@@ -47,7 +48,7 @@ test("agents16 mixed-long replay: beside a long 8-job run, the two quiet agents 
 });
 
 test("An agent session with nothing running gets its first job past the cores our other runs book, a second request of a session that already runs waits for cores",()=>{
- const a=running("courseaaa1",1,2861),b=running("printaaaa1",2,3649),first:HostWaiterV1={request:{...full("dashaaaaa1",245,327),priority:"batch"},arrivedAtMs:905_000,pid:3,session:session(3),weight:1},second:HostWaiterV1={request:{...full("courseaaa2",245,327),priority:"batch"},arrivedAtMs:905_500,pid:4,session:session(1),weight:1};
+ const a=running("courseaaa1",1,2861),b=running("printaaaa1",2,3649),first:HostWaiterV1={request:{...full("dashaaaaa1",245,327),priority:"batch"},arrivedAtMs:905_000,pid:3,startMs:1,session:session(3),weight:1},second:HostWaiterV1={request:{...full("courseaaa2",245,327),priority:"batch"},arrivedAtMs:905_500,pid:4,startMs:1,session:session(1),weight:1};
  const decisions=evaluateHostCapacityV1(policy,machine(),[a,b],[first,second],906_000).decisions;
  expect(verdict(decisions,first.request.id)).toEqual(["admit",1,245+327,"reduced"]);
  expect(verdict(decisions,second.request.id)).toEqual(["wait",0,0,"load"]);
@@ -57,8 +58,8 @@ test("An agent session with nothing running gets its first job past the cores ou
 
 test("The project farm's elastic request is decided after every other request: it never makes a run wait, never becomes a barrier head and waits behind a waiting run",()=>{
  const a=running("printaaaa1",1,3649,3400),other:HostGrantV1={...running("courseaaa1",2,5000,4800),jobs:2,cpu:2,admittedAtMs:100_000,resumedAtMs:100_000};
- const farm:HostWaiterV1={request:{id:"farmaaaaa1",operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:9,fixedMegabytes:1536,perJobMegabytes:2048,cpuPerJob:1,elastic:true},arrivedAtMs:700_000,pid:1001,session:session(1),weight:1};
- const run=(fixedMegabytes:number):HostWaiterV1=>({request:{id:"dashaaaaa1",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:899_000,pid:3,session:session(2),weight:1});
+ const farm:HostWaiterV1={request:{id:"farmaaaaa1",operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:9,fixedMegabytes:1536,perJobMegabytes:2048,cpuPerJob:1,elastic:true},arrivedAtMs:700_000,pid:1001,startMs:1,session:session(1),weight:1};
+ const run=(fixedMegabytes:number):HostWaiterV1=>({request:{id:"dashaaaaa1",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:899_000,pid:3,startMs:1,session:session(2),weight:1});
  const host={...machine({availableMegabytes:7000,load:2}),atMs:900_000};
  const fits=evaluateHostCapacityV1(policy,host,[a,other],[farm,run(1500)],900_000).decisions;
  expect(verdict(fits,"dashaaaaa1"),"the run is admitted although the farm request arrived 200 s earlier and does not fit").toEqual(["admit",1,1500,"fits"]);
@@ -73,7 +74,7 @@ test("The project farm's elastic request is decided after every other request: i
 test("A nested invocation that inherits a quiet grant works with the jobs of the full request at once, never with the quiet row's single job, and follows the grant once it grew",async()=>{
  const directory=fresh(),id="inheritedaaaaa01",now=Date.now();
  mkdirSync(join(directory,"grants"),{recursive:true});mkdirSync(join(directory,"queue"),{recursive:true});
- const request=full(id,300,400),plan=planHostCapacityV1(policy,{totalMegabytes:16384},request,8),row:HostGrantV1={id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2048,admittedAtMs:now,observedMegabytes:null,pid:process.pid,bootAtMs:hostBootAtV1(directory,now),quiet:true,arrivedAtMs:now};
+ const request=full(id,300,400),plan=planHostCapacityV1(policy,{totalMegabytes:16384},request,8),row:HostGrantV1={id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2048,admittedAtMs:now,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:hostBootAtV1(directory,now),quiet:true,arrivedAtMs:now};
  writeFileSync(join(directory,"grants",id+".format"),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",id+".json"),JSON.stringify(row));
  const grown=()=>{const{quiet:_,...rest}=row;writeFileSync(join(directory,"grants",id+".json"),JSON.stringify({...rest,jobs:6,cpu:6,reservedMegabytes:3500,upgradedAtMs:Date.now(),resumedAtMs:Date.now()}));};
  const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
@@ -104,7 +105,7 @@ test("audit8 followup-150 replay: a growth short of cores sets aside the cores o
 });
 
 test("A growth short of cores leaves the core of a one-job request without an agent session that is served after it",()=>{
- const a=running("printaaaa1",1,3649,2900),small:HostGrantV1={...running("dashaaaaa2",4,1500),jobs:2,cpu:2},b=quiet("courseaaa1",2,960_000),later:HostWaiterV1={request:{id:"terminal01",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:900,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:999_000,pid:77};
+ const a=running("printaaaa1",1,3649,2900),small:HostGrantV1={...running("dashaaaaa2",4,1500),jobs:2,cpu:2},b=quiet("courseaaa1",2,960_000),later:HostWaiterV1={request:{id:"terminal01",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:900,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:999_000,pid:77,startMs:1};
  const decisions=evaluateHostCapacityV1(policy,{...machine({load:2}),atMs:1_000_000},[a,small,b],[growth(b,full(b.id,279,384)),later],1_000_000).decisions;
  expect([verdict(decisions,b.id),verdict(decisions,later.request.id)],"8 + 2 + 1 cores booked: the growth takes 5 of the 6 left, the later one-job request the last").toEqual([["admit",5,279+8*384,"reduced"],["admit",1,900,"fits"]]);
  const crowded=evaluateHostCapacityV1(policy,{...machine({load:2}),atMs:1_000_000},[a,running("dashaaaaa1",4,2000),b],[growth(b,full(b.id,279,384)),later],1_000_000).decisions;
@@ -112,7 +113,7 @@ test("A growth short of cores leaves the core of a one-job request without an ag
 });
 
 test("The first job of an agent session stops past the cores ceiling plus one core per core of the host",()=>{
- const grants=[1,2,3].map(owner=>running(`runaaaaa${owner}`,owner,1500)),fresh:HostWaiterV1={request:{...full("dashaaaaa1",245,327),priority:"batch"},arrivedAtMs:905_000,pid:9,session:session(9),weight:1};
+ const grants=[1,2,3].map(owner=>running(`runaaaaa${owner}`,owner,1500)),fresh:HostWaiterV1={request:{...full("dashaaaaa1",245,327),priority:"batch"},arrivedAtMs:905_000,pid:9,startMs:1,session:session(9),weight:1};
  expect(verdict(evaluateHostCapacityV1(policy,machine({load:2}),grants.slice(0,2),[fresh],906_000).decisions,fresh.request.id)[0],"16 of 16 booked: the session still gets its first job").toBe("admit");
  expect(verdict(evaluateHostCapacityV1(policy,machine({load:2}),grants,[fresh],906_000).decisions,fresh.request.id),"24 booked = 16 + 8 cores: it waits").toEqual(["wait",0,0,"load"]);
 });

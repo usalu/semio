@@ -1,0 +1,16 @@
+{
+ "$schema":"http://json-schema.org/draft-07/schema#",
+ "title":"Stage changeset lock decisions",
+ "type":"object","additionalProperties":false,"required":["cases"],
+ "properties":{"cases":{"type":"array","items":{
+  "type":"object","additionalProperties":false,
+  "required":["name","tree","bases","deletes","wouldRegenerate"],
+  "properties":{
+   "name":{"type":"string"},
+   "tree":{"type":"object","additionalProperties":{"type":"string"}},
+   "bases":{"type":"object","additionalProperties":{"enum":["same","different"]}},
+   "deletes":{"type":"array","items":{"type":"string"}},
+   "wouldRegenerate":{"type":["boolean","null"]}
+  }
+ }}}
+}

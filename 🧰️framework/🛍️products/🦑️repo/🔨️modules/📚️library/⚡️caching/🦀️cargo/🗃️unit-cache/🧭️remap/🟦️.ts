@@ -1,6 +1,6 @@
-import {copyFileSync,linkSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {copyFileSync,existsSync,linkSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {randomBytes} from "node:crypto";
-import {basename,dirname,isAbsolute,normalize,relative,resolve,sep} from "node:path";
+import {basename,dirname,isAbsolute,join,normalize,relative,resolve,sep} from "node:path";
 
 /** 🧭️ One `--remap-path-prefix=FROM=TO` of a compiler command line. */
 export type RemapV1=Readonly<{from:string;to:string}>;
@@ -129,6 +129,22 @@ function pathOptionV1(flag:string,value:string,base:string):string{
 function codegenPathV1(value:string,base:string):string{
  const equals=value.indexOf("=");
  return equals>0&&PATH_CODEGEN_V1.includes(value.slice(0,equals))?value.slice(0,equals+1)+absoluteIn(base,value.slice(equals+1)):value;
+}
+
+const CARGO_SOURCE_V1=/(?:^|[\\/])(?:registry[\\/]src|git[\\/]checkouts)[\\/]/u;
+
+/** 🧭️ The checkout whose root is the one frame of a unit: the declared root when it holds the package (the launcher states it, or a retained snapshot is selected), else the nearest ancestor of the package that is a checkout (it holds `.cargo/config.toml` and `Cargo.toml`, the markers of the repository), whatever its place: a seal, a task view, a scratch overlay or a second clone. Without it a unit compiled in a checkout the launcher did not name kept Cargo's package frame (its directory remapped to `<name>-<version>`, its source named `src/lib.rs`), so the same bytes keyed differently from the unit compiled in the declared checkout and the cache served neither to the other. A package of the Cargo registry or of a git checkout never has a checkout frame: those are named by the registry, in every place alike. `declared` when no checkout is found.
+ * @see https://doc.rust-lang.org/cargo/reference/config.html */
+export function frameRootV1(declared:string|undefined,cwd:string,manifest:string|undefined,exists:(path:string)=>boolean=existsSync):string|undefined{
+ const place=manifest!==undefined&&isAbsolute(manifest)?manifest:cwd;
+ if(!isAbsolute(place)||CARGO_SOURCE_V1.test(place.split(sep).join("/")+"/"))return declared;
+ if(declared!==undefined&&isAbsolute(declared)&&inFrameV1(realPathV1(declared),realPathV1(place)))return declared;
+ for(let directory=resolve(place);;){
+  if(exists(join(directory,".cargo","config.toml"))&&exists(join(directory,"Cargo.toml")))return directory;
+  const parent=dirname(directory);
+  if(parent===directory)return declared;
+  directory=parent;
+ }
 }
 
 /** 🖼️ The one frame every unit of a workspace is compiled in: the workspace root as working directory, the crate root named by its path below it and Cargo's own remap of the working directory moved to the root. A unit Cargo compiles in its package directory (a path dependency of another workspace, such as a plugin workspace) and the same unit compiled as a member of the root workspace then give the same compiler input, the same recorded names (the compiler hashes the remapped working directory into the crate hash, so a package directory named `.` and the root named `.` are two crates) and so the same bytes. Every path of the command line that is relative to the old directory becomes absolute. `undefined` when the unit is not compiled in its package directory, the package lies outside the workspace or the source is not inside it.

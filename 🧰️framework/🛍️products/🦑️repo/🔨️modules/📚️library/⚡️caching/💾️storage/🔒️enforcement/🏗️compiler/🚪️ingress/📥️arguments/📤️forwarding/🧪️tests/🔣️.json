@@ -300,6 +300,79 @@
         "--plugin=/outside"
       ],
       "accepted": false
+    },
+    {
+      "name": "hub-final-lto-off-split",
+      "args": [
+        "rustc",
+        "--manifest-path",
+        "/workspace/🌎️hub/📦️packages/🦀️rust/Cargo.toml",
+        "--profile",
+        "release",
+        "--bin",
+        "os-hub",
+        "--",
+        "-C",
+        "lto=off"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "hub-final-lto-off-joined",
+      "args": [
+        "rustc",
+        "--bin",
+        "os-hub",
+        "--",
+        "-Clto=off"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "hub-final-lto-thin-refused",
+      "args": [
+        "rustc",
+        "--bin",
+        "os-hub",
+        "--",
+        "-C",
+        "lto=thin"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "hub-final-lto-fat-refused",
+      "args": [
+        "rustc",
+        "--bin",
+        "os-hub",
+        "--",
+        "-Clto=fat"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "hub-final-lto-linker-plugin-refused",
+      "args": [
+        "rustc",
+        "--bin",
+        "os-hub",
+        "--",
+        "-Clinker-plugin-lto"
+      ],
+      "accepted": false
+    },
+    {
+      "name": "hub-final-lto-malformed-refused",
+      "args": [
+        "rustc",
+        "--bin",
+        "os-hub",
+        "--",
+        "-C",
+        "lto=off/../../path"
+      ],
+      "accepted": false
     }
   ],
   "coverageCases": [

@@ -432,7 +432,7 @@ pub struct FaultNotice {
 /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
 /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
 /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 110] = [
+pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 111] = [
     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
@@ -519,6 +519,7 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 110] = [
     ("plugin.document-load.unavailable", "This app cannot load or save whole documents.", "Diese App kann keine ganzen Dokumente laden oder speichern."),
     ("plugin.document-load.too-many-members", "The document has {count} parts, but at most {maximum} can be loaded.", "Das Dokument hat {count} Teile, es lassen sich aber höchstens {maximum} laden."),
     ("plugin.document-load.too-large", "The document is {bytes} bytes large, but at most {maximum} bytes can be loaded.", "Das Dokument ist {bytes} Bytes groß, es lassen sich aber höchstens {maximum} Bytes laden."),
+    ("plugin.document-load.member-too-large", "Part {ordinal} of the document is {bytes} bytes large, but at most {maximum} bytes per part can be loaded.", "Teil {ordinal} des Dokuments ist {bytes} Bytes groß, es lassen sich aber höchstens {maximum} Bytes pro Teil laden."),
     ("plugin.document-load.busy", "Another document is still loading. Try again when it has finished.", "Ein anderes Dokument wird noch geladen. Versuche es erneut, sobald es fertig ist."),
     ("plugin.document-load.incomplete", "The document is incomplete: its content or its history is missing.", "Das Dokument ist unvollständig: Inhalt oder Verlauf fehlt."),
     ("plugin.document-load.member-invalid", "Part {ordinal} of the document is damaged, so the document was not loaded.", "Teil {ordinal} des Dokuments ist beschädigt, daher wurde das Dokument nicht geladen."),

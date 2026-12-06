@@ -1,0 +1,13 @@
+[package]
+name = "tu2-native-harness"
+version = "0.0.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+serde_json = { version = "1.0.149", features = ["raw_value", "float_roundtrip"] }
+semio-framework-rust-syntax = { path = "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/📚️compiler/📖️syntax/🦀️rust/📦️packages/🦀️rust" }
+semio-framework-store-gate = { path = "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
+semio-framework-toml-syntax = { path = "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+semio-framework-repo-limits-inventory = { path = "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/📁️inventory/📦️packages/🦀️rust" }

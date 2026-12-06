@@ -29,7 +29,7 @@ import { runtimeExecutableV1 } from "../../../../../../../../../../📦️packag
 import { runtimeParseTomlV1 } from "../../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import {refuseCachingV1} from "../../../../../📖️texts/🟦️.ts";
 const protocol=Object.freeze({...schema.definitions.Protocol.const});
-/** 📸️ The root whose files a request reads: the checkout snapshot when the request's manifest lies inside it, else the live workspace (host tools such as the scheduler stay on the live tree). */
+/** 📸️ The root whose files a request reads: the checkout snapshot when the request's manifest lies inside it, else the live workspace (the scheduler of a snapshot caller names the caller's own snapshot as source root). */
 export function sourceRootOfV1(request:Readonly<{workspace:string;sourceRoot?:string;manifest:string}>):string{
  if(request.sourceRoot===undefined)return request.workspace;
  const distance=relative(resolve(request.sourceRoot),resolve(request.manifest));

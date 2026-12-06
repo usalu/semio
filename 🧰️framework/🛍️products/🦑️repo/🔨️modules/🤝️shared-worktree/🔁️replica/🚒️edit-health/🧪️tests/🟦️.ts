@@ -3,12 +3,15 @@
 import{expect,test}from"bun:test";
 import Ajv from"ajv";
 import{spawnSync}from"node:child_process";
-import{existsSync,mkdtempSync,readFileSync,readdirSync,rmSync}from"node:fs";
+import{existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
-import{join}from"node:path";
-import{EDIT_HEALTH_POLICY_V1 as policy,awaitHealthyTreeV1,createEditHealthCheckerV1,createEditHealthRuntimeV1,editBatchV1,editHealthDeferralTextV1,editHealthDeferralV1,editLaneOfV1,foldEditHealthV1,parseEditHealthRecordV1,readEditHealthV1,writeEditHealthV1,type EditHealthEventV1,type EditHealthPortsV1,type EditHealthRecordV1,type EditLaneV1,type EditOutcomeV1}from"../🟦️.ts";
-import{editHealthStoreRootV1,editHealthWithoutFixesV1,waitForHealthyTreeV1}from"../⏳️wait/🟦️.ts";
+import{dirname,join,relative,resolve}from"node:path";
+import{EDIT_HEALTH_POLICY_V1 as policy,type EditHealthScopeV1,awaitHealthyTreeV1,createEditHealthCheckerV1,createEditHealthRuntimeV1,editBatchV1,editHealthDeferralTextV1,editHealthDeferralV1,editLaneOfV1,foldEditHealthV1,parseEditHealthRecordV1,readEditHealthV1,writeEditHealthV1,type EditHealthEventV1,type EditHealthPortsV1,type EditHealthRecordV1,type EditLaneV1,type EditOutcomeV1}from"../🟦️.ts";
+import{editHealthStoreRootV1,editHealthWithinScopeV1,editHealthWithoutFixesV1,waitForHealthyTreeV1}from"../⏳️wait/🟦️.ts";
+import{snapshotEditHealthScopeV1}from"../../../../📚️library/🏗️build/📸️snapshot/🧊️frozen/📋️used/🟦️.ts";
 import{createEditHealthPortsV1,editOutcomeOfTypecheckV1,editorsOfV1,runEditHealthGrantV1}from"../🔌️adapters/🟦️.ts";
+import {Database} from "bun:sqlite";
+import queued from "./🔣️queued-edits.json" with {type:"json"};
 import capacityFixture from"./🔣️capacity.json"with{type:"json"};
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
@@ -165,6 +168,64 @@ test("more paths than the ceiling become one unchecked burst, never a flood of w
  await h.advance(policy.debounceMilliseconds);
  expect(h.calls).toEqual([]);
  expect(h.published.at(-1)).toMatchObject({status:"unchecked",lanes:[{lane:"typescript",reason:"burst"}]});
+});
+
+test("one large publication checks each lane or reports that its unique paths exceeded the ceiling",async()=>{
+ const row=queued.singlePublication,h=harness({},{...policy,maximumPaths:row.limit});
+ h.checker.note(row.paths);await h.advance(policy.debounceMilliseconds);
+ expect(h.calls.flatMap(call=>call.files)).toEqual(row.checked);
+ expect(h.checker.record()?.lanes.filter(lane=>lane.reason==="burst").map<string>(lane=>lane.lane)).toEqual(row.unchecked);
+ await h.checker.close();
+});
+
+test("a queued edit check consumes edits up to admission and leaves subsequent edits for the next check",async()=>{
+ const queuedGrant=Promise.withResolvers<void>(),admit=Promise.withResolvers<void>();
+ const checking=Promise.withResolvers<void>(),finish=Promise.withResolvers<void>();
+ const calls:string[][]=[];
+ const h=harness({
+  grant:async(_label,body)=>{queuedGrant.resolve();await admit.promise;return body();},
+  check:async(_lane,files)=>{calls.push([...files]);checking.resolve();await finish.promise;return ok;}
+ });
+ h.checker.note(queued.initial);
+ const first=h.advance(policy.debounceMilliseconds);await queuedGrant.promise;
+ h.checker.note(queued.waiting);admit.resolve();await checking.promise;
+ h.checker.note(queued.checking);finish.resolve();await first;
+ await h.advance(policy.lanes.typescript.minimumGapMilliseconds+policy.debounceMilliseconds);
+ const db=new Database(":memory:");
+ try{
+  const groups=[[...queued.initial,...queued.waiting],queued.checking];
+  const oracle=groups.map(files=>db.query("select distinct value from json_each(?) order by value").all(JSON.stringify(files)).map(row=>(row as {value:string}).value));
+  expect(oracle).toEqual(queued.expected);expect(calls).toEqual(oracle);
+ }finally{db.close();await h.checker.close();}
+});
+
+test("edits arriving before admission use one grant and obey the combined path limit",async()=>{
+ for(const maximumPaths of [1,2]){
+  const waiting=Promise.withResolvers<void>(),admitted=Promise.withResolvers<void>();
+  let grants=0;
+  const h=harness({grant:async(_label,body)=>{grants++;waiting.resolve();await admitted.promise;return body();}},{...policy,maximumPaths});
+  h.checker.note(queued.initial);
+  const first=h.advance(policy.debounceMilliseconds);await waiting.promise;
+  h.checker.note([queued.waiting[0]!]);admitted.resolve();await first;
+  await h.advance(policy.lanes.typescript.minimumGapMilliseconds+policy.debounceMilliseconds);
+  expect(grants).toBe(1);
+  if(maximumPaths===1){expect(h.calls).toEqual([]);expect(h.published.at(-1)?.lanes[0]?.reason).toBe("burst");}
+  else {expect(h.calls.map(call=>call.files)).toEqual([queued.expected[0]!]);}
+  await h.checker.close();
+ }
+});
+
+test("a refused reservation preserves edits submitted after the request",async()=>{
+ const waiting=Promise.withResolvers<void>(),refuse=Promise.withResolvers<void>();
+ let grants=0;
+ const h=harness({grant:async(_label,body)=>{if(++grants===1){waiting.resolve();await refuse.promise;throw Error("declined");}return body();}});
+ h.checker.note(queued.initial);
+ const first=h.advance(policy.debounceMilliseconds);await waiting.promise;
+ h.checker.note(queued.checking);refuse.resolve();await first;
+ await h.advance(policy.lanes.typescript.minimumGapMilliseconds+policy.debounceMilliseconds);
+ expect(h.published[0]?.lanes[0]?.reason).toBe("declined");
+ expect(h.calls.map(call=>call.files)).toEqual([queued.checking]);
+ await h.checker.close();
 });
 
 test("the capacity grant wraps every check and a refused grant leaves the lane unchecked",async()=>{
@@ -347,7 +408,7 @@ test("the TypeScript compiler inherits the one retained edit-health admission",a
    await withTypecheckCompilerCapacityV1({...environment,...inherited},controller.signal,async child=>{
     expect(child.SEMIO_HOST_CAPACITY_GRANT).toBe(inherited?.SEMIO_HOST_CAPACITY_GRANT);
     const grants=readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json"));expect(grants).toHaveLength(1);
-    expect(JSON.parse(readFileSync(join(directory,"grants",grants[0]!),"utf8"))).toMatchObject({reservedMegabytes:4096,priority:"batch",retainReservation:true,observedMegabytes:null});
+    expect(JSON.parse(readFileSync(join(directory,"grants",grants[0]!),"utf8"))).toMatchObject({reservedMegabytes:4096,priority:"batch",retainReservation:true});
     expect(readdirSync(join(directory,"queue")).filter(name=>name.endsWith(".json"))).toHaveLength(0);
    });
   },controller.signal,reserve);
@@ -368,8 +429,89 @@ test("edit health sizes TypeScript from measured capacity and never runs after d
   expect(seen.at(-1)?.megabytes??null).toBe(row.megabytes);
   expect(seen.at(-1)?.priority).toBe(row.priority);
   expect(seen.at(-1)?.retainReservation??false).toBe(row.inherit);
-  if(row.inherit)expect(await seen.at(-1)?.observe?.(process.pid)).toBeNull();
+  if(row.inherit){expect(typeof await seen.at(-1)?.observe?.(process.pid)).toBe("number");expect(await seen.at(-1)?.observe?.(2147483646)).toBeNull();}
  }
  expect(ran).toBe(capacityFixture.cases.filter(row=>row.granted).length);
  expect(released).toHaveLength(capacityFixture.cases.length);
+});
+
+const laneRecord=(lane:EditLaneV1,files:readonly string[]):EditHealthRecordV1=>foldEditHealthV1(undefined,"m1",lane,files.length===0?{status:"broken",files:[]}:broken(files),"H1",NOW);
+
+test("a broken lane stays for a command only when its failing files can matter to it, in every case of the fixture",()=>{
+ for(const row of fixture.relevances){
+  const records=[row.broken.reduce<EditHealthRecordV1|undefined>((record,lane)=>foldEditHealthV1(record,"m1",lane.lane as EditLaneV1,lane.files.length===0?{status:"broken",files:[]}:broken(lane.files),"H1",NOW),undefined)!];
+  const lanes=editHealthWithinScopeV1(records,(row.scope??undefined)as EditHealthScopeV1|undefined)[0]!.lanes.map(lane=>lane.lane);
+  expect(lanes,row.id).toEqual([...row.kept].sort() as never);
+ }
+});
+
+test("a scope never hides lanes that are not broken and is never required",()=>{
+ const healthy=foldEditHealthV1(undefined,"m1","typescript",ok,"H1",NOW),scope=fixture.relevances[1]!.scope as EditHealthScopeV1;
+ expect(editHealthWithinScopeV1([healthy],scope)[0]!.lanes).toHaveLength(1);
+ const record=laneRecord("typescript",["other/z.ts"]);
+ expect(editHealthWithinScopeV1([record],undefined)).toEqual([record]);
+ expect(editHealthWithinScopeV1([record],{version:1,proof:"named-tests",lanes:{}})[0]!.lanes).toHaveLength(1);
+});
+
+test("the scope of every resolution is the one of the fixture and satisfies the closed schema",()=>{
+ const check=ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Scope"});
+ for(const row of fixture.resolutions){
+  const root=scratch();
+  try{
+   for(const[name,text]of Object.entries(row.files)){const target=join(root,name);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,text);}
+   const scope=snapshotEditHealthScopeV1({root,cwd:resolve(root,row.cwd),operation:row.operation});
+   expect(scope??null,row.id).toEqual(row.scope as never);
+   if(scope!==undefined)expect(check(scope),JSON.stringify(check.errors)).toBe(true);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
+});
+
+test("the import closure of a named test equals the one of the Bun transpiler on static fixtures",()=>{
+ const row=fixture.resolutions.find(row=>row.id==="exact-test-closure-and-member")!,root=scratch();
+ try{
+  for(const[name,text]of Object.entries(row.files)){const target=join(root,name);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,text);}
+  const transpiler=new Bun.Transpiler({loader:"ts"}),entry=row.operation[1]!,seen=new Set([entry]),queue=[entry];
+  for(let at=0;at<queue.length;at++){
+   const file=queue[at]!;
+   for(const found of transpiler.scanImports(readFileSync(join(root,file),"utf8"))){
+    const target=relative(root,resolve(root,dirname(file),found.path)).split("\\").join("/");
+    if(!seen.has(target)){seen.add(target);queue.push(target);}
+   }
+  }
+  expect(snapshotEditHealthScopeV1({root,cwd:root,operation:row.operation})!.lanes.typescript!.files).toEqual([...seen].sort());
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a scoped wait goes on at once for a disjoint break, waits for a reachable or unproven one, and computes its proof only when something is broken",async()=>{
+ let clock=NOW;const lines:string[]=[];
+ const scope=fixture.relevances[1]!.scope as EditHealthScopeV1;
+ const base={root:"/r",operation:"test-file",paths:["m/x/🧪️tests/🟦️.ts"],languages:["en"],say:(line:string)=>{lines.push(line);},now:()=>clock,sleep:async(milliseconds:number)=>{clock+=milliseconds;}};
+ const disjoint=async()=>[foldEditHealthV1(undefined,"m1","typescript",broken(["other/z.ts"]),"H1",clock)];
+ expect(await waitForHealthyTreeV1({...base,environment:{},read:disjoint,scope})).toBe("healthy");
+ expect(lines).toEqual([]);expect(clock).toBe(NOW);
+ const reachable=async()=>[foldEditHealthV1(undefined,"m1","typescript",broken(["shared/b.ts"]),"H1",clock)];
+ expect(await waitForHealthyTreeV1({...base,environment:{},read:reachable,scope})).toBe("gave-up");
+ expect(clock-NOW).toBeGreaterThanOrEqual(policy.maximumWaitMilliseconds);
+ clock=NOW;lines.length=0;
+ expect(await waitForHealthyTreeV1({...base,environment:{},read:disjoint})).toBe("gave-up");
+ clock=NOW;
+ let computed=0;
+ expect(await waitForHealthyTreeV1({...base,environment:{},read:async()=>[foldEditHealthV1(undefined,"m1","typescript",ok,"H1",clock)],scope:()=>{computed++;return scope;}})).toBe("healthy");
+ expect(computed).toBe(0);
+ expect(await waitForHealthyTreeV1({...base,environment:{},read:disjoint,scope:()=>{computed++;return scope;}})).toBe("healthy");
+ expect(computed).toBe(1);
+ expect(await waitForHealthyTreeV1({...base,environment:{},read:disjoint,scope:async()=>{computed++;return scope;}})).toBe("healthy");
+ expect(computed).toBe(2);
+ const lockScope:EditHealthScopeV1={version:1,proof:"cargo-workspace-lock",lanes:{typescript:{files:[],directories:[]}}};
+ expect(await waitForHealthyTreeV1({...base,environment:{},operation:"cargo",read:disjoint,scope:lockScope})).toBe("healthy");
+ const rust=async()=>[foldEditHealthV1(undefined,"m1","rust",broken(["crate/a.rs"]),"H1",clock)];
+ expect(await waitForHealthyTreeV1({...base,environment:{},operation:"cargo",read:rust,scope:lockScope})).toBe("gave-up");
+ clock=NOW;
+ expect(await waitForHealthyTreeV1({...base,environment:{},read:disjoint,scope:()=>{throw Error("resolver failed");}})).toBe("gave-up");
+ clock=NOW;
+ expect(await waitForHealthyTreeV1({...base,environment:{},read:disjoint,scope:()=>undefined})).toBe("gave-up");
+ const controller=new AbortController();controller.abort();
+ clock=NOW;
+ expect(await waitForHealthyTreeV1({...base,environment:{},read:reachable,scope,signal:controller.signal})).toBe("cancelled");
+ expect(await waitForHealthyTreeV1({...base,environment:{[policy.switchVariable]:"off"},read:reachable,scope})).toBe("skipped");
 });

@@ -1,0 +1,53 @@
+{
+  "rows": [
+    [
+      "a",
+      3,
+      false
+    ],
+    [
+      "absent",
+      3,
+      false
+    ],
+    [
+      "sub/b",
+      2,
+      false
+    ],
+    [
+      "dir",
+      0,
+      false
+    ],
+    [
+      "link",
+      3,
+      false
+    ],
+    [
+      "sub/b",
+      3,
+      true
+    ],
+    [
+      "empty",
+      0,
+      false
+    ]
+  ],
+  "missingUnix": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "missingWindows": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ]
+}

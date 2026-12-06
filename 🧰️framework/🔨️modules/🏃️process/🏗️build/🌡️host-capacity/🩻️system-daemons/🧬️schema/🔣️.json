@@ -1,0 +1,149 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/system-daemons/v1",
+  "title": "System daemon footprint watch and non-interactive recovery",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "platforms": [
+          "darwin"
+        ],
+        "daemons": [
+          "mds",
+          "mds_stores",
+          "mdworker_shared",
+          "fseventsd"
+        ],
+        "runawayMegabytes": 4096,
+        "intervalMilliseconds": 300000,
+        "restartCooldownMilliseconds": 3600000,
+        "timeoutMilliseconds": 30000,
+        "top": [
+          "/usr/bin/top",
+          "-l",
+          "1",
+          "-o",
+          "mem",
+          "-n",
+          "40",
+          "-stats",
+          "pid,mem,command"
+        ],
+        "restart": [
+          "/usr/bin/sudo",
+          "-n",
+          "/usr/bin/killall"
+        ]
+      }
+    },
+    "Messages": {
+      "const": {
+        "runaway": {
+          "en": "[warden] System daemon {name} (pid {pid}) holds {megabytes} MB; restart: {command}",
+          "de": "[warden] Systemdienst {name} (Pid {pid}) belegt {megabytes} MB; Neustart: {command}"
+        },
+        "refused": {
+          "en": "[warden] Restart of {name} was not permitted; allow {command} with visudo",
+          "de": "[warden] Neustart von {name} nicht erlaubt; {command} mit visudo erlauben"
+        },
+        "restarted": {
+          "en": "[warden] Restarted system daemon {name} (pid {pid}, {megabytes} MB): {command}",
+          "de": "[warden] Systemdienst {name} neu gestartet (Pid {pid}, {megabytes} MB): {command}"
+        },
+        "unreadable": {
+          "en": "[warden] cannot read the footprints of the system daemons: {error}",
+          "de": "[warden] kann den Fussabdruck der Systemdienste nicht lesen: {error}"
+        }
+      },
+      "description": "The lines the warden writes about a runaway daemon and about a footprint read that failed, per language; `{name}`, `{pid}`, `{megabytes}`, `{command}` and `{error}` are filled in."
+    },
+    "Daemon": {
+      "type": "object",
+      "required": [
+        "pid",
+        "megabytes",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "megabytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "Fixture": {
+      "type": "object",
+      "required": [
+        "top",
+        "runaway"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "top": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "text",
+              "rows"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/Daemon"
+                }
+              }
+            }
+          }
+        },
+        "runaway": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "rows",
+              "runaway"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/Daemon"
+                }
+              },
+              "runaway": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/Daemon"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

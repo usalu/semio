@@ -1,5 +1,6 @@
 /** 🧺️ Every native mutation leaf remains reachable through its strict schema aggregate. */
-import { describe, expect, test } from "bun:test";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { describe, expect, runLaws, test } from "../🧰️law-harness/🟦️.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
@@ -20,7 +21,7 @@ function requiredProperties(node: any, path: string): void {
 describe("norm mutation aggregates", () => {
   for (const artifact of vectors.artifacts) {
     test(`${artifact} facets have satisfiable required properties`, () => {
-      const root = join(import.meta.dir, "../../🗿️artifacts", artifact, "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema");
+      const root = join(import.meta.dirname, "../../🗿️artifacts", artifact, "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema");
       for (const facet of vectors.facets) {
         const schema = read(join(root, facet));
         expect(schemaOracle.validateSchema(schema), `${artifact}/${facet}: ${JSON.stringify(schemaOracle.errors)}`).toBe(true);
@@ -28,7 +29,7 @@ describe("norm mutation aggregates", () => {
       }
     }, 120000);
     test(`${artifact} exposes every leaf exactly once`, () => {
-      const root = join(import.meta.dir, "../../🗿️artifacts", artifact, "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations");
+      const root = join(import.meta.dirname, "../../🗿️artifacts", artifact, "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations");
       const leaves = readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory()).flatMap(entry => {
         try { return [read(join(root, entry.name, "🧬️schema/🔣️.json"))]; }
         catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return []; throw error; }
@@ -53,4 +54,20 @@ describe("norm mutation aggregates", () => {
       expect([...refs].sort()).toEqual(leaves.map(leaf => leaf.$id).sort());
     }, 120000);
   }
+});
+
+const lawPrefix = "norm mutation aggregates";
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "validate-document-and-diff-schema-requirements": { subject: () => runLaws(vectors.artifacts.map((artifact) => `${lawPrefix} ${artifact} facets`)) },
+    "admit-every-native-leaf-exactly-once": {
+      subject: (ctx) => {
+        const artifact = vectors.artifacts.find((name) => name.endsWith(ctx.row()));
+        if (artifact === undefined) throw new Error(`the row ${ctx.row()} names no artifact of the mutation-aggregate fixture`);
+        return runLaws([`${lawPrefix} ${artifact} exposes every leaf exactly once`]);
+      },
+    },
+  },
 });

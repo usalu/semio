@@ -1,0 +1,21 @@
+{
+  "rows": [
+    {
+      "command": "git",
+      "label": "Grüße"
+    },
+    {
+      "command": "cargo",
+      "label": "工具"
+    },
+    {
+      "command": "go",
+      "label": "🦑"
+    }
+  ],
+  "closedSink": {
+    "maximumRowsVisited": 1,
+    "error": "BrokenPipe"
+  },
+  "pretty": "[\n  {\n    \"command\": \"git\",\n    \"label\": \"Grüße\"\n  },\n  {\n    \"command\": \"cargo\",\n    \"label\": \"工具\"\n  },\n  {\n    \"command\": \"go\",\n    \"label\": \"🦑\"\n  }\n]\n"
+}

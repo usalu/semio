@@ -38,8 +38,11 @@
         "suffix": { "type": "string", "minLength": 1 },
         "enum": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "optional": { "type": "boolean" },
-        "argv": { "description": "The value is an array of arguments placed after `--`.", "type": "boolean" }
-      }
+        "argv": { "description": "The value is an array of arguments placed after `--`.", "type": "boolean" },
+        "allowEmpty": { "description": "Preserve an empty string as a literal argument inside the non-empty argv array.", "const": true }
+      },
+      "if": { "required": ["allowEmpty"] },
+      "then": { "required": ["argv"], "properties": { "argv": { "const": true } } }
     },
     "Annotations": {
       "type": "object",

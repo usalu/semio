@@ -59,7 +59,7 @@
  },
  {
   "name": "P9 Waterjet is uninstalled while Chop Saw, Diamond Saw and the demo machines remain",
-  "js": "(async()=>{const h=window.__h;const inst=await h.until(()=>{const i=window.__installed();return i.includes('Waterjet')?null:i},30000,'waterjet removed');for(const m of ['Chop Saw','Diamond Saw',...[\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Circular Saw\", \"Table Saw\", \"Band Saw\", \"Chain Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"]])h.ok(inst.includes(m),'kept '+m+' in '+h.json(inst));h.ok((await h.allLabels()).includes('Waterjet'),'Waterjet returns to the uninstalled robotic section');return h.json(inst)})()",
+  "js": "(async()=>{const h=window.__h;const inst=await h.until(()=>{const i=window.__installed();return i.includes('Waterjet')?null:i},30000,'waterjet removed');for(const m of ['Chop Saw','Diamond Saw',...[\"Generic Saw\", \"Generic Drill\", \"Generic Attacher\", \"Circular Saw\", \"Table Saw\", \"Band Saw\", \"Chain Saw\", \"Drill Press\", \"CNC Router\", \"Doweling Jig\", \"Screw Gun\"]])h.ok(inst.includes(m),'kept '+m+' in '+h.json(inst));let back=false;for(let i=0;i<2&&!back;i++){for(let k=0;k<30&&!back;k++){back=(await h.allLabels()).includes('Waterjet');if(!back)await h.wait(500)}if(!back){const g=await h.seek('ROBOTIC');if(g)g.click();await h.wait(900)}}h.ok(back,'Waterjet returns to the uninstalled robotic section');return h.json(inst)})()",
   "settleMs": 300,
   "capture": true,
   "minCanvasPixels": 200

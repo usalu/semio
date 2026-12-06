@@ -1,0 +1,9 @@
+# Raster Browser Warm Recovery
+
+The 20:37 managed browser build reported 993 compiled and 40 reused units at 83.7 minutes before `Original compiler admission deadline exhausted`; no component was staged. Its periodic cache scans explicitly identified `.cache/b/r/m/u/l/p5b6006` as a prototype target held by running compilers, with 2031 units protected. The path was therefore an actual compiler lane while the build ran.
+
+The current compiler image is mounted at `.cache/b/r/m`; `mount` now lists only `qeabc71` and `q7134ea` mounted under its lane directory. The old `p5b6006` mountpoint and corresponding name under `.cache/b/r/s` are absent. This does not establish which lifecycle action retired or removed the lane. The currently visible shared cache is distinct from the missing lane; its entries and event directories remain present.
+
+The existing compiler wrapper routes successful eligible non-focus units through content-addressed shared storage. Its lookup checks source/dependency digests and restores lane-neutral outputs; selected focus-package units remain lane-local. A missing lane therefore does not rule out safe reuse of eligible published units, but neither prior successful compilation nor the earlier run’s 40 reused units proves they will all be available or match the new source closure. No `x/p5b6006.jsonl` event log is presently visible at that guessed lane event path; this alone does not establish that publication was disabled, since the event lane identity has not been verified.
+
+At inspection the 22:13 retry was still in descriptor prerequisite preparation, so no current unit reuse count was available. Keep the active authoritative retry; its own unit-cache hit events and compiled/reused counters are the decisive evidence. No build, storage mutation, or source edit was performed during this audit.

@@ -1,0 +1,14 @@
+{
+  "quietHours": 2,
+  "targetFreeInodes": 400000,
+  "initialFreeInodes": 100000,
+  "lanes": [
+    {"name": "main", "hours": 90, "files": 183000, "held": false},
+    {"name": "held", "hours": 50, "files": 183000, "held": true},
+    {"name": "repo-2", "hours": 30, "files": 183000, "held": false},
+    {"name": "repo-3", "hours": 12, "files": 183000, "held": false},
+    {"name": "repo-4", "hours": 6, "files": 183000, "held": false},
+    {"name": "fresh", "hours": 1, "files": 183000, "held": false}
+  ],
+  "expected": ["repo-2", "repo-3"]
+}

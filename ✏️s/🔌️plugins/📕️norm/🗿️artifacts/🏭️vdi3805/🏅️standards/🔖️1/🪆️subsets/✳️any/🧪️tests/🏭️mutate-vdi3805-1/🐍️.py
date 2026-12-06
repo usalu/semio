@@ -18,11 +18,13 @@ in all fifteen cases, and that is now visible instead of pretended.
 from __future__ import annotations
 
 # region 🔖️Imports
+from decimal import Decimal
 from importlib import import_module
 
 _vocabulary = import_module("🐍️")
 Subset = _vocabulary.Subset
 build_adapter = _vocabulary.build_adapter
+Refused = _vocabulary.Refused
 
 # endregion 🔖️Imports
 
@@ -86,10 +88,45 @@ ENVELOPE = "norm.vdi3805.dsl"
 # endregion 🔖️Vocabulary
 
 
+# region 🔖️Settling
+def written(value):
+    """🔢 A value the way a native record spells it: text as is, whole numbers without a fraction, the shortest decimal spelling otherwise."""
+    return value if isinstance(value, str) else str(int(value)) if float(value).is_integer() else format(Decimal(repr(value)), "f")
+
+
+#: 📐 The 210 record of a heating valve (VDI 3805 sheet 2): the typed attributes in record order, `kvs` in m3/h.
+VALVE_RECORD = (("dn", lambda a: a["dn"]), ("kvs", lambda a: a["kvsM3S"] * 3600.0), ("pressure_class", lambda a: a["pressureClass"]), ("connection_type", lambda a: a["connectionType"]), ("authority_min", lambda a: a["authorityMin"]), ("authority_max", lambda a: a["authorityMax"]))
+
+
+def record_of(attributes):
+    """📐 The fields of the 210 record that mirrors `attributes`, or `None` for a sheet kind this reading does not state."""
+    if attributes.get("kind") != "valveHeating":
+        return None
+    return ["210"] + [value for name, read in VALVE_RECORD for value in (name, written(read(attributes)))]
+
+
+def settle(base, after):
+    """🔄 A configuration that moves a product's typed attributes carries its 210 record along when that record mirrors the attributes it had (the Part 1 sync check); a record that already diverged stays authoritative."""
+    held = {product["identity"]["articleNumber"]: product for product in base["catalog"]["products"]}
+    for product in after["catalog"]["products"]:
+        before = held.get(product["identity"]["articleNumber"])
+        if before is None or before["configuration"]["attributes"] == product["configuration"]["attributes"]:
+            continue
+        record = next((row for row in product["records"] if row["family"] == "210"), None)
+        if record is None or record["fields"] != record_of(before["configuration"]["attributes"]):
+            continue
+        mirrored = record_of(product["configuration"]["attributes"])
+        if mirrored is None:
+            raise Refused("the 210 record of a %r product is not stated by this reading" % product["configuration"]["attributes"].get("kind"))
+        record["fields"] = mirrored
+    return after
+# endregion 🔖️Settling
+
+
 # region 🔖️Registration
 def adapter():
     """🧭️ Registration is by FULL expanded scenario id, so this mirrors the feature's `Examples` tables
     exactly. Oracle role only: registering these handlers as subjects as well would make the reference
     its own subject and manufacture a guaranteed-green self-comparison."""
-    return build_adapter(Subset("VDI 3805", KINDS, VECTORS, DSL_ASSET, ENVELOPE))
+    return build_adapter(Subset("VDI 3805", KINDS, VECTORS, DSL_ASSET, ENVELOPE, settle=(settle,)))
 # endregion 🔖️Registration

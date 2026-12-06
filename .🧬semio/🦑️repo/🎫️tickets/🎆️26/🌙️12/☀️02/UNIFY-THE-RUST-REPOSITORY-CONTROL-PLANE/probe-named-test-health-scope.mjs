@@ -1,0 +1,14 @@
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+const [owner,testPath]=process.argv.slice(2),root=process.cwd();
+const build=resolve(owner,"../../../..");
+const {snapshotEditHealthScopeV1}=await import(pathToFileURL(owner).href);
+const {VERDICT_REUSE_FILE_SYSTEM_V1,VERDICT_REUSE_POLICY_V1,importClosureOfFileV1,memberDirectoryOfTestV1}=await import(pathToFileURL(resolve(build,"🔁️verdict-reuse/🟦️.ts")).href);
+const {landBareResolverV1}=await import(pathToFileURL(resolve(build,"🚉️land/🧭️resolver/🟦️.ts")).href);
+const file=resolve(testPath),ports={...VERDICT_REUSE_FILE_SYSTEM_V1,resolveBare:landBareResolverV1([root])},policy={...VERDICT_REUSE_POLICY_V1,maximumClosureFiles:Number.MAX_SAFE_INTEGER};
+const closure=importClosureOfFileV1(file,root,ports,policy);
+const dynamic=/\b(?:import|require)\s*\(\s*(?!["'`])/u;
+const suspects=[file,...closure.files].filter(path=>dynamic.test(readFileSync(path,"utf8"))).slice(0,8);
+const scope=snapshotEditHealthScopeV1({root,cwd:root,operation:["test-file",testPath]});
+console.log(JSON.stringify({scoped:Boolean(scope),member:memberDirectoryOfTestV1(file,policy),files:closure.files.length,unresolved:closure.unresolved.slice(0,8),truncated:closure.truncated,outside:closure.files.filter(p=>!p.startsWith(root+"/")).slice(0,5),suspects}));

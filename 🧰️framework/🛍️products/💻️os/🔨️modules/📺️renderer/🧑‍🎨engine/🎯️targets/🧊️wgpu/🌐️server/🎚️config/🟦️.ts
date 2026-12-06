@@ -30,14 +30,18 @@ export function wgpuCompletedFrameworkRootsV1(profile: "prototype" | "release") 
     workerRoot: resolve(root, "../🎞️frame-worker/🤖️generated"),
   };
 }
-export function createCompletedWgpuConfigurationV1(options: { readonly variant: string | undefined; readonly nativeCatalog?: NativeCatalogV1; readonly catalog: import("@semio-tech/framework/plugin-catalog").PluginCatalogRowsV1; readonly assets: readonly import("@semio-tech/assets/resolver/dispatch").AssetDeliveryDeclarationV1[] }, capture?: WgpuCapturedArtifactInputsV1) {
+export interface WgpuPreparedProjectionV1 { readonly workspace:string; readonly executionRoot:string; readonly sourceDigest:string; readonly fontsRoot:string; readonly rendererRoot:string; }
+
+export function createCompletedWgpuConfigurationV1(options: { readonly variant: string | undefined; readonly nativeCatalog?: NativeCatalogV1; readonly catalog: import("@semio-tech/framework/plugin-catalog").PluginCatalogRowsV1; readonly assets: readonly import("@semio-tech/assets/resolver/dispatch").AssetDeliveryDeclarationV1[] }, capture?: WgpuCapturedArtifactInputsV1, prepared?: WgpuPreparedProjectionV1) {
   const variant = options.variant;
   const profile = wgpuCompletedProfileV1();
-  const runtime = developmentRuntimeRoot(workspace, variant!, profile, "wgpu");
-  const completed = wgpuCompletedFrameworkRootsV1(profile);
+  if (prepared && (resolve(prepared.executionRoot) !== workspace || !/^[a-f0-9]{64}$/.test(prepared.sourceDigest))) throw Error("Exact held WGPU execution root and source digest required");
+  const identity = prepared && {version:1 as const,sourceDigest:prepared.sourceDigest};
+  const runtime = developmentRuntimeRoot(prepared?.workspace ?? workspace, variant!, profile, "wgpu", identity);
+  const completed = {...wgpuCompletedFrameworkRootsV1(profile), ...(prepared ? {moduleRoot:builtPluginModulesRootIn(prepared.workspace,profile,identity)} : {})};
   const captured = capture ? {
-    compilerRoot: capture.rootFor(completed.compilerRoot),
-    capturedFontsRoot: capture.rootFor(frameworkOsViteArtifactPathsV1(repositoryCachePartitionRootDataV1(workspace, "products"), profile).fonts),
+    compilerRoot: capture.rootFor(prepared?.rendererRoot ?? completed.compilerRoot),
+    capturedFontsRoot: capture.rootFor(prepared?.fontsRoot ?? frameworkOsViteArtifactPathsV1(repositoryCachePartitionRootDataV1(workspace, "products"), profile).fonts),
     openCapturedFile: capture.openFile,
   } : {};
   const config = createWgpuBrowserConfig({
@@ -60,6 +64,10 @@ export interface WgpuCapturedArtifactInputsV1 {
 
 export function createCapturedWgpuConfigurationV1(capture: WgpuCapturedArtifactInputsV1, variant: string) {
   return createCompletedWgpuConfigurationV1({ variant, catalog: { version: 1, targets: [], hosts: [], playgrounds: [] }, assets: [] }, capture);
+}
+
+export function createPreparedWgpuConfigurationV1(capture: WgpuCapturedArtifactInputsV1, variant: string, prepared: WgpuPreparedProjectionV1) {
+  return createCompletedWgpuConfigurationV1({ variant, catalog: { version: 1, targets: [], hosts: [], playgrounds: [] }, assets: [] }, capture, prepared);
 }
 
 export default () => createCompletedWgpuConfigurationV1({ variant: undefined, catalog: { version: 1, targets: [], hosts: [], playgrounds: [] }, assets: [] });

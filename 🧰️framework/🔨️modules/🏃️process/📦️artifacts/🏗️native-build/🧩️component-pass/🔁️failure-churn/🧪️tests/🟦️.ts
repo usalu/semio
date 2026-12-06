@@ -32,7 +32,7 @@ for (const row of fixture.earlyDrift) test(row.name, async () => {
     stopChild:() => events.push("stop"),
   }, (_sources,_started,onDrift) => {
     onDrift(drift);
-    return async () => { events.push("drain"); };
+    return Object.assign(async () => { events.push("drain"); }, {check(){}, add(){}});
   });
   await watcher.close();
   const db = new Database(":memory:");
@@ -313,4 +313,33 @@ test("only a stale locked Cargo unit graph requests fresh build admission", () =
       }
     }
   } finally { database.close(); }
+});
+
+
+test("only the first effect-free serial live grouped pass is eligible for a warm retry",async()=>{
+ const rows=await Bun.file(new URL("./🔣️grouped-retry.json",import.meta.url)).json() as {name:string;generation:string;passes:number;packages:number;jobs:number;live:boolean;serial:boolean;first:boolean;effects:boolean;expected:boolean}[];
+ const schema=await Bun.file(new URL("./📐️grouped-retry.json",import.meta.url)).json(),{default:Ajv}=await import("ajv"),{retryableWarmGroupedPassV1}=await import("../🟦️.ts");
+ expect(new Ajv({strict:true}).validate(schema,rows)).toBe(true);
+ const db=new Database(":memory:");try{for(const row of rows){
+  const expected=db.query("select ? = 'warm' and ? > 1 and ? > 0 and ? = 0 and ? and ? and ? and not ? as yes").get(row.generation,row.passes,row.packages,row.jobs,Number(row.live),Number(row.serial),Number(row.first),Number(row.effects)) as {yes:number};
+  expect(retryableWarmGroupedPassV1(row),row.name).toBe(row.expected);expect(Number(row.expected),row.name).toBe(expected.yes);
+ }}finally{db.close();}
+});
+
+
+test("a grouped retry refuses any changed graph even when the replacement fits",async()=>{
+ let fitCalls=0,admissions=0;
+ await expect(admitWarmCargoRetryGraphV1({manifest:"/workspace/Cargo.toml",suffix:"-retry",previous:{units:["old"]},observe:async()=>({units:["new"]}),admit:async()=>{admissions++;},replacementFits:()=>{fitCalls++;return true;},requireSameGraph:true})).rejects.toBeDefined();
+ expect(admissions).toBe(1);expect(fitCalls).toBe(0);
+ const graph=await admitWarmCargoRetryGraphV1({manifest:"/workspace/Cargo.toml",suffix:"-retry",previous:{units:["same"]},observe:async()=>({units:["same"]}),admit:async()=>{},replacementFits:()=>false,requireSameGraph:true});
+ expect(graph).toEqual({units:["same"]});
+});
+
+
+test("single profile one-slot scheduling is serial only without fleet concurrency",async()=>{
+ const {warmGroupedSerialV1}=await import("../🟦️.ts"),db=new Database(":memory:");
+ try{for(const serialMode of [false,true])for(const fleet of [false,true])for(const slots of [1,2])for(const profiles of [["p","p"],["p","r"]]){
+  const expected=db.query("select ? or (not ? and ? = 1 and ? = 1) as yes").get(Number(serialMode),Number(fleet),slots,new Set(profiles).size) as {yes:number};
+  expect(Number(warmGroupedSerialV1({serialMode,fleet,slots,profiles}))).toBe(expected.yes);
+ }}finally{db.close();}
 });

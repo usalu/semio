@@ -110,7 +110,7 @@ use semio_plugin_instance_children::children_instance_root::genesis_member_schem
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_plugin_job::reserved_jobs::is_framework_reserved_action_id;
 #[cfg(any(test, feature = "artifact-app-testing"))]
-use semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission;
+use crate::artifact_app_laws::settle_framework_reserved_admission;
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use semio_plugin_decl_registry::artifact_registration::surface_dependency_breaches;
 #[cfg(any(test, feature = "artifact-app-testing"))]

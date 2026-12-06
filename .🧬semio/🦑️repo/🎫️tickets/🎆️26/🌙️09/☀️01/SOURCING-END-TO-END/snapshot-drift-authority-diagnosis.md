@@ -1,0 +1,7 @@
+# Snapshot Drift Authority Diagnosis
+
+Hub log `🗑️generated/presence-live-hub.log` lines 27404–27406 identifies a build-ranked live-origin mismatch with expected SHA-256 `9efa04a1394b33d8bcbbc8b7618f83cbdf33acce62f228088c609316c12f8739` and observed `512b4f8c5a1a57b2f7422228541a37f66e69b54826ae6af99d3f372f312335a7`, followed immediately by a new snapshot copy. Independent comparison reports these hashes match the old snapshot and new snapshot/live file, respectively.
+
+The exact digest-pair detail is produced by `liveCargoOriginMismatchV1` in `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/👁️drift/🟦️.ts:19`. Its callers are the live-origin watcher during Cargo (`native-build/🟦️.ts:1369–1373`) and failed-build origin check (`:1500–1503`); the separate live-publication check (`:275–288`) emits a different detail without the digest pair. Available log evidence does not independently distinguish the two mismatch callers. The signal does not establish that Rust read outside the pinned snapshot.
+
+`📥️source/👁️drift/🧪️tests/live-origin-retry.test.ts:9–11` exercises build-ranked origin drift escaping the inner retry and causing a fresh outer snapshot. Warden cancellation receives a distinct result when attributed (`native-build/🟦️.ts:1474,1497`); this observation alone does not establish a cancellation race or precedence defect. No repair is supported by the evidence.

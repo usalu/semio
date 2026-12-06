@@ -18,7 +18,7 @@ if [ -f "$stop_file" ]; then rm -- "$stop_file" || exit $?; fi
 cd "$R" || exit $?
 while [ ! -f "$stop_file" ]; do
   rm -f -- "$terminal_file"
-  SEMIO_ADMISSION_STATUS_FILE="$terminal_file" SEMIO_SCHEDULER_DIRECTORY=${SEMIO_SCHEDULER_DIRECTORY:-$G/preview-scheduler} python3 "$T/guard-admitted-command.py" repo capacity run --memory=1200 --cpu=1 -- "$B" node_modules/vite/bin/vite.js --force --mode prototype --config "$R/✏️s/🧑‍💻dev/🎭️variants/🏭️process/🏗️builder/🌐️vite/🟦️.ts" --configLoader native --host 127.0.0.1 --port 6022 --strictPort >> "$G/serve-6022.txt" 2>&1 &
+  SEMIO_LEASE_PRIORITY=interactive SEMIO_ADMISSION_STATUS_FILE="$terminal_file" SEMIO_SCHEDULER_DIRECTORY=${SEMIO_SCHEDULER_DIRECTORY:-$G/preview-scheduler} python3 "$T/guard-admitted-command.py" repo capacity run --operation=interactive-service --memory=1536 --cpu=1 -- "$B" node_modules/vite/bin/vite.js --force --mode prototype --config "$R/✏️s/🧑‍💻dev/🎭️variants/🏭️process/🏗️builder/🌐️vite/🟦️.ts" --configLoader native --host 127.0.0.1 --port 6022 --strictPort >> "$G/serve-6022.txt" 2>&1 &
   runner=$!
   (
     while kill -0 "$runner" 2>/dev/null; do

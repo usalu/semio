@@ -465,7 +465,7 @@ fn raster_owner_caps_and_all_mutation_variants_retire_one_owner_per_grant() {
             layer_id: "pixel".into(),
             filter: "brightness".into(),
             amount: 0.0,
-            selection: Some(semio_framework_pack_json::to_json_string(&spans)),
+            selection: Some(spans),
         };
         let RasterMutation::ApplyFilter(operation) = RasterMutation::parse_op(&wire.print_op()).expect("receive authored coverage") else {
             panic!("expected the authored selection-bearing operation");
@@ -794,23 +794,33 @@ fn original_binary_replays_image_selection_and_pixel_samples() {
     let wire=RasterMutationDsl::FillSelection {
         layer_id:selection["id"].as_str().unwrap().into(),target:selection["target"].as_str().unwrap().into(),
         color:serde_json::from_value(selection["color"].clone()).unwrap(),
-        selection:Some(semio_framework_pack_json::to_json_string(&spans)),
+        selection:Some(spans.clone()),
     };
+    let text=wire.print_op();
+    let parsed=RasterMutationDsl::parse_op(&text).expect("selection span records round-trip in the text grammar");
+    assert_eq!(parsed,wire);
+    retire_raster_value_cold(parsed).expect("retire parsed Raster selection");
     let received=receive(&wire,selection["tag"].as_u64().unwrap());
     let RasterMutation::FillSelection(fill)=&received else {panic!("expected received Raster fill");};
     assert!(fill.selection.as_ref().unwrap().iter().eq(&spans));
     assert_eq!(received.encode_op().unwrap(),wire.encode_op().unwrap());
-    retire_raster_value_cold(received).expect("retire received Raster mutation");
+    retire_raster_value_cold((received,wire)).expect("retire received and authored Raster selection");
 
     let samples=&fixture["samples"];
-    let wire=RasterMutationDsl::WritePixelRegion {
-        layer_id:"painted-fixture".into(),target:"pixels".into(),x:0,y:0,width:5,height:1,
-        samples:samples["hex"].as_str().unwrap().into(),
-    };
+    let bytes: Vec<u8> = serde_json::from_value(samples["bytes"].clone()).unwrap();
+    let expected = RasterMutation::WritePixelRegion(semio_s_artifact_raster_raster_mutations_pixels::write_pixel_region::WritePixelRegion {
+        layer_id: "painted-fixture".into(), target: "pixels".into(), x: 0, y: 0, width: 5, height: 1,
+        samples: bytes.clone(),
+    });
+    let wire = raster_mutation_to_dsl(&expected);
+    let text=wire.print_op();
+    assert!(text.contains(&format!("\"{}\"",samples["base64"].as_str().unwrap())));
+    let parsed=RasterMutationDsl::parse_op(&text).expect("pixel sample octets round-trip in the text grammar");
+    assert_eq!(parsed,wire);
+    retire_raster_value_cold(parsed).expect("retire parsed Raster samples");
     let received=receive(&wire,samples["tag"].as_u64().unwrap());
     let RasterMutation::WritePixelRegion(region)=&received else {panic!("expected received Raster samples");};
-    let bytes:Vec<u8>=serde_json::from_value(samples["bytes"].clone()).unwrap();
     assert_eq!(region.samples,bytes);
     assert_eq!(received.encode_op().unwrap(),wire.encode_op().unwrap());
-    retire_raster_value_cold(received).expect("retire received Raster mutation");
+    retire_raster_value_cold((received,wire,expected)).expect("retire received and authored Raster samples");
 }

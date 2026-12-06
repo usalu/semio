@@ -1,0 +1,1124 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "roots-and-rollback",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 1,
+        "retireBefore": 45
+      },
+      "expected": {
+        "status": "ok",
+        "retire": [
+          "1111111111111111111111111111111111111111111111111111111111111111",
+          "2222222222222222222222222222222222222222222222222222222222222222",
+          "3333333333333333333333333333333333333333333333333333333333333333"
+        ]
+      }
+    },
+    {
+      "name": "live-reader-protects-old",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [
+          {
+            "generation": "2222222222222222222222222222222222222222222222222222222222222222",
+            "state": "live"
+          }
+        ],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 1,
+        "retireBefore": 45
+      },
+      "expected": {
+        "status": "ok",
+        "retire": [
+          "1111111111111111111111111111111111111111111111111111111111111111",
+          "3333333333333333333333333333333333333333333333333333333333333333"
+        ]
+      }
+    },
+    {
+      "name": "expired-reader-does-not-protect",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [
+          {
+            "generation": "2222222222222222222222222222222222222222222222222222222222222222",
+            "state": "expired"
+          }
+        ],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 1,
+        "retireBefore": 45
+      },
+      "expected": {
+        "status": "ok",
+        "retire": [
+          "1111111111111111111111111111111111111111111111111111111111111111",
+          "2222222222222222222222222222222222222222222222222222222222222222",
+          "3333333333333333333333333333333333333333333333333333333333333333"
+        ]
+      }
+    },
+    {
+      "name": "all-cold-are-expired",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 0,
+        "retireBefore": 100
+      },
+      "expected": {
+        "status": "ok",
+        "retire": [
+          "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "1111111111111111111111111111111111111111111111111111111111111111",
+          "2222222222222222222222222222222222222222222222222222222222222222",
+          "3333333333333333333333333333333333333333333333333333333333333333"
+        ]
+      }
+    },
+    {
+      "name": "threshold-is-strict",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 0,
+        "retireBefore": 30
+      },
+      "expected": {
+        "status": "ok",
+        "retire": [
+          "3333333333333333333333333333333333333333333333333333333333333333"
+        ]
+      }
+    },
+    {
+      "name": "two-rollback-generations",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 2,
+        "retireBefore": 100
+      },
+      "expected": {
+        "status": "ok",
+        "retire": [
+          "2222222222222222222222222222222222222222222222222222222222222222",
+          "3333333333333333333333333333333333333333333333333333333333333333"
+        ]
+      }
+    },
+    {
+      "name": "unknown-metadata",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "unknown"
+          }
+        ],
+        "rollbackFloor": 1,
+        "retireBefore": 45
+      },
+      "expected": {
+        "status": "refuse",
+        "retire": []
+      }
+    },
+    {
+      "name": "unknown-lease-state",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [
+          {
+            "generation": "2222222222222222222222222222222222222222222222222222222222222222",
+            "state": "unknown"
+          }
+        ],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 1,
+        "retireBefore": 45
+      },
+      "expected": {
+        "status": "refuse",
+        "retire": []
+      }
+    },
+    {
+      "name": "orphan-lease",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [
+          {
+            "generation": "4444444444444444444444444444444444444444444444444444444444444444",
+            "state": "live"
+          }
+        ],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 1,
+        "retireBefore": 45
+      },
+      "expected": {
+        "status": "refuse",
+        "retire": []
+      }
+    },
+    {
+      "name": "missing-current",
+      "snapshot": {
+        "roots": {
+          "current": null,
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 1,
+        "retireBefore": 45
+      },
+      "expected": {
+        "status": "refuse",
+        "retire": []
+      }
+    },
+    {
+      "name": "dangling-pending",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "4444444444444444444444444444444444444444444444444444444444444444",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 1,
+        "retireBefore": 45
+      },
+      "expected": {
+        "status": "refuse",
+        "retire": []
+      }
+    },
+    {
+      "name": "duplicate-generation",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 10,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 1,
+        "retireBefore": 45
+      },
+      "expected": {
+        "status": "refuse",
+        "retire": []
+      }
+    },
+    {
+      "name": "missing-pending-is-valid",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": null
+        },
+        "leases": [],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 1,
+        "retireBefore": 45
+      },
+      "expected": {
+        "status": "ok",
+        "retire": [
+          "1111111111111111111111111111111111111111111111111111111111111111",
+          "2222222222222222222222222222222222222222222222222222222222222222",
+          "3333333333333333333333333333333333333333333333333333333333333333"
+        ]
+      }
+    },
+    {
+      "name": "rollback-larger-than-candidates",
+      "snapshot": {
+        "roots": {
+          "current": {
+            "version": 1,
+            "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "source": "/source/repo",
+            "mode": "prototype"
+          },
+          "dispatch": {
+            "version": 1,
+            "generation": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "nativeDispatch": {
+            "version": 1,
+            "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          },
+          "pendingDispatch": {
+            "version": 1,
+            "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        },
+        "leases": [],
+        "generations": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "sealedAt": 90,
+            "metadata": "valid"
+          },
+          {
+            "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "sealedAt": 80,
+            "metadata": "valid"
+          },
+          {
+            "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "sealedAt": 70,
+            "metadata": "valid"
+          },
+          {
+            "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sealedAt": 60,
+            "metadata": "valid"
+          },
+          {
+            "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "sealedAt": 50,
+            "metadata": "valid"
+          },
+          {
+            "id": "1111111111111111111111111111111111111111111111111111111111111111",
+            "sealedAt": 40,
+            "metadata": "valid"
+          },
+          {
+            "id": "2222222222222222222222222222222222222222222222222222222222222222",
+            "sealedAt": 30,
+            "metadata": "valid"
+          },
+          {
+            "id": "3333333333333333333333333333333333333333333333333333333333333333",
+            "sealedAt": 20,
+            "metadata": "valid"
+          }
+        ],
+        "rollbackFloor": 20,
+        "retireBefore": 100
+      },
+      "expected": {
+        "status": "ok",
+        "retire": []
+      }
+    }
+  ]
+}

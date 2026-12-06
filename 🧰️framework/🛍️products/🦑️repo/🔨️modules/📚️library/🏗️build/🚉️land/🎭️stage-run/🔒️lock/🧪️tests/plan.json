@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "one staged dependency changes two lockfiles",
+      "overlay": {"a": ["a/Cargo.toml", "shared/Cargo.toml"], "b": ["b/Cargo.toml", "shared/Cargo.toml"], "c": ["c/Cargo.toml"]},
+      "live": {"a": ["a/Cargo.toml", "shared/Cargo.toml"], "b": ["b/Cargo.toml", "shared/Cargo.toml"], "c": ["c/Cargo.toml"]},
+      "changed": ["shared/Cargo.toml"],
+      "deleted": [],
+      "existing": ["a/Cargo.toml", "b/Cargo.toml", "c/Cargo.toml"],
+      "plan": {"regenerate": ["a", "b"], "remove": [], "total": 3}
+    },
+    {
+      "name": "deleted input still affects its surviving workspace",
+      "overlay": {".": ["Cargo.toml"]},
+      "live": {".": ["Cargo.toml", "gone/Cargo.toml"], "out": ["out/Cargo.toml"]},
+      "changed": ["Cargo.toml"],
+      "deleted": ["gone/Cargo.toml", "out/Cargo.toml"],
+      "existing": ["Cargo.toml"],
+      "plan": {"regenerate": ["."], "remove": ["out"], "total": 2}
+    },
+    {
+      "name": "unclassified surviving workspace is never removed",
+      "overlay": {"b": ["b/Cargo.toml"]},
+      "live": {"a": ["a/Cargo.toml", "a/member/Cargo.toml"], "b": ["b/Cargo.toml"]},
+      "changed": ["unrelated/Cargo.toml"],
+      "deleted": ["a/member/Cargo.toml"],
+      "existing": ["a/Cargo.toml", "b/Cargo.toml"],
+      "plan": {"regenerate": [], "remove": [], "total": 2}
+    },
+    {
+      "name": "ordering follows the UTF-16 catalogue convention",
+      "overlay": {"": ["shared/Cargo.toml"], "𐀀": ["shared/Cargo.toml"]},
+      "live": {},
+      "changed": ["shared/Cargo.toml"],
+      "deleted": [],
+      "existing": ["/Cargo.toml", "𐀀/Cargo.toml"],
+      "plan": {"regenerate": ["𐀀", ""], "remove": [], "total": 2}
+    }
+  ]
+}

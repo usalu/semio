@@ -141,3 +141,13 @@ impl<P:RetireOwned+Sync+'static> PostCustody<P>{
  pub fn close_failure(&mut self,effect:&mut RetainedAllocationEffect<'_>,control:&mut dyn semio_framework_value::OriginalRetirementControl)->Result<RetainedCloneProgress,semio_framework_value::RetirementPollExit>{if !self.failure_close.is_empty(){return semio_framework_value::RetirementPollExit::resume(self.failure_close.select(effect.grant().maximum_copy_bytes)?.step_controlled(effect,control)).map(|step|step.progress())}Ok(self.failure_close.begin_granted(&mut self.outcome,effect).result?.map_or(Default::default(),|step|step.progress()))}
 }
 impl<P:RetireOwned+Sync+'static> Drop for PostCustody<P>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"post custody retains original owners");if self.outcome.is_none(){unsafe{ManuallyDrop::drop(&mut self.outcome)}}}}
+#[cfg(test)]
+mod layout_audit{
+ use super::*;use std::mem::size_of;
+ #[test]
+ fn post_custody_layout_sizes(){
+  type Primary=semio_framework_value::OriginalReceivingPrimary;
+  let sizes=[("PostCustody",size_of::<PostCustody<u64>>()),("OriginalPostRead",size_of::<OriginalPostRead<u64>>()),("authority",size_of::<Option<OriginalEffectAuthority<PostProducer<u64>>>>()),("frame",size_of::<NativeReceivingEffect<Failure>>()),("frame<ValueError>",size_of::<NativeReceivingEffect<ValueError>>()),("outcome",size_of::<NativeReceivingEffectOutcome<Failure>>()),("close",size_of::<semio_framework_value::retained_clone::RetainedCloneClose>()),("PostDrive",size_of::<PostDrive>()),("Primary",size_of::<Primary>()),("ValueError",size_of::<ValueError>()),("OriginalRetirementFailure",size_of::<Failure>()),("NativeDecodeAllocationOutcome",size_of::<semio_framework_value::native_decoding::NativeDecodeAllocationOutcome>()),("NativeDecodeAllocationProgress",size_of::<semio_framework_value::native_decoding::NativeDecodeAllocationProgress>()),("EffectAction",size_of::<OriginalEffectAction<RetainedCloneStep,Failure>>())];
+  eprintln!("layout {sizes:?}");assert!(sizes.iter().all(|(_,size)|*size>0))
+ }
+}

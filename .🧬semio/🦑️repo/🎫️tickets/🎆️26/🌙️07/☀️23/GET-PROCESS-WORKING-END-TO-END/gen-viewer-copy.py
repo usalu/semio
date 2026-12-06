@@ -9,6 +9,7 @@ expected = json.dumps(labels)
 wait()
 step("VC0 record Process timeline and arm browser clipboard observation", """
 const labels=%s;
+await h.actions();
 await h.panel('Artifact');
 await h.stepsRows(labels,60000);
 const before=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.174)<0.001,150000,'initial demo');
@@ -30,12 +31,14 @@ return h.json({labels,ids:copied.map(step=>step.id),utf8Bytes:new TextEncoder().
 step("VC4 return to the Editor with the original document unchanged", """
 await h.panel('Artifact');h.find('Editor').click();
 await h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),90000,'Editor role');
+await h.actions();
 const demo=window.__copyDemo;
 const state=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-demo.volume)<1e-6,60000,'copy leaves the document intact');
 return h.json(state);
 """, timeoutMs=170000)
 for remaining, label in reversed(list(enumerate(labels))):
     step(f"VC5.{remaining} remove original {label}", """
+await h.actions();
 await h.panel('Artifact');
 const row=await h.until(()=>h.rowStart(%s),60000,'step row');
 await h.ctxmenu(row,'Remove');
@@ -93,7 +96,7 @@ return h.json({ids,labels,utf8Bytes:new TextEncoder().encode(text).byteLength});
     step(f"VC9 {name} remains intact on returning to Editor", """
 await h.panel('Artifact');h.find('Editor').click();
 await h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),150000,'Editor returned');
-await h.panel('Artifact');await h.stepsRows(%s,60000);
+await h.actions();await h.panel('Artifact');await h.stepsRows(%s,60000);
 const state=await h.stepsNow(s=>s.n===%d&&Number.isFinite(s.vol)&&s.vol>=0,60000,'unchanged example timeline');
 return h.json(state);
 """ % (json.dumps(labels), len(ids)), timeoutMs=300000)

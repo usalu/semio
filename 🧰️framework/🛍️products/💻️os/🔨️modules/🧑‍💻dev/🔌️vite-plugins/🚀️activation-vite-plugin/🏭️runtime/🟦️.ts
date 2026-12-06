@@ -1,4 +1,5 @@
-import {materializeCutClosureV1,requestCutComponentV1} from "../📨️demand/🟦️.ts";
+import { activationFailureDetailsV1 } from "./🔎️diagnostic/🟦️.ts";
+import {activationCutSourceRootV1,materializeCutClosureV1,requestCutComponentV1} from "../📨️demand/🟦️.ts";
 import { activationReceiptDeltaV1 } from "../🔖️receipt/🟦️.ts";
 import { qualifiedSharedDigestV1 } from "../🛡️extension-route/🔖️support.ts";
 import { completedStoreInstallationV1, createCommittedSnapshotCacheV1, createExtensionPublicationGateV1, createExtensionRouteGuardV1, extensionSnapshotFingerprintV1, verifyCommittedExtensionV1 } from "../🛡️extension-route/🟦️.ts";
@@ -80,6 +81,7 @@ export async function reportActivationFreshness(receipt: ActivationReceipt, opti
 
 /** 📡️ Subscribes one dev server to activation receipts and lazy plugin materialization; the returned function releases every server-owned subscription. */
 export function activateServer(server: ActivationServer, options: ActivationVitePluginOptions, publishStaleness: (lines: readonly string[]) => void): () => void {
+  const sourceRoot=activationCutSourceRootV1(options);
   let dispose = (): void => {};
   const mux = devStreamMuxServer(server.httpServer);
   let previous: ActivationReceipt | undefined;
@@ -238,7 +240,7 @@ export function activateServer(server: ActivationServer, options: ActivationVite
     if (!closure.length || closure.some((id) => !options.components.some((row) => row.pluginId === id && row.directoryName === projection.entries.find((entry) => entry.pluginId === id)?.directoryName))) throw new Error(`Incomplete activation closure for ${pluginId}`);
     return closure;
   };
-  const prepared = (root: string, id: string): boolean => preparedComponentVerdict(stagedComponentFacts(root, id, options.replaySourceRoot), {}).kind === "prepared";
+  const prepared = (root: string, id: string): boolean => preparedComponentVerdict(stagedComponentFacts(root, id, sourceRoot), {}).kind === "prepared";
   const served = async (id: string, signal?: AbortSignal): Promise<boolean> => {
     const component = options.components.find((row) => row.pluginId === id)!;
     if (explicitlyStored(component)) return true;
@@ -296,6 +298,7 @@ export function activateServer(server: ActivationServer, options: ActivationVite
             }
           }catch(error){
             if(controller.signal.aborted)throw error;
+            console.error("[lazy-activate] failure",JSON.stringify({pluginId,stage:"materialize",errors:activationFailureDetailsV1(error)}));
             failure={error};
           }
         });

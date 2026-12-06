@@ -1,0 +1,34 @@
+{
+  "layer": {
+    "id": "layer",
+    "name": "layer",
+    "kind": "shape",
+    "visible": true,
+    "locked": false,
+    "opacity": 1,
+    "blendMode": "normal",
+    "transform": { "x": 0, "y": 0, "scaleX": 1, "scaleY": 1, "shear": 0, "rotation": 0 },
+    "attributes": { "fillRule": "nonzero", "fill": { "kind": "solid", "color": [1, 0, 0, 1] } },
+    "shapeKind": "rect",
+    "rect": { "x": 0, "y": 0, "width": 2, "height": 1 }
+  },
+  "sizes": [1, 200],
+  "cases": [
+    { "name": "colour", "edit": { "attributes": { "fillRule": "nonzero", "fill": { "kind": "solid", "color": [0, 0, 1, 1] } } }, "roots": 1, "geometry": false },
+    { "name": "opacity", "edit": { "opacity": 0.5 }, "roots": 1, "geometry": false },
+    { "name": "blend", "edit": { "blendMode": "multiply" }, "roots": 1, "geometry": false },
+    { "name": "opacity to zero hides the layer from picking", "edit": { "opacity": 0 }, "roots": 1, "geometry": true },
+    { "name": "geometry", "edit": { "rect": { "x": 0, "y": 0, "width": 4, "height": 3 } }, "roots": 1, "geometry": true },
+    { "name": "visibility", "edit": { "visible": false }, "roots": 1, "geometry": true },
+    { "name": "lock", "edit": { "locked": true }, "roots": 1, "geometry": true },
+    { "name": "rename reaches no plan field", "edit": { "name": "renamed" }, "roots": 0, "geometry": false },
+    { "name": "unchanged", "edit": {}, "roots": 0, "geometry": false }
+  ],
+  "operands": {
+    "source": "complete referenced difference",
+    "cases": [
+      { "name": "colour of the result rebuilds the connected component", "layer": 2, "edit": { "attributes": { "fillRule": "nonzero", "fill": { "kind": "solid", "color": [0, 1, 0, 1] }, "stroke": null } }, "roots": [0, 1, 2], "geometry": false },
+      { "name": "operand geometry rebuilds the connected component", "layer": 1, "edit": { "rect": { "x": 3, "y": 3, "width": 2, "height": 2 } }, "roots": [0, 1, 2], "geometry": true }
+    ]
+  }
+}

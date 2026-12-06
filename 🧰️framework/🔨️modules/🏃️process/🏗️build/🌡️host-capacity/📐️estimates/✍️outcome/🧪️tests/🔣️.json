@@ -1,0 +1,417 @@
+[
+  {
+    "name": "completed",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "ok",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900
+    },
+    "samples": {
+      "test": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 6836,
+          "activeMilliseconds": 2000,
+          "peakAtMilliseconds": 755,
+          "peakMegabytes": 350
+        }
+      ]
+    }
+  },
+  {
+    "name": "failed",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "failed",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900
+    },
+    "samples": {}
+  },
+  {
+    "name": "cancelled",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "cancelled",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900
+    },
+    "samples": {}
+  },
+  {
+    "name": "failed with declared larger need",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "failed",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "needMegabytes": 800
+    },
+    "samples": {
+      "test": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 15625,
+          "activeMilliseconds": 2000,
+          "peakAtMilliseconds": 755,
+          "peakMegabytes": 800
+        }
+      ]
+    }
+  },
+  {
+    "name": "declared need smaller than peak cannot rehabilitate failure",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "failed",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "needMegabytes": 290
+    },
+    "samples": {}
+  },
+  {
+    "name": "cancelled with evidenced need clamped by host ceiling",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "cancelled",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "needMegabytes": 1800
+    },
+    "samples": {
+      "test": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 20000,
+          "activeMilliseconds": 2000,
+          "peakAtMilliseconds": 755,
+          "peakMegabytes": 1024
+        }
+      ]
+    }
+  },
+  {
+    "name": "pressure suppresses even a declared need",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "ok",
+      "pressured": true,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "needMegabytes": 800
+    },
+    "samples": {}
+  },
+  {
+    "name": "no native readings",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 0,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "ok",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900
+    },
+    "samples": {}
+  },
+  {
+    "name": "need without any reading",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 0,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 2000,
+      "endedAtMs": 4500,
+      "status": "failed",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "needMegabytes": 800
+    },
+    "samples": {
+      "test": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 15625,
+          "activeMilliseconds": 2000,
+          "peakAtMilliseconds": 2000,
+          "peakMegabytes": 800
+        }
+      ]
+    }
+  },
+  {
+    "name": "rebuild does not contaminate execution or the plan after it",
+    "event": {
+      "operation": "test",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 1200,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 900,
+      "endedAtMs": 4500,
+      "status": "ok",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "phases": [
+        {
+          "phase": "assembly",
+          "startMilliseconds": 0,
+          "activeMilliseconds": 200,
+          "peakMegabytes": 100,
+          "peakAtMilliseconds": 100
+        },
+        {
+          "phase": "plan",
+          "startMilliseconds": 200,
+          "activeMilliseconds": 300,
+          "peakMegabytes": 250,
+          "peakAtMilliseconds": 450
+        },
+        {
+          "phase": "rebuild",
+          "startMilliseconds": 500,
+          "activeMilliseconds": 600,
+          "peakMegabytes": 1200,
+          "peakAtMilliseconds": 900
+        },
+        {
+          "phase": "plan",
+          "startMilliseconds": 1100,
+          "activeMilliseconds": 300,
+          "peakMegabytes": 900,
+          "peakAtMilliseconds": 1200
+        },
+        {
+          "phase": "execution",
+          "startMilliseconds": 1400,
+          "activeMilliseconds": 600,
+          "peakMegabytes": 500,
+          "peakAtMilliseconds": 1650
+        }
+      ]
+    },
+    "samples": {
+      "test": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 9766,
+          "activeMilliseconds": 1400,
+          "peakAtMilliseconds": 1050,
+          "peakMegabytes": 500
+        }
+      ],
+      "phase:assembly": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 977,
+          "activeMilliseconds": 200,
+          "peakAtMilliseconds": 100
+        }
+      ],
+      "phase:plan": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 2441,
+          "activeMilliseconds": 450,
+          "peakAtMilliseconds": 450
+        }
+      ],
+      "phase:rebuild": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 8789,
+          "activeMilliseconds": 600,
+          "peakAtMilliseconds": 400
+        }
+      ]
+    }
+  },
+  {
+    "name": "Cargo class hierarchy",
+    "event": {
+      "operation": "cargo",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "ok",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "lineage": [
+        "cargo",
+        "cargo:build",
+        "cargo:build:local"
+      ]
+    },
+    "samples": {
+      "cargo": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 6836,
+          "activeMilliseconds": 2000,
+          "peakAtMilliseconds": 755,
+          "peakMegabytes": 350
+        }
+      ],
+      "cargo:build": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 6836,
+          "activeMilliseconds": 2000,
+          "peakAtMilliseconds": 755,
+          "peakMegabytes": 350
+        }
+      ],
+      "cargo:build:local": [
+        {
+          "atMs": 4500,
+          "ratioBasisPoints": 6836,
+          "activeMilliseconds": 2000,
+          "peakAtMilliseconds": 755,
+          "peakMegabytes": 350
+        }
+      ]
+    }
+  },
+  {
+    "name": "failed Cargo child",
+    "event": {
+      "operation": "cargo",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "failed",
+      "pressured": false,
+      "limited": true,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "lineage": [
+        "cargo",
+        "cargo:build",
+        "cargo:build:local"
+      ]
+    },
+    "samples": {}
+  },
+  {
+    "name": "Cargo under pressure",
+    "event": {
+      "operation": "cargo",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "ok",
+      "pressured": true,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "lineage": [
+        "cargo",
+        "cargo:build",
+        "cargo:build:local"
+      ]
+    },
+    "samples": {}
+  },
+  {
+    "name": "foreign Cargo lineage",
+    "event": {
+      "operation": "cargo",
+      "jobs": 2,
+      "defaultMegabytes": 512,
+      "peakMegabytes": 350,
+      "activeMilliseconds": 2000,
+      "peakAtMilliseconds": 755,
+      "endedAtMs": 4500,
+      "status": "ok",
+      "pressured": false,
+      "limited": false,
+      "ceilingMegabytes": 1024,
+      "rebuildCeilingMegabytes": 900,
+      "lineage": [
+        "cargo",
+        "test"
+      ]
+    },
+    "samples": {}
+  }
+]

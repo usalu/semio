@@ -559,6 +559,14 @@
         "/home/live"
       ],
       "expected": "Cannot find '/lib/x.ts' or '/lib/x.ts'"
+    },
+    {
+      "name": "a root with emoji is removed in the escaped form the compiler prints",
+      "message": "Module \"/o/\\uD83E\\uDDEA\\uFE0Fx/lib/a.mjs\" has no member.",
+      "roots": [
+        "/o/🧪️x"
+      ],
+      "expected": "Module \"/lib/a.mjs\" has no member."
     }
   ],
   "programs": [
@@ -718,6 +726,318 @@
       "source": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
       "line": 1,
       "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  ],
+  "splits": [
+    {
+      "name": "the recorded typecheck gate of FR1d (B040812): 15 errors and 2 declaration drifts that the live tree has too, in files FR1d does not touch",
+      "overlay": "/overlay/warm-1",
+      "root": "/checkout",
+      "lines": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🎯️scopes/🟦️.ts(50,47): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: [string, string][]): void', gave the following error. Argument of type 'string[][]' is not assignable to parameter of type '[string, string][]'. Type 'string[]' is not assignable to type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(135,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(138,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(166,43): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(170,59): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🟦️.ts(243,29): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ baseline: Readonly<{ origin: string; stage: string; digest: string; device: string; total: number; free: number; }>; free: number; floor: number; }> | undefined): voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪜️stage-plan/🟦️.ts(60,137): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: { action: \"go\" | \"wait\" | undefined; peers: number | undefined; }): void', gave the following error. Argument of type 'unknown' is not assignable to parameter of type '{ action: \"go\" ",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪫️backoff-inodes/🟦️.test.ts(43,694): error TS2769: No overload matches this call. Overload 1 of 2, '(type: \"abort\", listener: (this: AbortSignal, ev: Event) => any, options?: boolean | AddEventListenerOptions | undefined): void', gave the following error. Argument of type '(value: voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(62,28): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Record<string, Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: R",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(80,26): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: Readonly<{ ageSe",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⏳️queue-progress/🟦️.ts(118,9): error TS2339: Property 'sliceProgressTextKeyV1' does not exist on type 'typeof import(\"/overlay/warm-1/\\uD83E\\uDDF0\\uFE0Fframework/\\uD83D\\uDECD\\uFE0Fproducts/\\uD83E\\uDD91\\uFE0Frepo/\\uD83D\\uDD28\\uFE0Fmodules/\\uD83D\\uDCDA\\uFE0Flibrary/\\uD83C\\uDFD7\\uFE0Fbuild/\\uD83C\\u",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔭️all-generations/🟦️.ts(55,32): error TS2769: No overload matches this call. Overload 1 of 2, '(predicate: (value: { pid: number; implementation: string; identity: { root: string; state: string; }; startedAt: number; }, index: number, array: { pid: number; implementation: string; identity: { root: string; state:",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(13,9): error TS2305: Module '\"../../\\uD83C\\uDFDB\\uFE0Fservice/\\uD83C\\uDF10\\uFE0Fhost/\\uD83D\\uDFE8\\uFE0F.mjs\"' has no exported member 'sliceQuietSinceV1'.",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(23,97): error TS2353: Object literal may only specify known properties, and 'retention' does not exist in type 'Readonly<{ workerUrl: URL; watchdog?: Readonly<{ deadMilliseconds: number; goneBoundMilliseconds: number; exitDrainBoundMilliseconds: number; }> | undefined; alive?: ((worker",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(132,30): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: number | null): void', gave the following error. Argument of type 'string | number | null' is not assignable to parameter of type 'number | null'. Type 'string' is not assignable to type 'number'. Overlo",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceQuietSinceV1 is not declared",
+        "typecheck: FAILED, 15 errors, 2 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "live": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🎯️scopes/🟦️.ts(50,47): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: [string, string][]): void', gave the following error. Argument of type 'string[][]' is not assignable to parameter of type '[string, string][]'. Type 'string[]' is not assignable to type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(135,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(138,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(166,43): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(170,59): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🟦️.ts(243,29): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ baseline: Readonly<{ origin: string; stage: string; digest: string; device: string; total: number; free: number; }>; free: number; floor: number; }> | undefined): voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪜️stage-plan/🟦️.ts(60,137): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: { action: \"go\" | \"wait\" | undefined; peers: number | undefined; }): void', gave the following error. Argument of type 'unknown' is not assignable to parameter of type '{ action: \"go\" ",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪫️backoff-inodes/🟦️.test.ts(43,694): error TS2769: No overload matches this call. Overload 1 of 2, '(type: \"abort\", listener: (this: AbortSignal, ev: Event) => any, options?: boolean | AddEventListenerOptions | undefined): void', gave the following error. Argument of type '(value: voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(62,28): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Record<string, Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: R",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(80,26): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: Readonly<{ ageSe",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⏳️queue-progress/🟦️.ts(118,9): error TS2339: Property 'sliceProgressTextKeyV1' does not exist on type 'typeof import(\"/checkout/\\uD83E\\uDDF0\\uFE0Fframework/\\uD83D\\uDECD\\uFE0Fproducts/\\uD83E\\uDD91\\uFE0Frepo/\\uD83D\\uDD28\\uFE0Fmodules/\\uD83D\\uDCDA\\uFE0Flibrary/\\uD83C\\uDFD7\\uFE0Fbuild/\\uD83C\\u",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔭️all-generations/🟦️.ts(55,32): error TS2769: No overload matches this call. Overload 1 of 2, '(predicate: (value: { pid: number; implementation: string; identity: { root: string; state: string; }; startedAt: number; }, index: number, array: { pid: number; implementation: string; identity: { root: string; state:",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(13,9): error TS2305: Module '\"../../\\uD83C\\uDFDB\\uFE0Fservice/\\uD83C\\uDF10\\uFE0Fhost/\\uD83D\\uDFE8\\uFE0F.mjs\"' has no exported member 'sliceQuietSinceV1'.",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(23,97): error TS2353: Object literal may only specify known properties, and 'retention' does not exist in type 'Readonly<{ workerUrl: URL; watchdog?: Readonly<{ deadMilliseconds: number; goneBoundMilliseconds: number; exitDrainBoundMilliseconds: number; }> | undefined; alive?: ((worker",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(132,30): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: number | null): void', gave the following error. Argument of type 'string | number | null' is not assignable to parameter of type 'number | null'. Type 'string' is not assignable to type 'number'. Overlo",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceQuietSinceV1 is not declared",
+        "typecheck: FAILED, 15 errors, 2 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "verdicts": [
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red"
+      ],
+      "passed": true,
+      "unreadable": false
+    },
+    {
+      "name": "the same record plus one drift the live tree does not have: only that drift is the stage's",
+      "overlay": "/overlay/warm-1",
+      "root": "/checkout",
+      "lines": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🎯️scopes/🟦️.ts(50,47): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: [string, string][]): void', gave the following error. Argument of type 'string[][]' is not assignable to parameter of type '[string, string][]'. Type 'string[]' is not assignable to type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(135,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(138,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(166,43): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(170,59): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🟦️.ts(243,29): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ baseline: Readonly<{ origin: string; stage: string; digest: string; device: string; total: number; free: number; }>; free: number; floor: number; }> | undefined): voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪜️stage-plan/🟦️.ts(60,137): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: { action: \"go\" | \"wait\" | undefined; peers: number | undefined; }): void', gave the following error. Argument of type 'unknown' is not assignable to parameter of type '{ action: \"go\" ",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪫️backoff-inodes/🟦️.test.ts(43,694): error TS2769: No overload matches this call. Overload 1 of 2, '(type: \"abort\", listener: (this: AbortSignal, ev: Event) => any, options?: boolean | AddEventListenerOptions | undefined): void', gave the following error. Argument of type '(value: voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(62,28): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Record<string, Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: R",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(80,26): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: Readonly<{ ageSe",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⏳️queue-progress/🟦️.ts(118,9): error TS2339: Property 'sliceProgressTextKeyV1' does not exist on type 'typeof import(\"/overlay/warm-1/\\uD83E\\uDDF0\\uFE0Fframework/\\uD83D\\uDECD\\uFE0Fproducts/\\uD83E\\uDD91\\uFE0Frepo/\\uD83D\\uDD28\\uFE0Fmodules/\\uD83D\\uDCDA\\uFE0Flibrary/\\uD83C\\uDFD7\\uFE0Fbuild/\\uD83C\\u",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔭️all-generations/🟦️.ts(55,32): error TS2769: No overload matches this call. Overload 1 of 2, '(predicate: (value: { pid: number; implementation: string; identity: { root: string; state: string; }; startedAt: number; }, index: number, array: { pid: number; implementation: string; identity: { root: string; state:",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(13,9): error TS2305: Module '\"../../\\uD83C\\uDFDB\\uFE0Fservice/\\uD83C\\uDF10\\uFE0Fhost/\\uD83D\\uDFE8\\uFE0F.mjs\"' has no exported member 'sliceQuietSinceV1'.",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(23,97): error TS2353: Object literal may only specify known properties, and 'retention' does not exist in type 'Readonly<{ workerUrl: URL; watchdog?: Readonly<{ deadMilliseconds: number; goneBoundMilliseconds: number; exitDrainBoundMilliseconds: number; }> | undefined; alive?: ((worker",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(132,30): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: number | null): void', gave the following error. Argument of type 'string | number | null' is not assignable to parameter of type 'number | null'. Type 'string' is not assignable to type 'number'. Overlo",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceQuietSinceV1 is not declared",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export brandNewExportV1 is not declared",
+        "typecheck: FAILED, 15 errors, 3 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "live": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🎯️scopes/🟦️.ts(50,47): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: [string, string][]): void', gave the following error. Argument of type 'string[][]' is not assignable to parameter of type '[string, string][]'. Type 'string[]' is not assignable to type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(135,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(138,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(166,43): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(170,59): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🟦️.ts(243,29): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ baseline: Readonly<{ origin: string; stage: string; digest: string; device: string; total: number; free: number; }>; free: number; floor: number; }> | undefined): voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪜️stage-plan/🟦️.ts(60,137): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: { action: \"go\" | \"wait\" | undefined; peers: number | undefined; }): void', gave the following error. Argument of type 'unknown' is not assignable to parameter of type '{ action: \"go\" ",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪫️backoff-inodes/🟦️.test.ts(43,694): error TS2769: No overload matches this call. Overload 1 of 2, '(type: \"abort\", listener: (this: AbortSignal, ev: Event) => any, options?: boolean | AddEventListenerOptions | undefined): void', gave the following error. Argument of type '(value: voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(62,28): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Record<string, Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: R",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(80,26): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: Readonly<{ ageSe",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⏳️queue-progress/🟦️.ts(118,9): error TS2339: Property 'sliceProgressTextKeyV1' does not exist on type 'typeof import(\"/checkout/\\uD83E\\uDDF0\\uFE0Fframework/\\uD83D\\uDECD\\uFE0Fproducts/\\uD83E\\uDD91\\uFE0Frepo/\\uD83D\\uDD28\\uFE0Fmodules/\\uD83D\\uDCDA\\uFE0Flibrary/\\uD83C\\uDFD7\\uFE0Fbuild/\\uD83C\\u",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔭️all-generations/🟦️.ts(55,32): error TS2769: No overload matches this call. Overload 1 of 2, '(predicate: (value: { pid: number; implementation: string; identity: { root: string; state: string; }; startedAt: number; }, index: number, array: { pid: number; implementation: string; identity: { root: string; state:",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(13,9): error TS2305: Module '\"../../\\uD83C\\uDFDB\\uFE0Fservice/\\uD83C\\uDF10\\uFE0Fhost/\\uD83D\\uDFE8\\uFE0F.mjs\"' has no exported member 'sliceQuietSinceV1'.",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(23,97): error TS2353: Object literal may only specify known properties, and 'retention' does not exist in type 'Readonly<{ workerUrl: URL; watchdog?: Readonly<{ deadMilliseconds: number; goneBoundMilliseconds: number; exitDrainBoundMilliseconds: number; }> | undefined; alive?: ((worker",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(132,30): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: number | null): void', gave the following error. Argument of type 'string | number | null' is not assignable to parameter of type 'number | null'. Type 'string' is not assignable to type 'number'. Overlo",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceQuietSinceV1 is not declared",
+        "typecheck: FAILED, 15 errors, 2 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "verdicts": [
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "new"
+      ],
+      "passed": false,
+      "unreadable": false
+    },
+    {
+      "name": "a drift the live tree has once excuses one copy only: the second copy is new",
+      "overlay": "/overlay/warm-1",
+      "root": "/checkout",
+      "lines": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🎯️scopes/🟦️.ts(50,47): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: [string, string][]): void', gave the following error. Argument of type 'string[][]' is not assignable to parameter of type '[string, string][]'. Type 'string[]' is not assignable to type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(135,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(138,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(166,43): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(170,59): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🟦️.ts(243,29): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ baseline: Readonly<{ origin: string; stage: string; digest: string; device: string; total: number; free: number; }>; free: number; floor: number; }> | undefined): voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪜️stage-plan/🟦️.ts(60,137): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: { action: \"go\" | \"wait\" | undefined; peers: number | undefined; }): void', gave the following error. Argument of type 'unknown' is not assignable to parameter of type '{ action: \"go\" ",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪫️backoff-inodes/🟦️.test.ts(43,694): error TS2769: No overload matches this call. Overload 1 of 2, '(type: \"abort\", listener: (this: AbortSignal, ev: Event) => any, options?: boolean | AddEventListenerOptions | undefined): void', gave the following error. Argument of type '(value: voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(62,28): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Record<string, Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: R",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(80,26): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: Readonly<{ ageSe",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⏳️queue-progress/🟦️.ts(118,9): error TS2339: Property 'sliceProgressTextKeyV1' does not exist on type 'typeof import(\"/overlay/warm-1/\\uD83E\\uDDF0\\uFE0Fframework/\\uD83D\\uDECD\\uFE0Fproducts/\\uD83E\\uDD91\\uFE0Frepo/\\uD83D\\uDD28\\uFE0Fmodules/\\uD83D\\uDCDA\\uFE0Flibrary/\\uD83C\\uDFD7\\uFE0Fbuild/\\uD83C\\u",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔭️all-generations/🟦️.ts(55,32): error TS2769: No overload matches this call. Overload 1 of 2, '(predicate: (value: { pid: number; implementation: string; identity: { root: string; state: string; }; startedAt: number; }, index: number, array: { pid: number; implementation: string; identity: { root: string; state:",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(13,9): error TS2305: Module '\"../../\\uD83C\\uDFDB\\uFE0Fservice/\\uD83C\\uDF10\\uFE0Fhost/\\uD83D\\uDFE8\\uFE0F.mjs\"' has no exported member 'sliceQuietSinceV1'.",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(23,97): error TS2353: Object literal may only specify known properties, and 'retention' does not exist in type 'Readonly<{ workerUrl: URL; watchdog?: Readonly<{ deadMilliseconds: number; goneBoundMilliseconds: number; exitDrainBoundMilliseconds: number; }> | undefined; alive?: ((worker",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(132,30): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: number | null): void', gave the following error. Argument of type 'string | number | null' is not assignable to parameter of type 'number | null'. Type 'string' is not assignable to type 'number'. Overlo",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "typecheck: FAILED, 15 errors, 2 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "live": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🎯️scopes/🟦️.ts(50,47): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: [string, string][]): void', gave the following error. Argument of type 'string[][]' is not assignable to parameter of type '[string, string][]'. Type 'string[]' is not assignable to type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(135,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(138,42): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(166,43): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🗃️store-writer/🟦️.ts(170,59): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: string): void', gave the following error. Argument of type 'string | number | bigint | boolean | Uint8Array<ArrayBufferLike>' is not assignable to parameter of type 'string'. Type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧾️stage-completion/🟦️.ts(243,29): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ baseline: Readonly<{ origin: string; stage: string; digest: string; device: string; total: number; free: number; }>; free: number; floor: number; }> | undefined): voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪜️stage-plan/🟦️.ts(60,137): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: { action: \"go\" | \"wait\" | undefined; peers: number | undefined; }): void', gave the following error. Argument of type 'unknown' is not assignable to parameter of type '{ action: \"go\" ",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🪫️backoff-inodes/🟦️.test.ts(43,694): error TS2769: No overload matches this call. Overload 1 of 2, '(type: \"abort\", listener: (this: AbortSignal, ev: Event) => any, options?: boolean | AddEventListenerOptions | undefined): void', gave the following error. Argument of type '(value: voi",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(62,28): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Record<string, Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: R",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🩺️workers/🪪️enrichment/🧪️tests/🟦️.ts(80,26): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: Readonly<{ hostName?: Readonly<{ state: \"unknown\" | \"ok\" | \"duplicate\" | \"named-as\"; label: string | null; others: readonly string[]; }> | undefined; disk?: Readonly<{ ageSe",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/⏳️queue-progress/🟦️.ts(118,9): error TS2339: Property 'sliceProgressTextKeyV1' does not exist on type 'typeof import(\"/checkout/\\uD83E\\uDDF0\\uFE0Fframework/\\uD83D\\uDECD\\uFE0Fproducts/\\uD83E\\uDD91\\uFE0Frepo/\\uD83D\\uDD28\\uFE0Fmodules/\\uD83D\\uDCDA\\uFE0Flibrary/\\uD83C\\uDFD7\\uFE0Fbuild/\\uD83C\\u",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔭️all-generations/🟦️.ts(55,32): error TS2769: No overload matches this call. Overload 1 of 2, '(predicate: (value: { pid: number; implementation: string; identity: { root: string; state: string; }; startedAt: number; }, index: number, array: { pid: number; implementation: string; identity: { root: string; state:",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(13,9): error TS2305: Module '\"../../\\uD83C\\uDFDB\\uFE0Fservice/\\uD83C\\uDF10\\uFE0Fhost/\\uD83D\\uDFE8\\uFE0F.mjs\"' has no exported member 'sliceQuietSinceV1'.",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(23,97): error TS2353: Object literal may only specify known properties, and 'retention' does not exist in type 'Readonly<{ workerUrl: URL; watchdog?: Readonly<{ deadMilliseconds: number; goneBoundMilliseconds: number; exitDrainBoundMilliseconds: number; }> | undefined; alive?: ((worker",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts(132,30): error TS2769: No overload matches this call. Overload 1 of 2, '(expected: number | null): void', gave the following error. Argument of type 'string | number | null' is not assignable to parameter of type 'number | null'. Type 'string' is not assignable to type 'number'. Overlo",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "typecheck: FAILED, 15 errors, 1 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "verdicts": [
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "live-red",
+        "new"
+      ],
+      "passed": false,
+      "unreadable": false
+    },
+    {
+      "name": "an error the stage causes next to a drift the live tree has is refused, the drift is excused",
+      "overlay": "/overlay/warm-1",
+      "root": "/checkout",
+      "lines": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🎯️scopes/🟦️.ts(50,47): error TS2322: No overload matches this call. Overload 1 of 2, '(expected: [string, string][]): void', gave the following error. Argument of type 'string[][]' is not assignable to parameter of type '[string, string][]'. Type 'string[]' is not assignable to type '",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "typecheck: FAILED, 1 errors, 1 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "live": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "typecheck: FAILED, 0 errors, 1 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "verdicts": [
+        "new",
+        "live-red"
+      ],
+      "passed": false,
+      "unreadable": false
+    },
+    {
+      "name": "drift only, in German, with the same drift on the live tree",
+      "overlay": "/overlay/warm-1",
+      "root": "/checkout",
+      "lines": [
+        "a/🟨️.d.mts: Export f ist nicht deklariert",
+        "a/🟨️.d.mts: g ist deklariert, aber a/🟦️.mjs exportiert es nicht",
+        "a/🟨️.d.mts: h hat dort 1 Parameter, aber 2 in a/🟦️.mjs",
+        "typecheck: FEHLGESCHLAGEN, 0 Fehler, 3 Deklarationsabweichungen, 133 Dateien (118 Importeure), 0 Fehler anderswo nicht gezählt, 185.49 s"
+      ],
+      "live": [
+        "a/🟨️.d.mts: Export f ist nicht deklariert",
+        "a/🟨️.d.mts: g ist deklariert, aber a/🟦️.mjs exportiert es nicht",
+        "a/🟨️.d.mts: h hat dort 1 Parameter, aber 2 in a/🟦️.mjs",
+        "typecheck: FEHLGESCHLAGEN, 0 Fehler, 3 Deklarationsabweichungen, 133 Dateien (118 Importeure), 0 Fehler anderswo nicht gezählt, 185.49 s"
+      ],
+      "verdicts": [
+        "live-red",
+        "live-red",
+        "live-red"
+      ],
+      "passed": true,
+      "unreadable": false
+    },
+    {
+      "name": "an arity drift whose counts differ from the live tree is a new drift",
+      "overlay": "/overlay/warm-1",
+      "root": "/checkout",
+      "lines": [
+        "a/🟨️.d.mts: h takes 1 parameters there but 3 in a/🟦️.mjs",
+        "typecheck: FAILED, 0 errors, 1 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "live": [
+        "a/🟨️.d.mts: h takes 1 parameters there but 2 in a/🟦️.mjs",
+        "typecheck: FAILED, 0 errors, 1 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "verdicts": [
+        "new"
+      ],
+      "passed": false,
+      "unreadable": false
+    },
+    {
+      "name": "a checkout root with emoji is found in the escaped form the compiler prints",
+      "overlay": "/o/🧪️x",
+      "root": "/l/🧪️y",
+      "lines": [
+        "lib/b.ts(3,1): error TS2305: Module \"/o/\\uD83E\\uDDEA\\uFE0Fx/lib/a.mjs\" has no member.",
+        "typecheck: FAILED, 1 errors, 0 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "live": [
+        "lib/b.ts(5,1): error TS2305: Module \"/l/\\uD83E\\uDDEA\\uFE0Fy/lib/a.mjs\" has no member.",
+        "typecheck: FAILED, 1 errors, 0 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "verdicts": [
+        "live-red"
+      ],
+      "passed": true,
+      "unreadable": false
+    },
+    {
+      "name": "a drift row count that differs from the totals line is unreadable",
+      "overlay": "/overlay/warm-1",
+      "root": "/checkout",
+      "lines": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "typecheck: FAILED, 0 errors, 2 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "live": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "typecheck: FAILED, 0 errors, 1 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "verdicts": [],
+      "passed": false,
+      "unreadable": true
+    },
+    {
+      "name": "a result with no totals line is unreadable",
+      "overlay": "/overlay/warm-1",
+      "root": "/checkout",
+      "lines": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared"
+      ],
+      "live": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.d.mts: export sliceProgressTextKeyV1 is not declared",
+        "typecheck: FAILED, 0 errors, 1 declaration drifts, 133 files (118 importers), 0 errors elsewhere not counted, 185.49 s"
+      ],
+      "verdicts": [],
+      "passed": false,
+      "unreadable": true
     }
   ]
 }

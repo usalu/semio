@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
-import {applySchedulerEventV1,decideSubmitV1,decideTickV1,emptySchedulerStateV1,formatSchedulerSnapshotV1,fleetFactOfSnapshotV1,replaySchedulerV1,schedulerLearnedPeaksV1,schedulerSnapshotV1,schedulerTextV1,schedulerTicketStateV1,SCHEDULER_POLICY_V1,type JobRequestV1,type SchedulerEventV1,type SchedulerPolicyV1} from "../🟦️.ts";
+import {applySchedulerEventV1,decideSubmitV1,decideTickV1,emptySchedulerStateV1,formatSchedulerSnapshotV1,fleetFactOfSnapshotV1,replaySchedulerV1,schedulerJobPartsV1,schedulerLearnedPeaksV1,schedulerSnapshotV1,schedulerTextV1,schedulerTicketStateV1,SCHEDULER_POLICY_V1,type JobRequestV1,type SchedulerEventV1,type SchedulerPolicyV1} from "../🟦️.ts";
 import {createFileSchedulerStoreV1} from "../💾️store/🟦️.ts";
 import {runScheduledV1} from "../🎟️ticket/🟦️.ts";
 import {runSchedulerCliV1} from "../⌨️command/🟦️.ts";
@@ -16,10 +16,10 @@ import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️proc
 
 const oracle=join(import.meta.dir,"🐍️.py"),ajv=new Ajv({strict:false,allowUnionTypes:true}),definitions=schema.definitions;
 const validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions,$ref:`#/definitions/${name}`});
-type Scenario={id:string;policy:Record<string,unknown>;budgetMegabytes:number;availableMegabytes?:number;jobs:{ticket:string;at:number;agent:string;durationMs:number;priority:"background"|"agent"|"interactive";depth:number;key:string;peakMegabytes:number;class?:JobRequestV1["class"];lane?:string;cancelAt?:number;topAt?:number}[];starts:[string,number][]};
+type Scenario={id:string;policy:Record<string,unknown>;budgetMegabytes:number;availableMegabytes?:number;sheddingWindows?:[number,number][];jobs:{ticket:string;at:number;agent:string;durationMs:number;priority:"background"|"agent"|"interactive";depth:number;key:string;peakMegabytes:number;class?:JobRequestV1["class"];lane?:string;cancelAt?:number;topAt?:number;group?:string;part?:string}[];starts:[string,number][]};
 const scenarios=corpus.scenarios as unknown as Scenario[];
 const policyOf=(overrides:Record<string,unknown>):SchedulerPolicyV1=>({...SCHEDULER_POLICY_V1,...overrides}) as SchedulerPolicyV1;
-const requestOf=(job:Scenario["jobs"][number]):JobRequestV1=>({id:job.ticket,agent:job.agent,workspace:"w",class:job.class??"compile",priority:job.priority,depth:job.depth,key:job.key,...job.lane===undefined?{}:{lane:job.lane},estimate:{class:"phase:compile",floorMegabytes:0,learnedPeakMegabytes:job.peakMegabytes,limitMegabytes:job.peakMegabytes}});
+const requestOf=(job:Scenario["jobs"][number]):JobRequestV1=>({id:job.ticket,agent:job.agent,workspace:"w",class:job.class??"compile",priority:job.priority,depth:job.depth,key:job.key,...job.lane===undefined?{}:{lane:job.lane},...job.group===undefined||job.part===undefined?{}:{merge:{group:job.group,part:job.part}},estimate:{class:"phase:compile",floorMegabytes:0,learnedPeakMegabytes:job.peakMegabytes,limitMegabytes:job.peakMegabytes}});
 
 function simulate(scenario:Scenario):[string,number][]{
  const policy=policyOf(scenario.policy),state=emptySchedulerStateV1(),starts:[string,number][]=[],ends=new Map<string,number>(),host={budgetMegabytes:scenario.budgetMegabytes,...scenario.availableMegabytes===undefined?{}:{availableMegabytes:scenario.availableMegabytes}};
@@ -30,7 +30,7 @@ function simulate(scenario:Scenario):[string,number][]{
    if(event.type==="completed"||event.type==="expired")ends.delete(event.jobId);
   }
  };
- const times=new Set(scenario.jobs.flatMap(job=>[job.at,...job.cancelAt===undefined?[]:[job.cancelAt],...job.topAt===undefined?[]:[job.topAt]]));
+ const times=new Set([...scenario.jobs.flatMap(job=>[job.at,...job.cancelAt===undefined?[]:[job.cancelAt],...job.topAt===undefined?[]:[job.topAt]]),...(scenario.sheddingWindows??[]).flat()]);
  let clock=-1;
  for(;;){
   const next=[...times,...ends.values()].filter(time=>time>clock);if(next.length===0)break;
@@ -45,7 +45,7 @@ function simulate(scenario:Scenario):[string,number][]{
   }
   for(const job of scenario.jobs)if(job.at===clock)apply(decideSubmitV1(policy,state,requestOf(job),clock).events,clock);
   for(const job of scenario.jobs)if(job.topAt===clock&&state.ticketJob[job.ticket]!==undefined)apply([{type:"prioritized",at:clock,jobId:state.ticketJob[job.ticket]!,priority:"top"}],clock);
-  apply(decideTickV1(policy,state,clock,host),clock);
+  apply(decideTickV1(policy,state,clock,{...host,shedding:(scenario.sheddingWindows??[]).some(([from,to])=>from<=clock&&clock<to)}),clock);
  }
  return starts;
 }
@@ -117,7 +117,8 @@ test("a background job is not starved: aging lifts it above a stream of fresh in
 test("admission is preemption-free: nothing is stopped, a blocked aged head drains the host before smaller jobs backfill past it",()=>{
  const jobs=[job("run","a",{peakMegabytes:3000,durationMs:5000}),job("big","b",{peakMegabytes:3000,at:100,durationMs:1000}),job("small","c",{peakMegabytes:500,at:200,durationMs:1000})];
  expect(run({agingMs:100000},jobs,4000)).toEqual(["run","small","big"]);
- expect(run({agingMs:50},jobs,4000)).toEqual(["run","big","small"]);
+ expect(run({agingMs:50},[jobs[0]!,jobs[1]!,{...jobs[2]!,at:160}],4000),"between the aging bound and twice it the head reserves strictly").toEqual(["run","big","small"]);
+ expect(run({agingMs:50},[jobs[0]!,jobs[1]!,{...jobs[2]!,at:300}],4000),"past twice the aging bound a job that fits beside the head runs ahead of it, the head starts when `run` ends").toEqual(["run","small","big"]);
 });
 
 test("a job larger than the whole budget runs alone instead of deadlocking, and a low MemAvailable only blocks while another job runs",()=>{
@@ -443,5 +444,87 @@ test("`repo scheduler prioritize` of a job leaves a mark under the job id, so th
   expect(readHostTopMarksV1(gate,Date.now()).map(row=>row.target)).toEqual(["job-9"]);
   expect(await runSchedulerCliV1("/w",["prioritize","core:build","--priority=agent","--lang=en"],{SEMIO_HOST_CAPACITY_DIRECTORY:gate},line=>lines.push(line),{store:t.store})).toBe(0);
   expect(readHostTopMarksV1(gate,Date.now())).toEqual([]);
+ }finally{t.dispose();}
+});
+
+test("work conserving: a lone agent takes every free slot, memory still binds, two agents converge to their fair share and a late agent gets the next slots without preempting anyone",()=>{
+ const at=(id:string,row:Scenario):number=>simulate(row).find(([name])=>name===id)![1],byAgent=(row:Scenario,until:number,agent:string)=>simulate(row).filter(([id,time])=>time<=until&&row.jobs.find(spec=>spec.ticket===id)!.agent===agent).length;
+ const single=scenario("work-conserving-single-agent");
+ expect(simulate(single).filter(([,time])=>time===0).length,"maxConcurrent of 8, not maxPerAgent of 2").toBe(SCHEDULER_POLICY_V1.maxConcurrent);
+ const bound=scenario("work-conserving-memory-still-binds");
+ expect(simulate(bound).filter(([,time])=>time===0).length,"2048 MB budget holds two of 1024 MB").toBe(2);
+ const two=scenario("work-conserving-two-agents-fair-share");
+ expect([byAgent(two,0,"alpha"),byAgent(two,0,"bravo")],"half of the slots each").toEqual([4,4]);
+ const late=scenario("work-conserving-late-agent-gets-next-slots");
+ expect(byAgent(late,0,"alpha"),"the first agent fills all slots before anyone else is there").toBe(SCHEDULER_POLICY_V1.maxConcurrent);
+ expect(["b0","b1","b2","b3"].map(id=>at(id,late)),"the late agent takes the next four slots as they free up").toEqual([1000,1100,1200,1300]);
+ expect(at("a8",late),"the first agent resumes only after the late agent reached its share").toBeGreaterThan(at("b3",late));
+ expect(simulate({...single,id:"x",policy:{...single.policy,maxConcurrent:3}}).filter(([,time])=>time===0).length,"a lone agent is still bound by maxConcurrent").toBe(3);
+});
+
+test("head backfill: a head that does not fit is backfilled before it aged, reserves strictly until twice the aging bound, then yields to jobs that fit beside it, and a top head never yields; the starts equal the oracle",()=>{
+ const row=scenario("aged-head-backfill-yields"),starts=new Map(simulate(row)),aging=policyOf(row.policy).agingMs;
+ expect(starts.get("early"),"before the head aged a smaller job runs ahead of it").toBe(500);
+ expect(starts.get("strict"),"between aging and twice aging nothing runs ahead").toBeGreaterThanOrEqual(2*aging+100);
+ expect(starts.get("yield1"),"past twice aging a job that fits beside the head starts at once").toBe(2500);
+ expect(starts.get("yield2"),"it starts as soon as the room beside the running jobs allows").toBe(2800);
+ expect(starts.get("big"),"the head starts when the job that blocks it ends, whatever ran ahead").toBe(100000);
+ expect(starts.get("fat"),"a job that does not fit beside the head waits behind it").toBeGreaterThanOrEqual(starts.get("big")!);
+ const top=scenario("aged-top-head-never-backfilled"),after=new Map(simulate(top));
+ expect(after.get("late"),"a top head is never overtaken").toBeGreaterThanOrEqual(after.get("big")!);
+});
+
+test("shedding: while the warden sheds nothing starts beside a running job, a start with nothing running is still allowed, and the wait ends with the window; the starts equal the oracle",()=>{
+ const row=scenario("shedding-holds-starts-beside-running"),starts=new Map(simulate(row));
+ expect(starts.get("a")).toBe(0);
+ expect(starts.get("b"),"held from 200 to the end of the window at 1500").toBe(1500);
+ expect(starts.get("x"),"progress is never withheld from an idle scheduler").toBe(5000);
+});
+
+test("requests of one merge group join the queued job with their parts; a started job closes the group; the job reserves the largest part",()=>{
+ const policy=policyOf({maxConcurrent:1,heartbeatTimeoutMs:1e9}),state=emptySchedulerStateV1(),apply=(events:readonly SchedulerEventV1[])=>{for(const event of events)applySchedulerEventV1(policy,state,event);};
+ apply(decideSubmitV1(policy,state,requestOf(job("blocker","z")),0).events);apply(decideTickV1(policy,state,0,{budgetMegabytes:99999}));
+ const a=decideSubmitV1(policy,state,requestOf(job("a","x",{group:"g",part:"crate-a",peakMegabytes:400})),1);apply(a.events);
+ const b=decideSubmitV1(policy,state,requestOf(job("b","y",{group:"g",part:"crate-b",peakMegabytes:900})),2);apply(b.events);
+ expect([a.outcome.kind,b.outcome.kind]).toEqual(["queued","merged"]);
+ expect(b.outcome.jobId).toBe("a");expect(state.jobs.a!.reserveMegabytes).toBe(900);
+ expect(schedulerJobPartsV1(state,"a")).toEqual({a:"crate-a",b:"crate-b"});
+ apply([{type:"completed",at:3,jobId:"blocker",exit:"ok"}]);apply(decideTickV1(policy,state,3,{budgetMegabytes:99999}));
+ expect(state.jobs.a!.status).toBe("running");expect(state.groupJob?.g).toBeUndefined();
+ const c=decideSubmitV1(policy,state,requestOf(job("c","y",{group:"g",part:"crate-c"})),4);apply(c.events);
+ expect(c.outcome).toEqual({kind:"queued",jobId:"c"});
+ apply([{type:"completed",at:5,jobId:"a",exit:"failed",parts:{a:"ok",b:"split"}}]);
+ expect(schedulerTicketStateV1(policy,state,"a",6)).toEqual({status:"finished",exit:"ok"});
+ expect(schedulerTicketStateV1(policy,state,"b",6)).toEqual({status:"finished",exit:"split"});
+ expect(validator("Event")({type:"completed",at:5,jobId:"a",exit:"failed",parts:{a:"ok",b:"split"}})).toBe(true);
+ expect(validator("JobRequest")(requestOf(job("a","x",{group:"g",part:"crate-a"})))).toBe(true);
+ expect(validator("Snapshot")(schedulerSnapshotV1(policy,state,7,{budgetMegabytes:1}))).toBe(true);
+});
+
+test("a merge group holds at most maxMergedParts distinct parts and a malformed merge is refused",()=>{
+ const policy=policyOf({maxConcurrent:1,maxMergedParts:2,heartbeatTimeoutMs:1e9}),state=emptySchedulerStateV1(),apply=(events:readonly SchedulerEventV1[])=>{for(const event of events)applySchedulerEventV1(policy,state,event);};
+ apply(decideSubmitV1(policy,state,requestOf(job("blocker","z")),0).events);apply(decideTickV1(policy,state,0,{budgetMegabytes:99999}));
+ const kinds=["p","q","r","s"].map((ticket,n)=>{const decision=decideSubmitV1(policy,state,requestOf(job(ticket,"x"+n,{group:"g",part:ticket})),n+1);apply(decision.events);return decision.outcome;});
+ expect(kinds.map(row=>[row.kind,row.jobId])).toEqual([["queued","p"],["merged","p"],["queued","r"],["merged","r"]]);
+ expect(decideSubmitV1(policy,state,{...requestOf(job("bad","x")),merge:{group:"",part:"x"}},9).outcome).toEqual({kind:"invalid",details:"merge"});
+});
+
+test("merged requests run one work for every part; a part the merged run splits asks again alone and runs its own work",async()=>{
+ const t=tempStore({maxConcurrent:1});const calls:Readonly<Record<string,string>>[]=[];
+ try{
+  let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
+  const blocker=runScheduledV1(t.store,requestOf(job("m0","z")),async()=>{await gate;return{exit:"ok" as const};});
+  await new Promise(resolve=>setTimeout(resolve,20));
+  const work=async(context:{ticket:string;parts:Readonly<Record<string,string>>})=>{calls.push(context.parts);return Object.keys(context.parts).length>1?{exit:"ok" as const,parts:{[context.ticket]:"ok" as const,...Object.fromEntries(Object.keys(context.parts).filter(ticket=>ticket!==context.ticket).map(ticket=>[ticket,"split" as const]))}}:{exit:"ok" as const};};
+  const merged:string[]=[],split:string[]=[];
+  const one=runScheduledV1(t.store,requestOf(job("m1","a",{group:"g",part:"crate-a"})),work,{onMerged:()=>merged.push("m1"),onSplit:()=>split.push("m1")});
+  await new Promise(resolve=>setTimeout(resolve,20));
+  const two=runScheduledV1(t.store,requestOf(job("m2","b",{group:"g",part:"crate-b"})),work,{onMerged:()=>merged.push("m2"),onSplit:()=>split.push("m2")});
+  await new Promise(resolve=>setTimeout(resolve,20));release();
+  const[,first,second]=await Promise.all([blocker,one,two]);
+  expect(merged).toEqual(["m2"]);expect(split).toEqual(["m2"]);
+  expect(calls).toEqual([{m1:"crate-a",m2:"crate-b"},{}]);
+  expect([first.exit,second.exit,first.shared,second.shared]).toEqual(["ok","ok",false,false]);
+  expect(second.ticket).toBe("m2~split");
  }finally{t.dispose();}
 });

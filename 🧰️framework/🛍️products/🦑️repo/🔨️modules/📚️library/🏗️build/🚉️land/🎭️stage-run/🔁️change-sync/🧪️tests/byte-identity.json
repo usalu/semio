@@ -1,0 +1,29 @@
+{
+  "timestamp": 1730000000,
+  "cases": [
+    {
+      "name": "same-size-live-edit",
+      "base": "original text!",
+      "live": "modified text!",
+      "held": "original text!"
+    },
+    {
+      "name": "same-size-overlay-write",
+      "base": "same-base",
+      "live": "same-base",
+      "held": "different"
+    },
+    {
+      "name": "unchanged-baseline",
+      "base": "same-base",
+      "live": "same-base",
+      "held": "same-base"
+    }
+  ],
+  "stage": {
+    "original": "[package]\n",
+    "journal": "[profile]\n",
+    "implicitOriginal": "before\n",
+    "implicitCurrent": "edited\n"
+  }
+}

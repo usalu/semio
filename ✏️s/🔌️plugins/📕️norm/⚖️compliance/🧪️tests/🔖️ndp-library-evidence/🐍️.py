@@ -73,19 +73,48 @@ def ledger_keeps_basis(reg):
             assert not any_verified(e), (r["id"], r["basis"])
     return len(rows)
 
-def main():
+def flags_backed(ctx):
     reg = registry()
     verified_flags_are_library_backed(reg)
-    n = library_fixture_equals_registry(reg)
-    live = live_probe(reg)
-    m = ledger_keeps_basis(reg)
     synthetic = dict(reg["ndp.en1992.k1-shear"], status="verified", evidence="no library")
     try:
         verified_flags_are_library_backed({"x": synthetic})
-        raise SystemExit("negative control did not fail")
     except AssertionError:
-        pass
-    print(f"ndp library evidence ok: {n} library rows, {m} ledger rows, live probe {live}")
+        return
+    raise AssertionError("negative control did not fail")
 
-if __name__ == "__main__":
-    main()
+
+def fixture_equals(ctx):
+    library_fixture_equals_registry(registry())
+
+
+def recomputed_live(ctx):
+    live_probe(registry())
+
+
+def ledger_basis(ctx):
+    ledger_keeps_basis(registry())
+
+
+LAWS = {
+    "ndp-library-evidence-flags-backed": flags_backed,
+    "ndp-library-evidence-fixture-equals-registry": fixture_equals,
+    "ndp-library-evidence-recomputed-live": recomputed_live,
+    "ndp-library-evidence-ledger-basis": ledger_basis,
+}
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(law):
+        def handle(ctx):
+            law(ctx)
+            return Outcome({"law": ctx.scenario["id"], "violations": 0})
+
+        return handle
+
+    built = Adapter("python")
+    for name, law in LAWS.items():
+        built = built.subject(name, serve(law))
+    return built

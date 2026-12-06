@@ -1,5 +1,15 @@
 {
   "version": 1,
+  "statusRound": {
+    "instance": "main",
+    "paths": ["/main/ac/0000000000000000000000000000000000000000000000000000000000000000", "/main/v1/cache/semio-probe", "/status"],
+    "response": 404
+  },
+  "incompleteStatus": {
+    "prefix": "{",
+    "timeoutSeconds": 1,
+    "fault": {"reason": "unreachable", "status": 200}
+  },
   "digests": {
     "hello": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
     "world": "486ea46224d1bb4fb680f34f7c9ad96a8f24ec88be73ea8e5a6c65260e9cb8a7",

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { maximumTerrainBrowserRaster } from "./terrain-browser-fixtures.mjs";
 import { requireTerrainBrokerOfferV1 } from "./terrain-broker-preflight.mjs";
+import { paintedMapFrame } from "./map-frame-acceptance.mjs";
 
 const cliArgs = process.argv.slice(2);
 const requested = new URL(cliArgs.find((argument) => !argument.startsWith("--")) ?? "http://127.0.0.1:6070/");
@@ -51,30 +52,6 @@ let createdSpace;
 function complete(nextStage) {
   observed.completed.push(stage);
   stage = nextStage;
-}
-
-async function paintedMapFrame(canvas, role) {
-  const deadline = Date.now() + 10_000;
-  let distinct = 0;
-  try {
-    const png = await import("pngjs");
-    while (Date.now() < deadline) {
-      const image = png.PNG.sync.read(await canvas.screenshot({ timeout: Math.max(1, deadline - Date.now()), scale: "css", animations: "disabled" }));
-      const colors = new Set();
-      for (let y = 1; y < 12; y++) for (let x = 1; x < 12; x++) {
-        const offset = (Math.floor(y * image.height / 12) * image.width + Math.floor(x * image.width / 12)) * 4;
-        colors.add(`${image.data[offset] >> 3},${image.data[offset + 1] >> 3},${image.data[offset + 2] >> 3}`);
-      }
-      distinct = colors.size;
-      if (distinct > 2) return { painted: true, distinct };
-      await new Promise(resolve => setTimeout(resolve, Math.min(80, Math.max(0, deadline - Date.now()))));
-    }
-  } catch (error) {
-    console.log(JSON.stringify({ event: "map-frame-unavailable", stage: "shell-map", role, reason: String(error) }));
-    return { painted: false, distinct };
-  }
-  console.log(JSON.stringify({ event: "map-frame-unavailable", stage: "shell-map", role, distinct }));
-  return { painted: false, distinct };
 }
 
 async function drag(source, x, y) {
@@ -437,14 +414,12 @@ try {
   assert(bounds && bounds.width > 100 && bounds.height > 100, "GIS Map opens a usable canvas");
   observed.map = { app: await map.getAttribute("data-surface-app-id"), document: await map.getAttribute("data-surface-document-id"), width: bounds.width, height: bounds.height };
   assert(observed.map.document, "GIS Map Editor exposes its artifact document ID");
+  observed.map.editorFrame = await paintedMapFrame(canvas, "editor");
   if (mapOnly) {
-    observed.map.editorFrame = await paintedMapFrame(canvas, "editor");
-    if (observed.map.editorFrame.painted) {
-      const path = join(generated, "gis-map-signed-editor-first.png");
-      await map.screenshot({ path, timeout: 30_000 });
-      observed.map.editorScreenshot = path;
-      console.log(JSON.stringify({ event: "map-editor-captured", stage: "shell-map", path, document: observed.map.document, distinct: observed.map.editorFrame.distinct }));
-    }
+    const path = join(generated, "gis-map-signed-editor-first.png");
+    await map.screenshot({ path, timeout: 30_000 });
+    observed.map.editorScreenshot = path;
+    console.log(JSON.stringify({ event: "map-editor-captured", stage: "shell-map", path, document: observed.map.document, distinct: observed.map.editorFrame.distinct }));
   }
   complete("add a Map position and exercise signed history");
   const mapWindow = map.locator("xpath=ancestor::*[@data-slot='window-body']");
@@ -507,15 +482,12 @@ try {
   await mapViewer.locator(".semio-tiled-map-host canvas").waitFor({ state: "visible", timeout: 120_000 });
   assert.equal(await mapViewer.getAttribute("data-surface-document-id"), observed.map.document);
   observed.map.viewer = await mapViewer.getAttribute("data-surface-app-id");
+  observed.map.viewerFrame = await paintedMapFrame(mapViewer.locator(".semio-tiled-map-host canvas"), "viewer");
   if (cliArgs.includes("--capture-map-viewer")) {
-    const frame = mapOnly ? await paintedMapFrame(mapViewer.locator(".semio-tiled-map-host canvas"), "viewer") : undefined;
-    if (mapOnly) observed.map.viewerFrame = frame;
-    if (!mapOnly || frame.painted) {
-      const path = join(generated, mapOnly ? "gis-map-signed-viewer-first.png" : "gis-map-signed-viewer.png");
-      await mapViewer.screenshot({ path, timeout: 30_000 });
-      observed.map.screenshot = path;
-      console.log(JSON.stringify({ event: "map-viewer-captured", stage: mapOnly ? "shell-map" : "shell", path, document: observed.map.document, ...(frame ? { distinct: frame.distinct } : {}) }));
-    }
+    const path = join(generated, mapOnly ? "gis-map-signed-viewer-first.png" : "gis-map-signed-viewer.png");
+    await mapViewer.screenshot({ path, timeout: 30_000 });
+    observed.map.screenshot = path;
+    console.log(JSON.stringify({ event: "map-viewer-captured", stage: mapOnly ? "shell-map" : "shell", path, document: observed.map.document, distinct: observed.map.viewerFrame.distinct }));
   }
   await switchTo("editor");
   await map.waitFor({ timeout: 120_000 });

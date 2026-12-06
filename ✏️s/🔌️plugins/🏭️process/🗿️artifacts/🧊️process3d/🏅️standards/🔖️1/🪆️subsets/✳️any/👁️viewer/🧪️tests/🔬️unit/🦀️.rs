@@ -102,7 +102,7 @@ async fn viewer_host_events_preserve_document_and_history() {
 
     let args = semio_framework::DslValue::from(&serde_json::json!({ "commandId": "shell.panelToggle", "label": { "en": "Toggle panel", "de": "Panel umschalten" } }));
     let admitted = dispatch_fixture_action(&mut app, "noteShellCommand", Some(args), &actor, &mut identity, scope.cx(), policy.maintenance).await.expect("shell note admission");
-    let settled = semio_plugin::app::settle_framework_reserved_admission(&mut app, admitted, scope.cx()).await.expect("shell note settlement");
+    let settled = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app, admitted, scope.cx()).await.expect("shell note settlement");
     assert!(settled.mutations.is_empty());
     let patch = app.render_ctx().history_patch(true).await.expect("history patch");
     let row = patch.upserts.iter().find(|row| row.action_id == "shell.panelToggle").expect("shell note appears in Viewer history");

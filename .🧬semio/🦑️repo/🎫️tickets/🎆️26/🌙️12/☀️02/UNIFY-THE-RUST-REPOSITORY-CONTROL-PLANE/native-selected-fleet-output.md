@@ -1,0 +1,15 @@
+# Native selected-worker output
+
+A long-lived Rust actor implements the ordered output protocol for the selected-worker requester through a bounded private command. It accepts a session nonce and one decoded ActionResult stderr record per JSON line. It verifies the inner chunk shape, nonce, index and byte offset, streams incremental UTF-8, and emits the source-reported origin with each accepted piece. The origin remains observational. The authenticated request and final worker identity belong to the existing execution owner.
+
+Each exchange flushes immediately. EOF releases the session. Malformed input, a mismatching sequence, and terminal chunks stop it. The actor admits at most the existing checkout policy’s raw chunk limit, plus bounded outer JSON escaping. Its first-party base64 path handles the same alphabet, padding and partial tails as the existing schema and retained decoder. It has no new runtime library or network dependencies.
+
+Two maintained Rust tests passed. Fourteen separate actor process exchanges matched the shared language-neutral corpus, including split multibyte text, split BOM, replacement characters, terminal remainders in the stream decoder, malformed records and repeated positions. Independent Python and the retained follower agree. A live pipe test kept stdin open, observed progress before EOF, then confirmed a clean exit. Invalid handshakes and oversized lines were refused.
+
+The selected requester now uses the native decoder through its launcher-bound binary. The integrated debug executable with SHA-256 `8e852f948181fd76502cdfe26063508647ec1491c9e7df373383a7bc34423302` passed the 14-process wire suite. Both checkout and selected remote-operation suites ran on this exact binary. Seventy-three tests passed with 1,146 assertions in the main run. The separate opt-in readiness check passed seven assertions, covering all 74 tests. The accepted named-worker fixture used controlled transport. A delayed content read did not reverse terminal success or emit late output. Runtime on an enrolled Windows worker and a new optimized release remain outstanding.
+
+The first integration exceeded the Windows CLI source allowance by two files and 37 active lines. Moving stream ownership into the dedicated Rust crate brought the Windows CLI back to 191 files and 18,412 lines. All 383 selected first-party units passed source-envelope checks on each of macOS, Linux and Windows. Six shared process-capture fixtures passed for fragmented, oversized, malformed and unterminated lines. Fragmented reads now grow one reusable buffer geometrically; complete lines from one read can decode directly.
+
+[Integrated requester suite](🗑️generated/routes/fleet-native-output-extracted-all.log) · [Scoped TypeScript](🗑️generated/routes/ts-fleet-native-output-final.log) · [Cross-platform source budgets](fleet-stream-source-envelope.md) · [Fragmented line tests](🗑️generated/routes/fleet-fragmented-capture.log)
+
+[Language-neutral validation](FLEET-CHUNK-STREAM-NEUTRAL.md) · [Rust and subprocess checks](🗑️generated/routes/native-fleet-output-session.log) · [Live pipe proof](🗑️generated/routes/native-fleet-output-live.log)

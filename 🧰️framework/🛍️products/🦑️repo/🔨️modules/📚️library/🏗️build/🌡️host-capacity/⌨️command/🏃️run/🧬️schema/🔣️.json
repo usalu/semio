@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/repo/build/capacity/public-run/v1",
+  "title": "Scheduled capacity execution",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "worker": "--execute-scheduled-capacity-run-v1",
+        "historyWorker": "--observe-compiler-capacity-history-v1",
+        "maximumHistoryMilliseconds": 3000,
+        "prefix": ".run-",
+        "request": "request.json",
+        "cancel": "cancel",
+        "started": "started",
+        "maximumBytes": 65536,
+        "schedulerEnvironment": "SEMIO_NATIVE_CAPACITY_SCHEDULER"
+      }
+    },
+    "UnitPeak": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "peakMegabytes"],
+      "properties": {
+        "version": {"const": 1},
+        "peakMegabytes": {"type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991}
+      }
+    },
+    "Dispatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "id",
+        "parentPid",
+        "address",
+        "weight",
+        "language"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{8,32}$"
+        },
+        "parentPid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "language": {
+          "enum": [
+            "en",
+            "de"
+          ]
+        },
+        "scheduler": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "agent",
+            "options"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            },
+            "agent": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$ref": "#/definitions/Dispatch"
+}

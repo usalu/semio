@@ -1,0 +1,15 @@
+{
+ "rebase": [
+  {"name":"a path under the former root moves","former":"/lanes/repo-3","live":"/lanes/repo-8","value":{"rows":[{"kind":"lstat","path":"/lanes/repo-3/a/Cargo.toml","fact":"file"}]},"expected":{"rows":[{"kind":"lstat","path":"/lanes/repo-8/a/Cargo.toml","fact":"file"}]}},
+  {"name":"the root itself and a JSON question that names it move","former":"/lanes/repo-3","live":"/lanes/repo-8","value":{"rows":[{"kind":"global","path":"[\"owner-registry\",\"/lanes/repo-3\",[\"row\",\"x\"]]","fact":"\"abc\""},{"kind":"readdir","path":"/lanes/repo-3","fact":["a"]}]},"expected":{"rows":[{"kind":"global","path":"[\"owner-registry\",\"/lanes/repo-8\",[\"row\",\"x\"]]","fact":"\"abc\""},{"kind":"readdir","path":"/lanes/repo-8","fact":["a"]}]}},
+  {"name":"a longer sibling name is not the root","former":"/lanes/repo","live":"/lanes/other","value":{"rows":[{"kind":"lstat","path":"/lanes/repo-3/a","fact":"file"},{"kind":"lstat","path":"/lanes/repo/a","fact":"file"}]},"expected":{"rows":[{"kind":"lstat","path":"/lanes/repo-3/a","fact":"file"},{"kind":"lstat","path":"/lanes/other/a","fact":"file"}]}},
+  {"name":"a root nested in the live root is refused","former":"/lanes/repo-3/inner","live":"/lanes/repo-3","value":{"rows":[]},"expected":null},
+  {"name":"a live root nested in the former root is refused","former":"/lanes/repo-3","live":"/lanes/repo-3/inner","value":{"rows":[]},"expected":null},
+  {"name":"relative roots are refused","former":"lane-3","live":"lane-8","value":{"rows":[]},"expected":null},
+  {"name":"equal roots are refused","former":"/lanes/repo-3","live":"/lanes/repo-3","value":{"rows":[]},"expected":null}
+ ],
+ "owners": [
+  {"index":0,"former":"/lanes/repo-3","live":"/lanes/repo-8"},
+  {"index":1,"former":"/lanes/repo-3","live":"/lanes/repo-8"}
+ ]
+}

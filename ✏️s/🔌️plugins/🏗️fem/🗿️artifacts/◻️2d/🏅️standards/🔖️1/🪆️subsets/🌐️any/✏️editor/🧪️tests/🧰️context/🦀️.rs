@@ -4,7 +4,7 @@ use semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::win
 use semio_s_artifact_fem_2d_editor_results_window::editor::fem2d::modes::edit::windows::results as results_window;
 use semio_framework_value::DslValue;
 use semio_plugin::artifact_app_laws::{
-    OriginalFixtureScope, close_registered_fixture_app, dispatch_fixture_action,
+    FixtureUiArena, OriginalFixtureScope, close_registered_fixture_app, dispatch_fixture_action,
     dispatch_original_fixture_command, fixture_identity, fixture_mounted_policy, load_document, meta,
     new_app_with_registry_boxed, render_registered_fixture_app, settle_history_verb,
     settle_registered_typed_operation,
@@ -25,7 +25,8 @@ use std::time::{Duration, Instant};
 /// framework's exact close loop when it goes out of scope (the store's `Drop` demands the
 /// terminal-empty witness; a test that already called [`close`] drops a closed shell, a no-op).
 /// Field `1` is the fixture's ONE original caller scope: every call that needs a `cx` threads `app.1.cx()`, and the scope pays the caller's terminal retirement after the paid app close.
-pub struct Fem2dApp(pub VcsArtifactApp<EditorApp<Fem2dPlayApp>>, pub OriginalFixtureScope);
+/// Field `2` holds the thread's UI value arena for the app's whole life, so every render joins it instead of paying one arena birth and close of about a second in a debug build.
+pub struct Fem2dApp(pub VcsArtifactApp<EditorApp<Fem2dPlayApp>>, pub OriginalFixtureScope, pub FixtureUiArena);
 
 impl std::ops::Deref for Fem2dApp {
     type Target = VcsArtifactApp<EditorApp<Fem2dPlayApp>>;
@@ -61,13 +62,14 @@ pub(super) use initialized_manifest::manifest;
 semio_plugin::history_edit_acceptance_law!("fem", Fem2dPlayApp, manifest, "../../../../../../..");
 
 pub fn fem2d_app() -> Fem2dApp {
+    let arena = FixtureUiArena::admit();
     let scope = OriginalFixtureScope::admit();
     let mut identity = fixture_identity();
     let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry_boxed::<EditorApp<Fem2dPlayApp>>(
         manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), fixture_mounted_policy(), &mut identity,
     ));
     ::semio_framework_async::poll::resolve_ready(app.bind_instance_id(FEM2D_TEST_INSTANCE));
-    Fem2dApp(*app, scope)
+    Fem2dApp(*app, scope, arena)
 }
 
 /// 🪪️ The instance id every `meta("local")` dispatch is stamped with.
@@ -162,7 +164,7 @@ async fn finish_dispatch(app: &mut Fem2dApp, mut invoked: InvocationResult) -> I
     let settled = settle_registered_typed_operation(&mut app.0, FEM2D_TEST_INSTANCE, fixture_mounted_policy(), &mut identity, app.1.cx()).await.expect("settle the typed operation");
     invoked.requested_effects.extend(settled.effects);
     for effect in &invoked.requested_effects {
-        if let Effect::LoadDocument { pack, spr } = effect {
+        if let Effect::LoadDocument { pack, spr } | Effect::LoadOperationDocument { pack, spr, .. } = effect {
             let files = store::os_store::serialization::ArtifactPackFiles { pack: pack.clone(), spr: spr.clone(), ops: String::new() };
             load_document(&mut app.0, &files, &mut identity, app.1.cx()).await.expect("test host applies load-document effect");
         }

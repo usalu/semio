@@ -3,17 +3,19 @@ import {resolve} from "node:path";
 import {resolveLanguageV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {STAGE_RUN_PROTOCOL_V1,stageTestV1,stageTypecheckV1,type StageRunCommandV1,type StageRunLanguageV1,type StageRunPortsV1,type StageRunResultV1} from "../🟦️.ts";
+import {STAGE_RUN_PROTOCOL_V1,stageTestV1,stageTypecheckV1,type StageRunCommandV1,type StageRunLanguageV1,type StageRunResultV1} from "../🟦️.ts";
+import {stageLockV1} from "../🔒️lock/🟦️.ts";
+import {stageCargoV1,type StageCargoPortsV1} from "../🦀️cargo/🟦️.ts";
 import {refuseStageRunV1,stageRunTextV1} from "../📖️texts/🟦️.ts";
 
 /** 🔌️ What the command touches besides the checkout; tests replace them. */
-export type StageCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:StageRunPortsV1}>;
+export type StageCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:StageCargoPortsV1}>;
 
-/** 🧮️ Reads `stage test|typecheck <stage> [--resync] [--json] [--lang en|de] [--] [<file>...]`. */
-export function stageArgumentsV1(args:readonly string[]):Readonly<{command:StageRunCommandV1;stage:string;files:readonly string[];json:boolean;resync:boolean;language?:StageRunLanguageV1}>{
- const words:string[]=[],files:string[]=[];let json=false,resync=false,language:string|undefined,tail=false;
+/** 🧮️ Reads `stage test|typecheck|lock|cargo <stage> [--store=<store>] [--configuration=<configuration>] [--resync] [--json] [--lang en|de] [--] [<file>...]`. */
+export function stageArgumentsV1(args:readonly string[]):Readonly<{command:StageRunCommandV1;stage:string;files:readonly string[];json:boolean;resync:boolean;store?:string;configuration?:string;language?:StageRunLanguageV1}>{
+ const words:string[]=[],files:string[]=[];let json=false,resync=false,language:string|undefined,store:string|undefined,configuration:string|undefined,tail=false;
  for(let index=0;index<args.length;index++){
-  const argument=args[index]!;
+  let argument=args[index]!;
   if(tail){files.push(argument);continue;}
   if(argument==="--"){tail=true;continue;}
   if(argument==="--json"){json=true;continue;}
@@ -23,19 +25,26 @@ export function stageArgumentsV1(args:readonly string[]):Readonly<{command:Stage
    if(value===undefined)throw refuseStageRunV1("usage","option.value",{option:"--lang"});
    language=value;continue;
   }
+  for(const option of ["store","configuration"] as const)if(argument==="--"+option||argument.startsWith("--"+option+"=")){
+   const value=argument==="--"+option?args[++index]:argument.slice(option.length+3);
+   if(value===undefined)throw refuseStageRunV1("usage","option.value",{option:"--"+option});
+   if(option==="store")store=value;else configuration=value;
+   argument="";break;
+  }
+  if(argument==="")continue;
   if(argument.startsWith("--"))throw refuseStageRunV1("usage","option.unknown",{option:argument});
   if(words.length<2)words.push(argument);else files.push(argument);
  }
  if(language!==undefined&&language!=="en"&&language!=="de")throw refuseStageRunV1("usage","language.unknown",{value:language});
  const command=words[0] as StageRunCommandV1;
  if(words.length<2||!(STAGE_RUN_PROTOCOL_V1.commands as readonly string[]).includes(command))throw refuseStageRunV1("usage","usage");
- return {command,stage:words[1]!,files,json,resync,...language===undefined?{}:{language:language as StageRunLanguageV1}};
+ return {command,stage:words[1]!,files,json,resync,...store===undefined?{}:{store},...configuration===undefined?{}:{configuration},...language===undefined?{}:{language:language as StageRunLanguageV1}};
 }
 
 /** 🖨️ Renders a result: the lines of the gate and the verdict. */
 export const renderStageResultV1=(result:StageRunResultV1,language:StageRunLanguageV1):string=>[...result.lines,stageRunTextV1(language,`verdict.${result.status}` as "verdict.passed",{command:result.command,seconds:result.seconds})].join("\n");
 
-/** ▶️ Runs `repo stage test|typecheck <stage>` at a lowered priority (`niceness`); Ctrl-C and SIGTERM cancel between files. Exit code: 0 passed, 1 failed, 2 refused, 3 not verified, 130 cancelled. */
+/** ▶️ Runs `repo stage test|typecheck|lock|cargo <stage>` at a lowered priority (`niceness`); Ctrl-C and SIGTERM cancel between files. Exit code: 0 passed, 1 failed, 2 refused, 3 not verified, 130 cancelled. */
 export async function runStageCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:StageCommandPortsV1={}):Promise<number>{
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language as StageRunLanguageV1,notice=ports.notice??writeDiagnosticLineV1,controller=new AbortController(),abort=():void=>controller.abort();
  try{
@@ -44,8 +53,8 @@ export async function runStageCliV1(root:string,args:readonly string[],environme
   process.once("SIGINT",abort);process.once("SIGTERM",abort);
   let result:StageRunResultV1;
   try{
-   const request={root,directory:resolve(ports.directory??process.cwd(),options.stage),files:options.files,language:shown,environment,cwd:ports.directory??process.cwd(),notice,signal:controller.signal,resync:options.resync};
-   result=await (options.command==="test"?stageTestV1:stageTypecheckV1)(request,ports.run);
+   const request={root,directory:resolve(ports.directory??process.cwd(),options.stage),files:options.files,language:shown,environment,cwd:ports.directory??process.cwd(),notice,signal:controller.signal,resync:options.resync,...options.store===undefined?{}:{store:options.store},...options.configuration===undefined?{}:{configuration:options.configuration}};
+   result=await ({test:stageTestV1,typecheck:stageTypecheckV1,lock:stageLockV1,cargo:stageCargoV1})[options.command](request,ports.run);
   }finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
   write(options.json?JSON.stringify(result,null,2):renderStageResultV1(result,shown));
   return result.status==="passed"?0:result.status==="failed"?1:result.status==="unverified"?3:130;

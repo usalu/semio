@@ -412,7 +412,7 @@ where
     A::Snapshot: semio_framework_value::ToValue,
 {
     let report = paint_report::<A::Family>(document);
-    crate::context_menu_items(&semio_framework_value::ToValue::to_value(document), &crate::request_probe(request), &crate::host_context(), &|id| crate::governing_check_index(&report, id), german)
+    crate::context_menu_items(&semio_framework_value::ToValue::to_value(document), &crate::request_probe(request), &crate::host_context(), &|id| crate::governing_check_id(&report, id), &|index| report.checks.get(index).map(|check| check.id.clone()), german)
 }
 
 /// 🏷️ The `{collection, ids}` args of an entity command from the payload strings (`ids_json` is a JSON string array).
@@ -475,6 +475,12 @@ where
     events
 }
 
+/// 🔖️ The lane event of a selection command: the check its id names in the report of the document, none when the report no longer holds it.
+fn selected_check_event<A: NormLiveEditor>(command: &A::Command, document: &A::Snapshot) -> Option<LaneEvent> {
+    let semio_s_plugin_norm_results_config::mutations::NormResultsWindowConfigMutation::ChangeSelectedCheckId(selected) = A::selected_check_window_mutation(command)?;
+    Some(LaneEvent::ViewCheck(crate::check_position(&paint_report::<A::Family>(document), selected.id.as_deref())))
+}
+
 /// 🫧️ The ephemeral reducer of the live commands (an open touch Edit menu closes on any command but its own open and close, so an action ends the menu): folds the lane events of the command into the transient (and mirrors the open drags of the peers into it), publishes the open drag on the presence through the 30 Hz gate and drives the evaluation debounce; nothing here touches the document.
 pub fn live_ephemeral<A: NormLiveEditor>(command: &A::Command, doc: &ArtifactView<'_, A::Snapshot>, presence: &PresenceView<'_, A::Presence>, transient: &TransientView<'_, A::Transient>) -> (Vec<A::PresenceMutation>, Vec<A::TransientMutation>)
 where
@@ -483,7 +489,7 @@ where
     A::Presence: LanePresence<Mutation = A::PresenceMutation>,
 {
     let current = transient.snapshot.lane();
-    let view_event = A::view_event(command);
+    let view_event = A::view_event(command).or_else(|| selected_check_event::<A>(command, doc.snapshot));
     let closes_menu = crate::menu_closes(current.view.menu, view_event.as_ref());
     let mut events = match (view_event, A::live_invocation(command)) {
         (Some(event), _) => vec![event],
@@ -538,10 +544,10 @@ where
     Ok(crate::norm_interaction_topology_filtered(domain, &semio_framework_value::ToValue::to_value(document), &scene, &report, None))
 }
 
-/// 🔗️ The view effects of the click on check row `check`: the framework selection of its owner entity in the interaction `domain` (the viewport then frames it, the lane carries the check); none for a document-level check or an unknown row.
-pub fn live_check_focus_effects<A: NormLiveEditor>(document: &A::Snapshot, check: Option<u32>, domain: &str) -> Vec<semio_plugin::Effect> {
-    let Some(index) = check else { return Vec::new() };
+/// 🔗️ The view effects of the click on the check row with id `check`: the framework selection of its owner entity in the interaction `domain` (the viewport then frames it, the lane carries the check); none for a document-level check or an unknown id.
+pub fn live_check_focus_effects<A: NormLiveEditor>(document: &A::Snapshot, check: Option<&str>, domain: &str) -> Vec<semio_plugin::Effect> {
     let report = paint_report::<A::Family>(document);
+    let Some(index) = crate::check_position(&report, check) else { return Vec::new() };
     crate::check_selection_effect(domain, &report, index as usize).into_iter().collect()
 }
 
@@ -711,7 +717,6 @@ macro_rules! norm_live_editor {
             fn view_event(command: &$command) -> Option<$crate::LaneEvent> {
                 match command {
                     $command::ViewportAct(p) => $crate::view_event(&p.action, p.text.as_deref(), p.number),
-                    $command::SetSelectedCheckIndex(p) => Some($crate::LaneEvent::ViewCheck(p.index)),
                     _ => None,
                 }
             }
@@ -745,7 +750,3 @@ macro_rules! norm_live_editor {
         }
     };
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;

@@ -40,8 +40,8 @@ fn run_case(fixture: &DslValue, case: &DslValue) {
     let name = case.get("id").and_then(DslValue::as_str).expect("case id");
     let mut models = models_for(fixture, case);
     let before: Vec<CadPrimitiveHashes> = models.iter().map(|model| primitive_hashes(&model.geometry)).collect();
-    let edit = case.get("edit").expect("edit");
-    let edit = CadGeometryEdit::TranslatePrimitive { primitive_id: edit.get("primitiveId").and_then(DslValue::as_str).expect("primitive").to_string(), delta: triple(edit.get("delta").expect("delta")) };
+    let moves = case.get("edit").and_then(|edit| edit.get("moves")).and_then(DslValue::as_array).expect("moves");
+    let edit = CadGeometryEdit::TranslatePrimitives { moves: moves.iter().map(|entry| CadPrimitiveMove { primitive_id: entry.get("primitiveId").and_then(DslValue::as_str).expect("primitive").to_string(), delta: triple(entry.get("delta").expect("delta")) }).collect() };
     let origin = case.get("origin").and_then(DslValue::as_str).expect("origin");
     let outcome = apply_linked_edit(&mut models, origin, &edit).expect(name);
     let expect = case.get("expect").expect("expect");
@@ -102,7 +102,7 @@ fn language_agnostic_linked_editing_cases_hold() {
 fn an_unknown_primitive_or_model_is_an_error() {
     let fixture = fixture();
     let mut models = models_for(&fixture, &fixture.get("cases").and_then(DslValue::as_array).expect("cases")[0]);
-    let edit = CadGeometryEdit::TranslatePrimitive { primitive_id: "nope".into(), delta: [1.0, 0.0, 0.0] };
+    let edit = CadGeometryEdit::TranslatePrimitives { moves: vec![CadPrimitiveMove { primitive_id: "nope".into(), delta: [1.0, 0.0, 0.0] }] };
     assert_eq!(apply_linked_edit(&mut models, "shape", &edit), Err(CadLinkedEditError::UnknownPrimitive("nope".into())));
     assert_eq!(apply_linked_edit(&mut models, "ghost", &edit), Err(CadLinkedEditError::UnknownModel("ghost".into())));
 }
@@ -112,6 +112,6 @@ fn a_model_without_shared_primitives_is_never_warned() {
     let fixture = fixture();
     let mut models = models_for(&fixture, &fixture.get("cases").and_then(DslValue::as_array).expect("cases")[0]);
     models.push(CadLinkedModel { id: "stranger".into(), geometry: CadGeometry::default() });
-    let edit = CadGeometryEdit::TranslatePrimitive { primitive_id: "ev1".into(), delta: [1.0, 0.0, 0.0] };
+    let edit = CadGeometryEdit::TranslatePrimitives { moves: vec![CadPrimitiveMove { primitive_id: "ev1".into(), delta: [1.0, 0.0, 0.0] }] };
     assert!(apply_linked_edit(&mut models, "shape", &edit).expect("edit").warnings.is_empty());
 }

@@ -62,3 +62,16 @@ test("the public inventory declares the native graph requests selected for each 
   }
  }finally{db.close();}
 });
+
+test("the public inventory exposes the bootstrap each backend requires",()=>{
+ const db=new Database(":memory:");
+ try{
+  const catalog=JSON.stringify(operations.operations);
+  const statement=db.query("SELECT json_extract(value,'$.requires') AS fallback,json_extract(value,'$.toolRequirements') AS overrides FROM json_each(?) WHERE json_extract(value,'$.name')=?");
+  for(const row of defaultBuildRoutesV1().operations){
+   const model=statement.get(catalog,row.operation) as {fallback:string;overrides:string|null};
+   expect(row.requires,row.operation).toBe(model.fallback);
+   expect(row.toolRequirements,row.operation).toEqual(model.overrides===null?undefined:JSON.parse(model.overrides));
+  }
+ }finally{db.close();}
+});

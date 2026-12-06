@@ -1,0 +1,51 @@
+import {createHash} from "node:crypto";
+import {readFileSync,realpathSync} from "node:fs";
+import {basename,isAbsolute,join,relative,resolve,sep} from "node:path";
+import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,withExistingCheckoutSnapshotV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+import {requireHeldCargoPreparationV1,requirePendingCargoPreparationBatchV1,requireCompletedCargoPreparationBatchV1,type HeldCargoPreparationV1,type CargoPreparationBatchV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
+import {cargoPreparationInputV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
+import {assertCargoPreparationCutBytesV1,assertCargoPreparationCutInputsV1,assertCargoPreparationCutObservationsV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts";
+import {componentSnapshotPlanV1} from "../🟦️.ts";
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+
+declare const claimBrand:unique symbol,pendingBrand:unique symbol;
+export type RetainedComponentClaimV1=Readonly<{readonly [claimBrand]:true}>;
+export type PendingRetainedComponentClaimV1=Readonly<{readonly [pendingBrand]:true}>;
+type Source=Readonly<{sourceRoot:string;sourceDigest:string}>;
+type Row=ReturnType<typeof requireHeldCargoPreparationV1>;
+type Scope={invocation:ScriptInvocation;control:ResourceLeaseControl;workspace:string;source:Source;rows:readonly Row[];expected:readonly string[];declarations:readonly string[];plugins:readonly string[];batch:CargoPreparationBatchV1;active:boolean;borrowing:boolean};
+const pending=new WeakMap<object,Scope>(),claims=new WeakMap<object,Scope>();
+const key=(manifest:string,packages:readonly string[])=>JSON.stringify([manifest,[...packages].sort()]);
+
+function checkSource(source:Source,workspace:string):void{
+ if(validateJsonSchemaSubset(schema,source).length||!isAbsolute(source.sourceRoot)||resolve(source.sourceRoot)!==source.sourceRoot)throw Error("Canonical retained component source required");
+ const root=source.sourceRoot,base=checkoutSnapshotBaseV1(workspace),id=checkoutSnapshotIdV1(source.sourceDigest);if(root!==join(base,id)||realpathSync(root)!==join(realpathSync(base),id))throw Error("Held managed component snapshot required");
+ const protocol=checkoutSnapshotProtocolV1(),receipt=JSON.parse(readFileSync(join(root,protocol.receiptName),"utf8")) as {origin?:string;digest?:string},digest=createHash("sha256").update(readFileSync(join(root,protocol.rowsName))).digest("hex");
+ if(receipt.origin!==workspace||receipt.digest!==source.sourceDigest||digest!==source.sourceDigest||basename(root)!==id)throw Error("Exact retained component source receipt required");
+}
+function check(scope:Scope,invocation:ScriptInvocation,control:ResourceLeaseControl):Source{
+ if(scope.invocation!==invocation)throw Error("Exact retained component Original required");requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(scope.control,control);checkResourceLeaseControl(control);checkSource(scope.source,scope.workspace);
+ if(scope.rows.some(row=>row.root!==scope.workspace)||JSON.stringify(scope.rows.map(row=>key(row.manifest,row.packages)).sort())!==JSON.stringify(scope.expected))throw Error("Exact retained component preparation set required");
+ for(const row of scope.rows){const local=relative(scope.workspace,row.lock.path);if(isAbsolute(local)||local===".."||local.startsWith(".."+sep)||!row.lock.sha256||cargoPreparationInputV1(scope.source.sourceRoot,join(scope.source.sourceRoot,local),"file").sha256!==row.lock.sha256)throw Error("Retained component lock differs from held preparation");assertCargoPreparationCutInputsV1(scope.workspace,scope.source.sourceRoot,row.inputs);assertCargoPreparationCutObservationsV1(scope.workspace,scope.source.sourceRoot,row.observations);assertCargoPreparationCutBytesV1(scope.workspace,scope.source.sourceRoot,row.recipes);}
+ return scope.source;
+}
+/** 🪪️ Requires the live retained source and exact completed preparation scope. */
+export function requireRetainedComponentClaimV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl):Source{if(!value||typeof value!=="object")throw Error("Live retained component claim required");const scope=claims.get(value);if(!scope?.active)throw Error("Live retained component claim required");return check(scope,invocation,control);}
+/** 🎯️ Requires an actual declared component package of this claim. */
+export function requireRetainedComponentClaimDeclarationV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,manifest:string,packageName:string):void{requireRetainedComponentClaimV1(value,invocation,control);if(!claims.get(value as object)!.declarations.includes(JSON.stringify([manifest,packageName])))throw Error("Exact retained component declaration required");}
+/** 🗺️ Projects only a nonempty selected subset of the retained source plan. */
+export function requireRetainedComponentClaimPlanV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,pluginIds:ReadonlySet<string>){const source=requireRetainedComponentClaimV1(value,invocation,control),scope=claims.get(value as object)!;if(!pluginIds.size||[...pluginIds].some(id=>!scope.plugins.includes(id)))throw Error("Selected retained components required");const plan=componentSnapshotPlanV1(scope.workspace,source.sourceRoot,pluginIds,"release");if(!plan.passes.length)throw Error("Nonempty retained component plan required");for(const pass of plan.passes)for(const row of pass.packages)if(!scope.declarations.includes(JSON.stringify([row.manifest,row.name])))throw Error("Exact retained component declaration required");return plan;}
+/** ⏳️ Records a non-authorizing claim under the exact still-held Cargo batch. */
+export async function prepareRetainedComponentClaimV1(invocation:ScriptInvocation,source:Source,control:ResourceLeaseControl,held:readonly HeldCargoPreparationV1[],batch:CargoPreparationBatchV1,pluginIds:ReadonlySet<string>):Promise<PendingRetainedComponentClaimV1>{
+ requireIssuedResourceControlInvocationV1(control,invocation);const members=Object.freeze([...held]);requirePendingCargoPreparationBatchV1(batch,members,control);const authority=readNativeCallerAuthorityV1(invocation.capabilities),workspace=authority.repositoryRoot;if(authority.original.buildMode!=="release"||!sameCallerCheckoutV1(authority.original,workspace)||!pluginIds.size)throw Error("Actual selected release component caller required");checkSource(source,workspace);const captured=Object.freeze({...source}),selected=Object.freeze([...pluginIds].sort());
+ requirePendingCargoPreparationBatchV1(batch,members,control);checkSource(captured,workspace);
+ const plan=componentSnapshotPlanV1(workspace,captured.sourceRoot,new Set(selected),"release"),expected=plan.passes.map(pass=>key(relative(workspace,pass.manifest).split(sep).join("/"),pass.packages.map(row=>row.name))).sort(),declarations=plan.passes.flatMap(pass=>pass.packages.map(row=>JSON.stringify([row.manifest,row.name]))),scope:Scope={invocation,control,workspace,source:captured,rows:Object.freeze(members.map(item=>requireHeldCargoPreparationV1(item,control))),expected:Object.freeze(expected),declarations:Object.freeze(declarations),plugins:selected,batch,active:false,borrowing:false};if(!expected.length)throw Error("Nonempty retained component plan required");check(scope,invocation,control);const token=Object.freeze({}) as PendingRetainedComponentClaimV1;pending.set(token,scope);return token;
+}
+/** 🔐️ Seals only after the actual preparation batch has released its lease. */
+export function sealRetainedComponentClaimV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,retainedControl:ResourceLeaseControl):RetainedComponentClaimV1{if(!value||typeof value!=="object")throw Error("Pending retained component claim required");const scope=pending.get(value);if(!scope)throw Error("Pending retained component claim required");requireCompletedCargoPreparationBatchV1(scope.batch,control);requireIssuedResourceControlInvocationV1(retainedControl,invocation);requireIssuedResourceControlRefinementV1(retainedControl,control);check(scope,invocation,control);pending.delete(value);const token=Object.freeze({}) as RetainedComponentClaimV1;claims.set(token,{...scope,control:retainedControl});return token;}
+/** 🧵️ Borrows a sealed claim and retires it after its consumer settles. */
+export async function withRetainedComponentClaimV1<T>(value:RetainedComponentClaimV1,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(claim:RetainedComponentClaimV1)=>Promise<T>):Promise<T>{const scope=claims.get(value);if(!scope||scope.borrowing||typeof body!=="function")throw Error("Sealed retained component claim required");if(scope.invocation!==invocation)throw Error("Exact retained component Original required");requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(scope.control,control);scope.borrowing=true;try{return await withExistingCheckoutSnapshotV1(scope.workspace,scope.source.sourceRoot,control.signal,async snapshot=>{if(snapshot.digest!==scope.source.sourceDigest)throw Error("Exact retained component source receipt required");scope.active=true;try{check(scope,invocation,control);const result=await body(value);check(scope,invocation,control);return result;}finally{scope.active=false;}});}finally{scope.borrowing=false;claims.delete(value);}}

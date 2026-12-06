@@ -293,7 +293,53 @@
       "networkDuringExecution": false
     }
   ],
-  "noOracleDecisions": [],
+  "noOracleDecisions": [
+    {
+      "id": "norm-editor-binding-laws",
+      "capabilities": [
+        "norm-demo-referential-integrity",
+        "norm-edit-bindings",
+        "norm-insert-bindings",
+        "norm-mutation-aggregate",
+        "norm-nested-edit",
+        "norm-operation-consistency",
+        "norm-payload-bindings",
+        "norm-sparse-patch",
+        "norm-time-travel"
+      ],
+      "rationale": "These laws bind this repository's own native mutation vocabulary, its schema aggregates and its editor surfaces: no third-party library knows the 15 norm families' leaf schemas, edit rules or inspector payloads. Confidence comes from the committed language-neutral corpora, from independent strict-Ajv membership and metaschema checks that never read the code under test, and from metamorphic laws (before/after/diff agreement, referential integrity, undo/redo restoration).",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
+      "coversMutations": false
+    },
+    {
+      "id": "norm-repository-source-laws",
+      "capabilities": [
+        "norm-binary-tags",
+        "norm-check-ownership",
+        "norm-check-stations",
+        "norm-handle-paths",
+        "norm-i18n-mutations",
+        "norm-i18n-sinks",
+        "norm-kind-kebab",
+        "norm-ndp-adoption",
+        "norm-ndp-library-evidence",
+        "norm-ndp-registry",
+        "norm-ndp-registry-law",
+        "norm-path-budget",
+        "norm-remedy-law",
+        "norm-source-budget"
+      ],
+      "rationale": "These laws judge this repository's own sources and registries: the byte budgets, the bilingual sinks, the mutation tags and kinds, the NDP registry and its provenance, the check ownership and station rules and the remedy law of the norm plugin. No third-party tool knows these statutes, so there is nothing to compare against. Confidence comes from the committed language-neutral vectors and fixtures, from synthetic negative controls the scripts run against themselves, from jsonschema and the installed engineering libraries where a law cites them, and from the Rust unit tests that assert the same vectors in the same crates.",
+      "substitutes": [
+        "specification-vectors",
+        "metamorphic-laws"
+      ],
+      "coversMutations": false
+    }
+  ],
   "oracleHostPackages": [
     {
       "implementation": "python",

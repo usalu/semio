@@ -67,6 +67,9 @@ pub fn gumball_step(
     let targets = if ids.is_empty() { selected } else { ids };
     if targets.iter().any(|id| semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_entity_id(id).is_none()) { return Err(Fault::from("fem3d.gumball.identity-refused")); }
     let tick = fem3d_gumball_tick(snapshot, targets, motion);
+    if tick.is_none() && matches!(phase, GesturePhase::Once) {
+        return Err(semio_s_artifact_fem_2d_editor::editor::fem2d::commands::gumball::empty_selection_fault());
+    }
     let window = context.and_then(|context| context.view_state.as_deref()).and_then(|view| view.window_id.clone()).unwrap_or_default();
     let transient = context.map(|context| context.transient.as_ref().clone()).unwrap_or_default();
     let base_revision: String = operation.canonical_base_revision.iter().map(|byte| format!("{byte:02x}")).collect();
@@ -91,6 +94,9 @@ fn gumball_once(verb: &str, motion: Fem3dGumballMotion, ids: &[String], phase: O
     let seed = doc.operation_optional().map(|operation| operation.authoring_seed.clone()).unwrap_or_default();
     if ids.iter().any(|id| semio_s_artifact_fem_3d_editor_interaction::editor::fem3d::interaction::fem3d_entity_id(id).is_none()) { return Err(Fault::from("fem3d.gumball.identity-refused")); }
     let tick = fem3d_gumball_tick(doc.snapshot, ids, motion);
+    if tick.is_none() {
+        return Err(semio_s_artifact_fem_2d_editor::editor::fem2d::commands::gumball::empty_selection_fault());
+    }
     let drive = fem_gumball_drive::<Fem3dGumballTool>(&Default::default(), "", verb, GesturePhase::Once, tick, &seed, "")?;
     Ok(match drive.committed {
         Some((reference, mutations)) if !seed.is_empty() => Emit { ui_scope: fem3d_transform_dirty_scope(), ..Emit::commit_transaction(reference, mutations) },

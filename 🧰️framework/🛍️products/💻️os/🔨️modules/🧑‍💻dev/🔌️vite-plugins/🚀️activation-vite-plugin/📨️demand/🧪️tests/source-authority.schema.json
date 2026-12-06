@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","required":["cut","root","replay","result"],"properties":{"cut":{"type":"boolean"},"root":{"type":["string","null"]},"replay":{"type":["string","null"]},"result":{"enum":["cut","replay","ordinary","refuse"]}},"additionalProperties":false}}

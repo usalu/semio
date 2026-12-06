@@ -205,21 +205,22 @@ export function nativeImageShardPartialTextV1(language:"en"|"de",values:Readonly
 /** 🧮️ Which images a reclaim pass kicks, by the same due rule as the single image. Pure and language-agnostic. */
 export function nativeImageShardReclaimDueV1(rule:NativeImageReclaimRuleV1,facts:readonly Readonly<{allocatedBytes:number;usedBytes:number;hostFreeBytes:number;sinceLastKickMilliseconds:number}>[],minimumIntervalMilliseconds?:number):readonly boolean[]{return facts.map(row=>nativeImageKickDueV1(rule,row,minimumIntervalMilliseconds));}
 /** 🔌️ What the per-image reclaim touches: the measurements of one image, its nonwaiting shared lease (`undefined` when an exclusive holder has it) and its kick port (`null` where the platform has none). */
-export type NativeImageShardReclaimPortsV1=Readonly<{measure(layout:NativeImageShardLayoutV1):Readonly<{allocatedBytes:number;usedBytes:number;hostFreeBytes:number;sinceLastKickMilliseconds:number}>|undefined;lease(layout:NativeImageShardLayoutV1):Promise<(()=>void)|undefined>;port(layout:NativeImageShardLayoutV1):NativeImageKickPortV1|null;kicked?(layout:NativeImageShardLayoutV1):void}>;
+export type NativeImageShardReclaimPortsV1=Readonly<{measure(layout:NativeImageShardLayoutV1):Readonly<{allocatedBytes:number;usedBytes:number;hostFreeBytes:number;sinceLastKickMilliseconds:number}>|undefined;lease(layout:NativeImageShardLayoutV1):Promise<(()=>void)|undefined>;port(layout:NativeImageShardLayoutV1):NativeImageKickPortV1|null;kicked?(layout:NativeImageShardLayoutV1,outcome:NativeImageKickOutcomeV1):void;backedOff?(layout:NativeImageShardLayoutV1):boolean}>;
 /** 📋️ What happened to one image in a reclaim pass. */
-export type NativeImageShardReclaimRowV1=Readonly<{id:string;status:"kicked"|"not-due"|"lease-held"|"unmeasured"|"no-port"|"failed";outcome?:NativeImageKickOutcomeV1;error?:unknown}>;
-/** 👟️ Kicks every due image of a partition one after the other, each under its own lease: an image whose lease is held, whose kick fails or that cannot be measured never stops the others, and the totals add up over the images that were kicked. Cancellation propagates at once. `effective` holds when at least one kicked image gave blocks back. */
+export type NativeImageShardReclaimRowV1=Readonly<{id:string;status:"kicked"|"not-due"|"backed-off"|"lease-held"|"unmeasured"|"no-port"|"failed";outcome?:NativeImageKickOutcomeV1;error?:unknown}>;
+/** 👟️ Kicks every due image of a partition one after the other, each under its own lease: an image whose lease is held, whose kick fails or that cannot be measured never stops the others, and the totals add up over the images that gave blocks back (an image that did not keeps its canary on the host and is reported by its row, never counted as reclaimed) while an image that gave nothing back is left alone by `backedOff`. Cancellation propagates at once. `effective` holds when at least one kicked image gave blocks back. */
 export async function reclaimNativeImageShardsV1(input:Readonly<{layouts:readonly NativeImageShardLayoutV1[];rule:NativeImageReclaimRuleV1;ports:NativeImageShardReclaimPortsV1;hooks:NativeImageKickHooksV1;minimumIntervalMilliseconds?:number}>):Promise<Readonly<{rows:readonly NativeImageShardReclaimRowV1[];beforeBytes:number;afterBytes:number;settled:boolean;effective:boolean}>>{
  const rows:NativeImageShardReclaimRowV1[]=[],{hooks,ports}=input;let beforeBytes=0,afterBytes=0,settled=true,effective=false;
  for(const[index,layout]of input.layouts.entries()){
   hooks.check();
   const facts=ports.measure(layout);if(facts===undefined){rows.push({id:layout.id,status:"unmeasured"});continue;}
   if(!nativeImageKickDueV1(input.rule,facts,input.minimumIntervalMilliseconds)){rows.push({id:layout.id,status:"not-due"});continue;}
+  if(ports.backedOff?.(layout)===true){rows.push({id:layout.id,status:"backed-off"});continue;}
   const port=ports.port(layout);if(port===null){rows.push({id:layout.id,status:"no-port"});continue;}
   const release=await ports.lease(layout);if(release===undefined){rows.push({id:layout.id,status:"lease-held"});continue;}
   try{
    const outcome=await kickNativeImageV1(port,{check:hooks.check,...hooks.sleep===undefined?{}:{sleep:hooks.sleep},...hooks.progress===undefined?{}:{progress:(done,total)=>hooks.progress!(Math.round((index+done/total)/input.layouts.length*100),100)}});
-   beforeBytes+=outcome.beforeBytes;afterBytes+=outcome.afterBytes;settled&&=outcome.settled;effective||=outcome.effective;ports.kicked?.(layout);rows.push({id:layout.id,status:"kicked",outcome});
+   if(outcome.effective){beforeBytes+=outcome.beforeBytes;afterBytes+=outcome.afterBytes;}settled&&=outcome.settled;effective||=outcome.effective;ports.kicked?.(layout,outcome);rows.push({id:layout.id,status:"kicked",outcome});
   }catch(error){hooks.check();rows.push({id:layout.id,status:"failed",error});}
   finally{release();}
  }

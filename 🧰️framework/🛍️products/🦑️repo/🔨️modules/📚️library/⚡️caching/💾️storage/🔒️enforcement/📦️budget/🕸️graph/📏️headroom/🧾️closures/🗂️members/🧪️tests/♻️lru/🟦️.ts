@@ -1,6 +1,7 @@
 import{afterAll,expect,test}from"bun:test";
 import openingCheckpointCases from "./🧾️opening-checkpoint.json" with {type:"json"};
 import cancellationCases from "./🧾️cancellation.json" with {type:"json"};
+import deadPinCases from "./🧾️dead-pin-grace.json" with {type:"json"};
 import{closeSync,fstatSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readSync,readdirSync,realpathSync,rmSync,utimesSync,writeFileSync,writeSync}from"node:fs";
 import{createHash}from"node:crypto";
 import{tmpdir}from"node:os";
@@ -207,12 +208,19 @@ test("a group whose owner checkpoint is pinned by a live pid keeps its oc packs 
  }
 });
 
-test("a pin dies with its holder: the pin file of a pid that is gone is removed by the next read and pins nothing",()=>{
- const root=mkdtempSync(join(realpathSync(tmpdir()),"lru-dead-pin-")),group="selections/"+"f".repeat(64);roots.push(root);
- const release=scan.pinInflightOptionalGroupV1(root,group,2147483000);
+test("a pin outlives its dead holder by the declared grace only, so a retry resumes from the checkpoints of a worker the memory guard stopped",()=>{
+ expect(scan.OPTIONAL_PIN_GRACE_MILLISECONDS_V1).toBe(deadPinCases.graceMilliseconds);
+ for(const row of deadPinCases.cases){
+  const root=mkdtempSync(join(realpathSync(tmpdir()),"lru-dead-pin-")),group="selections/"+"f".repeat(64),base=1800000000000;roots.push(root);
+  const release=scan.pinInflightOptionalGroupV1(root,group,row.holderAlive?process.pid:2147483000);
+  const seen=row.readsAtMs.map(at=>scan.pinnedOptionalUnitsV1(root,undefined,base+at).groups.has(group));
+  expect(seen,row.name).toEqual(row.pinned);
+  expect(readdirSync(join(root,"inflight")).length>0,row.name).toBe(row.pinned.at(-1));
+  release();
+ }
+ const root=mkdtempSync(join(realpathSync(tmpdir()),"lru-pin-release-")),group="selections/"+"f".repeat(64);roots.push(root);
+ scan.pinInflightOptionalGroupV1(root,group)();
  expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(false);
- expect(readdirSync(join(root,"inflight"))).toEqual([]);release();
- const live=scan.pinInflightOptionalGroupV1(root,group);expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(true);live();expect(scan.pinnedOptionalUnitsV1(root).groups.has(group)).toBe(false);
 });
 
 test("a held selected graph retains its checkpoints before the reader publishes its pin",async()=>{

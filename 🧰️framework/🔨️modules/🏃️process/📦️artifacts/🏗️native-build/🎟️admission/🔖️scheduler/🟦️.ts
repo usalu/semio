@@ -35,10 +35,15 @@ export function schedulerSelectedManifestV1(args:readonly string[],cwd:string):s
  return resolve(cwd,manifest??"Cargo.toml");
 }
 
-/** 📂️ Lists the manifest, its lockfile and every binary source Cargo reads for the bins. */
+/** 📂️ Lists the manifest, lockfile, binary sources and the scheduler's shared process owner. */
 export function schedulerInputsV1(manifest:string):readonly string[]{
- const document=runtimeParseTomlV1(readFileSync(manifest,"utf8")) as {bin?:Array<{path?:string}>},directory=dirname(manifest);
- return [manifest,join(directory,"Cargo.lock"),...(document.bin??[]).map(row=>resolve(directory,row.path??"src/main.rs"))];
+ const document=runtimeParseTomlV1(readFileSync(manifest,"utf8")) as {bin?:Array<{name?:string;path?:string}>},directory=dirname(manifest);
+ const inputs=[manifest,join(directory,"Cargo.lock")];
+ for(const row of document.bin??[]){
+  const source=resolve(directory,row.path??"src/main.rs");inputs.push(source);
+  if(row.name==="semio-build-scheduler")for(const path of schema.definitions.ProcessOwnerInputs.const)inputs.push(resolve(dirname(source),path));
+ }
+ return inputs;
 }
 
 /** 🔗️ Gives a Cargo hard-linked executable its own inode before recording its receipt. */

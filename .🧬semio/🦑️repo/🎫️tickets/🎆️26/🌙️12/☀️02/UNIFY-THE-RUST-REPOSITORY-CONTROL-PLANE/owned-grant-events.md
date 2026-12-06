@@ -1,0 +1,13 @@
+# Capacity grant events and fleet availability
+
+The physical grant writer now records phase transitions and declared memory needs from the scheduled process tree. It observes the process relationship outside the writer lock, then verifies the original grant generation again under the lock before publication. Retirement removes both sidecars. A bounded phase journal preserves event order and repeated transitions. A disabled reporting switch or an invalid phase cannot change the journal.
+
+The previous executable accepted a declaration from a process outside the grant's tree. The frozen macOS executable beginning `41bb63a37c6d` rejected both kinds of unrelated report while accepting legitimate concurrent reporters. In each language the public child recorded 11 phase events and a maximum demand of 8,192 MiB. SQLite independently computed the expected sequential phase order. The public run retired all of its files. All 15 Rust ledger tests and the managed TypeScript check passed. All 13 tests compiled for the ARM64 Linux capacity-ledger suite subsequently passed on an actual Linux 6.18.60 kernel. Test discovery and the serial transcript confirm that both the need and phase tests ran. The public supervisor and unrelated-reporter scenarios above were exercised on macOS. Windows execution remains open. [Linux test transcript](🗑️generated/routes/linux-owned-grant-events.serial) [Public receipt](🗑️generated/routes/owned-grant-events.json) · [Verifier](verify-public-capacity-need.py)
+
+## Fleet selection
+
+Public requests to run a doctor check found no available Windows checkout. Previously the English diagnostic repeated the operation name. It now identifies `win32-x64` in English and German. Zero or one candidate skips the fleet load query, and an empty set skips the native ranking subprocess. The corpus confirmed zero load reads in both cases. The remote-operation suites passed 43 tests with two skipped. A separate actual Linux worker declined during execution admission. A fleet heartbeat indicates presence, while scheduling a particular task requires a worker eligible to take it. [English public response](🗑️generated/routes/fleet-platform-en.log) · [German public response](🗑️generated/routes/fleet-platform-de.log) · [Linux worker decision](🗑️generated/routes/grant-event-fleet-linux-x64.log)
+
+## Build capacity
+
+A guarded cleanup removed 151 superseded incremental sessions after excluding active builds and obtaining Cargo's locks. APFS reported 1,297,887,232 bytes recovered. The physical free space immediately afterward was 2,349,256,704 bytes, below the 4 GiB cross-build admission floor. [Reclamation receipt](🗑️generated/routes/cold-logical-incremental-retirement.json)

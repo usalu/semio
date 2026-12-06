@@ -79,3 +79,19 @@ test("source owner protocol enforces hoisted contract and binds it into the runt
  expect(read.javascriptDependencySourceOwnerRuntimeV1()).toBe(digest(protocol));
  expect(digest({...protocol,sourceResolution:"prospective-unique-owner-bindings",unownedFallback:"refuse-before-follow",ambientFallback:"require-missing-to-filesystem-root"})).not.toBe(digest(protocol));
 });
+
+/** 🚚️ A provider link written under a former state root (relocation or reboot) resolves to the same generation below the current root instead of failing confinement. */
+test("provider link into a former state root resolves below the current root",async()=>{
+ const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Original provider walk artifact root required");const row=corpus.relocated;
+ await withBuildTestInvocationV1(async original=>{
+  const control=issued.createIssuedResourceControlV1(original,"dependencies:relocated-walk",0),root=mkdtempSync(join(artifacts,"rl-")),workspace=join(root,"s"),cache=join(root,"n"),a="a".repeat(64),ga=join(cache,"j",a.slice(0,20)),slot=join(ga,"w/0"),provider=join(ga,"node_modules/dep"),former=join(root,row.formerRoot,"j",a.slice(0,20),"node_modules/dep");
+  try{
+   for(const path of[join(workspace,"p"),join(slot,"node_modules"),provider])mkdirSync(path,{recursive:true});
+   const document={name:"relocated-p",version:"1.0.0",dependencies:{dep:"^1.0.0"}};writeFileSync(join(workspace,"p","package.json"),JSON.stringify(document));writeFileSync(join(workspace,"package.json"),JSON.stringify({name:"scope",version:"1.0.0"}));writeFileSync(join(slot,"package.json"),JSON.stringify(document));writeFileSync(join(provider,"package.json"),JSON.stringify({name:"dep",version:row.providerVersion}));
+   symlinkSync(join(slot,"node_modules"),join(workspace,"p","node_modules"),"dir");symlinkSync(former,join(slot,"node_modules/dep"),"dir");symlinkSync(join(ga,"node_modules"),join(workspace,"node_modules"),"dir");
+   const context=Object.freeze({root:cache,invocation:original,control,check:()=>leases.checkResourceLeaseControl(control),recheck:async()=>{leases.checkResourceLeaseControl(control);}}),input={version:1,requested:["."],owners:{version:1,scopes:[{manifest:"package.json",packages:["p"]}]},generations:[{scope:".",generation:a}]};
+   const result=await readJavascriptDependencySourceOwnerExecutionV1(workspace,context as never,control,input),edges=result.relations.flatMap(relation=>relation.edges.map(edge=>({name:edge.name,kind:edge.kind,range:edge.range,version:String(edge.provider?.version)})));
+   expect(edges).toEqual([row.expectedEdge]);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+},120000);

@@ -1,0 +1,28 @@
+[
+  {
+    "unit": "example|host|library",
+    "requested": 128,
+    "forecast": 512,
+    "floor": 1536,
+    "limit": 1536
+  },
+  {
+    "unit": "semio_s_artifact_bim_model_mut_any_190|wasm32-wasip2|library",
+    "forecast": 512,
+    "floor": 1997,
+    "limit": 1997
+  },
+  {
+    "unit": "example|host|final",
+    "forecast": 7263,
+    "floor": 4096,
+    "limit": 7263
+  },
+  {
+    "unit": "example|host|library",
+    "requested": 2048,
+    "forecast": 512,
+    "floor": 2048,
+    "limit": 2048
+  }
+]

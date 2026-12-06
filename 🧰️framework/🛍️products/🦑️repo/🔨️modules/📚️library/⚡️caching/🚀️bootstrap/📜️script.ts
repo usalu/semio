@@ -598,10 +598,11 @@ export class NxScript extends Script {
           env.NX_DAEMON = "false"; attemptStart = Date.now(); completed = launch(invocation.args);
           code = await new Promise<number>((accept, reject) => { completed.once("error", reject); completed.once("close", (value, signal) => accept(nxCloseCodeV1(value, signal, cancelled))); });
         }
-        if (code !== 0 && !cancelled && !invocation.watch) code = await settleNxRunReportedV1({ code, tail: graphChanges.get(completed)?.output.text() ?? "" }, invocation.args.join(" "), async () => {
+        const nxResult = async (value: number, from: typeof completed, since: number) => ({ code: value, tail: graphChanges.get(from)?.output.text() ?? "", ...(value === 0 ? {} : await nxSenderOfInterruptionV1(since)) });
+        if (code !== 0 && !cancelled && !invocation.watch) code = await settleNxRunReportedV1(await nxResult(code, completed, attemptStart), invocation.args.join(" "), async () => {
           check(); attemptStart = Date.now(); completed = launch(invocation.args);
           const next = await new Promise<number>((accept, reject) => { completed.once("error", reject); completed.once("close", (value, signal) => accept(nxCloseCodeV1(value, signal, cancelled))); });
-          return { code: next, tail: graphChanges.get(completed)?.output.text() ?? "" };
+          return nxResult(next, completed, attemptStart);
         }, { signal: actualPhase.signal });
         const closedAtMs=Date.now();
         if(pendingGeneration!==undefined&&code===0&&!cancelled&&!invocation.watch){
@@ -649,6 +650,14 @@ export function resolveNxInvocation(segments: string[], environment: NodeJS.Proc
 }
 //#endregion 🔖️NxScript
 
+
+/** 🕵️ The sender of an interruption that hit this process tree since `sinceMs`, as far as the host warden recorded it before it signalled (`{sender}`), nothing when no cancel record names a process below this one: a foreign `kill` leaves no record, which the report then says is unknown. */
+export async function nxSenderOfInterruptionV1(sinceMs:number,ancestor:number=process.pid):Promise<{sender?:string}>{
+ try{
+  const{readHostWardenCancelsBelowV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),rows=readHostWardenCancelsBelowV1(ancestor,sinceMs);
+  return rows.length===0?{}:{sender:rows.slice(0,3).map(row=>`host warden cancelled ${row.kind} pid ${row.pid} (${row.reason}, ${row.megabytes} MB, ${row.command.slice(0,80)}) at ${new Date(row.atMs).toISOString()} / Wächter beendete ${row.kind} pid ${row.pid} (${row.reason}, ${row.megabytes} MB) um ${new Date(row.atMs).toISOString()}`).join("; ")};
+ }catch{return {};}
+}
 
 /** 🪦️ The exit status of an Nx process that closed: a process that ended by a signal has no status (`null`), which was reported as a plain exit 1 and hid a kill from outside (this run did not send it unless `cancelled`); now it is said in both languages, with the signal, before the status 1 is reported. */
 export function nxCloseCodeV1(code:number|null,signal:NodeJS.Signals|null,cancelled:unknown):number{

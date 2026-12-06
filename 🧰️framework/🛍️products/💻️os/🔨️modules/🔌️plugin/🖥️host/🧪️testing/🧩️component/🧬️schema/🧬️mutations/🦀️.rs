@@ -36,3 +36,5 @@ impl protocol::OpBinary for Mutation {
     fn encode_op(&self)->Result<Vec<u8>,protocol::ProtocolError>{match *self{}}
     fn decode_op(_bytes:&[u8])->Result<Self,protocol::ProtocolError>{Err(protocol::ProtocolError::Malformed{what:"neutral-host-mutation",offset:0,detail:"fixture has no mutations".into()})}
 }
+semio_os_kernel::original_decoded_operation_receiving!(Mutation);
+semio_os_kernel::artifact_persisted_encoded_binary_operation!(Mutation);

@@ -29,6 +29,8 @@ pub mod tex;
 pub mod dotnet;
 #[path = "../../🧰️tool-registry/⌨️command/📥️capture/🦀️.rs"]
 pub mod tool_capture;
+#[path = "../../🧰️tool-registry/⌨️command/🚦️admission/🦀️.rs"]
+pub mod tool_admission;
 
 const ACTION_UNSUPPORTED:i32=76;
 static SERIAL:AtomicU64=AtomicU64::new(0);

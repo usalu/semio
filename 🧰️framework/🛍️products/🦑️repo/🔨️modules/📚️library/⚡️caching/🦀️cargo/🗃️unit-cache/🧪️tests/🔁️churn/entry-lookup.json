@@ -1,0 +1,8 @@
+[
+  {"case":"absent","reason":"absent"},
+  {"case":"malformed","reason":"invalid-entry"},
+  {"case":"output","reason":"missing-output"},
+  {"case":"dependency","reason":"changed-dependency"},
+  {"case":"environment","reason":"changed-environment"},
+  {"case":"object","reason":"missing-object"}
+]

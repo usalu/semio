@@ -1,4 +1,5 @@
 import {afterAll,expect,test} from "bun:test";
+import {ownProcessIdentityV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawn,spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,statSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -34,12 +35,12 @@ test("A lock that a stale-lock breaker removes between creation and the owner wr
  const directory=fresh(),lock=join(directory,"lock");
  expect(takeHostLockV1(directory,Date.now(),base,process.pid,()=>rmSync(lock,{recursive:true,force:true}))).toBe(false);
  expect(takeHostLockV1(directory,Date.now(),base,process.pid)).toBe(true);
- expect(readFileSync(join(lock,"owner"),"utf8")).toMatch(new RegExp("^"+process.pid+":\\d+$"));
+ expect(readFileSync(join(lock,"owner"),"utf8")).toMatch(new RegExp("^"+process.pid+":\\d+:[A-Za-z0-9_-]{22}$"));
  expect(takeHostLockV1(directory,Date.now(),base,process.pid)).toBe(false);
  expect(existsSync(lock)).toBe(true);
  rmSync(lock,{recursive:true,force:true});
  const dead=spawnSync(process.execPath,["-e","0"]).pid;
- mkdirSync(lock);writeFileSync(join(lock,"owner"),`${dead}:${Date.now()}`);
+ mkdirSync(lock);writeFileSync(join(lock,"owner"),`${dead}:${Date.now()}:${newHostCapacityIdV1()}`);
  expect(takeHostLockV1(directory,Date.now(),base,process.pid)).toBe(false);
  expect(existsSync(lock)).toBe(false);
  expect(takeHostLockV1(directory,Date.now(),base,process.pid)).toBe(true);
@@ -121,7 +122,7 @@ test("A grant of a dead process is reclaimed instead of blocking the machine",as
  const directory=fresh(),dead=spawnSync(process.execPath,["--eval","process.exit(0)"]),id=newHostCapacityIdV1();
  mkdirSync(join(directory,"grants"),{recursive:true});
  const bootAt=Math.round((Date.now()-require("node:os").uptime()*1000)/1000)*1000;
- writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:Date.now(),observedMegabytes:null,pid:dead.pid,bootAtMs:bootAt}));
+ writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:Date.now(),observedMegabytes:null,pid:dead.pid,startMs:Date.now()-60000,bootAtMs:bootAt}));
  const started=Date.now();
  await withHostCapacityV1(options(directory),async()=>undefined);
  expect(Date.now()-started).toBeLessThan(2000);
@@ -131,7 +132,7 @@ test("A grant of a dead process is reclaimed instead of blocking the machine",as
 test("A grant from before a reboot is reclaimed even when its pid is alive again",async()=>{
  const directory=fresh(),id=newHostCapacityIdV1();
  mkdirSync(join(directory,"grants"),{recursive:true});
- writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,bootAtMs:1000}));
+ writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));writeFileSync(join(directory,"grants",`${id}.json`),JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1000}));
  await withHostCapacityV1(options(directory),async()=>undefined);
  expect(existsSync(join(directory,"grants",`${id}.json`))).toBe(false);
 });
@@ -139,7 +140,7 @@ test("A grant from before a reboot is reclaimed even when its pid is alive again
 test("Status excludes a stale grant and leaves its file for admission to reclaim",async()=>{
  const directory=fresh(),id=newHostCapacityIdV1(),path=join(directory,"grants",`${id}.json`);
  mkdirSync(join(directory,"grants"),{recursive:true});
- writeFileSync(path,JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,bootAtMs:1000}));
+ writeFileSync(path,JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1000}));
  expect((await readHostCapacityStatusV1(options(directory))).grants).toEqual([]);
  expect(existsSync(path)).toBe(true);
  await withHostCapacityV1(options(directory),async()=>undefined);
@@ -151,7 +152,7 @@ test("A stale waiter cannot exhaust the queue before admission reclaims it",asyn
  const dead=spawnSync(process.execPath,["--eval","0"]),small=readHostCapacityPolicyV1({...policy,wait:{...policy.wait,maximumWaiters:1}});
  expect(dead.status).toBe(0);
  mkdirSync(join(directory,"queue"),{recursive:true});
- writeFileSync(path,JSON.stringify({request:stale,arrivedAtMs:Date.now(),pid:dead.pid}));
+ writeFileSync(path,JSON.stringify({request:stale,arrivedAtMs:Date.now(),pid:dead.pid,startMs:Date.now()-60000}));
  await expect(withHostCapacityV1(options(directory,{policy:small}),async()=>"admitted")).resolves.toBe("admitted");
  expect(existsSync(path)).toBe(false);
 });
@@ -159,7 +160,7 @@ test("A stale waiter cannot exhaust the queue before admission reclaims it",asyn
 test.skipIf(process.platform!=="win32")("Admission ignores a stale grant held open without Windows delete sharing",async()=>{
  const directory=fresh(),id=newHostCapacityIdV1(),path=join(directory,"grants",`${id}.json`);
  mkdirSync(join(directory,"grants"),{recursive:true});
- writeFileSync(path,JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,bootAtMs:1000}));
+ writeFileSync(path,JSON.stringify({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:13000,admittedAtMs:1,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1000}));
  const powershell=String.raw`$file=[IO.File]::Open($env:SEMIO_CAPACITY_TEST_RECORD,'Open','Read','ReadWrite'); try { [Console]::WriteLine('held'); [Console]::Out.Flush(); [Console]::ReadLine() | Out-Null } finally { $file.Dispose() }`;
  const reader=Bun.spawn(["powershell.exe","-NoProfile","-NonInteractive","-Command",powershell],{
   env:{...process.env,SEMIO_CAPACITY_TEST_RECORD:path},stdin:"pipe",stdout:"pipe",stderr:"inherit",

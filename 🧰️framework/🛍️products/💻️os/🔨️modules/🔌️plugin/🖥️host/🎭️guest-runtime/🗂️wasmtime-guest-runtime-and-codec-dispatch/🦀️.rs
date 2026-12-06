@@ -153,8 +153,10 @@ impl GuestRuntime for WasmtimeRuntime {
             return Ok(CompiledHandle { package_hash: package.hash.0, component: Some(Arc::new(component)), owned: None });
         }
         semio_plugin_host_engine::require_compile_memory(bytes.len()).map_err(PluginHostError::Io)?;
-        let component = Component::from_binary(&self.engine, bytes).map_err(|error| PluginHostError::Wasmtime(error.to_string()))?;
-        let _ = store_compiled_component(&component, &cache_path).await;
+        let component = match precompile_to_cache(&self.engine, bytes, &cache_path).await? {
+            Some(component) => component,
+            None => Component::from_binary(&self.engine, bytes).map_err(|error| PluginHostError::Wasmtime(error.to_string()))?,
+        };
         Ok(CompiledHandle { package_hash: package.hash.0, component: Some(Arc::new(component)), owned: None })
     }
 

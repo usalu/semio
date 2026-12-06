@@ -184,7 +184,7 @@ impl KernelPoolState {
                         let next = match publication.outcome {
                             semio_framework_actor::JobStepOutcome::Complete { .. } | semio_framework_actor::JobStepOutcome::Cancelled | semio_framework_actor::JobStepOutcome::Fault { .. } => None,
                             semio_framework_actor::JobStepOutcome::Yield | semio_framework_actor::JobStepOutcome::PreviewReady { .. } | semio_framework_actor::JobStepOutcome::CheckpointReady { .. } => {
-                                Some(JobTurn { step_sequence: publication.turn.step_sequence.saturating_add(1), ..publication.turn })
+                                Some(JobTurn { step_sequence: publication.turn.step_sequence.saturating_add(1), crossings: 0, ..publication.turn })
                             }
                         };
                         if let Some(job) = self.reserved_jobs.iter_mut().flatten().find(|job| job.actor.0 == reported && job.job == authority.job) {

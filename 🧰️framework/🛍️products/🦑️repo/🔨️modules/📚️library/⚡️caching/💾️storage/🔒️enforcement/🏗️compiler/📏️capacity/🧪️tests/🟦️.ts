@@ -7,7 +7,7 @@ import Ajv from"ajv";
 import{Database}from"bun:sqlite";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
-import{mkdirSync,mkdtempSync,rmSync,writeFileSync,openSync,writeSync,closeSync,existsSync,realpathSync}from"node:fs";
+import{readFileSync,mkdirSync,mkdtempSync,rmSync,writeFileSync,openSync,writeSync,closeSync,existsSync,realpathSync}from"node:fs";
 import{join}from"node:path";
 import {type ScriptInvocation} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {registerIsolatedBuildTestV1,withBuildTestInvocationV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
@@ -29,11 +29,23 @@ test("neutral physical headroom refuses exhausted writers independently from log
  const api=await import("../🟦️.ts"),ajv=new Ajv({strict:true}),db=new Database(":memory:");try{for(const row of corpus.cases){const observation={version:1 as const,availableBytes:row.availableBytes,requiredBytes:row.requiredBytes};expect(ajv.validate(schema.definitions.Observation,observation)).toBe(true);expect(Boolean((db.query("select ?1>=?2 as admitted").get(row.availableBytes,row.requiredBytes)as{admitted:number}).admitted)).toBe(row.admitted);expect(api.compilerHeadroomAdmittedV1(observation)).toBe(row.admitted);}for(const row of corpus.invalid){expect(ajv.validate(schema.definitions.Observation,row)).toBe(false);expect(()=>api.compilerHeadroomAdmittedV1(row)).toThrow();}}finally{db.close();}
 });
 
-async function physicalCapacityLaw(original:ScriptInvocation,phase:1|2|3|4,checkpoint:()=>void):Promise<void>{
+async function physicalCapacityLaw(original:ScriptInvocation,phase:1|2|3|4|5,checkpoint:()=>void):Promise<void>{
  {
   const api=await import("../🟦️.ts"),workspace=repository.root,control=scriptCompilerAdmissionControlV1(original,"rust:physical-capacity-law",stretchedBudgetMillisecondsV1(phase===1||phase===2?20000:45000)),diagnostics=await openRepositoryCachePartitionV1(workspace,"diagnostics",control),leaseDirectory=repositoryLeaseDirectoryV1(workspace),area=join(testScratchRootV1("compiler-capacity"),"cp");mkdirSync(area,{recursive:true});const physical=realpathSync(area);const parent=mkdtempSync(join(physical,"v-")),directory=join(parent,"i"),imageOptions={directory,leaseDirectory,filesystemBytes:33554432,maximumPhysicalBytes:34603008,control};const image=await openNativeImageStorageV1(imageOptions),policy={version:1 as const,root:image.root,leaseDirectory,capacityBytes:image.maximumPhysicalBytes,maximumWorkspaceBytes:25165824,maximumArtifactBytes:1048576},storage=await acquireNativeStorageV1({policy,control,port:image.port,owner:"repo:compiler-capacity-law",kind:"compiler-workspace",bytes:25165824}),file=join(image.root,"writer"),published=join(image.root,"published");
   let settled=false,release!:()=>void,entered!:()=>void;const held=new Promise<void>(accept=>release=accept),ready=new Promise<void>(accept=>entered=accept);let first:Promise<void>|undefined,second:Promise<void>|undefined,retired=false;
   try{
+   if(phase===5){
+    await api.withCompilerWorkspaceLifetimeV1(storage,control,async actual=>{
+     writeFileSync(file,Buffer.alloc(12582912,1),{flag:"wx"});
+     const python=requirePinnedTestToolV1("python"),script="import os,sys; s=os.statvfs(sys.argv[1]); print(s.f_bavail*s.f_frsize)";
+     const free=Number((await captureOwnedCommandV1(python,["-c",script,image.root],workspace,{control:actual,env:process.env})).trim());
+     expect(free).toBeLessThan(storage.allocation.bytes);
+     expect(free).toBeGreaterThan(schema.definitions.Protocol.const.nativePublicationMetadataBytes);
+     await api.withCompilerWorkspaceSharedWriteV1(storage,leaseDirectory,actual,async()=>writeFileSync(published,"lock",{flag:"wx"}),"offline-workspace-lock");
+     expect(readFileSync(published,"utf8")).toBe("lock");
+    });
+    checkpoint();
+   }
    if(phase===1){let callbacks=0;await expect(api.withCompilerWorkspaceLifetimeV1(storage,control,async()=>{first=api.withCompilerWorkspaceWriteV1(storage,leaseDirectory,control,async()=>{callbacks++;writeFileSync(file,Buffer.alloc(12582912,1));entered();await held;});await ready;
    let secondEntered=false;second=api.withCompilerWorkspaceWriteV1(storage,leaseDirectory,control,async()=>{secondEntered=true;writeFileSync(published,"unexpected");},{maximumWaitMilliseconds:1500});const observed=second.then(()=>({accepted:true}),error=>({accepted:false,error:String(error)}));
    const database=resourceLeasePathV1(leaseDirectory,schema.definitions.Protocol.const.resource+":"+image.root),python=requirePinnedTestToolV1("python");const oracle=await captureOwnedCommandV1(python,["-c","import sqlite3,sys\nc=sqlite3.connect(sys.argv[1],timeout=0)\ntry:\n c.execute('BEGIN EXCLUSIVE'); print('unheld')\nexcept sqlite3.OperationalError as e:\n print('held' if 'locked' in str(e) else str(e))\nfinally:c.close()",database],workspace,{control,env:process.env});expect(oracle.trim()).toBe("held");expect(secondEntered).toBe(false);await expect(api.withCompilerWriterCustodyV1(image,leaseDirectory,control,{version:1,wait:false},async()=>{writeFileSync(published,"unexpected nonblocking writer");})).rejects.toThrow();expect(existsSync(published)).toBe(false);release();await first;const refused=await observed;expect(refused.accepted).toBe(false);expect("error"in refused&&refused.error.includes("initial headroom")).toBe(true);expect(callbacks).toBe(1);expect(existsSync(published)).toBe(false);rmSync(file);})).rejects.toThrow("initial headroom");settled=true;checkpoint();}
@@ -77,7 +89,7 @@ async function physicalRecoveryLaw(original:ScriptInvocation,phase:1|2|3,checkpo
 
 test("the compact headroom recovery entry is exported on every host",async()=>{const recovery=await import("../♻️recovery/🟦️.ts");expect(typeof recovery.recoverCompactCompilerHeadroomV1).toBe("function");});
 
-for(const[phase,name,rejection]of[[1,"a second writer of exhausted headroom is refused after its declared wait while the first keeps its custody",/initial headroom/u],[2,"a real ENOSPC of an admitted writer cleans up and publishes nothing",/ENOSPC|space/iu],[3,"a writer of a retired lifetime is refused",undefined],[4,"an inactive Cargo store retires only after every reader released and a recovered reservation refuses later effects",/^/u]]as const)if(process.platform==="darwin")registerIsolatedBuildTestV1(import.meta.path,name+" (macOS image backend)",{bodyMilliseconds:200000,scope:{kind:"body"}},checkpoint=>withBuildTestInvocationV1(original=>physicalCapacityLaw(original,phase,checkpoint)),rejection);
+for(const[phase,name,rejection]of[[5,"an offline lock writer enters a real image below compilation headroom",undefined],[1,"a second writer of exhausted headroom is refused after its declared wait while the first keeps its custody",/initial headroom/u],[2,"a real ENOSPC of an admitted writer cleans up and publishes nothing",/ENOSPC|space/iu],[3,"a writer of a retired lifetime is refused",undefined],[4,"an inactive Cargo store retires only after every reader released and a recovered reservation refuses later effects",/^/u]]as const)if(process.platform==="darwin")registerIsolatedBuildTestV1(import.meta.path,name+" (macOS image backend)",{bodyMilliseconds:200000,scope:{kind:"body"}},checkpoint=>withBuildTestInvocationV1(original=>physicalCapacityLaw(original,phase,checkpoint)),rejection);
 test.skipIf(process.platform!=="darwin")("one received Original retains actual physical admission and image exclusion laws (macOS image backend)",async()=>withBuildTestInvocationV1(original=>physicalImageExclusionLaw(original)),125000);
 test.skipIf(process.platform!=="darwin")("compact headroom recovery repeats over rounds and keeps retained artifacts (macOS image backend)",async()=>withBuildTestInvocationV1(original=>physicalRecoveryLaw(original,3,()=>{})),125000);
 if(process.platform==="darwin")for(const[phase,name,rejection]of[[1,"compact recovery is refused while a live Cargo store reader holds the store and removes nothing",/Resource lease timed out/u],[2,"compact recovery is refused while the physical compiler lock is held and removes nothing",/physical compiler lock remains held/u]]as const)registerIsolatedBuildTestV1(import.meta.path,name,{bodyMilliseconds:100000,scope:{kind:"body"}},checkpoint=>withBuildTestInvocationV1(original=>physicalRecoveryLaw(original,phase,checkpoint)),rejection);

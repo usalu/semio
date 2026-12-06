@@ -143,3 +143,21 @@ export function ensureLauncherConsentV1({root,probeScript,platform=process.platf
   receipt("waiting");return{state:"waiting",...changed?{changed:true}:{}};
  }catch(error){return{state:"failed",reason:String(error?.message??error)};}
 }
+
+/** ⏱️ Watches a service that launchd started: a launcher blocked in `open()` on a macOS consent prompt nobody answers stays alive, writes no log line and never answers, so a job that has neither written its log nor published its descriptor within `boundMilliseconds` is booted out and the service is started directly through `fallback` (the handle of the direct start replaces the job's), with one bilingual line; whatever else happens the answer of `alive()` stays bounded by the job or by the direct process.
+ * @see ../../../🧪️tests/🍎️launchd/🟦️.ts */
+export function launchdBootGuardV1(route,{run,runtime,fallback,boundMilliseconds,nowMs=Date.now,sizeOf=path=>{try{return statSync(path).size;}catch{return 0;}},exists=path=>{try{return statSync(path).isFile();}catch{return false;}},say=text=>process.stderr.write(text)}){
+ const began=nowMs(),baseline=sizeOf(runtime.log);let direct;
+ return{
+  alive:()=>{
+   if(direct!==undefined)return direct.alive?.()??true;
+   const booted=exists(runtime.descriptor)||sizeOf(runtime.log)>baseline;
+   if(!booted&&nowMs()-began>boundMilliseconds){
+    say("The graph service started by launchd wrote nothing within "+Math.round(boundMilliseconds/1000)+" s (the launcher is probably waiting on a macOS file-access prompt nobody answers); it is unloaded and started directly / Der von launchd gestartete Graphdienst hat innerhalb von "+Math.round(boundMilliseconds/1000)+" s nichts geschrieben (der Launcher wartet vermutlich auf eine unbeantwortete macOS-Dateizugriffsabfrage); er wird entladen und direkt gestartet\n");
+    try{run("launchctl",["bootout",route.target]);}catch{}
+    direct=fallback()??{alive:()=>false};return direct.alive?.()??true;
+   }
+   return listServiceJobsV1(run).some(job=>job.label===route.label&&job.pid!==undefined);
+  }
+ };
+}

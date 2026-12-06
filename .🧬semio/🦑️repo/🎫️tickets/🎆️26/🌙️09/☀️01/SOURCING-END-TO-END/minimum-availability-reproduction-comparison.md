@@ -1,0 +1,9 @@
+# Minimum Availability Reproduction Comparison
+
+The retained old-generation English filter-only prefix receipt in 🗑️generated/minimum-availability-prefix/minimum-availability-prefix.json passes minimum filtering after query, module and typology, with KVH C24 100×200 and Concrete Slab 240mm and no faults. The separate count-only receipt in 🗑️generated/minimum-availability-curation-bisect/count/minimum-availability-curation-prefix.json passes add, increment to 3, and minimum set/clear without faults.
+
+The narrower 🗑️generated/minimum-availability-undo-only/probe.ts:45–77 adds KVH at 1, increments to 2 then 3, undoes to 2, sets minimum 25 and clears to 0. Its old receipt passes all earlier steps, filters down to two rows, then fails clearing (2 instead of 12) with plugin.command-stalled command 279 instance 1 after 16384 quiet turns. The undo+redo history variant in 🗑️generated/minimum-availability-curation-bisect/history likewise fails clear with command 322; remove and full-prefix cases also fail after longer sequences. These separate runs associate the fault with history but do not establish its cause.
+
+After the refreshed artifact is verified, use the existing invocation pattern from 🗑️generated/minimum-availability-curation-bisect/run.py:6–12: set SOURCING_URL to the verified refreshed serving URL and JOURNEY_ARTIFACTS to a new empty generated ticket directory, then run repo capacity run --memory=1536 --cpu=1 -- repo tools exec --light bun -- <ticket>/🗑️generated/minimum-availability-undo-only/probe.ts en. Inspect every checkpoint and the captured console: an earlier failure is a separate precondition/editor failure, the same clear failure and fault reproduce the prior signature, and success covers this case only. The probe reloads after detecting a wedge (:64–80), making its recorded fault essential.
+
+No process, browser or build was changed or launched for this comparison.

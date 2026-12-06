@@ -3,7 +3,7 @@
 use std::ffi::{c_int, c_long, c_uint, CStr};
 
 /// 🗃️ Applies the Linux UAPI rename flags to two directory-relative paths.
-pub(super) fn rename_at(from_dir: c_int, from: &CStr, to_dir: c_int, to: &CStr, flags: c_uint) -> c_int {
+pub(crate) fn rename_at(from_dir: c_int, from: &CStr, to_dir: c_int, to: &CStr, flags: c_uint) -> c_int {
     #[cfg(any(target_arch = "aarch64", all(target_arch = "x86_64", target_pointer_width = "64")))]
     {
         #[cfg(target_arch = "aarch64")]

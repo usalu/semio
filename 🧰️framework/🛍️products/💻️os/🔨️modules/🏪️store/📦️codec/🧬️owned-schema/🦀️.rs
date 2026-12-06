@@ -45,7 +45,7 @@ pub use decode_owner_bundle_and_bounded_array_authority::{
 mod decode_page_state_and_authority;
 pub use decode_page_state_and_authority::{
     artifact_envelope_decode_record, ArtifactEnvelopeDecodeAuthority, ArtifactEnvelopeDecodePage,
-    ArtifactEnvelopeDecodeState, ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES,
+    ArtifactEnvelopeDecodeState, ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES, ARTIFACT_ENVELOPE_RETAINED_SNAPSHOT_MAXIMUM_BYTES,
     ARTIFACT_ENVELOPE_DECODE_MAXIMUM_CLOSE_ALLOCATION_BYTES, ARTIFACT_ENVELOPE_DECODE_MAXIMUM_PAGES,
     ARTIFACT_ENVELOPE_DECODE_MAXIMUM_RETAINED_FIELD_BYTES,
     ARTIFACT_ENVELOPE_DECODE_MAXIMUM_RETAINED_VCS_BYTES,

@@ -4,7 +4,7 @@ import {mkdtempSync,readdirSync,rmSync,statSync,readFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
-import {allowedEnvironmentV1,cleanServiceJobsV1,ensureLauncherConsentV1,launchAgentLabelV1,launchAgentPlistV1,launchdRouteV1,listServiceJobsV1,startViaLaunchdV1,stopServiceJobsV1} from "../../🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
+import {allowedEnvironmentV1,cleanServiceJobsV1,ensureLauncherConsentV1,launchdBootGuardV1,launchAgentLabelV1,launchAgentPlistV1,launchdRouteV1,listServiceJobsV1,startViaLaunchdV1,stopServiceJobsV1} from "../../🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
 
 const home="/Users/worker",identity=`${home}/.local/share/semio/launcher/bin/repo`,bun="/Users/worker/Library/Caches/semio/runtimes/bun/aa/bun",command=[bun,`${home}/Documents/semio/door/script.ts`,"repo","service","host","run"];
 const base={tag:"abc123def456",command,environment:{} as Record<string,string>,cwd:`${home}/Documents/semio`,runtimeDirectory:"/var/folders/x/semio-repo/501/host-aaa",platform:"darwin",home,exists:(path:string)=>path===identity,executable:bun,uid:501};
@@ -161,4 +161,18 @@ test("a new implementation registers a clean job without stopping another live i
  expect(fake.jobs.get(old.label)?.pid).toBe(77);expect(fake.calls.some(call=>call===`launchctl bootout ${old.target}`)).toBe(false);
  expect(plistOracle(files.get(current.plistPath)!).EnvironmentVariables).toEqual({HOME:home,SEMIO_LANGUAGE:"en"});
  expect(environment.SEMIO_SCRIPT_CAPABILITIES).toBe("task-grant");expect(environment.SEMIO_SCRIPT_POLICY).toBe("task-policy");
+});
+
+test("a launcher blocked on a consent prompt that wrote nothing is unloaded after the bound and the service starts directly, with a bilingual line (a job that boots keeps its own liveness)",()=>{
+ const route=launchdRouteV1(base)!,{run,calls,jobs}=launchd({jobs:[{label:route.label,pid:4000,runs:1}]});
+ let clock=0,logSize=0,descriptor=false,fell=0;const said:string[]=[],runtime={log:"/l",descriptor:"/d"};
+ const guard=launchdBootGuardV1(route,{run,runtime,boundMilliseconds:90000,nowMs:()=>clock,sizeOf:()=>logSize,exists:()=>descriptor,say:text=>said.push(text),fallback:()=>{fell++;return{alive:()=>true};}});
+ clock=89000;expect(guard.alive()).toBe(true);expect(fell).toBe(0);
+ clock=91000;expect(guard.alive()).toBe(true);expect(fell).toBe(1);expect(calls).toContain("launchctl bootout "+route.target);expect(jobs.has(route.label)).toBe(false);
+ expect(said.join("")).toContain("nobody answers");expect(said.join("")).toContain("unbeantwortete");
+ clock=999999;expect(guard.alive()).toBe(true);expect(fell,"the fallback starts once").toBe(1);
+ const booting=launchd({jobs:[{label:route.label,pid:4000,runs:1}]});logSize=0;clock=0;let later=false;
+ const healthy=launchdBootGuardV1(route,{run:booting.run,runtime,boundMilliseconds:90000,nowMs:()=>clock,sizeOf:()=>logSize,exists:()=>descriptor,say:()=>undefined,fallback:()=>{later=true;return undefined;}});
+ logSize=10;clock=100000;expect(healthy.alive()).toBe(true);expect(later,"a job that wrote its log is never replaced").toBe(false);
+ booting.jobs.clear();expect(healthy.alive(),"a job that died is reported dead").toBe(false);
 });

@@ -1,0 +1,11 @@
+import {lstat,readdir,statfs} from "node:fs/promises";
+import {join} from "node:path";
+import {pruneCheckoutSnapshotsV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+const workspace=process.cwd(),state=join(workspace,".cache"),base=join(state,"s");
+const keep=(await readdir(base)).filter(name=>/^[a-f0-9]{12}$/u.test(name));
+const stage=join(base,".t42221-3d2a3a44");
+const before=await statfs(base);
+const removed=await pruneCheckoutSnapshotsV1({workspace,state,keep,retained:Number.MAX_SAFE_INTEGER,maximumTotalBytes:Number.MAX_SAFE_INTEGER,minimumFreeBytes:0});
+if(removed.length)throw Error("Published snapshot unexpectedly retired");
+const after=await statfs(base);
+console.log(JSON.stringify({retained:keep,abandonedStageExists:await lstat(stage).then(()=>true,error=>{if(error.code==="ENOENT")return false;throw error;}),netFreeBytes:after.bavail*after.bsize-before.bavail*before.bsize}));

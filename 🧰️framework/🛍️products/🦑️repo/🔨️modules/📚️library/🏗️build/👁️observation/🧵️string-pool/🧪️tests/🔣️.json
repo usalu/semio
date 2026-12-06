@@ -1,0 +1,8 @@
+{
+ "cases": [
+  {"name": "equal strings share one instance below the bound", "maximumCharacters": 100, "texts": ["abcd", "abcd", "efgh"], "entries": 2, "characters": 8},
+  {"name": "over the bound the table starts a new generation", "maximumCharacters": 10, "texts": ["aaaaaa", "bbbbbb", "bbbbbb"], "entries": 1, "characters": 6},
+  {"name": "a string longer than the bound is held alone", "maximumCharacters": 4, "texts": ["a", "abcdefgh"], "entries": 1, "characters": 8},
+  {"name": "the characters never exceed the bound by more than one string", "maximumCharacters": 20, "texts": ["0123456789", "abcdefghij", "ABCDEFGHIJ", "klmnopqrst"], "entries": 2, "characters": 20}
+ ]
+}

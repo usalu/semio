@@ -25,10 +25,10 @@ pub fn refusal(code: u32) -> ValueError {
 fn admitted(code: u32) -> Result<(), ValueError> { if code == 0 { Ok(()) } else { Err(refusal(code)) } }
 
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
-type IdentityObserver<'a> = semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'a>;
+type IdentityObserver<'a> = semio_os_vcs_entity_identity::control::Observer<'a>;
 
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
-type Identity<'a> = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'a>;
+type Identity<'a> = semio_os_vcs_entity_identity::control::EntityIdentityAuthority<'a>;
 
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
 /// 🛂️ The guest forwards each original allocation admission or quote to the host import and settles posts and cancels without a second host call.

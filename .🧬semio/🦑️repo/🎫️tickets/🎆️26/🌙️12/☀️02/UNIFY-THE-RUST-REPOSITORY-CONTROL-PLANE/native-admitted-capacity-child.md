@@ -1,0 +1,23 @@
+# Native Capacity Child Ownership
+
+## Existing public authority
+
+The public retained runner chooses shared single-flight unless its typed command context is isolated, waits for the physical disk watermark, resolves the current agent session, and then obtains the host grant. The gate owns the grant’s actual heartbeat, liveness, reservation, queue withdrawal, settlement and cleanup. The child starts after the retained route reads back the live grant ID, retained reservation, memory and CPU. Its terminating signal or preemption settles the child before the grant owner returns. An explicit inherited directory in the environment does not alone choose the isolated scheduler route.
+
+The new Rust child owner begins at this checked handoff. The ordinary public run still uses the existing gate. The child module has no public argument dispatcher or way to acquire or synthesize capacity from ambient environment. The projected gate borrow remains held across the entire child lifetime. The future public owner is responsible for normal source/operation admission, scheduler single-flight, disk checks, the physical lease transaction, and receipt settlement.
+
+## Process and grant ownership
+
+The gate caller passes a borrowed HeldAdmission that resolves a current, physically verified reservation and supplies the issued ID, plan, directory and phase-mark contract. The child verifies positive memory and slots, retained reservation, matching live ID, and the same plan ID, jobs, CPU and reserved memory. It overlays the child’s real grant environment, including the issued parallel count and exact physical gate directory. It does not forward the temporary handover token. The original process program, literal arguments, working directory and inherited streams remain with the caller’s Command.
+
+The shared framework process crate now owns the pre-existing Tools child implementation. The admitted owner uses an independent settlement policy so the existing Tools stream and cancellation behavior is preserved. On Linux and macOS it starts a private POSIX session and leaves the child waitable until the group is drained, retaining the group identifier through the last signal. It sends the originating interrupt or a termination signal, escalates at the authored grace, and waits while live group members remain. A child that exits with leftover group members gets the same bounded cleanup before its exit status returns. The new Windows owner uses the existing pre-enrollment of the process in a Job Object and its kernel accounting count for zero active processes. The POSIX process scope is the owned session group. A descendant that deliberately creates another session can escape that scope. Public capacity routing and detached-descendant parity remain unverified.
+
+## Qualification
+
+The two Rust libraries passed the final locked macOS tests under a real 1024 MiB/single-CPU grant. The admission test covers twelve language-neutral vectors for missing or mismatched live grants, plan mismatch, below-floor and nonretained grants, literal words and inheritance, and pre-spawn cancellation/preemption. Ajv validated every vector against the authored schemas, and an independent SQLite query matched all verdicts. The process tests exercised real child/descendant trees for interruption, preemption and cleanup after ordinary outer exit, and checked that descendants disappeared before completion. A focused precedence test preserves preemption when cancellation overlaps.
+
+Both final library/test roots checked under the pinned compiler for ARM64 Linux musl and x64 Windows GNU. The physical source envelopes also passed. The admission crate used 3 files and 128,589 source bytes on all three platforms. The reusable process owner used 4 files and 15,977 source bytes on macOS and Linux and 6 files and 17,846 bytes on Windows. The cross gates verify source and compilation.
+
+The actual public Tools regression ran against the immutable macOS actor SHA-256 7b5d8a221ba32fd890949655a1aad5629a5dc4fcb3f0067155c3a8c2ef0f55ad after extraction. English and German captured Git/Tar receipts stayed byte-identical to retained output, including probe selection and the refusal cases. Both stream overflows, probe refusal and SIGINT passed. SIGINT exited 130 in 97.87 ms and reaped the fixture child. This actor verifies the shared Tools owner. The new admitted child remains independently tested pending public gate integration.
+
+The exact authored roster is in native-admitted-capacity-child-materials.txt. The portable oracle is verify-admitted-child-schema.mjs. The latest owner hashes, source envelopes and public Tools regression receipt are under the ticket’s generated routes directory.

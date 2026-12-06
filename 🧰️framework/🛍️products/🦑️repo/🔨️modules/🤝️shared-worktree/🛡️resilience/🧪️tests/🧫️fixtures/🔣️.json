@@ -843,8 +843,30 @@
   }
  ],
  "materialisationProgress": [
-  {"name": "steady", "deadlineMs": 200, "completionMs": [80, 160, 240, 320, 400, 480], "stallMs": null, "status": "done"},
-  {"name": "stalled", "deadlineMs": 200, "completionMs": [80, 160], "stallMs": 380, "status": "stalled"}
+  {
+   "name": "steady",
+   "deadlineMs": 200,
+   "completionMs": [
+    80,
+    160,
+    240,
+    320,
+    400,
+    480
+   ],
+   "stallMs": null,
+   "status": "done"
+  },
+  {
+   "name": "stalled",
+   "deadlineMs": 200,
+   "completionMs": [
+    80,
+    160
+   ],
+   "stallMs": 380,
+   "status": "stalled"
+  }
  ],
  "intakeProgress": [
   {
@@ -858,6 +880,48 @@
   {
    "bytes": 3145745,
    "observations": 4
+  }
+ ],
+ "publicationProgress": [
+  {
+   "name": "an uninterrupted publication beats once per copied file and leaves no temporary directory",
+   "files": 3,
+   "present": false,
+   "abortAfter": null,
+   "published": true,
+   "reason": null,
+   "beats": 3,
+   "leftovers": 0
+  },
+  {
+   "name": "a publication abandoned after its first file stops there and removes its temporary directory",
+   "files": 3,
+   "present": false,
+   "abortAfter": 1,
+   "published": false,
+   "reason": "aborted",
+   "beats": 1,
+   "leftovers": 0
+  },
+  {
+   "name": "a present intact snapshot is verified with one beat per file and not copied again",
+   "files": 3,
+   "present": true,
+   "abortAfter": null,
+   "published": false,
+   "reason": "present",
+   "beats": 3,
+   "leftovers": 0
+  },
+  {
+   "name": "a verification abandoned after two files neither copies nor reports the snapshot present",
+   "files": 3,
+   "present": true,
+   "abortAfter": 2,
+   "published": false,
+   "reason": "aborted",
+   "beats": 2,
+   "leftovers": 0
   }
  ]
 }

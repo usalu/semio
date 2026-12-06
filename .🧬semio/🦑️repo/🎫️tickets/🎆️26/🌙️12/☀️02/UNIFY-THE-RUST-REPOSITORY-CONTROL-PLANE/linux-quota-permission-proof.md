@@ -1,0 +1,5 @@
+# Linux Directory Allocation Permission Proof
+
+An independent real aarch64 Linux guest used the current cross-built `semio_framework_filesystem_workspace` rlib `94f59550…` and a private actor. The parent created an otherwise readable root containing a mode-000 descendant and launched the child with UID and GID 65534. The real `Workspace::observe_allocation` returned `ErrorKind::Io`; the harness asserts that it cannot return a partial successful allocation. The child exited zero and the guest emitted `QUOTA_PERMISSION_PASS kind=Io`. Actor SHA-256 `58467584a85ee6085dd8aa72adb778607ab9bd6f46fc80c43d692ca8452ec755`.
+
+The 768 MiB disconnected guest ran under an ordinary 1024 MiB host grant. `linux-quota-permission-guest.rs` and `run-linux-quota-permission.py` are the ticket fixture; `🗑️generated/routes/linux-quota-permission-guest.log` is the serial witness. A first private boot failed to execute the unprivileged child because the initramfs root directory itself was inaccessible; that owned VM was stopped and the fixture corrected before the passing run. This proves leaf fail-closed behavior only, not the public CLI or whole directory-quota integration.

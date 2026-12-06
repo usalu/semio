@@ -68,6 +68,8 @@ export function deriveAgentIdentityV1(seed:AgentSeedV1):Readonly<{agent:AgentSes
   const client=seed.origin==="service"?"service":agentClientOfV1(seed.client??"",seed.client===undefined?"human":"mcp");
   return {agent:{id,client,origin:seed.origin==="service"?"service":"explicit"}};
  }
+ const named=seed.environment[identity.agentEnvironment];
+ if(named!==undefined&&sanitizeAgentIdV1(named)!=="")return {agent:{id:sanitizeAgentIdV1(named),client:agentClientOfV1(seed.client??"",seed.client===undefined?"human":"mcp"),origin:"environment"}};
  for(const row of identity.clients){
   const name=(row as {environment?:string}).environment,value=name===undefined?undefined:seed.environment[name];
   if(value!==undefined&&sanitizeAgentIdV1(value)!=="")return {agent:{id:sanitizeAgentIdV1(value),client:row.id as AgentClientV1,origin:"environment"}};

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "generated source",
+    "source": "export const worker = `\nimport { clock } from \"./virtual-clock.js\";\n`;",
+    "accept": true
+  },
+  {
+    "name": "commented import",
+    "source": "/*\nimport \"./retired.ts\";\n*/\nexport const works = true;",
+    "accept": true
+  },
+  {
+    "name": "missing static import",
+    "source": "import \"./required.ts\";",
+    "accept": false
+  }
+]

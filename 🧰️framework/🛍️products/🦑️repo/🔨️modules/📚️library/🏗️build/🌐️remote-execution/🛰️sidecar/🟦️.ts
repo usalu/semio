@@ -1,3 +1,4 @@
+import {raiseRemoteCacheFileLimitCommandV1} from "../../🌐️remote-cache/📏️fd-budget/🟦️.ts";
 import {rmSync} from "node:fs";
 import {join} from "node:path";
 import {createSidecarClosureWatchV1,createSidecarRestartDebounceV1,type SidecarClosureMemoryV1,type SidecarRestartPolicyV1} from "./🧮️closure/🟦️.ts";
@@ -19,7 +20,7 @@ import {READY_DRAIN_V1,readyDrainAcknowledgableV1} from "./🤝️ready-drain/�
 export {remoteExecutionPortsV1,remoteExecutionWorkerApiV1,sidecarHandsOverV1,settleSidecarSuccessorV1} from "./🧰️shared/🟦️.ts";
 export type {RemoteExecutionSidecarContextV1,RemoteExecutionSidecarRoleV1,SidecarWorkV1} from "./🧰️shared/🟦️.ts";
 
-const ROLE_MODULES:Readonly<Record<RemoteExecutionSidecarRoleV1,string>>={agent:"👷️agent",scheduler:"🗓️scheduler",cache:"🗄️cache",graph:"🕸️graph",pool:"🏊️pool",ready:"🚦️ready",spool:"📮️spool"};
+const ROLE_MODULES:Readonly<Record<RemoteExecutionSidecarRoleV1,string>>={agent:"👷️agent",scheduler:"🗓️scheduler",cache:"🗄️cache",graph:"🕸️graph",pool:"🏊️pool",ready:"🚦️ready",spool:"📮️spool",health:"🏥️health"};
 
 /** 🕰️ The measured numbers of a restart: how often the closure is looked at, the quiet period, the maximum deferral and the grace for the work in flight. See `./🧬️schema/🔣️.json`. */
 export const sidecarRestartPolicyV1=Object.freeze({...schema.definitions.Restart.const});
@@ -113,6 +114,7 @@ export async function runRemoteExecutionSidecarV1(role:RemoteExecutionSidecarRol
  if(role==="pool")return (await import("./🏊️pool/🟦️.ts")).runPool(context);
  if(role==="ready")return (await import("./🚦️ready/🟦️.ts")).runReady(context);
  if(role==="spool")return (await import("./📮️spool/🟦️.ts")).runSpool(context);
+ if(role==="health")return (await import("./🏥️health/🟦️.ts")).runHealth(context);
  return (await import("./🗓️scheduler/🟦️.ts")).runScheduler(context);
 }
 
@@ -148,7 +150,7 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
  const stop=():void=>{stopping=true;if(!alive)process.exit(0);end(successor);end(child);};
  const launch=(extra:Readonly<Record<string,string>>={}):Child=>{
   launchedMs=Date.now();
-  const created:Child=Bun.spawn([process.execPath,entry,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...environment,SEMIO_SIDECAR_CHILD:"1",...extra},ipc:(message:unknown)=>{hear(created,message);}});
+  const created:Child=Bun.spawn([...raiseRemoteCacheFileLimitCommandV1([process.execPath,entry,role])],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...environment,SEMIO_SIDECAR_CHILD:"1",...extra},ipc:(message:unknown)=>{hear(created,message);}});
   return created;
  };
  const bound=(restart===REMOTE_EXECUTION_SIDECAR_RESTART_V1?sidecarRestartPolicyForV1(role).handoverMilliseconds:undefined)??restart.handoverMilliseconds??120_000,retryAfter=(restart===REMOTE_EXECUTION_SIDECAR_RESTART_V1?sidecarRestartPolicyForV1(role).handoverRetryAfterMilliseconds:undefined)??restart.handoverRetryAfterMilliseconds??600_000,attempts=restart.handoverAttempts??3;
@@ -185,7 +187,7 @@ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSi
  const entryHash=protocol.sidecarEntryHashV1(entry);
  const handOverLauncher=async():Promise<number|undefined>=>{
   try{
-   const next=Bun.spawn([process.execPath,entry,role],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...environment}});
+   const next=Bun.spawn([...raiseRemoteCacheFileLimitCommandV1([process.execPath,entry,role])],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...environment}});
    next.unref();
    const bound=Date.now()+Math.min(restart.handoverMilliseconds,30_000);
    while(Date.now()<bound){
@@ -247,7 +249,7 @@ export function startSidecarBeatV1(role:string,root:string):Readonly<{stop():voi
 
 if(import.meta.main){
  const role=process.argv[2];
- if(role!=="agent"&&role!=="scheduler"&&role!=="cache"&&role!=="graph"&&role!=="pool"&&role!=="ready"&&role!=="spool"){process.stderr.write("usage: sidecar agent|scheduler|cache|graph|pool|ready|spool\n");process.exit(2);}
+ if(role!=="agent"&&role!=="scheduler"&&role!=="cache"&&role!=="graph"&&role!=="pool"&&role!=="ready"&&role!=="spool"&&role!=="health"){process.stderr.write("usage: sidecar agent|scheduler|cache|graph|pool|ready|spool|health\n");process.exit(2);}
  if(process.env.SEMIO_SIDECAR_CHILD!=="1")await runRemoteExecutionSidecarLauncherV1(role,import.meta.path,process.env);
  const root=process.env.SEMIO_FLEET_ROOT??process.cwd();
  startSidecarBeatV1(role,root);

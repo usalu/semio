@@ -12,8 +12,8 @@
         "type": "string",
         "pattern": "^[0-9a-f]{64}$"
       },
-      "minProperties": 12,
-      "maxProperties": 12
+      "minProperties": 14,
+      "maxProperties": 14
     }
   }
 }

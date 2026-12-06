@@ -28,4 +28,5 @@ dashboard_fleet = { path = "../../../../📊️fleet/📦️packages/🦀️rust
 dashboard_launch = { path = "../../../../🧾️launch/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-launch" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+semio-framework-filesystem-workspace = { path = "../../../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
 semio-ui-tui-terminal = { path = "../../../../../../../../🔨️modules/🖱️ui/⌨️tui/📺️terminal/📦️packages/🦀️rust", features = ["native"] }

@@ -187,6 +187,7 @@ use operation_progress::with_operation_progress;
 #[path = "📣️fault-notices/🦀️.rs"]
 mod fault_notices;
 use fault_notices::cad_fault_notices;
+pub use fault_notices::{cad_unlink_fault, cad_unlink_faults};
 
 #[path = "🪟️editor-and-interaction-scope/🦀️.rs"]
 mod editor_and_interaction_scope;

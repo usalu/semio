@@ -1,0 +1,10 @@
+{
+ "cases":[
+  {"name":"staged documentation only","tree":{"guide.md":"draft"},"bases":{},"deletes":[],"wouldRegenerate":false},
+  {"name":"staged Rust source only","tree":{"src/lib.rs":"pub fn f() {}"},"bases":{},"deletes":[],"wouldRegenerate":false},
+  {"name":"tracked manifest unchanged","tree":{"Cargo.toml":"[workspace]\n"},"bases":{"Cargo.toml":"same"},"deletes":[],"wouldRegenerate":false},
+  {"name":"staged dependency manifest","tree":{"crates/lib/Cargo.toml":"[package]\n"},"bases":{},"deletes":[],"wouldRegenerate":true},
+  {"name":"deleted manifest","tree":{},"bases":{"Cargo.toml":"different"},"deletes":["Cargo.toml"],"wouldRegenerate":true},
+  {"name":"lost tracked manifest","tree":{},"bases":{"Cargo.toml":"different"},"deletes":[],"wouldRegenerate":null}
+ ]
+}

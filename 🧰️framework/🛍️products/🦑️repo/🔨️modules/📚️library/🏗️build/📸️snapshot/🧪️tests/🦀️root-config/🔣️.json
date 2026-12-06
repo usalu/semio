@@ -8,6 +8,7 @@
     ".cargo/config.toml": "[build]\njobs=2\n",
     ".cargo/credentials.toml": "secret\n"
   },
+  "executableInput": "crates/a/check.sh",
   "rootInputs": [
     ".cargo/config",
     ".cargo/config.toml"

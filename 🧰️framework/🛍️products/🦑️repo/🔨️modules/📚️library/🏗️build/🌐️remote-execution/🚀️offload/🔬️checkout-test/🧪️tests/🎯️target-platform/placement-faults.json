@@ -1,0 +1,5 @@
+[
+  {"registered":false,"ready":false,"claimed":false,"code":"worker-registration-missing"},
+  {"registered":true,"ready":false,"claimed":false,"code":"worker-checkout-unavailable"},
+  {"registered":true,"ready":true,"claimed":true,"code":"worker-claimed"}
+]

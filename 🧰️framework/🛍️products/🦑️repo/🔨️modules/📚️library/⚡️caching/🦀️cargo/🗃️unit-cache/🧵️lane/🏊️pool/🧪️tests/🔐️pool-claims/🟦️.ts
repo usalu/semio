@@ -201,3 +201,70 @@ test("a killed holder frees its lane for the next process",async()=>{
 },60000);
 
 test("a layout-derived target preserves its predecessor and reuses the current binding",async()=>{const root=scratch();try{const old=enterLaneV1(root,"old",undefined,["a"]),target=join(old.paths.base,UNIT_CACHE_POLICY_V1.layout.target),prior=JSON.stringify({version:1,buildDirectory:join(old.paths.base,"b"),targetDirectory:target})+"\n",receipt=join(target,".cargo-store.json");mkdirSync(target,{recursive:true});writeFileSync(receipt,prior);old.release();const lane=await acquirePooledLaneV1(root,{crates:["a"],quotaBytes:big});const current=lane.paths.target;try{expect(lane.choice).toBe("warm");expect(lane.paths.id).toBe("old");expect(current).not.toBe(target);expect(join(current,".cargo-store.json").length).toBeLessThanOrEqual(256);await bindCargoTargetStoreV1({directory:join(root,"locks"),buildDirectory:lane.paths.build,targetDirectory:current,signal:new AbortController().signal});expect(JSON.parse(readFileSync(join(current,".cargo-store.json"),"utf8"))).toEqual({version:1,buildDirectory:lane.paths.build,targetDirectory:current});const changed=join(lane.paths.base,laneTargetNamespaceV1({version:UNIT_CACHE_POLICY_V1.layout.targetIdentityVersion,build:"b",target:UNIT_CACHE_POLICY_V1.layout.target}));expect(changed).not.toBe(current);await bindCargoTargetStoreV1({directory:join(root,"locks"),buildDirectory:join(lane.paths.base,"b"),targetDirectory:changed,signal:new AbortController().signal});expect(JSON.parse(readFileSync(join(changed,".cargo-store.json"),"utf8"))).toEqual({version:1,buildDirectory:join(lane.paths.base,"b"),targetDirectory:changed});expect(readFileSync(receipt,"utf8")).toBe(prior);}finally{lane.release();}const again=await acquirePooledLaneV1(root,{crates:["a"],quotaBytes:big});try{expect(again.paths.target).toBe(current);await bindCargoTargetStoreV1({directory:join(root,"locks"),buildDirectory:again.paths.build,targetDirectory:again.paths.target,signal:new AbortController().signal});expect(readFileSync(receipt,"utf8")).toBe(prior);}finally{again.release();}}finally{rmSync(root,{recursive:true,force:true});}});
+
+
+
+test("same-lane recovery requires witnessed growth and the requested free floor",async()=>{
+ const rows=await Bun.file(new URL("./🔣️recovery.json",import.meta.url)).json() as {name:string;before:number;after:number;free:number;minimum:number;grown:boolean;expect:boolean}[];
+ const schema=await Bun.file(new URL("./📐️recovery.json",import.meta.url)).json();expect(new Ajv({strict:true}).validate(schema,rows)).toBe(true);
+ const {laneRecoveryGrowthV1}=await import("../../🟦️.ts"),db=new Database(":memory:");
+ try{for(const row of rows){
+  const expected=db.query("select ? and ? > ? and ? >= ? as yes").get(Number(row.grown),row.after,row.before,row.free,row.minimum) as {yes:number};
+  const before={identity:"same",capacity:row.before,free:0},after={identity:"same",capacity:row.after,free:row.free};
+  expect(laneRecoveryGrowthV1(before,after,row.minimum,row.grown),row.name).toBe(row.expect);expect(Number(row.expect),row.name).toBe(expected.yes);
+  expect(laneRecoveryGrowthV1(before,{...after,identity:"other"},row.minimum,row.grown)).toBe(false);
+ }}finally{db.close();}
+});
+
+test("external recovery claim protects the exact lane without making a normal pool claim live",async()=>{
+ const {profileLivePortV1}=await import("../../../../🧹️gc/🧱️units/🟦️.ts"),{compilerActiveInLaneV1}=await import("../../../../🧹️gc/🛡️compilers/🟦️.ts"),{tryClaimV1}=await import("../../../../🔒️lock/🟦️.ts"),{laneRecoveryClaimNameV1}=await import("../../../🟦️.ts");
+ const root=scratch(),store=join(root,"store"),cache=join(store,"u");mkdirSync(cache,{recursive:true});
+ try{
+  const lane=await acquirePooledLaneV1(cache,{crates:["recovery"],quotaBytes:big});const id=lane.paths.id,profile={buildDirectory:lane.paths.build,profileDirectory:join(lane.paths.base,"prototype"),profile:"prototype"};
+  try{
+   expect(await lane.recoverStorage(1024)).toBe(false);
+   expect(readPoolV1(cache,Date.now()).find(row=>row.id===id)?.claimed).toBe(true);
+  }finally{lane.release();}
+  mkdirSync(join(profile.profileDirectory,"build"),{recursive:true});
+  const ordinary=tryClaimV1(join(cache,UNIT_CACHE_POLICY_V1.layout.locks),"lane-"+id)!;
+  try{
+   expect(profileLivePortV1(store)(profile)).toBe(false);
+   const recovery=tryClaimV1(join(cache,UNIT_CACHE_POLICY_V1.layout.locks),laneRecoveryClaimNameV1(id))!;
+   try{expect(profileLivePortV1(store)(profile)).toBe(true);expect(compilerActiveInLaneV1(store,id)).toBe(true);}finally{recovery.release();}
+   expect(profileLivePortV1(store)(profile)).toBe(false);
+  }finally{ordinary.release();}
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("recovery honors cancellation and closes the original lane",async()=>{
+ const root=scratch(),stop=new AbortController();
+ try{
+  const lane=await acquirePooledLaneV1(root,{crates:["cancel-recovery"],quotaBytes:big},{signal:stop.signal});
+  stop.abort();
+  await expect(lane.recoverStorage(1024)).rejects.toBeDefined();
+  expect(readPoolV1(root,Date.now()).find(row=>row.id===lane.paths.id)?.claimed).toBe(true);
+  lane.release();
+  await expect(lane.recoverStorage(1024)).rejects.toThrow("open idle lane");
+  expect(readPoolV1(root,Date.now()).find(row=>row.id===lane.paths.id)?.claimed).toBe(false);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test("recovery lifecycle keeps real claims until restore and closes on remount failure",async()=>{
+ const {runLaneRecoveryTransitionV1}=await import("../../🟦️.ts"),{profileLivePortV1}=await import("../../../../🧹️gc/🧱️units/🟦️.ts"),{tryClaimV1}=await import("../../../../🔒️lock/🟦️.ts"),{laneRecoveryClaimNameV1}=await import("../../../🟦️.ts");
+ const cases=[{name:"grown",after:200,free:60,expect:true},{name:"no gain",after:100,free:60,expect:false},{name:"wrong image",after:200,free:60,identity:"other",error:true},{name:"failed remount",missing:true,error:true},{name:"cancelled",after:200,free:60,cancelled:true,error:true},{name:"grow error",growError:true,error:true},{name:"restore error",after:200,free:60,restoreError:true,error:true}];
+ for(const row of cases){
+  const root=scratch(),store=join(root,"store"),cache=join(store,"u"),events:string[]=[];mkdirSync(cache,{recursive:true});let original:ReturnType<typeof enterLaneV1>|undefined,restored:ReturnType<typeof enterLaneV1>|undefined;
+  try{
+   const lane=await acquirePooledLaneV1(cache,{crates:[row.name],quotaBytes:big},{enter:(...args)=>{original=enterLaneV1(...args);return original;}});
+   const profile={buildDirectory:lane.paths.build,profileDirectory:join(lane.paths.base,"prototype"),profile:"prototype"},hold=tryClaimV1(join(cache,UNIT_CACHE_POLICY_V1.layout.locks),laneRecoveryClaimNameV1(lane.paths.id))!;let grown=false;
+   try{
+    const action=runLaneRecoveryTransitionV1({before:{identity:"original",capacity:100,free:10},minimumFreeBytes:50,leave:()=>{events.push("leave");original!.release();},grow:async()=>{events.push("grow");expect(profileLivePortV1(store)(profile),row.name).toBe(true);expect(readPoolV1(cache,Date.now()).find(item=>item.id===lane.paths.id)?.claimed,row.name).toBe(true);if(row.growError)throw Error("grow failed");grown=true;return true;},observe:()=>!grown?{identity:"original",capacity:100,free:10}:row.missing?undefined:{identity:row.identity??"original",capacity:row.after!,free:row.free!},restore:()=>{events.push("restore");if(row.restoreError)throw Error("restore failed");restored=enterLaneV1(cache,lane.paths.id,undefined,[row.name]);},close:()=>{events.push("close");lane.release();},check:()=>{if(row.cancelled)throw Error("cancelled");},releaseRequested:()=>false});
+    if(row.error)await expect(action,row.name).rejects.toBeDefined();else expect(await action,row.name).toBe(row.expect!);
+    expect(events,row.name).toEqual(row.missing||row.identity?["leave","grow","close"]:row.restoreError?["leave","grow","restore","close"]:["leave","grow","restore"]);
+    if(!row.missing&&!row.identity&&!row.restoreError)expect(profileLivePortV1(store)(profile),row.name).toBe(true);
+   }finally{restored?.release();hold.release();lane.release();}
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
+});

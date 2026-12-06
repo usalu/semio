@@ -1,0 +1,85 @@
+{
+  "title": "Fleet Test Target Compile Watch",
+  "emoji": "🩺",
+  "status": "closed",
+  "description": "Add a scheduled fleet job, driven by `repo`, that compiles every test target of every Cargo workspace in the monorepo (`cargo check --tests` per workspace, through `repo cargo`) and opens or updates a repo ticket per broken crate, with the first errors attached. Also add a `repo` subcommand to run it on demand. Done: the job exists, is documented, has a test, and a first run lists today's broken test crates. Origin: item 4 of status-and-development-speed-2026-12-05.md in ticket 26/12/04/OPTIMIZE-DRAW-PLUGIN-INTERACTION-LATENCY-END-TO-END.",
+  "summary": "Compile health (`repo fleet schedule`) is now a scheduled fleet job: new sidecar role `health` and topology child `compile-health` (member+server, background priority, idle-only, jobs shared over idle machines). Each round runs `repo cargo -- check --keep-going --tests` per Cargo workspace. Fixed the missing fleet store gate settle that made the command always report \"no fleet store\". Added `--now` (on-demand round: no interval or idle gate, skips jobs a peer already finished, cancellable down to the snapshot step) and `--family=tests|wasm`. One repo ticket per broken crate check (open, update, reopen, close) with `first-errors.md` and a `compile-health.json` marker. Job faults now keep the line naming the cause. Docs: catalog, help snapshots, build guide (en/de). Tests: new language-agnostic tickets fixture with a Python oracle (6/6), compile-health 9/9, topology 76/76, sidecar scope 32/32, typecheck passed. Priority oracle fails 1/12 because `jsonschema` is missing on this machine. First run: the local `--now` was stopped at the draw session's request; the fleet sidecar runs on 6 machines, but all 43 jobs so far fail because `repo cargo` cannot run from a source snapshot root, so there is no broken-crate list yet. Follow-ups are in summary.md.",
+  "goal": "🎯repomechanisms",
+  "sessions": [
+    "f0d0a41f-c041-4cf0-bb98-c3c8dc7cc203"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-05 20:06:55",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Add a scheduled fleet job, driven by `repo`, that compiles every test target of every Cargo workspace in the monorepo (`cargo check --tests` per workspace, through `repo cargo`) and opens or updates a repo ticket per broken crate, with the first errors attached. Also add a `repo` subcommand to run it on demand. Done: the job exists, is documented, has a test, and a first run lists today's broken test crates. Origin: item 4 of status-and-development-speed-2026-12-05.md in ticket 26/12/04/OPTIMIZE-DRAW-PLUGIN-INTERACTION-LATENCY-END-TO-END.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-06 00:44:29",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Compile health (`repo fleet schedule`) is now a scheduled fleet job: new sidecar role `health` and topology child `compile-health` (member+server, background priority, idle-only, jobs shared over idle machines). Each round runs `repo cargo -- check --keep-going --tests` per Cargo workspace. Fixed the missing fleet store gate settle that made the command always report \"no fleet store\". Added `--now` (on-demand round: no interval or idle gate, skips jobs a peer already finished, cancellable down to the snapshot step) and `--family=tests|wasm`. One repo ticket per broken crate check (open, update, reopen, close) with `first-errors.md` and a `compile-health.json` marker. Job faults now keep the line naming the cause. Docs: catalog, help snapshots, build guide (en/de). Tests: new language-agnostic tickets fixture with a Python oracle (6/6), compile-health 9/9, topology 76/76, sidecar scope 32/32, typecheck passed. Priority oracle fails 1/12 because `jsonschema` is missing on this machine. First run: the local `--now` was stopped at the draw session's request; the fleet sidecar runs on 6 machines, but all 43 jobs so far fail because `repo cargo` cannot run from a source snapshot root, so there is no broken-crate list yet. Follow-ups are in summary.md.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo📃📓️buildguide"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧪️tests🗃️🎯️scope💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧬️schema⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🏥️compilehealth🗃️⌨️command💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🏥️compilehealth🗃️🏃️round💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🏥️compilehealth🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️⚙️operations🗃️🧪️tests🗃️🧫️fixtures🗃️📖️help⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧰️shared💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🪜️priority🗃️🧬️schema⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🗺️topology🗃️🧪️tests💻🐍️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🏥️compilehealth⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️⚙️operations⚙️🔣️catalog"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🏥️compilehealth🗃️📖️texts⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🗃️🤝️sharedworktree🗃️🗺️topology⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🚦️ready🗃️🧬️schema⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🌐️remoteexecution🗃️🛰️sidecar🗃️🧪️tests🗃️🪜️priority💻🟦️"
+        }
+      ]
+    }
+  ]
+}

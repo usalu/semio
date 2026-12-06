@@ -1,4 +1,5 @@
 /** 📊️ Contract: `repo remote-cache status --text` words the retention numbers of the server in English and German, one line each, warns only below the policy share, says so when the server reports no numbers, and an independent python rendering from the message catalogue gives the same lines. */
+import cases from "../../../📊️status/🧪️tests/🔣️cases.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {join} from "node:path";
 import {readRemoteCachePolicyV1} from "../../../🟦️.ts";
@@ -57,4 +58,12 @@ test("a budget that funds fewer hours than the minimum age says so in both langu
  expect(remoteCacheStatusTextV1("en",unfunded,0).at(-1)).toBe("Warning: the budget funds only 14 h of puts, below the minimum age of 24 h: the oldest entries below the minimum age are evicted and writes are still accepted.");
  expect(remoteCacheStatusTextV1("de",unfunded,0).at(-1)).toBe("Warnung: das Budget finanziert nur 14 h an Puts, weniger als das Mindestalter von 24 h: die ältesten Einträge unter dem Mindestalter werden verdrängt und Schreibvorgänge weiter angenommen.");
  expect(remoteCacheStatusTextV1("en",funded,0).join("\n")).not.toContain("minimum age");
+});
+
+test("capacity is shown independently of retention for each measured reserve margin",()=>{
+ for(const row of cases.casMargins)for(const language of ["en","de"] as const){
+  const status={casCapacity:{sampledAtMs:1000,freeBytes:row.free,reserveBytes:row.reserve}};
+  const lines=remoteCacheStatusTextV1(language,status as never,50);
+  expect(lines).toContain(row[language]);expect(lines).toEqual(python(language,status,50));
+ }
 });

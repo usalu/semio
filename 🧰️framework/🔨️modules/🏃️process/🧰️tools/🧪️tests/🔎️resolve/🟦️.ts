@@ -6,12 +6,14 @@ import ts from "typescript";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 import cppTools from "./cpp-tools.json" with {type:"json"};
+import packageRootCases from "./package-roots.json" with {type:"json"};
 import wasmTools from "./wasm-tools.json" with {type:"json"};
 import invocationCases from "./📣️invocations/🔣️.json" with {type:"json"};
 import invocationSchema from "./📣️invocations/🧬️schema/🔣️.json" with {type:"json"};
 import { describe, expect, test } from "bun:test";
-import { toolCommandNameV1 } from "../../📖️registry/🟦️.ts";
-import { findToolV1, readToolDigestsV1, readToolSourceV1, resolveToolV1, toolDigestForHostV1, toolEnvironmentNameMatchesV1, toolEnvironmentV1, toolPointerV1, type ToolHostV1 } from "../../🟦️.ts";
+import { Database } from "bun:sqlite";
+import { TOOL_REGISTRY_V1, toolCommandNameV1 } from "../../📖️registry/🟦️.ts";
+import { runToolV1, findToolV1, readToolDigestsV1, readToolSourceV1, resolveToolV1, toolDigestForHostV1, toolEnvironmentNameMatchesV1, toolEnvironmentV1, toolPointerV1, type ToolHostV1 } from "../../🟦️.ts";
 
 const files = (table: Record<string, string>) => ({ read: (path: string) => table[path] });
 const host = (overrides: Partial<Omit<ToolHostV1, "pins">> & { present?: string[]; pins?: Record<string, string> } = {}): ToolHostV1 => {
@@ -31,6 +33,34 @@ test("Windows registry locators read lowercase explicit aliases, PATH and PATHEX
   expect(resolveToolV1(entry,windows)).toMatchObject({command:"/explicit/go",source:"environment"});
   expect(resolveToolV1(entry,{...windows,exists:()=>false})).toMatchObject({command:binary,source:"path"});
   expect(resolveToolV1(entry,{...windows,platform:"linux"}).command).toBeNull();
+});
+
+test("package locators expand wildcard roots lazily in portable byte order", () => {
+  const nx = findToolV1("nx")!, registry = { ...TOOL_REGISTRY_V1, packageRoots: packageRootCases.packageRoots };
+  const names = packageRootCases.publishedAfterFirst.map(path => path.split("/")[1]!);
+  const roots = packageRootCases.expected.map(path => join("/repo", path, "nx", "dist/bin/nx.js"));
+  const db = new Database(":memory:");
+  try {
+    const rows = db.query("select value from json_each(?) order by cast(value as blob)").all(JSON.stringify(packageRootCases.publishedAfterFirst));
+    expect(rows).toEqual(packageRootCases.expected.slice(1).map(value => ({value})));
+  } finally { db.close(); }
+  const observed: string[] = [];
+  const system = host({ list: path => { observed.push(path); return names; } });
+  expect(resolveToolV1(nx, { ...system, exists: path => path === roots[0] }, registry).prefix).toContain(roots[0]);
+  expect(observed).toEqual([]);
+  expect(resolveToolV1(nx, system, registry).tried.filter(path => roots.includes(path))).toEqual(roots);
+  expect(observed).toEqual([join("/repo", "store")]);
+});
+
+test("a wide wildcard inventory selects its first installation in portable order", () => {
+  const row = packageRootCases.earlyMatch;
+  const names = Array.from({length: row.installations}, (_, index) => String(index).padStart(row.nameWidth, "0")).reverse();
+  const nx = findToolV1("nx")!;
+  const expected = join("/repo", row.expectedFirst, "nx", "dist/bin/nx.js");
+  const registry = {...TOOL_REGISTRY_V1, packageRoots: [row.pattern]};
+  const resolved = resolveToolV1(nx, host({list: () => names, present: [expected]}), registry);
+  expect(resolved.tried).toContain(expected);
+  expect(resolved.tried).not.toContain(join("/repo", row.expectedLast, "nx", "dist/bin/nx.js"));
 });
 
 describe("tool pins", () => {
@@ -152,10 +182,30 @@ describe("declared primary invocations",()=>{
   const base=findToolV1(row.tool)!,command=row.command??undefined,invocations=row.tool==="bun"?[invocationCases.invocation]:row.tool==="tsc"?[{command:"tscx",prefix:["x"]}]:[],entry={...base,commands:row.tool==="tsc"?[...base.commands,"tscx"]:base.commands,invocations},digest="d".repeat(64),pins=row.source==="provisioned"?{["/repo/"+base.pin.digests!.file]:JSON.stringify({definitions:{Release:{const:{version:"1.4.2",distributions:[{platform:"darwin",arch:"arm64",musl:false,archive:"a",bytes:1,sha256:digest}]}}}})}:{},environment={PATH:"/bin",PATHEXT:".EXE;.CMD;.BAT",...(row.source==="environment"?{SEMIO_TOOL_BUN:"/owned/bun"}:{}),...(row.tool==="cargo"?{SEMIO_TOOL_CARGO:"/owned/cargo"}:{})},actual=resolveToolV1(entry,host({platform:row.platform as "darwin"|"win32",environment,present:row.present,pins,runtimeCommand:row.source==="runtime"||row.source==="package-script"?"bun":"node",execPath:row.source==="runtime"||row.source==="package-script"?"/runtime/bun":"/runtime/node"}),undefined,0,command),declared=_.find(invocations,{command}),oraclePrefix=_.concat(row.tool==="tsc"?row.expected.prefix.slice(0,1):[],declared?.prefix??[]);
   expect(oraclePrefix).toEqual(row.expected.prefix);expect({command:actual.command,prefix:actual.prefix,suffix:actual.suffix??[]}).toEqual(row.expected);expect<unknown>(actual.source).toBe(row.source);
  });
- test("existing execution expression preserves prefix caller suffix and originally requested capacity",()=>{
-  const source=ts.createSourceFile("run.ts",readFileSync(new URL("../../🏃️run/🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),nodes:ts.VariableDeclaration[]=[];const visit=(node:ts.Node)=>{if(ts.isVariableDeclaration(node))nodes.push(node);ts.forEachChild(node,visit);};visit(source);const expression=(name:string)=>nodes.find(node=>node.name.getText(source)===name&&(name!=="capacity"||node.initializer?.getText(source).startsWith("owner.capacity")===true))!.initializer!.getText(source);
+ test("execution preserves prefix, caller arguments and suffix",()=>{
+  const source=ts.createSourceFile("run.ts",readFileSync(new URL("../../🏃️run/🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),nodes:ts.VariableDeclaration[]=[];const visit=(node:ts.Node)=>{if(ts.isVariableDeclaration(node))nodes.push(node);ts.forEachChild(node,visit);};visit(source);const expression=(name:string)=>nodes.find(node=>node.name.getText(source)===name)!.initializer!.getText(source);
   for(const row of invocationCases.composition){const actual=runInNewContext(expression("fullArguments"),{resolution:{prefix:row.prefix,suffix:row.suffix},args:row.args}),oracle=_.concat(row.prefix,row.args,row.suffix);expect(JSON.parse(JSON.stringify(actual))).toEqual(row.expected);expect(oracle).toEqual(row.expected);}
-  const row=invocationCases.capacity,entry={commands:[row.primary,row.requested],capacity:{operation:"primary",rules:[{command:row.requested,argumentsPrefix:["test"],operation:row.expected,kind:"test"}]}},actual=runInNewContext(ts.transpileModule("(()=>{"+["requested","offset","delegated","owner","commandName","commandArgs","capacity"].map(name=>"const "+name+"="+expression(name)+";").join("")+"return capacity.operation;})()",{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText,{toolCommandNameV1,rustupCommandOffset:()=>-1,toolForCommandV1:()=>undefined,registry:undefined,options:{command:row.requested},entry,args:row.args});expect(actual).toBe(row.expected);
+ });
+ test("a declared alias captures its primary pin exactly once",()=>{
+  const row=invocationCases.invocation;
+  const entry={...findToolV1("bun")!,pin:{state:"pinned" as const,version:{file:"version",format:"text" as const}}};
+  let reads=0;
+  const platform={...host({execPath:"/fixture/bun",runtimeCommand:"bun"}),pins:{read:()=>String(++reads)}};
+  const actual=resolveToolV1(entry,platform,undefined,0,row.command);
+  expect({reads,version:actual.pin.version,prefix:actual.prefix}).toEqual({reads:1,version:"1",prefix:row.prefix});
+ });
+ test("admission receives the originally requested alias",async()=>{
+  const row=invocationCases.capacity, primary=findToolV1(row.primary)!;
+  const owner={...primary,capacity:{mode:"admit" as const,operation:"primary",rules:[
+   {command:row.requested,argumentsPrefix:row.args,operation:row.expected,kind:"test" as const}
+  ]}};
+  const registry={...TOOL_REGISTRY_V1,tools:TOOL_REGISTRY_V1.tools.map(tool=>tool.id===owner.id?owner:tool)};
+  const stop=new Error("admission observed"), operations:string[]=[];
+  await expect(runToolV1(owner.id,row.args,{
+   registry,command:row.requested,trusted:true,host:host({execPath:"/fixture/bun",runtimeCommand:"bun"}),
+   env:{SEMIO_LANGUAGE:"en"},admission:async ask=>{operations.push(ask.operation);throw stop;}
+  })).rejects.toBe(stop);
+  expect(operations).toEqual([row.expected]);
  });
 });
 

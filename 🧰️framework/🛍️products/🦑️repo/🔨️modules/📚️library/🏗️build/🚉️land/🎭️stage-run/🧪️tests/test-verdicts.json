@@ -1,0 +1,59 @@
+[
+  {
+    "runs": [
+      "pass"
+    ],
+    "status": "passed"
+  },
+  {
+    "runs": [
+      "unavailable"
+    ],
+    "status": "unverified"
+  },
+  {
+    "runs": [
+      "expired"
+    ],
+    "status": "unverified"
+  },
+  {
+    "runs": [
+      "unverified"
+    ],
+    "status": "unverified"
+  },
+  {
+    "runs": [
+      "pass",
+      "expired"
+    ],
+    "status": "unverified"
+  },
+  {
+    "runs": [
+      "failed",
+      "unavailable"
+    ],
+    "status": "failed"
+  },
+  {
+    "runs": [
+      "expired",
+      "failed"
+    ],
+    "status": "failed"
+  },
+  {
+    "runs": [
+      "mixed"
+    ],
+    "status": "failed"
+  },
+  {
+    "runs": [
+      "cancel"
+    ],
+    "status": "cancelled"
+  }
+]

@@ -1,14 +1,24 @@
-@capability-norm-ndp-registry-law @oracle-norm-ndp-registry-law-python-independent
+@capability-norm-ndp-registry-law
+@no-oracle-norm-repository-source-laws
+@comparison-ordered-json-v1
 Feature: A verified NDP row never carries a contradicting note and never cites a foreign code family
   The registry `📜️annex-and-tables/🔖️ndp/🔣️.json` is read as text by the independent Python oracle `🐍️.py`.
 
-  Scenario: Verified rows carry no contradiction markers
+  @id-ndp-registry-law-notes
+  @level-quick
+  @mode-conformance
+  @seed-1
+  Scenario: A verified row carries no contradicting note
     Given the committed NDP registry
     When the notes (specRef, asWritten, evidence) of every verified row are scanned for the markers "contradicts", "differs", "disagree", "should be", "TODO", "FIXME" and "?"
     Then no verified row contains a marker
     And a row whose asWritten value differs from its recommended value is not verified
 
-  Scenario: Every row cites a source document of its own code family
+  @id-ndp-registry-law-sources
+  @level-quick
+  @mode-conformance
+  @seed-1
+  Scenario: A row never cites a foreign code family
     Given the committed NDP registry
     When the source document of each row is compared with the row code and the row id prefix
     Then the id prefix equals the code and the document names the same EN number or is a product standard of that family

@@ -43,6 +43,37 @@ export async function constructBoxFromPoints(kernel: SpatialKernel, params: Read
   return kernel.createBoxFromCornersDiff({ cornerA, cornerB, height: constructionDimension(params.height, 2.7) });
 }
 
+/** 🪟️ A {@link constructLinearPrism} of fixed `thickness`, for thin panels such as windows. */
+export function linearPrismOfThickness(thickness: number) {
+  return (kernel: SpatialKernel, params: Readonly<Record<string, unknown>>) => constructLinearPrism(kernel, { ...params, thickness });
+}
+
+/** 📏️ A line member from `p0` to `p1` with an `across × up` section whose lower-left edge runs along the segment (the first point is the frame origin). */
+export function barOfSection(across: number, up: number) {
+  return async (kernel: SpatialKernel, params: Readonly<Record<string, unknown>>) => {
+    const a = constructionPoint(params.p0);
+    const b = constructionPoint(params.p1);
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (length === 0 || a[2] !== b[2]) throw new Error("Bar requires distinct coplanar horizontal points");
+    const offset: Vec3 = [-(b[1] - a[1]) * across / length, (b[0] - a[0]) * across / length, 0];
+    const shifted = (source: Vec3): Vec3 => [source[0] + offset[0], source[1] + offset[1], source[2]];
+    const model = new Model();
+    const profile = await kernel.executeCommandDiff("curve.polyline", { points: [a, b, shifted(b), shifted(a), a] });
+    applyModelDiff(model, profile.diff);
+    const wireId = profile.diff.wires?.added?.[0]?.id;
+    if (!wireId) throw new Error("Kernel refused the bar footprint");
+    return kernel.extrudeWireDiff({ wireId, distance: up, direction: [0, 0, 1], model });
+  };
+}
+
+/** 🏛️ Constructs a round column of `radius` (default 0.25) standing on the first plan point, `height` tall. */
+export async function constructColumn(kernel: SpatialKernel, params: Readonly<Record<string, unknown>>) {
+  const base = constructionPoint(params.pointA);
+  const radius = constructionDimension(params.radius, 0.25);
+  const height = constructionDimension(params.height, 2.7);
+  return kernel.executeCommandDiff("solid.cylinder", { base, radiusPoint: [base[0] + radius, base[1], base[2]], end: [base[0], base[1], base[2] + height] });
+}
+
 /** 🧵️ Extrudes a caller-owned profile with a positive height. */
 export async function constructPrismFromCurve(kernel: SpatialKernel, params: Readonly<Record<string, unknown>>) {
   if (!(params.model instanceof Model) || typeof params.wireId !== "string" || !params.wireId) throw new Error("Prism construction requires a model and wire id");

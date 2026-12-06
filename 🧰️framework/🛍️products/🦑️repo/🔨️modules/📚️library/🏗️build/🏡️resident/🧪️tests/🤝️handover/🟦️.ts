@@ -95,3 +95,22 @@ test("startup follows a verified sealed successor or recomputes the original liv
  for(const row of rows){const oracle=query.get(Number(row.successor),sealed,live) as {result:string};const value=await startupHostImplementationV1({current,verified:async()=>row.successor?sealed:current,liveIdentity:()=>{reads++;return live;}});expect(oracle.result,row.name).toBe(row.choice==="sealed"?sealed:live);expect(value,row.name).toBe(oracle.result);}
  expect(reads).toBe(1);db.close();
 });
+
+test("a client following a replaced generation joins a sealed successor instead of refusing, and the end text of a hand-over is whole",async()=>{
+ const {successorSpawnV1}=await import("../../../🧭️invocation/🛰️plan/🟦️.ts"),{serviceEndMessageV1}=await import("../../🚪️client/🪦️service-end/🟨️.mjs"),{default:Ajv}=await import("ajv"),{Database}=await import("bun:sqlite"),cases=(await import("./📡️follow.json")).default,schema=(await import("./📡️follow-schema.json")).default;
+ expect(new Ajv().validate(schema,cases)).toBe(true);const db=new Database(":memory:"),oracle=db.query("SELECT CASE WHEN ? THEN 1 WHEN ? THEN 1 ELSE 0 END AS alive");
+ const grace=60000,original="a".repeat(64),successor="b".repeat(64),runtime={directory:"/d",tag:"t"};
+ for(const row of cases){
+  const spawned:string[]=[],clock={at:1000},spawn=successorSpawnV1({original,sealed:row.sealed,spawn:(options:{implementation:string})=>{spawned.push(options.implementation);return"spawned";},starting:()=>(row as {startRow?:boolean}).startRow?{alive:()=>true}:undefined,graceMilliseconds:grace,now:()=>clock.at});
+  const asked=row.asked==="original"?original:successor,handle=spawn({implementation:asked,runtime});
+  if(row.action==="spawn"){expect(handle,row.name).toBe("spawned");expect(spawned,row.name).toEqual([asked]);continue;}
+  expect(spawned,row.name).toEqual([]);clock.at+=(row as {elapsed:number}).elapsed;
+  const expected=oracle.get(Number(clock.at-1000<grace),Number((row as {startRow:boolean}).startRow)) as {alive:number};
+  expect(handle.alive(),row.name).toBe(expected.alive===1);expect(handle.alive(),row.name).toBe((row as {alive:boolean}).alive);
+ }
+ db.close();
+ const handed=serviceEndMessageV1({kind:"replaced"},{count:1,limit:64});
+ for(const text of[handed.en,handed.de])expect(text).not.toMatch(/successo[;\s]|Nachfolg[;\s]*$/u);
+ expect(handed.en).toContain("follows the successor and keeps what the read finished (follow 1 of 64).");
+ expect(serviceEndMessageV1({kind:"replaced",next:"f".repeat(64)},{count:2,limit:64}).en).toContain("implementation ffffffffffff;");
+});

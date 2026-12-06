@@ -6,6 +6,7 @@
     "Policy": {
       "const": {
         "claim": "rust-image-reclaim",
+        "controlDirectory": ".rust-reclaim",
         "joinPollMilliseconds": 250,
         "cooldownMilliseconds": 5000,
         "progressMilliseconds": 2000,

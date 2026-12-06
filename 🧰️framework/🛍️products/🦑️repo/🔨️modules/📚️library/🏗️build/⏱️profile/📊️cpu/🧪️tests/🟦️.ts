@@ -34,12 +34,12 @@ test("CPU profiling accepts only declared requests and explicit bounded artifact
 
 /** 🚦️ Both real captured launchers must prepend the owned flags before their immutable loader. */
 test("live and sealed launchers retain the loader and parent operation behind CPU flags",()=>{
- for(const path of ["../../../📥️source/🔏️closure/🚪️command/🟦️.ts","../../../🏛️sealed/📥️execution/🟦️.ts"]){
+ for(const path of ["../../../📥️source/🔏️closure/🚪️command/🏃️execute/🟦️.ts","../../../🏛️sealed/📥️execution/🟦️.ts"]){
   const source=readFileSync(new URL(path,import.meta.url),"utf8");
   expect(source).toContain('...prepareRepoCpuProfileArgumentsV1(environment),...capturedLoaderArgumentsV1(');
   expect(source).toContain("scriptResourceProcessEnvironmentV1(control,environment)");
   expect(source).toContain("signal:control.signal");
-  expect(source).toContain("auxiliaryInput:{version:1,text}");
+  expect(source).toContain(path.includes("sealed")?"auxiliaryInput:{version:1,text}":"auxiliaryInput:{version:1,text:source.text}");
  }
 });
 
@@ -76,7 +76,7 @@ test("both launcher ports retain exact custody and add only the closed profiler 
    relative:path.relative,
    fileURLToPath:url.fileURLToPath,
   };
-  const sourcePath=new URL(mode==="live"?"../../../📥️source/🔏️closure/🚪️command/🟦️.ts":"../../../🏛️sealed/📥️execution/🟦️.ts",import.meta.url),source=readFileSync(sourcePath,"utf8"),name=mode==="live"?"executeCapturedBuildSourceV1":"executeImplementationOnceV1",ast=ts.createSourceFile("launcher.ts",source,ts.ScriptTarget.Latest,true);
+  const sourcePath=new URL(mode==="live"?"../../../📥️source/🔏️closure/🚪️command/🏃️execute/🟦️.ts":"../../../🏛️sealed/📥️execution/🟦️.ts",import.meta.url),source=readFileSync(sourcePath,"utf8"),name=mode==="live"?"executeCapturedBuildSourceV1":"executeImplementationOnceV1",ast=ts.createSourceFile("launcher.ts",source,ts.ScriptTarget.Latest,true);
   const declaration=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
   if(!declaration)throw Error("Actual launcher function required");
   const code=ts.transpileModule(declaration.getText(ast).replace(/^export /u,"").replaceAll("import.meta.url",JSON.stringify(sourcePath.href)),{compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext}}).outputText;

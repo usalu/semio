@@ -98,7 +98,7 @@ const cargo=(built:string[],errors:Record<string,string>={})=>[...built.map(name
 const ports=(store:HealthRecordV1[],clock:{now:number},options:{busy?:()=>Promise<boolean>;errors?:Record<string,string>;ran?:HealthRunRequestV1[];landings?:readonly HealthLandingV1[]}={})=>({
  now:()=>clock.now,landings:()=>options.landings??landings.slice(0,3),records:()=>[...store],publish:(_s:string,record:HealthRecordV1)=>{expect(validateHealthDocumentV1("Record",record)).toEqual([]);const at=store.findIndex(item=>item.origin===record.origin);if(at<0)store.push(record);else store[at]=record;},
  graph:()=>graph,source:()=>source,self:{origin:"g1-m01",load:0,cores:8,freeMegabytes:16384},peers:()=>[],languages:["en"] as const,environment:{},
- busy:options.busy??(async()=>false),sleep:async()=>{},
+ busy:options.busy??(async()=>false),sleep:async()=>{},tickets:async()=>[],
  run:async(request:HealthRunRequestV1)=>{options.ran?.push(request);const list=request.argv.join(" "),members=[...list.matchAll(/-p (\S+)/gu)].map(hit=>hit[1]!),errors=Object.fromEntries(Object.entries(options.errors??{}).filter(([name])=>members.includes(name)&&!list.includes("--target")));return {code:Object.keys(errors).length?101:0,stdout:cargo(members.filter(name=>!(name in errors)&&!(members.includes("b")&&Object.keys(errors).length&&name==="c")),errors),stderr:""};},
 });
 
@@ -180,7 +180,7 @@ test("the fleet status merges the records of all machines to the newest revision
  expect(JSON.parse(json.join("\n")).sections.health.rows[0].crate).toBe("b");
  const usage:string[]=[];
  expect(await runHealthCliV1(directory,["schedule","--bogus","--lang=en"],{},line=>usage.push(line))).toBe(2);
- expect(usage[0]).toBe("Usage: repo fleet schedule [--once|--watch] [--plan]");
+ expect(usage[0]).toBe("Usage: repo fleet schedule [--once|--watch|--now] [--plan] [--family=<family>]");
  expect(await runHealthCliV1(directory,["schedule","--once","--watch","--lang=de"],{},line=>usage.push(line))).toBe(2);
- expect(usage[1]).toBe("Aufruf: repo fleet schedule [--once|--watch] [--plan]");
+ expect(usage[1]).toBe("Aufruf: repo fleet schedule [--once|--watch|--now] [--plan] [--family=<Familie>]");
 }));

@@ -466,7 +466,7 @@ test("an unreachable cache endpoint is a quick, silent decline and is remembered
  const started=Date.now(),first=await offloadRustcUnitV1({args:checkout.arguments("c",["b"]),environment,cwd:checkout.root,root,crate:"c",key:"a".repeat(64),compiler:["rustc"]});
  expect(first).toMatchObject({kind:"local",reason:"infrastructure"});expect(Date.now()-started).toBeLessThan(5000);
  const again=Date.now(),second=await offloadRustcUnitV1({args:checkout.arguments("c",["b"]),environment,cwd:checkout.root,root,crate:"c",key:"a".repeat(64),compiler:["rustc"]});
- expect(second,"the remembered decline keeps its own reason instead of posing as a full fleet").toMatchObject({kind:"local",reason:"infrastructure",detail:"memo cache endpoint unreachable"});expect(Date.now()-again).toBeLessThan(1000);
+ expect(second,"the remembered decline keeps its own reason instead of posing as a full fleet").toMatchObject({kind:"local",reason:"infrastructure",detail:"memo could not connect to the cache health endpoint"});expect(Date.now()-again).toBeLessThan(1000);
  const missing=await offloadRustcUnitV1({args:checkout.arguments("c",["b"]),environment:{...environment,SEMIO_REMOTE_EXECUTION_ENDPOINT:"",SEMIO_REMOTE_CACHE_ENDPOINT:""},cwd:checkout.root,root:join(root,"other"),crate:"c",key:"a".repeat(64),compiler:["rustc"]});
  expect(missing).toMatchObject({kind:"local",reason:"no-endpoint"});
  rmSync(root,{recursive:true,force:true});

@@ -266,7 +266,7 @@
                   "const": "semio.os.closed-browser-actor.v1"
                 },
                 "codegenPolicy": {
-                  "const": "semio.os.browser-jco-1.34.0-jspi.v1"
+                  "const": "semio.os.browser-jco-1.39.0-jspi.v1"
                 },
                 "sha256": {
                   "$ref": "#/$defs/hex"

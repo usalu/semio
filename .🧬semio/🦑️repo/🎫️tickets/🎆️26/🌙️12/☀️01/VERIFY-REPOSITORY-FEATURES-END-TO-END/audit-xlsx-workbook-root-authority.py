@@ -1,6 +1,8 @@
 """🧪 Exercise actual source-bound workbook calculation proof."""
 from pathlib import Path
-import runpy,subprocess,tempfile,shutil
+import runpy
+import subprocess
+import tempfile
 ticket=Path(__file__).parent
 base=runpy.run_path(str(ticket/"audit-xlsx-calculation-cursor.py"))
 authority=next(Path("✏️s").rglob("workbook-root-authority.rs")).resolve()
@@ -113,8 +115,9 @@ fn main(){
 }
 '''.replace("CHILD",str(child)).replace("AUTHORITY",str(authority))
 h=h.replace("VOCAB",str(base["b"])).replace("SOURCE",str(base["a"]))
-with tempfile.TemporaryDirectory(dir=ticket/"🗑️generated") as d:
- src=Path(d)/"law.rs";src.write_text(h)
- subprocess.run([shutil.which("rustc"),"--edition=2021","-A","warnings",str(src),"-o",str(Path(d)/"law")],check=True)
- subprocess.run([str(Path(d)/"law")],check=True)
-print("actual root authority and namespace cursors passed source/path/QName and issuer laws")
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(dir=ticket/"🗑️generated") as d:
+     src=Path(d)/"law.rs";src.write_text(h)
+     subprocess.run(["repo","tools","exec","--light","rustc","--","--edition=2021","-A","warnings",str(src),"-o",str(Path(d)/"law")],check=True)
+     subprocess.run([str(Path(d)/"law")],check=True)
+    print("actual root authority and namespace cursors passed source/path/QName and issuer laws")

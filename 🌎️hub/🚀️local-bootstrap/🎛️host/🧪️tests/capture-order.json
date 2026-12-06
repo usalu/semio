@@ -1,0 +1,1 @@
+{"cases":[{"locks":["stale","current"],"captures":["current","current"]},{"locks":["current","stale"],"captures":["current","current"]}]}

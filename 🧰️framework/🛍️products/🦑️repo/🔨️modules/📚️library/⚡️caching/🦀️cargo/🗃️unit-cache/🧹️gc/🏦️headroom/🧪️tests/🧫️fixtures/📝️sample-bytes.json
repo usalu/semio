@@ -1,0 +1,9 @@
+[
+ {"name":"short exclusive command counts the image growth","input":{"laneGrownBytes":1073741824,"usedBeforeBytes":10737418240,"usedAfterBytes":13958643712,"exclusive":true,"wallMs":600000},"expected":3221225472},
+ {"name":"image growth at the trusted window still counts","input":{"laneGrownBytes":1073741824,"usedBeforeBytes":10737418240,"usedAfterBytes":13958643712,"exclusive":true,"wallMs":3600000},"expected":3221225472},
+ {"name":"a command longer than the trusted window records its lane growth only","input":{"laneGrownBytes":2147483648,"usedBeforeBytes":10737418240,"usedAfterBytes":38654705664,"exclusive":true,"wallMs":3600001},"expected":2147483648},
+ {"name":"a hours-long command never learns the writes of unmeasured writers","input":{"laneGrownBytes":5368709120,"usedBeforeBytes":10737418240,"usedAfterBytes":39728447488,"exclusive":true,"wallMs":14400000},"expected":5368709120},
+ {"name":"a contended command records its lane growth only","input":{"laneGrownBytes":2147483648,"usedBeforeBytes":10737418240,"usedAfterBytes":21474836480,"exclusive":false,"wallMs":1000},"expected":2147483648},
+ {"name":"an unavailable snapshot records its lane growth only","input":{"laneGrownBytes":2147483648,"usedBeforeBytes":null,"usedAfterBytes":21474836480,"exclusive":true,"wallMs":1000},"expected":2147483648},
+ {"name":"a shrinking image never records a negative write","input":{"laneGrownBytes":0,"usedBeforeBytes":21474836480,"usedAfterBytes":10737418240,"exclusive":true,"wallMs":1000},"expected":0}
+]

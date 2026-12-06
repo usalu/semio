@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native source snapshot directory clone",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "argument": "--clone-source-snapshot-v1",
+        "maximumRequestBytes": 16384,
+        "maximumReplyBytes": 128,
+        "maximumMilliseconds": 120000
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "target"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      }
+    },
+    "Reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cloned"
+      ],
+      "properties": {
+        "cloned": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

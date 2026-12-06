@@ -33,5 +33,35 @@
       ".hidden/t.json": "{}\n"
     },
     "missing": ["🧰️framework/a/x.ts -> .hidden/cfg.json"]
+  },
+  "dependencyScopes": {
+    "files": {
+      "package.json": "{\"name\":\"r\",\"semio\":{\"workspace\":{\"owners\":[\"*/package.json\"]}}}",
+      "bun.lock": "{\"lockfileVersion\":1,\"workspaces\":{\"\":{\"name\":\"r\"}},\"packages\":{}}",
+      "s1/package.json": "{\"name\":\"s1\",\"workspaces\":[\"m\",\"📦️n\"]}",
+      "s1/bun.lock": "{\"lockfileVersion\":1,\"workspaces\":{\"\":{\"name\":\"s1\"},\"m\":{\"name\":\"m\"},\"📦️n\":{\"name\":\"n\"}},\"packages\":{}}",
+      "s1/m/package.json": "{\"name\":\"m\"}",
+      "s1/m/src/x.ts": "export const x = 1;\n",
+      "s1/📦️n/package.json": "{\"name\":\"n\"}",
+      "s1/node_modules/p/package.json": "{\"name\":\"p\"}",
+      "s2/package.json": "{\"name\":\"s2\"}",
+      "plain/readme.md": "x"
+    },
+    "roots": [
+      "s1",
+      "s2"
+    ],
+    "lockInputs": [
+      "s1/bun.lock",
+      "s1/m/package.json",
+      "s1/package.json",
+      "s1/📦️n/package.json",
+      "s2/package.json"
+    ],
+    "drift": {
+      "path": "s1/m/package.json",
+      "text": "{\"name\":\"m\",\"dependencies\":{\"x\":\"1.0.0\"}}",
+      "refusal": "m declares dependencies x 1.0.0"
+    }
   }
 }

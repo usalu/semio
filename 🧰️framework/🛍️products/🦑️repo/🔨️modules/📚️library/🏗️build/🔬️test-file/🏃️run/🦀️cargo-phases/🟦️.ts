@@ -9,13 +9,18 @@ export function cargoTestArgumentsV1(args:readonly string[]):readonly string[]{
  return Object.freeze([...head,"--message-format=json-render-diagnostics",...(boundary<0?[]:args.slice(boundary))]);
 }
 
-/** ⏱️ Enforces distinct monotonic preparation and execution budgets from Cargo's exact successful build boundary. */
-export function cargoTestDeadlineV1(preparationMs:number,executionMs:number,onStart:()=>void,now:()=>number=()=>performance.now()){
- if(![preparationMs,executionMs].every(value=>Number.isSafeInteger(value)&&value>0))throw Error("Finite Cargo phase budgets required");
- const controller=new AbortController(),decoder=new StringDecoder("utf8");let deadline=now()+preparationMs,started=false,failed=false,pending="",discard=false,timer:ReturnType<typeof setTimeout>;
+/** 📈 Multiplies the Cargo preparation idle window into its absolute ceiling, so a long progressing cold build is never killed while a stalled one still is. */
+export const CARGO_PREPARATION_CEILING_FACTOR_V1=4;
+
+/** ⏱️ Enforces distinct monotonic preparation and execution budgets from Cargo's exact successful build boundary; each `compiler-artifact` event renews the preparation window up to `ceilingMs`. */
+export function cargoTestDeadlineV1(preparationMs:number,executionMs:number,onStart:()=>void,now:()=>number=()=>performance.now(),ceilingMs:number=preparationMs){
+ if(![preparationMs,executionMs,ceilingMs].every(value=>Number.isSafeInteger(value)&&value>0)||ceilingMs<preparationMs)throw Error("Finite Cargo phase budgets required");
+ const controller=new AbortController(),decoder=new StringDecoder("utf8");const limit=now()+ceilingMs;let deadline=now()+preparationMs,started=false,failed=false,pending="",discard=false,timer:ReturnType<typeof setTimeout>;
  const fail=(message:string)=>{if(!controller.signal.aborted)controller.abort(Error(message));};
  const arm=()=>{clearTimeout(timer);const left=deadline-now();if(left<=0){fail(started?"Cargo test execution deadline exhausted":"Cargo test preparation deadline exhausted");return;}timer=setTimeout(arm,left);};
- const line=(value:string)=>{let event:unknown;try{event=JSON.parse(value);}catch{return;}if(!event||typeof event!=="object"||(event as {reason?:unknown}).reason!=="build-finished")return;
+ const line=(value:string)=>{let event:unknown;try{event=JSON.parse(value);}catch{return;}if(!event||typeof event!=="object")return;
+  if(!started&&!controller.signal.aborted&&(event as {reason?:unknown}).reason==="compiler-artifact"&&now()<deadline){deadline=Math.min(limit,now()+preparationMs);arm();return;}
+  if((event as {reason?:unknown}).reason!=="build-finished")return;
   if(started){fail("Duplicate Cargo build-finished event");return;}
   const success=(event as {success?:unknown}).success;
   if(typeof success!=="boolean"){fail("Invalid Cargo build-finished event");return;}

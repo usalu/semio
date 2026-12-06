@@ -34,8 +34,6 @@ pub use progress_overlay_store::JobProgressCheckout;
 #[path = "🌉️publication-error-and-bridge/🦀️.rs"]
 mod publication_error_and_bridge;
 pub use publication_error_and_bridge::JobPublicationError;
-#[cfg(test)]
-pub use publication_error_and_bridge::JobTurnBridge;
 
 //#endregion 🪪️JobBridge
 

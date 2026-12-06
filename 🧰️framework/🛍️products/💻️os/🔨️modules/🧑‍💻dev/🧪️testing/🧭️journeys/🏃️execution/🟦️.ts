@@ -8,11 +8,10 @@ import { BundleScript, withHandledScriptInvocationSignalV1 } from "../../../../.
 import { captureOwnedCommandV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { currentAgentSessionV1 } from "../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts";
 import { exposeServiceToFleetV1, FLEET_SERVICE_ENVIRONMENT_V1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🛰️fleet-service/🟦️.ts";
-import { moduleDirectoryName } from "../../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
-import { runtimeCatalogBuildInventoryV1 } from "../../../../🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
-import { builtPluginModulesRootIn, developmentRuntimeRoot, readActivationReceipt } from "../../../♻️activation/🟦️.ts";
+import { developmentRuntimeRoot, readActivationReceipt } from "../../../♻️activation/🟦️.ts";
 import { ActivationScript } from "../../../♻️activation/🏃️execution/🟦️.ts";
-import { readServeInstanceLeaseV1, seedServeInstanceV1, serveInstanceLayoutV1, type ServeInstanceLayoutV1, type ServeInstanceLeaseV1 } from "../../../♻️activation/🪪️instance/🟦️.ts";
+import { readServeInstanceLeaseV1, serveInstanceLayoutV1, type ServeInstanceLayoutV1, type ServeInstanceLeaseV1 } from "../../../♻️activation/🪪️instance/🟦️.ts";
+import { seedOwnedServeInstanceV1 } from "../../../♻️activation/🌐️serve/🟦️.ts";
 import { journeyTriggersV1, readJourneySuiteV1, selectAffectedJourneysV1 } from "../🟦️.ts";
 import { cancelledLineV1, fileReceiptStoreV1, planLinesV1, publicationDigestV1, resultLinesV1, resumeCampaignV1, sourceDigestV1, type OutcomeV1 } from "../🧾️receipts/🟦️.ts";
 import texts from "../📖️texts/🔣️.json" with { type: "json" };
@@ -75,8 +74,8 @@ export class JourneysScript extends BundleScript {
     const held: { serving?: Promise<unknown> } = {};
     await lap("serveStartMs", async () => {
       if (lease?.state === "serving") {
-        const receipt = readActivationReceipt(join(developmentRuntimeRoot(this.repoRoot, suite.variant, suite.profile, "react"), "activation")), modules = runtimeCatalogBuildInventoryV1().moduleDirectories;
-        const staged = await seedServeInstanceV1(layout, { sourceModuleRoot: builtPluginModulesRootIn(this.repoRoot, suite.profile), sourceReceipt: receipt, directoryName: pluginId => moduleDirectoryName(pluginId, modules), signal });
+        const receipt = readActivationReceipt(join(developmentRuntimeRoot(this.repoRoot, suite.variant, suite.profile, "react"), "activation"));
+        const staged = await seedOwnedServeInstanceV1(this.repoRoot, this.invocation, layout, receipt, signal);
         say("staged", { app: suite.app, count: staged.filter(row => row.changed).length, origin: lease!.origin });
       } else {
         say("starting", { app: suite.app, variant: suite.variant });

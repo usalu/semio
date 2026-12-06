@@ -19,6 +19,13 @@ use semio_os_store_canonical_json::CANONICAL_EDIT_MAXIMUM_BYTES;
 use semio_os_store_canonical_json::CANONICAL_EDIT_MAXIMUM_OVERHEAD_BYTES;
 #[path="♻️active-close/🦀️.rs"]
 mod active_close;
+fn trace_sealer_block(bit:usize,reason:&str,phase:u8,turns:u32,grant:ArtifactStoreOneItemGrant,demand:RetirementDemand,work:Option<u64>){
+    if std::env::var_os("SEMIO_RUNTIME_DIAGNOSTICS").is_none(){return}
+    static REPORTED:[std::sync::atomic::AtomicUsize;3]=[const{std::sync::atomic::AtomicUsize::new(0)};3];
+    let n=REPORTED[bit].fetch_add(1,std::sync::atomic::Ordering::Relaxed)+1;
+    if n<=4096&&n.is_power_of_two(){eprintln!("canonical sealer blocked: reason={reason} count={n} phase={phase} turns={turns} grant={grant:?} demand={demand:?} work={work:?}");}
+}
+
 //#region 🔣️ByteEncoder
 
 
@@ -323,7 +330,7 @@ impl<P: Send + Sync + 'static, M: Send + 'static> ArtifactStoreOneItemSealer<P, 
         if !grant.permits_one(){return Ok(ArtifactStoreOneItemPreparationStep::Blocked);}
         if self.replay.is_some(){self.cancelled=true;return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"canonical-edit.native-checkpoint-unsupported"));}
         let demand=match self.preparation_demands(){Ok(demand)=>demand,Err(error)=>{self.cancelled=true;self.ownership=error.retained_progress();return Err(error)}};
-        if demand.copy_bytes>grant.maximum_copy_bytes||demand.capacity_bytes>grant.maximum_capacity_bytes||demand.release_bytes>grant.maximum_release_bytes||demand.depth>grant.maximum_depth{return Ok(ArtifactStoreOneItemPreparationStep::Blocked);}
+        if demand.copy_bytes>grant.maximum_copy_bytes||demand.capacity_bytes>grant.maximum_capacity_bytes||demand.release_bytes>grant.maximum_release_bytes||demand.depth>grant.maximum_depth{trace_sealer_block(0,"grant",self.phase,self.turns,grant,demand,None);return Ok(ArtifactStoreOneItemPreparationStep::Blocked);}
         let work_demand=match self.native.as_ref(){Some(owner)if !owner.terminal_is_empty()&&!owner.ready()=>owner.next_work_demand()?,_=>1};
         let retained=grant.retained_grant();
         let ran=receiving.with_allocated_effect_reported(demand,work_demand,|_,effect|{
@@ -352,7 +359,7 @@ impl<P: Send + Sync + 'static, M: Send + 'static> ArtifactStoreOneItemSealer<P, 
             if progress.retained_capacity_bytes!=0&&effect.actual().is_none(){*effect.actual()=Some(progress.retained_capacity_bytes);}
             result
         });
-        let (result,work)=match ran{Ok(Some(ran))=>ran,Ok(None)=>{return Ok(ArtifactStoreOneItemPreparationStep::Blocked)},Err(error)=>{self.cancelled=true;self.ownership=error.retained_progress();return Err(error)}};
+        let (result,work)=match ran{Ok(Some(ran))=>ran,Ok(None)=>{trace_sealer_block(1,"work",self.phase,self.turns,grant,demand,Some(work_demand));return Ok(ArtifactStoreOneItemPreparationStep::Blocked)},Err(error)=>{self.cancelled=true;self.ownership=error.retained_progress();return Err(error)}};
         self.last_work=u64::try_from(work).unwrap_or(u64::MAX);
         let (progress,error)=match result{Ok(progress)=>(progress,None),Err(error)=>(error.retained_progress(),Some(error))};
         self.ownership=progress;
@@ -364,6 +371,7 @@ impl<P: Send + Sync + 'static, M: Send + 'static> ArtifactStoreOneItemSealer<P, 
         }
         if let Some(error)=error{return Err(error);}
         if !progress.fits(retained){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"canonical-edit.original-child-receipt-exceeds-grant").with_retained_progress(progress));}
+        if self.prepared.is_none()&&progress==RetainedCloneProgress::default(){trace_sealer_block(2,"child-zero",self.phase,self.turns,grant,demand,Some(work_demand));}
         Ok(if self.prepared.is_some(){ArtifactStoreOneItemPreparationStep::Prepared(self.progress(),progress)}else if progress==RetainedCloneProgress::default(){ArtifactStoreOneItemPreparationStep::Blocked}else{ArtifactStoreOneItemPreparationStep::Progress(self.progress(),progress)})
     }
 }

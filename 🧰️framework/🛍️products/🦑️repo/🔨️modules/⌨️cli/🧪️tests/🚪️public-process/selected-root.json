@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "technology": "infinite",
+  "bundles": ["alpha", "beta"],
+  "expectedIds": ["👤infinite📚alpha", "👤infinite📚beta"]
+}

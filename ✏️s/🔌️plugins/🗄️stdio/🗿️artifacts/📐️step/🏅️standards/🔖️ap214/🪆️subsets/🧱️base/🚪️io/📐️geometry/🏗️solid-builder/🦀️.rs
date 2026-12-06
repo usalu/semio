@@ -23,7 +23,7 @@ impl<'a> StepBuilder<'a> {
     }
 
     pub(super) fn build_all_solids(&mut self) -> Result<(), StepError> {
-        let brep_ids: Vec<u64> = self.entities.iter().filter(|(_, e)| e.entity_type == "MANIFOLD_SOLID_BREP").map(|(&id, _)| id).collect();
+        let brep_ids: Vec<u64> = self.entities.iter().filter(|(_, e)| matches!(e.entity_type.as_str(), "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS")).map(|(&id, _)| id).collect();
         for brep_id in brep_ids {
             self.build_solid(brep_id)?;
         }
@@ -32,26 +32,43 @@ impl<'a> StepBuilder<'a> {
 
     fn build_solid(&mut self, brep_id: u64) -> Result<(), StepError> {
         let attrs = self.get_entity(brep_id)?.attrs.clone();
-        let shell_ref = parse_refs(&attrs).first().copied().ok_or(StepError::Syntax(format!("MANIFOLD_SOLID_BREP #{brep_id} missing shell")))?;
-        let shell_id = self.build_shell(shell_ref)?;
-        add_solid(self.body, shell_id, vec![], self.rec);
+        let refs = parse_refs(&attrs);
+        let shell_ref = refs.first().copied().ok_or(StepError::Syntax(format!("solid #{brep_id} missing shell")))?;
+        let shell_id = self.build_shell(shell_ref, false)?;
+        let mut voids = Vec::new();
+        for &void_ref in parse_list_refs(&attrs).iter().filter(|&&id| id != shell_ref) {
+            voids.push(self.build_void_shell(void_ref)?);
+        }
+        add_solid(self.body, shell_id, voids, self.rec);
         Ok(())
     }
 
-    fn build_shell(&mut self, shell_ref: u64) -> Result<semio_framework_3d_brep_representation::arena::ShellId, StepError> {
+    /// 🕳️ Reads one `ORIENTED_CLOSED_SHELL` (or bare `CLOSED_SHELL`) void; an orientation of `.F.` reverses every face of the shell it wraps.
+    fn build_void_shell(&mut self, void_ref: u64) -> Result<semio_framework_3d_brep_representation::arena::ShellId, StepError> {
+        let entity = self.get_entity(void_ref)?;
+        if entity.entity_type != "ORIENTED_CLOSED_SHELL" {
+            return self.build_shell(void_ref, false);
+        }
+        let attrs = entity.attrs.clone();
+        let shell_ref = parse_refs(&attrs).last().copied().ok_or(StepError::Syntax(format!("ORIENTED_CLOSED_SHELL #{void_ref} missing shell")))?;
+        let tail = attrs.trim_end_matches(')').trim();
+        self.build_shell(shell_ref, tail.ends_with(".F.") || tail.ends_with(".FALSE."))
+    }
+
+    fn build_shell(&mut self, shell_ref: u64, reversed: bool) -> Result<semio_framework_3d_brep_representation::arena::ShellId, StepError> {
         let attrs = self.get_entity(shell_ref)?.attrs.clone();
         let face_refs = parse_list_refs(&attrs);
         let mut face_ids = Vec::new();
         for face_ref in face_refs {
-            face_ids.push(self.build_face(face_ref)?);
+            face_ids.push(self.build_face(face_ref, reversed)?);
         }
         Ok(add_shell(self.body, face_ids, self.rec))
     }
 
-    fn build_face(&mut self, face_ref: u64) -> Result<FaceId, StepError> {
+    fn build_face(&mut self, face_ref: u64, shell_reversed: bool) -> Result<FaceId, StepError> {
         let attrs = self.get_entity(face_ref)?.attrs.clone();
         let orient_tail = attrs.trim_end_matches(')').trim();
-        let face_reversed = orient_tail.ends_with(".F.") || orient_tail.ends_with(".FALSE.");
+        let face_reversed = (orient_tail.ends_with(".F.") || orient_tail.ends_with(".FALSE.")) != shell_reversed;
         let all_refs = parse_refs(&attrs);
         let list_refs = parse_list_refs(&attrs);
         let list_set: std::collections::HashSet<u64> = list_refs.iter().copied().collect();

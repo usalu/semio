@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "operation": "inputs",
+      "tool": "semio",
+      "requires": "none"
+    },
+    {
+      "operation": "inputs",
+      "tool": "nx",
+      "requires": "dependencies"
+    },
+    {
+      "operation": "inputs",
+      "tool": "bazel",
+      "requires": "dependencies"
+    },
+    {
+      "operation": "inputs",
+      "tool": null,
+      "requires": "dependencies"
+    },
+    {
+      "operation": "run",
+      "tool": "semio",
+      "requires": "dependencies"
+    },
+    {
+      "operation": "unregistered",
+      "tool": "semio",
+      "requires": "dependencies"
+    }
+  ]
+}

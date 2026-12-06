@@ -45,7 +45,7 @@ test("a slow client has bounded progress writes and receives reliable replies in
   await Promise.all(replies);
   expect(connection.sentAt).toBe(4);
   await send({t:"progress",id:11},5);
-  expect(frames).toEqual(oracle.query("SELECT frame FROM expected ORDER BY rowid").values().flat());
+  expect(frames).toEqual(oracle.query("SELECT frame FROM expected ORDER BY rowid").values().flat() as string[]);
   blocked=true;
   const pending=send({t:"pong",n:12});
   const skippedOnClose=send({t:"pong",n:13});

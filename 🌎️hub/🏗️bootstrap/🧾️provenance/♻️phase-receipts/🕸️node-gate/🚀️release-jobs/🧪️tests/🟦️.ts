@@ -3,20 +3,22 @@
  * @see ./🐍️oracle/🐍️.py */
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RELEASE_JOB_OUTPUTS_V1, releaseNodeSpecsV1, releaseSourceDigestV1, withReleaseJobPhasesV1, type ReleaseJobV1 } from "../🟦️.ts";
 import type { PhaseStoreV1 } from "../../../🟦️.ts";
+import { measureOutputMembersV1, sha256HexV1 } from "../../🟦️.ts";
 
 const oracle = fileURLToPath(new URL("./🐍️oracle/🐍️.py", import.meta.url));
-const python = (input: unknown): any => { const result = spawnSync(process.env.SEMIO_TEST_PYTHON_BINARY ?? "python3", ["-I", oracle, "--stdin"], { input: JSON.stringify(input), encoding: "utf8", maxBuffer: 1 << 26 }); expect(result.status, result.stderr).toBe(0); return JSON.parse(result.stdout); };
+const python = (input: unknown, mode = "--stdin"): any => { const result = spawnSync(process.env.SEMIO_TEST_PYTHON_BINARY ?? "python3", ["-I", oracle, mode], { input: JSON.stringify(input), encoding: "utf8", maxBuffer: 1 << 26 }); expect(result.status, result.stderr).toBe(0); return JSON.parse(result.stdout); };
 const job = (id: string, after: string[] = [], cwd = `/r/${id}`): ReleaseJobV1 => ({ id, cwd, command: ["repo", id], after, profile: "release", target: "host", workerProtocol: "exclusive" });
 const pipeline = [job("font-assets"), job("fonts", ["job:font-assets"]), job("support", ["job:fonts"]), job("flow-wasm", ["job:support"]), job("surface-wasm"), job("editor-wasm"), job("graph-wasm"), job("puzzle-wasm"), job("map-tiles"), job("bundle", ["job:flow-wasm", "job:surface-wasm", "job:editor-wasm", "job:graph-wasm", "job:puzzle-wasm", "job:map-tiles"])];
 
-test("the declared outputs are the five wasm engines", () => {
-  expect(Object.keys(RELEASE_JOB_OUTPUTS_V1)).toEqual(["flow-wasm", "surface-wasm", "editor-wasm", "graph-wasm", "puzzle-wasm"]);
+test("the declared outputs are the stable store artifacts, resolved below the output root", () => {
+  expect(RELEASE_JOB_OUTPUTS_V1).toEqual({ "flow-wasm": ["browser/release/flow"] });
 });
 
 test("the node specs equal the Python model on named and generated pipelines", () => {
@@ -38,34 +40,33 @@ const memoryStore = (): PhaseStoreV1 => {
   return { readReceipt: async phase => receipts.get(phase) ?? null, readOutput: async phase => outputs.get(phase) ?? null, writeReceipt: async (phase, text, output) => { receipts.set(phase, text); outputs.set(phase, output); }, withLease: work => work() };
 };
 
-test("a retry after a late failure runs only the engines that did not settle", async () => {
-  const root = mkdtempSync(join(tmpdir(), "release-jobs-")), store = memoryStore(), sources = new Map<string, string>();
+test("jobs are witnessed where they publish: below the output root, never the lane, equal to the Python measurement", async () => {
+  const root = mkdtempSync(join(tmpdir(), "release-jobs-")), lane = join(root, "lane"), state = join(root, "state"), store = memoryStore(), source = (outputRoot: string) => ({ jobs: pipeline.map(row => ({ ...row, cwd: join(lane, row.id) })), store, generationId: "g1", toolchain: "tc", lockfileSha256: "a".repeat(64), sourceDigest: () => "v1", outputRoot });
   try {
-    const jobs = pipeline.map(row => ({ ...row, cwd: join(root, row.id) }));
-    for (const row of jobs) { mkdirSync(join(row.cwd, "dist/wasm/release"), { recursive: true }); sources.set(row.cwd, "v1"); }
-    const run = async (failAt: string | null) => {
+    mkdirSync(lane, { recursive: true }); mkdirSync(join(state, "b"), { recursive: true }); symlinkSync(join(state, "b"), join(lane, ".cache"));
+    const run = async (write: boolean, outputRoot = join(lane, ".cache")) => {
       const ran: string[] = [];
-      await withReleaseJobPhasesV1({ jobs, store, generationId: "g1", toolchain: "tc", lockfileSha256: "a".repeat(64), sourceDigest: roots => roots.map(rootPath => sources.get(rootPath)).join("|") }, async phases => {
-        for (const row of jobs) {
-          const decision = await phases!.begin(row);
-          if (decision.reused) continue;
-          ran.push(row.id);
-          if (row.id === failAt) throw new Error("late failure");
-          writeFileSync(join(row.cwd, "dist/wasm/release", "out.wasm"), `${row.id}:${sources.get(row.cwd)}`);
-          await decision.settle();
-        }
-      }).catch(() => undefined);
+      await withReleaseJobPhasesV1(source(outputRoot), async phases => {
+        const row = source(outputRoot).jobs.find(candidate => candidate.id === "flow-wasm")!, decision = await phases!.begin(row);
+        if (decision.reused) return;
+        ran.push(row.id);
+        if (write) { mkdirSync(join(state, "b/browser/release/flow/sub"), { recursive: true }); writeFileSync(join(state, "b/browser/release/flow/a.wasm"), "wasm"); writeFileSync(join(state, "b/browser/release/flow/sub/b.js"), "js"); }
+        await decision.settle();
+      });
       return ran;
     };
-    const engines = ["flow-wasm", "surface-wasm", "editor-wasm", "graph-wasm", "puzzle-wasm"];
-    expect((await run("graph-wasm")).filter(id => engines.includes(id))).toEqual(["flow-wasm", "surface-wasm", "editor-wasm", "graph-wasm"]);
-    const retry = await run(null);
-    expect(retry.filter(id => engines.includes(id))).toEqual(["graph-wasm", "puzzle-wasm"]);
-    expect((await run(null)).filter(id => engines.includes(id))).toEqual([]);
-    sources.set(join(root, "surface-wasm"), "v2");
-    expect((await run(null)).filter(id => engines.includes(id))).toEqual(["surface-wasm"]);
-    sources.set(join(root, "fonts"), "v2");
-    expect((await run(null)).filter(id => engines.includes(id))).toEqual(["flow-wasm"]);
+    await expect(run(false)).rejects.toThrow("Job output members missing: flow-wasm");
+    expect(await run(true)).toEqual(["flow-wasm"]);
+    expect(await run(false)).toEqual([]);
+    const measured = await measureOutputMembersV1(join(state, "b"), ["browser/release/flow"], async path => sha256HexV1(await readFile(path)));
+    expect(JSON.parse(new TextDecoder().decode(measured!))).toEqual(python({ root: join(state, "b"), members: ["browser/release/flow"] }, "--measure"));
+    expect(await measureOutputMembersV1(join(state, "b"), ["browser/release/flow", "browser/release/absent"], async () => "")).toBeNull();
+    symlinkSync(join(state, "b/browser/release/flow/a.wasm"), join(state, "b/browser/release/link"));
+    expect(await measureOutputMembersV1(join(state, "b"), ["browser/release/link"], async () => "")).toBeNull();
+    expect(python({ root: join(state, "b"), members: ["browser/release/link"] }, "--measure")).toBeNull();
+    mkdirSync(join(state, "b/browser/release/empty"));
+    expect(await measureOutputMembersV1(join(state, "b"), ["browser/release/empty"], async () => "")).toBeNull();
+    await expect(run(false, join(lane, "elsewhere"))).rejects.toThrow("Job output members missing: flow-wasm");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

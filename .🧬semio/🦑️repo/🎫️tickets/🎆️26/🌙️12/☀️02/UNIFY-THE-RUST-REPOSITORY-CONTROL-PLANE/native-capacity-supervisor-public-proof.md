@@ -1,0 +1,10 @@
+# Native Capacity Supervisor Public Proof
+
+The independent macOS physical-ledger public verifier `verify-capacity-native-supervisor.py` passed on 2026-12-05 against frozen `🗑️generated/cs/supervised-185586ff2c48/repo`, SHA-256 `185586ff2c489ac1b9829226ee78696384638f9e35b922aa40ca531b58ba30f2`. Its initializer `🗑️generated/capacity-lock-actor` SHA-256 is `4b16b88508e3d4bbed9461ea767915b9b6c2b8d0fb6b7480fd2d104798d7ccb9`; mixed-writer predecessor `🗑️generated/cs/shared-scheduler-cbeb221b1bba/repo` SHA-256 is `cbeb221b1bba56b2d5296fea14542a38bf744250a036e0dd14993b64ce44acac`. All subjects were hashed before and after the checks.
+
+- English from an independent private current directory with `--repo`, and German from the workspace current directory, each streamed real child stdout and stderr before releasing the child. The actual run record was observed running under the public PID and then finished with exit 7; journal events were submitted, started, completed, and the grant retired.
+- Active cancellation returned 130. The actual child and its descendant were absent after exit, the run record finished with 130, events included cancelled and completed, and no active grant or queue record remained.
+- The new native supervisor and the existing mediated predecessor concurrently used one physical scheduler and recognized ledger. Both real jobs started and completed with exit 7 and both grants retired. Their executable paths give distinct scheduler keys; this proves mixed-writer interoperability for distinct jobs, not same-key single flight.
+- Per-PID profiles identified `capacity.native.supervisor` in the public process without `door.runtime` in that process, and `capacity.native.scheduler` in a distinct worker process.
+
+The fixture uses isolated ticket-generated state and live workspace source, not a sealed-source release qualification. It does not establish Windows behavior. Run via the repository tool with the three candidate, predecessor and initializer paths as arguments to the verifier `verify` action.

@@ -91,7 +91,7 @@ pub(crate) mod context {
     /// `handle_action` only admits such a verb; the ledger moves on the following turns.
     pub async fn settle_history_verb(app: &mut Block3dAppFixture, verb: &str) {
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|error| panic!("{verb}: {error:?}"));
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap_or_else(|error| panic!("{verb} settle: {error:?}"));
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap_or_else(|error| panic!("{verb} settle: {error:?}"));
     }
     
     /// 🫧️ Drives the admitted typed operation to its publication, exactly as the host's reactor turn does.

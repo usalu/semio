@@ -32,7 +32,33 @@ async fn mounted_shared_cell_replacement_undo_redo() {
         assert_eq!(snapshot.xml_part("xl/sharedStrings.xml").unwrap(), &table);
     };
     saved(&before, true);
-    mounted_dispatch(&mut app, "set-cell", serde_json::json!({"sheetName":"Sheet 0","row":1,"column":0,"revision":&address.revision,"value":"17","locale":"en"})).await;
+    mounted_dispatch(&mut app, "set-cell", serde_json::json!({"sheetName":"Sheet 0","row":1,"column":0,"revision":&address.revision,"value":"23","locale":"en"})).await;
+    let primer = mounted_settle(&mut app).await;
+    assert!(!primer.lanes.contains(&TypedOperationResultLane::Fault));
+    let stale = xlsx_cell_address(&app.0.snapshot().unwrap(), "Sheet 0", 1, 0).unwrap();
+    assert_ne!(stale.revision, address.revision);
+    mounted_history_action(&mut app, "undo").await;
+    let restored = app.0.snapshot().unwrap();
+    assert_eq!(restored, before);
+    let restored_address = xlsx_cell_address(&restored, "Sheet 0", 1, 0).unwrap();
+    assert_ne!(restored_address.revision, stale.revision);
+    let edits = mounted_edits(&mut app).await;
+    let revision = app.0.stores.store.content_revision();
+    let outstanding = app.0.stores.store.outstanding_snapshot_read_count();
+    mounted_dispatch(&mut app, "set-cell", serde_json::json!({"sheetName":"Sheet 0","row":1,"column":0,"revision":&stale.revision,"value":"17","locale":"en"})).await;
+    let refusal = mounted_laws::settle_registered_typed_operation(
+        &mut app.0, mounted_laws::meta("local").instance_id, mounted_laws::fixture_mounted_policy(),
+        &mut mounted_laws::fixture_identity(), app.1.cx(),
+    ).await.err().expect("stale shared-cell revision must be refused");
+    assert!(refusal.plain_refusal().is_some());
+    mounted_settle(&mut app).await;
+    assert_eq!(app.0.snapshot().unwrap(), before);
+    assert_eq!(app.0.stores.store.content_revision(), revision);
+    assert_eq!(app.0.stores.store.outstanding_snapshot_read_count(), outstanding);
+    assert_eq!(mounted_edits(&mut app).await, edits);
+    assert!(!app.0.has_pending_typed_operations());
+    saved(&app.0.snapshot().unwrap(), true);
+    mounted_dispatch(&mut app, "set-cell", serde_json::json!({"sheetName":"Sheet 0","row":1,"column":0,"revision":&restored_address.revision,"value":"17","locale":"en"})).await;
     let receipt = mounted_settle(&mut app).await;
     assert!(!receipt.lanes.contains(&TypedOperationResultLane::Fault));
     let after = app.0.snapshot().unwrap();

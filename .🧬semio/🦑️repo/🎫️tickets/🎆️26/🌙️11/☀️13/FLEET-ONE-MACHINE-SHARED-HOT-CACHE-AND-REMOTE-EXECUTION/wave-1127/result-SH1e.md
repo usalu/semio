@@ -1,0 +1,3 @@
+ready to land: SH1e, see `result-SH1b.md` (combined result, dedupe findings, measurements, follow-ups).
+
+SH1e: the default state dir is always created; `.verified.json` proves programs start there; `.migrated.json`, written last, is the only gate that flips a provisioned checkout. `migrate` renames each entry of `<root>/.cache` into the default dir with progress and cancellation, rolls back on any failure, refuses declared, mounted, device, occupied and unavailable states, and is a no-op for done and unprovisioned. Go `DeclareMachineState` and TS `machineStateDeclareV1` agree through the shared schema.

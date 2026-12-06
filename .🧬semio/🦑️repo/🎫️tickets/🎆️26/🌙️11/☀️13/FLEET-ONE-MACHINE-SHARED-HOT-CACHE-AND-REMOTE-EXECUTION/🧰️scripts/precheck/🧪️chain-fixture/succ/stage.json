@@ -1,0 +1,8 @@
+{
+ "version": 1,
+ "id": "succ",
+ "bases": {
+  "d/area/f.txt": "34b99528acc913c53cc8bb87e1f40b85290001a1a384bd0aebe7b878f8086269",
+  "d/clean/f.txt": "34b99528acc913c53cc8bb87e1f40b85290001a1a384bd0aebe7b878f8086269"
+ }
+}

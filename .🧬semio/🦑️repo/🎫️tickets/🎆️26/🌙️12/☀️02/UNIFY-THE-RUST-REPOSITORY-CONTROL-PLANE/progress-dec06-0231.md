@@ -1,0 +1,15 @@
+# Control plane checkpoint at 02:31 CET
+
+The exact historical release build that had been stalled on backing disk secured a 3,584 MiB memory grant and started Cargo after checking 5,047,025,664 bytes of physical headroom. At one point the host could not create a scheduler queue file. Reclaiming 122 Windows, 267 Linux and 561 macOS ticket-local incremental directories restored enough space for the admission. Each cleanup held the Cargo profile's exclusive lock and checked for active readers. Compiled artifacts, sealed source and linked verification binaries remained available. The optimized release is still compiling.
+
+All three strict release-source audits passed again, with 18,411 active CLI lines on Windows against an 18,500-line limit. The current Rust CLI selected the expected tool in 35 public inventory invocations, including two installed package scripts competing under a wildcard. The Rust registry passed four tests. The TypeScript resolver suite passed 38, with SQLite checking deterministic directory order. See [registry and target audits](rust-tool-registry-ownership.md).
+
+The Windows process meter and its test executable now cross-link. An independent check inspected the Windows executable's imports. Runtime tests passed on macOS and Linux. Windows runtime execution remains outstanding. See [native memory verification](native-attachment-meter.md).
+
+The graph worker admitted 512 MiB, attached the real child to the correct owner, handled cancellation, reaped the child and emptied the physical ledger. Withdrawing a queued graph also left no grant or waiter behind. A successful selected-project graph result remains under verification. See [graph worker qualification](native-graph-plan-owner-verification.md).
+
+The dashboard now paints its first frame before starting background discovery. All 126 active terminal-law tests passed. In alternating headless launches, the candidate's median differed from baseline by at most 0.51 ms. Its worst observed first frame was 29.26 ms in English and 24.50 ms in German. Earlier public verification exercised a real task launch from the keyboard and Fleet monitoring. The historical 530 ms outlier was measured before any keypress. Its exact cause is still unknown. See [dashboard first frame](dashboard-first-frame-tail.md).
+
+A new end-to-end test exposed a separate memory-accounting problem. Two independently requested grants in the same physical process tree were both credited. Their 120 MiB and 89 MiB measurements overlapped. The Rust fix preserves both reservations and rechecks competing holders before publishing credit. Its public qualification is still open. See [nested grant credit](nested-base-credit.md).
+
+The remaining release and platform work prevents an end-to-end completion date. The previous comparable optimized macOS build took 14m38s after admission. The present build uses a historical sealed source revision, while the dashboard, graph ownership and memory changes have their own newer binary identities.

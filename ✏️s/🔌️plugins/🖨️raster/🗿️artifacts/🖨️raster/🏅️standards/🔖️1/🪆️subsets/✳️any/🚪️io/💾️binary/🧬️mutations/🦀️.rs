@@ -60,3 +60,7 @@ impl OpBinary for RasterMutation {
 #[path="original.rs"]
 mod original;
 pub(crate) use original::receive_decoded_mutation;
+
+#[path="borrowed.rs"]
+mod borrowed;
+pub use borrowed::projected_source;

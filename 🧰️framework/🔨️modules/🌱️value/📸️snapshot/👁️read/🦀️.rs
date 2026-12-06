@@ -663,6 +663,15 @@ impl<T: ?Sized> SnapshotRead<T> {
         Ok(semio_framework_value::retained_clone::RetainedCloneSource::admission_borrowed(self))
     }
 
+    /// 🌱️ Starts a bounded admission from the same validated snapshot lease.
+    pub fn source_admission_birth(self) -> Result<semio_framework_value::retained_clone::RetainedCloneSourceAdmissionBirth<T, Self>, (ValueError, Self)>
+    where
+        T: Sized + semio_framework_value::retirement::RetireOwned + Sync,
+    {
+        if self.owner.is_none() { return Err((ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "snapshot read source requires its captured root"), self)); }
+        Ok(semio_framework_value::retained_clone::RetainedCloneSourceAdmissionBirth::new(self))
+    }
+
     /// 🧹 Returns this lease to its exact registry while the registry retains the snapshot
     /// root for its own one-owner maintenance cursor.
     pub fn return_to_registry(mut self) -> bool {
@@ -1023,7 +1032,7 @@ mod registry_lock_tests;
 
 #[path="🪜️staging/🦀️.rs"]
 pub mod source_staging;
-pub use source_staging::{OriginalSourceStaging,SnapshotReadSourceStaging};
+pub use source_staging::{boxed_source_admission_release_demand,release_boxed_source_admission_into,BoxedOriginalSourceStaging,ResidentOriginalSource,ResidentOriginalSourcePair,OriginalSourcePair,OriginalSourceStaging,SnapshotReadSourceStaging};
 
 #[path="🔗️source/🦀️.rs"]
 pub mod captured_snapshot_source;

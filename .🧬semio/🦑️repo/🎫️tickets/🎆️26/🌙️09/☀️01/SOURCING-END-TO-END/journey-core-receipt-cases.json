@@ -1,0 +1,34 @@
+[
+  {
+    "name": "matching body",
+    "bodyHex": "0061736d01000000",
+    "headerBytes": 8,
+    "expectedBytes": 8,
+    "expectedSha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+    "pass": true
+  },
+  {
+    "name": "same size changed body",
+    "bodyHex": "0061736d01000001",
+    "headerBytes": 8,
+    "expectedBytes": 8,
+    "expectedSha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+    "pass": false
+  },
+  {
+    "name": "wrong response length",
+    "bodyHex": "0061736d01000000",
+    "headerBytes": 7,
+    "expectedBytes": 8,
+    "expectedSha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+    "pass": false
+  },
+  {
+    "name": "truncated body",
+    "bodyHex": "0061736d010000",
+    "headerBytes": 8,
+    "expectedBytes": 8,
+    "expectedSha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+    "pass": false
+  }
+]

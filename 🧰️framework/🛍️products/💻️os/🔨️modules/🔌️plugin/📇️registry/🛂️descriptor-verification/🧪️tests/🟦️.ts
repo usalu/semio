@@ -52,3 +52,13 @@ describe("current package descriptor admission", () => {
     expect(() => decodeRegistryDescriptorV1(bytes, path)).toThrow(`Invalid registry descriptor ${path}: /manifest/label must be object`);
   });
 });
+
+describe("kernel package components", () => {
+  it("keeps the descriptor `components` member equal to the shape the framework kernel owns", () => {
+    const owned = JSON.parse(readFileSync(join(import.meta.dir, "../../../../../../../🔨️modules/🎠️kernel/🧩️package-components/🧬️schema/🔣️.json"), "utf8")).definitions.components;
+    const { description: _owned, ...shape } = owned;
+    const { description: _member, ...member } = contract.$defs.PackageDescriptorV1.properties.components;
+    expect(member).toEqual(shape);
+  });
+});
+

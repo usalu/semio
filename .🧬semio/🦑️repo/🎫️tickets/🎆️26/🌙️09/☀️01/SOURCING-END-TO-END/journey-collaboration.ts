@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { coreReceipt } from "./journey-core-receipt.ts";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import type { Response } from "playwright";
@@ -61,7 +62,7 @@ async function trustedSourcing(serve: string) {
     moduleUrl,
     observe(seat: Seat) {
       let witnessed: Promise<string> | undefined;
-      const observedCores = new Map<string, { bytes: number; sha256: string; expectedBytes: number }>();
+      const observedCores = new Map<string, Promise<{ path: string; bytes: number; sha256: string }>>();
       const capture = (response: Response) => {
         if (response.status() !== 200 || !response.fromServiceWorker()) return;
         if (response.url() === moduleUrl && witnessed === undefined) {
@@ -69,7 +70,11 @@ async function trustedSourcing(serve: string) {
           void witnessed.catch(() => undefined);
         }
         const core = cores.get(response.url());
-        if (core !== undefined) observedCores.set(core.path, { bytes: Number(response.headers()["content-length"]), sha256: core.sha256, expectedBytes: core.byteLength });
+        if (core !== undefined) {
+          const receipt = coreReceipt(response.body(), Number(response.headers()["content-length"]), core);
+          void receipt.catch(() => undefined);
+          observedCores.set(core.path, receipt);
+        }
       };
       seat.context.on("response", capture);
       return async () => {
@@ -80,10 +85,7 @@ async function trustedSourcing(serve: string) {
           }, 30_000);
           assert.ok(witnessed);
           assert.equal(await witnessed, bridge.sha256);
-          const coreResponses = [...observedCores].map(([path, { bytes, sha256, expectedBytes }]) => {
-            assert.equal(bytes, expectedBytes, path);
-            return { path, bytes, sha256 };
-          });
+          const coreResponses = await Promise.all(observedCores.values());
           return { bridgeSha256: bridge.sha256, coreResponses };
         } finally {
           seat.context.off("response", capture);
@@ -257,6 +259,8 @@ async function hubSteps(browser: Browser, language: "en" | "de") {
       return { grid: await b.page.locator("[data-testid=peer-selection]").evaluateAll(marks => marks.map(mark => mark.getAttribute("aria-label"))) };
     });
     await a.step("presence: user2's selection and hover mark the row for user1", async () => {
+      await rowIn(b.pool(), second).hover();
+      await a.eventually(async () => assert.match((await marked(a, second)).marks ?? "", /hover/u), 30_000);
       await rowIn(b.pool(), second).click();
       await a.eventually(async () => assert.match((await marked(a, second)).marks ?? "", /selection:/u), 30_000);
       return { target: second, ...(await marked(a, second)) };

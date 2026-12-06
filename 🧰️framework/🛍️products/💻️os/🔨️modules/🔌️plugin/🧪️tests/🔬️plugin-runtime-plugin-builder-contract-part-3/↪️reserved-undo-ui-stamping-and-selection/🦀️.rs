@@ -1,5 +1,24 @@
 /// ↪️ Reserved undo, UI stamping and selection: reserved undo with shell and browser notes, the replay shell command wire, interaction topology stamping and the cleared dropped selection.
 
+    /// 🖍️ Stamps one rendered tree's interaction topology and presence through the original render stamp the live render path itself runs.
+    macro_rules! stamp_interaction_ui {
+        ($app:expr, $tree:expr, $state:expr) => {{
+            let app = &mut *$app;
+            semio_plugin_instance_jobs::jobs_instance_root::OriginalRenderInteractionStamp {
+                registry: &app.tools.registry,
+                interaction_hover: &app.interaction.interaction_hover,
+                peer_presence: app.roster.peer_presence.as_deref().unwrap_or(&PeerPresenceRoot::EMPTY),
+                own_color: app.roster.own_color,
+                local_interaction_authority: &mut app.interaction.local_interaction_authority,
+                interaction_ui_topology: &mut app.interaction.interaction_ui_topology,
+                pending_presence: &mut app.roster.pending_presence,
+                presence_marked_keys: &mut app.roster.presence_marked_keys,
+            }
+            .stamp_and_cache_interaction_ui($tree, $state, "window")
+        }};
+    }
+
+
     /// 🧪 Browser #37 chrome: [Set Active Example, Resize Window] then spawn-admit undo.
     #[semio_framework_async_macros::async_test]
     async fn reserved_undo_pops_chrome_top_shell_then_publishes_history_patch() {
@@ -40,7 +59,7 @@
         assert!(before.can_undo);
         assert!(!before.can_redo);
 
-        let admitted = app.handle_action("undo", None, &meta(), &mut identity).await.expect("admit chrome undo");
+        let admitted = artifact_app_laws::dispatch_fixture_action(&mut *app, "undo", None, &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("admit chrome undo");
         assert!(
             admitted.requested_effects.iter().any(|effect| matches!(effect, Effect::SpawnJob { kind, placement: semio_framework::kernel::JobPlacement::Isolated, .. } if kind == semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND)),
             "first turn must admit Isolated framework.reserved.tool"
@@ -120,7 +139,7 @@
             let entry = before.commands.iter().find(|entry| entry.action_id == action_id).expect("undeclared-inverse chrome is still logged");
             assert!(!entry.revertible, "{action_id} declared no inverse, so it must not be revertible");
         }
-        let admitted = app.handle_action("undo", None, &meta(), &mut identity).await.expect("admit browser-note undo");
+        let admitted = artifact_app_laws::dispatch_fixture_action(&mut *app, "undo", None, &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("admit browser-note undo");
         assert!(
             admitted.requested_effects.iter().any(|effect| matches!(effect, Effect::SpawnJob { kind, placement: semio_framework::kernel::JobPlacement::Isolated, .. } if kind == semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND)),
             "first turn must admit Isolated framework.reserved.tool"
@@ -242,7 +261,7 @@
             .unwrap_or_else(|_| panic!("bounded fixture"));
         let tree = ComponentTree::new(root);
         let state = app.interaction_state().await;
-        app.tools.stamp_and_cache_interaction_ui(&mut app.roster, &mut app.interaction, &tree, &state, "window").await.expect("bounded fixture");
+        stamp_interaction_ui!(app, &tree, &state).await.expect("bounded fixture");
         let topology = app.interaction.interaction_ui_topology.get("items").expect("topology cached for the items domain");
         assert_eq!(topology.ordered.len(), 1);
         assert_eq!(topology.ordered[0].id, "item-1");
@@ -296,13 +315,13 @@
 
         reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "Sheet!B1")), &mut identity, cx).await;
         let state = app.interaction_state().await;
-        app.tools.stamp_and_cache_interaction_ui(&mut app.roster, &mut app.interaction, &tree(), &state, "window").await.expect("bounded fixture");
+        stamp_interaction_ui!(app, &tree(), &state).await.expect("bounded fixture");
         let first: Vec<(String, bool)> = app.roster.pending_presence.drain(..).map(|update| (update.node_key, update.own.selected)).collect();
         assert_eq!(first, vec![("Sheet!B1".to_string(), true)]);
 
         reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "Sheet!A1")), &mut identity, cx).await;
         let state = app.interaction_state().await;
-        app.tools.stamp_and_cache_interaction_ui(&mut app.roster, &mut app.interaction, &tree(), &state, "window").await.expect("bounded fixture");
+        stamp_interaction_ui!(app, &tree(), &state).await.expect("bounded fixture");
         let second: Vec<(String, bool)> = app.roster.pending_presence.drain(..).map(|update| (update.node_key, update.own.selected)).collect();
         assert!(second.contains(&("Sheet!A1".to_string(), true)), "the picked cell must be marked: {second:?}");
         assert!(second.contains(&("Sheet!B1".to_string(), false)), "the cell that lost the pick must be retired: {second:?}");
@@ -363,20 +382,20 @@
 
         reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "item-1")), &mut identity, cx).await;
         let state = app.interaction_state().await;
-        app.tools.stamp_and_cache_interaction_ui(&mut app.roster, &mut app.interaction, &tree(), &state, "window").await.expect("bounded fixture");
+        stamp_interaction_ui!(app, &tree(), &state).await.expect("bounded fixture");
         let first: Vec<(String, bool)> = app.roster.pending_presence.drain(..).map(|update| (update.node_key, update.own.selected)).collect();
         assert_eq!(first, vec![("item-1".to_string(), true)]);
 
         reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "item-2")), &mut identity, cx).await;
         let state = app.interaction_state().await;
-        app.tools.stamp_and_cache_interaction_ui(&mut app.roster, &mut app.interaction, &tree(), &state, "window").await.expect("bounded fixture");
+        stamp_interaction_ui!(app, &tree(), &state).await.expect("bounded fixture");
         let second: Vec<(String, bool)> = app.roster.pending_presence.drain(..).map(|update| (update.node_key, update.own.selected)).collect();
         assert!(second.contains(&("item-2".to_string(), true)), "the newly selected row must be marked: {second:?}");
         assert!(second.contains(&("item-1".to_string(), false)), "the row that LOST the selection must be retired, not left marked: {second:?}");
 
         reserved_action(&mut app, INTERACTION_SELECT_ACTION_ID, Some(&interaction_target_args(json!({ "domainId": "items", "merge": "replace", "method": "pick" }), "item-2")), &mut identity, cx).await;
         let state = app.interaction_state().await;
-        app.tools.stamp_and_cache_interaction_ui(&mut app.roster, &mut app.interaction, &tree(), &state, "window").await.expect("bounded fixture");
+        stamp_interaction_ui!(app, &tree(), &state).await.expect("bounded fixture");
         let third: Vec<(String, bool)> = app.roster.pending_presence.drain(..).map(|update| (update.node_key, update.own.selected)).collect();
         assert_eq!(third, vec![("item-2".to_string(), true)], "an unchanged selection must cost exactly its own mark, never a repeated retirement");
         close_reserved_app(&mut app, mounted_policy,cx);

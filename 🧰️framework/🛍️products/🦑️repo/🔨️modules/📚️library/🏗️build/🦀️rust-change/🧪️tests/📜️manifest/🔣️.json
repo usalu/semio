@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "_comment": "Hand authored manifest pairs and whether a dependant can observe the edit. `cargo` rows are also run through the third-party `cargo metadata --no-deps`: an unobservable pair must give the same package (name, version, edition, features, targets) before and after; `metadataDiffers` rows must give a different one.",
+  "rows": [
+    {
+      "id": "identical",
+      "why": "the same text",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "observable": false,
+      "cargo": true,
+      "metadataDiffers": false
+    },
+    {
+      "id": "facade-to-leaves",
+      "why": "the facade dependency replaced by two leaf path dependencies (F1a): a dependant cannot see a dependency list",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nleaf-a = { path = \"../leaf-a\" }\nleaf-b = { path = \"../leaf-b\" }\n",
+      "observable": false,
+      "cargo": true,
+      "metadataDiffers": false
+    },
+    {
+      "id": "dev-dependency-added",
+      "why": "a path dev-dependency added",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n\n[dev-dependencies]\nleaf-a = { path = \"../leaf-a\" }\n",
+      "observable": false,
+      "cargo": true,
+      "metadataDiffers": false
+    },
+    {
+      "id": "build-dependency-added",
+      "why": "a path build-dependency added",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n\n[build-dependencies]\nleaf-a = { path = \"../leaf-a\" }\n",
+      "observable": false,
+      "cargo": true,
+      "metadataDiffers": false
+    },
+    {
+      "id": "target-dependency-added",
+      "why": "a path dependency under a target configuration added",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n\n[target.'cfg(unix)'.dependencies]\nleaf-a = { path = \"../leaf-a\" }\n",
+      "observable": false,
+      "cargo": true,
+      "metadataDiffers": false
+    },
+    {
+      "id": "dotted-table-removed",
+      "why": "a dependency written as its own dotted table removed",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n\n[dependencies.leaf-a]\npath = \"../leaf-a\"\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "observable": false,
+      "cargo": true,
+      "metadataDiffers": false
+    },
+    {
+      "id": "versioned-path-added",
+      "why": "a path dependency with a version added",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\nleaf-a = { path = \"../leaf-a\", version = \"0.1.0\" }\n",
+      "observable": false,
+      "cargo": true,
+      "metadataDiffers": false
+    },
+    {
+      "id": "comments-and-order",
+      "why": "only comments, spacing and the order of dependency lines",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\nleaf-a = { path = \"../leaf-a\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n# a comment\nleaf-a   = {path=\"../leaf-a\"}\nold = { path = \"../old\" }\n",
+      "observable": false,
+      "cargo": true,
+      "metadataDiffers": false
+    },
+    {
+      "id": "feature-carrying-added",
+      "why": "a dependency that requests features changes what the dependency builds with",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\nleaf-a = { path = \"../leaf-a\", features = [\"x\"] }\n",
+      "observable": true,
+      "cargo": false,
+      "metadataDiffers": false
+    },
+    {
+      "id": "optional-added",
+      "why": "an optional dependency adds an implicit feature a dependant can enable",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\nleaf-a = { path = \"../leaf-a\", optional = true }\n",
+      "observable": true,
+      "cargo": true,
+      "metadataDiffers": false
+    },
+    {
+      "id": "registry-added",
+      "why": "a registry dependency brings a version the resolver chooses",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\nserde = \"1\"\n",
+      "observable": true,
+      "cargo": false,
+      "metadataDiffers": false
+    },
+    {
+      "id": "path-changed",
+      "why": "the path of an existing dependency points at another crate",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../leaf-a\" }\n",
+      "observable": true,
+      "cargo": true,
+      "metadataDiffers": false
+    },
+    {
+      "id": "renamed-added",
+      "why": "a renamed dependency (package key)",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\nleaf-a = { path = \"../leaf-a\", package = \"leaf-a\" }\n",
+      "observable": true,
+      "cargo": false,
+      "metadataDiffers": false
+    },
+    {
+      "id": "inherited-added",
+      "why": "a workspace inherited dependency",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\nleaf-a = { workspace = true }\n",
+      "observable": true,
+      "cargo": false,
+      "metadataDiffers": false
+    },
+    {
+      "id": "features-table-changed",
+      "why": "the features table is part of what a dependant selects",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n\n[features]\nx = []\n",
+      "observable": true,
+      "cargo": true,
+      "metadataDiffers": true
+    },
+    {
+      "id": "version-changed",
+      "why": "the package version",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.2.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "observable": true,
+      "cargo": true,
+      "metadataDiffers": true
+    },
+    {
+      "id": "name-changed",
+      "why": "the package name",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"d\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "observable": true,
+      "cargo": true,
+      "metadataDiffers": true
+    },
+    {
+      "id": "lib-path-changed",
+      "why": "the library target path",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n\n[lib]\npath = \"src/lib.rs\"\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n\n[lib]\npath = \"src/other.rs\"\n",
+      "observable": true,
+      "cargo": true,
+      "metadataDiffers": true
+    },
+    {
+      "id": "edition-changed",
+      "why": "the edition",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2018\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "observable": true,
+      "cargo": true,
+      "metadataDiffers": true
+    },
+    {
+      "id": "absent-before",
+      "why": "a manifest created by the change",
+      "before": null,
+      "after": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "observable": true,
+      "cargo": false,
+      "metadataDiffers": false
+    },
+    {
+      "id": "absent-after",
+      "why": "a manifest deleted by the change",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": null,
+      "observable": true,
+      "cargo": false,
+      "metadataDiffers": false
+    },
+    {
+      "id": "unreadable-after",
+      "why": "a text that is not a manifest",
+      "before": "[package]\nname = \"c\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nold = { path = \"../old\" }\n",
+      "after": "[package\nname = \"c\"\n",
+      "observable": true,
+      "cargo": false,
+      "metadataDiffers": false
+    }
+  ]
+}

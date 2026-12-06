@@ -1,7 +1,8 @@
 import {resolve,relative,dirname,join} from "node:path";
 import {Database} from "bun:sqlite";
+import {tmpdir} from "node:os";
 import {CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
-import {existsSync} from "node:fs";
+import {existsSync,mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {readFile} from "node:fs/promises";
 import ts from "typescript";
 import * as routing from "@semio-tech/process/routing";
@@ -39,13 +40,25 @@ test("browser compiler entry preserves the issued store phase and cancellation",
  });
 });
 
+test("renderer cut admission requires the issued owner and exact managed snapshot",async()=>{
+ const source=await readFile(new URL("../📜️script.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("compiler.ts",source,ts.ScriptTarget.Latest,true),declaration=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="rendererSourceCutV1");expect(declaration).toBeDefined();
+ const code=ts.transpileModule(declaration!.getText(tree).replace("export ",""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,digest="a".repeat(64),cut={sourceRoot:"/cut",sourceDigest:digest},events:string[]=[],invocation={},control={};
+ const run=Function("requireOwnedPlaygroundSourceCutControlV1","repositoryCargoSnapshotEnvironmentV1",code+";return rendererSourceCutV1;")((original:unknown,value:unknown,phase:unknown)=>{expect(original).toBe(invocation);expect(value).toBe(cut);expect(phase).toBe(control);events.push("authority");return cut;},async(root:string,workspace:string)=>{expect(root).toBe("/cut");expect(workspace).toBe("/workspace");events.push("snapshot");return{SEMIO_UNIT_CACHE_SNAPSHOT_DIGEST:digest};});
+ expect(await run({workspace:"/workspace",sourceCut:cut,invocation,control})).toEqual({cut,environment:{SEMIO_UNIT_CACHE_SNAPSHOT_DIGEST:digest}});expect(events).toEqual(["authority","snapshot","authority"]);
+});
+
+test("renderer rejects copied, foreign, retired and cancelled actual cuts",async()=>{
+ const workspace=mkdtempSync(join(tmpdir(),"wc-")),library=resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library"),{createNativeBuildCallerCapabilitiesV1}=await import(join(library,"🏗️build/📥️caller/🟦️.ts")),{withOwnedPlaygroundSourceCutV1}=await import(join(library,"🎛️commands/🛠️dev/📸️cut/🟦️.ts")),{rendererSourceCutV1}=await import("../📜️script.ts"),argv=["dev","playground","generation3d","react","prototype","--source-cut"];
+ try{writeFileSync(join(workspace,"package.json"),"original");const capabilities=createNativeBuildCallerCapabilitiesV1(workspace,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"test:renderer-cut",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async invocation=>{let escaped:unknown,phase!:ResourceLeaseControl;await withOwnedPlaygroundSourceCutV1(workspace,invocation,argv,async(cut,control)=>{escaped=cut;phase=control;const actual=await rendererSourceCutV1({workspace,invocation,control,sourceCut:cut});expect(actual?.cut).toBe(cut);expect(actual?.environment.SEMIO_UNIT_CACHE_SNAPSHOT_DIGEST).toBe(cut.sourceDigest);await expect(rendererSourceCutV1({workspace,invocation,control,sourceCut:{...cut}})).rejects.toThrow();const foreign=routing.createIssuedResourceControlV1(invocation,"test:foreign",0);await expect(rendererSourceCutV1({workspace,invocation,control:foreign,sourceCut:cut})).rejects.toThrow();const stop=new AbortController(),cancelled=routing.createRequestedIssuedResourceControlV1(control,0,stop.signal);stop.abort();await expect(rendererSourceCutV1({workspace,invocation,control:cancelled,sourceCut:cut})).rejects.toThrow();});await expect(rendererSourceCutV1({workspace,invocation,control:phase,sourceCut:escaped as never})).rejects.toThrow();});}finally{rmSync(workspace,{recursive:true,force:true});}
+});
+
 test("browser compiler retains the renewable Cargo deadline",async()=>{
  const source=await readFile(new URL("../📜️script.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("compiler.ts",source,ts.ScriptTarget.Latest,true);
  const compile=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="compileWasmRenderer");
  if(!compile||!ts.isFunctionDeclaration(compile)||!compile.body)throw Error("Browser compiler body required");
  const policy=compile.body.statements.filter(ts.isVariableStatement).flatMap(node=>[...node.declarationList.declarations]).find(node=>node.name.getText(tree)==="policy")?.initializer;
  if(!policy)throw Error("Browser Cargo policy required");
- const values={mode:"prototype",workspace:resolve("workspace"),options:{buildDirectory:resolve("build")},join,owned:(path:string)=>path,storage:{backing:{root:resolve("storage")}},control:{},compilerAdmissionBudgetV1:()=>3600000};
+ const values={mode:"prototype",workspace:resolve("workspace"),sourceRoot:resolve("workspace"),options:{buildDirectory:resolve("build")},join,owned:(path:string)=>path,storage:{backing:{root:resolve("storage")}},control:{},compilerAdmissionBudgetV1:()=>3600000};
  const selected=Function(...Object.keys(values),"return ("+policy.getText(tree)+");")(...Object.values(values));
  expect(selected.budgetMs).toBe(0);
  const cargo=compile.body.statements.find(node=>ts.isExpressionStatement(node)&&ts.isAwaitExpression(node.expression)&&ts.isCallExpression(node.expression.expression)&&node.expression.expression.expression.getText(tree)==="buildCargoArtifacts");

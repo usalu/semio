@@ -16,6 +16,8 @@ extern crate semio_framework_schema as framework_schema;
 pub mod booleans;
 #[path = "🪪️identity/🦀️.rs"]
 pub mod identity;
+#[path = "🔑️keys/🦀️.rs"]
+pub mod keys;
 #[path = "📋️prepare/🦀️.rs"]
 pub mod preparation;
 pub use semio_s_artifact_draw_drawing_scene_support::raster;

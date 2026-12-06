@@ -10,12 +10,13 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 export type LandBaselineLanguageV1="en"|"de";
 export type LandBaselinePolicyV1=Readonly<typeof schema.definitions.Policy.const>;
-export type LandBaselineRowV1=Readonly<{file:string;status:"passed"|"failed"|"unknown";names:readonly string[];reason?:string;cached:boolean}>;
+export type LandBaselineStatusV1="passed"|"failed"|"unknown"|"unverified";
+export type LandBaselineRowV1=Readonly<{file:string;status:LandBaselineStatusV1;names:readonly string[];reason?:string;cached:boolean}>;
 export type LandBaselineRequestV1=Readonly<{files:readonly string[];fresh?:readonly string[];language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal}>;
 export type LandBaselinePortV1=(request:LandBaselineRequestV1)=>Promise<readonly LandBaselineRowV1[]>;
-export type LandBaselineVerdictV1="stage-caused"|"unknown"|"live-red";
+export type LandBaselineVerdictV1="stage-caused"|"unknown"|"unverified"|"live-red";
 export type LandBaselineClassV1=Readonly<{verdict:LandBaselineVerdictV1;stage:readonly string[];preexisting:readonly string[]}>;
-export type LandBaselineSplitV1=Readonly<{refused:readonly LandTestFailureV1[];suffix:ReadonlyMap<string,string>;warnings:readonly string[];preexisting:readonly string[];flaky:readonly string[];loadTimeouts:readonly string[]}>;
+export type LandBaselineSplitV1=Readonly<{refused:readonly LandTestFailureV1[];unverified:readonly LandTestFailureV1[];suffix:ReadonlyMap<string,string>;warnings:readonly string[];preexisting:readonly string[];flaky:readonly string[];loadTimeouts:readonly string[]}>;
 export type LandBaselineHostV1=Readonly<{load:number;cpus:number}>;
 export type LandBaselineTimeoutVerdictV1="failure"|"live-red"|"quiet"|"again"|"load-timeout";
 export type LandBaselineLedgerV1=LedgerV1;
@@ -25,7 +26,7 @@ type RowV1=Readonly<{file:string;key:string;status:"passed"|"failed";names:reado
 type RedV1=Readonly<{file:string;key:string;names:readonly string[];since:number;checkedAt:number}>;
 type TypecheckRedV1=Readonly<{file:string;key:string;diagnostics:readonly Readonly<{code:string;message:string}>[];since:number;checkedAt:number}>;
 type LedgerV1=Readonly<{version:1;at:number;reds:readonly RedV1[];typecheck?:readonly TypecheckRedV1[]}>;
-type MeasureV1=Readonly<{status:"passed"|"failed"|"unknown";names:readonly string[];reason?:string}>;
+type MeasureV1=Readonly<{status:LandBaselineStatusV1;names:readonly string[];reason?:string}>;
 
 /** 📒️ The declared numbers: where the live verdicts and the ledger of live reds are kept, how long a verdict holds and the bounds; the schema file is the single source.
  * @see ./🧬️schema/🔣️.json */
@@ -42,9 +43,10 @@ export const landBaselineLedgerNameV1=(policy:LandBaselinePolicyV1=LAND_BASELINE
 /** 🧭️ The absolute path of the ledger of the live reds of a checkout (below its machine state). */
 export const landBaselineLedgerPathV1=(root:string,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):string=>join(machinePathV1(root,...policy.directory),policy.redsFile);
 
-/** ⚖️ The verdict on one red test file, by the identity of its failing tests alone (a test the stage touches is judged like any other): `unknown` when the live tree gave no verdict, `stage-caused` when the file passes on the live tree or fails here with a test (or a crash) that does not fail there, else `live-red` (every failing test fails on the live tree too, a crash only when the live file crashes without a named test). `stage` are the failing tests the stage caused, `preexisting` those that fail on the live tree too. */
-export function landBaselineClassifyV1(input:Readonly<{names:readonly string[];live:Readonly<{status:"passed"|"failed"|"unknown";names:readonly string[]}>}>):LandBaselineClassV1{
+/** ⚖️ The verdict on one red test file, by the identity of its failing tests alone (a test the stage touches is judged like any other): `unverified` when the measurement of the live tree did not complete (a timeout, a lost worker, a run that named no result: an outcome of the host, never evidence against the stage and never a pass), `unknown` when the live tree can give no verdict (the file is not on it), `stage-caused` when the file passes on the live tree or fails here with a test (or a crash) that does not fail there, else `live-red` (every failing test fails on the live tree too, a crash only when the live file crashes without a named test). `stage` are the failing tests the stage caused, `preexisting` those that fail on the live tree too. */
+export function landBaselineClassifyV1(input:Readonly<{names:readonly string[];live:Readonly<{status:LandBaselineStatusV1;names:readonly string[]}>}>):LandBaselineClassV1{
  const names=[...new Set(input.names)].sort();
+ if(input.live.status==="unverified")return {verdict:"unverified",stage:names,preexisting:[]};
  if(input.live.status==="unknown")return {verdict:"unknown",stage:names,preexisting:[]};
  if(input.live.status==="passed")return {verdict:"stage-caused",stage:names,preexisting:[]};
  const known=new Set(input.live.names),stage=names.filter(name=>!known.has(name)),preexisting=names.filter(name=>known.has(name));
@@ -59,30 +61,43 @@ export const landBaselineTimedOutOnlyV1=(names:readonly string[],timedOut:readon
 export const landBaselineLoadedV1=(host:LandBaselineHostV1,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):boolean=>host.cpus>0&&host.load/host.cpus>=policy.loadTimeoutPerCpuMinimum;
 
 /** ⚖️ The verdict on a red whose tests may all have timed out: `failure` when some failing test did not time out, `live-red` when the live tree fails the same way, `quiet` when the host was not contended (a timeout nobody can blame on load), `again` when the second run against the same stage timed out or failed again, `load-timeout` when it passed (green, reported as a load timeout). */
-export function landBaselineTimeoutVerdictV1(input:Readonly<{names:readonly string[];timedOut:readonly string[];live:Readonly<{status:"passed"|"failed"|"unknown";names:readonly string[]}>;host:LandBaselineHostV1;rerunPassed:boolean}>,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):LandBaselineTimeoutVerdictV1{
+export function landBaselineTimeoutVerdictV1(input:Readonly<{names:readonly string[];timedOut:readonly string[];live:Readonly<{status:LandBaselineStatusV1;names:readonly string[]}>;host:LandBaselineHostV1;rerunPassed:boolean}>,policy:LandBaselinePolicyV1=LAND_BASELINE_POLICY_V1):LandBaselineTimeoutVerdictV1{
  if(!landBaselineTimedOutOnlyV1(input.names,input.timedOut))return "failure";
  if(landBaselineClassifyV1({names:input.names,live:input.live}).verdict==="live-red")return "live-red";
  if(!landBaselineLoadedV1(input.host,policy))return "quiet";
  return input.rerunPassed?"load-timeout":"again";
 }
 
-/** ✂️ Splits the red test files of a run on the overlay into the reds the stage causes (refused, with the names the stage caused) and the reds that fail the same way on the live tree (warned, one bilingual line each, never refused). The live verdicts come from `port` once per file and live revision (a file named in `fresh` is measured on every run: its verdict depends on the whole tree). Every refused file carries a bilingual suffix naming why. */
+/** 🔁️ Measures `files` and measures each file whose measurement did not complete (`unverified`) again, at most `unverifiedRetries` times and only while the time since the first attempt began is within `unverifiedRetryBudgetMilliseconds`; a file that stays unverified keeps the answer of its last attempt, a cancelled run stops asking. The one retry rule of every live baseline (tests and type check), so a host that was too loaded for one attempt does not decide a landing.
+ * @see ./🧬️schema/🔣️.json */
+export async function landBaselineAgainV1<Row extends Readonly<{status:string}>>(input:Readonly<{files:readonly string[];measure:(files:readonly string[])=>Promise<ReadonlyMap<string,Row>>;now:()=>number;policy?:LandBaselinePolicyV1;notice?:(count:number)=>void;signal?:AbortSignal}>):Promise<Map<string,Row>>{
+ const policy=input.policy??LAND_BASELINE_POLICY_V1,begin=input.now(),answers=new Map(await input.measure(input.files));
+ for(let attempt=0;attempt<policy.unverifiedRetries;attempt++){
+  const open=input.files.filter(file=>answers.get(file)?.status==="unverified");
+  if(open.length===0||input.signal?.aborted===true||input.now()-begin>policy.unverifiedRetryBudgetMilliseconds)break;
+  input.notice?.(open.length);
+  for(const [file,row] of await input.measure(open))answers.set(file,row);
+ }
+ return answers;
+}
+
+/** ✂️ Splits the red test files of a run on the overlay into the reds the stage causes (refused, with the names the stage caused) and the reds that fail the same way on the live tree (warned, one bilingual line each, never refused). The live verdicts come from `port` once per file and live revision (a file named in `fresh` is measured on every run: its verdict depends on the whole tree). A red whose live measurement did not complete is neither: it is `unverified` (its own list, never refused, never counted as a pass), so the gate can report an unverified outcome the train retries without a restage. Every refused or unverified file carries a bilingual suffix naming why. */
 export async function landBaselineSplitV1(input:Readonly<{failures:readonly LandTestFailureV1[];fresh?:readonly string[];port:LandBaselinePortV1;language:LandBaselineLanguageV1;notice?:(line:string)=>void;signal?:AbortSignal;retry?:(files:readonly string[])=>Promise<ReadonlySet<string>>;host?:()=>LandBaselineHostV1}>):Promise<LandBaselineSplitV1>{
  const text=(key:string,values:Readonly<Record<string,string|number>>={})=>landBaselineTextV1(input.language,key,values),asked=input.failures;
  let rows:readonly LandBaselineRowV1[]=[];
  if(asked.length)try{rows=await input.port({files:asked.map(row=>row.file),...input.fresh?{fresh:input.fresh}:{},language:input.language,...input.notice?{notice:input.notice}:{},...input.signal?{signal:input.signal}:{}});}
- catch(error){if(input.signal?.aborted)throw error;rows=asked.map(row=>({file:row.file,status:"unknown" as const,names:[],reason:text("unknown.fault",{detail:String((error as Error)?.message??error).slice(0,200)}),cached:false}));}
- const refused:LandTestFailureV1[]=[],suffix=new Map<string,string>(),warnings:string[]=[],preexisting:string[]=[],flaky:string[]=[],ledger=landBaselineLedgerNameV1(),crashed:string[]=[],timeouts:string[]=[],loadTimeouts:string[]=[],host=input.host?.()??{load:0,cpus:1},hostValues={load:Math.round(host.load*10)/10,cpus:host.cpus};
+ catch(error){if(input.signal?.aborted)throw error;rows=asked.map(row=>({file:row.file,status:"unverified" as const,names:[],reason:text("unknown.fault",{detail:String((error as Error)?.message??error).slice(0,200)}),cached:false}));}
+ const refused:LandTestFailureV1[]=[],unverified:LandTestFailureV1[]=[],suffix=new Map<string,string>(),warnings:string[]=[],preexisting:string[]=[],flaky:string[]=[],ledger=landBaselineLedgerNameV1(),crashed:string[]=[],timeouts:string[]=[],loadTimeouts:string[]=[],host=input.host?.()??{load:0,cpus:1},hostValues={load:Math.round(host.load*10)/10,cpus:host.cpus};
  for(const row of input.failures){
-  const live=rows.find(found=>found.file===row.file)??{file:row.file,status:"unknown" as const,names:[],reason:text("unknown.no-verdict"),cached:false},verdict=landBaselineClassifyV1({names:row.names,live});
+  const live=rows.find(found=>found.file===row.file)??{file:row.file,status:"unverified" as const,names:[],reason:text("unknown.no-verdict"),cached:false},verdict=landBaselineClassifyV1({names:row.names,live});
   if(verdict.verdict==="live-red"){
    preexisting.push(row.file);
    warnings.push(row.names.length?text("live-red",{file:row.file,count:row.names.length,names:row.names.join("; "),ledger}):text("live-red.crashed",{file:row.file,ledger}));
    continue;
   }
-  refused.push({...row,names:verdict.stage});
+  if(verdict.verdict==="unverified")unverified.push(row);else refused.push({...row,names:verdict.stage});
   if(verdict.verdict==="stage-caused"&&row.names.length===0&&live.status==="passed")crashed.push(row.file);
-  suffix.set(row.file,verdict.verdict==="unknown"?text("refused.unknown",{reason:live.reason??""}):text("refused.stage"));
+  suffix.set(row.file,verdict.verdict==="unverified"?text("refused.unverified",{reason:live.reason??""}):verdict.verdict==="unknown"?text("refused.unknown",{reason:live.reason??""}):text("refused.stage"));
   if(landBaselineTimedOutOnlyV1(row.names,row.timedOut??[]))timeouts.push(row.file);
  }
  const loaded=landBaselineLoadedV1(host),again=[...crashed,...loaded?timeouts:[]],green=again.length&&input.retry!==undefined?await input.retry(again).catch((error:unknown)=>{if(input.signal?.aborted)throw error;return new Set<string>();}):new Set<string>();
@@ -92,7 +107,7 @@ export async function landBaselineSplitV1(input:Readonly<{failures:readonly Land
   if(kind==="load-timeout"){loadTimeouts.push(file);warnings.push(text("load-timeout",{file,count:row.names.length,names:row.names.join("; "),...hostValues}));suffix.delete(file);}
   else suffix.set(file,suffix.get(file)!+text(kind==="quiet"?"refused.timeout-quiet":"refused.timeout-again",hostValues));
  }
- return {refused:refused.filter(row=>!green.has(row.file)),suffix,warnings,preexisting,flaky,loadTimeouts};
+ return {refused:refused.filter(row=>!green.has(row.file)),unverified:unverified.filter(row=>!green.has(row.file)),suffix,warnings,preexisting,flaky,loadTimeouts};
 }
 
 const keyOf=(root:string,file:string,toolchain:Readonly<Record<string,string>>):string|undefined=>{try{const found=verdictReuseKeyV1({file:join(root,file),root,toolchain});return found.kind==="key"?found.key:undefined;}catch{return undefined;}};
@@ -106,10 +121,10 @@ function interpret(files:readonly string[],outcome:Readonly<{passed:boolean;fail
  const found=new Map<string,MeasureV1>(),text=(key:string,values:Readonly<Record<string,string|number>>={})=>landBaselineTextV1(language,key,values),silent=!outcome.passed&&outcome.failures.length===0&&outcome.notVerified.length===0&&outcome.expired.length===0;
  for(const file of files){
   const unmet=outcome.notVerified.find(row=>row.file===file),failed=outcome.failures.find(row=>row.file===file);
-  if(unmet!==undefined)found.set(file,{status:"unknown",names:[],reason:text("unknown.not-verified",{detail:unmet.missing})});
-  else if(outcome.expired.some(row=>row.file===file))found.set(file,{status:"unknown",names:[],reason:text("unknown.expired")});
+  if(unmet!==undefined)found.set(file,{status:"unverified",names:[],reason:text("unknown.not-verified",{detail:unmet.missing})});
+  else if(outcome.expired.some(row=>row.file===file))found.set(file,{status:"unverified",names:[],reason:text("unknown.expired")});
   else if(failed!==undefined)found.set(file,{status:"failed",names:[...new Set(failed.names)].sort()});
-  else found.set(file,silent?{status:"unknown",names:[],reason:text("unknown.no-verdict")}:{status:"passed",names:[]});
+  else found.set(file,silent?{status:"unverified",names:[],reason:text("unknown.no-verdict")}:{status:"passed",names:[]});
  }
  return found;
 }
@@ -123,7 +138,7 @@ async function measure(setup:LandBaselineSetupV1,request:LandBaselineRequestV1,f
  }catch(error){
   if(request.signal?.aborted)throw error;
   const reason=landBaselineTextV1(request.language,"unknown.fault",{detail:String((error as Error)?.message??error).slice(0,200)});
-  return new Map(files.map(file=>[file,{status:"unknown" as const,names:[],reason}]));
+  return new Map(files.map(file=>[file,{status:"unverified" as const,names:[],reason}]));
  }
 }
 
@@ -149,15 +164,15 @@ export function landBaselineCurrentV1(root:string,policy:LandBaselinePolicyV1=LA
  return ledger===undefined?{version:1,at:0,reds:[]}:{...ledger,reds:ledger.reds.filter(red=>keyOf(root,red.file,toolchain)===red.key)};
 }
 
-/** ⚙️ The default live baseline: for each red test file the verdict of the file on the live tree without the stage, cached by the verdict-reuse key of the file on the live checkout (its content, import closure, member folder and toolchain), so a verdict is computed once per live revision of the file. A file without a known verdict runs once on an idle fleet worker (`remote` with no delta, the plain checkout test of the live replica), else here on the live tree; a failed verdict is asked again after `failedMaximumAgeMs` (a flake never excuses for long), a passed one after `passedMaximumAgeMs`. A run that gave no result is `unknown`, never cached. Every definite verdict is stored beside the ledger of the live reds, which is rewritten (`landBaselineLedgerV1`). */
+/** ⚙️ The default live baseline: for each red test file the verdict of the file on the live tree without the stage, cached by the verdict-reuse key of the file on the live checkout (its content, import closure, member folder and toolchain), so a verdict is computed once per live revision of the file. A file without a known verdict runs once on an idle fleet worker (`remote` with no delta, the plain checkout test of the live replica), else here on the live tree; a failed verdict is asked again after `failedMaximumAgeMs` (a flake never excuses for long), a passed one after `passedMaximumAgeMs`. A run that gave no result (a timeout, a lost worker, a refused capacity grant) is `unverified`: it is measured once more within the declared budget (`landBaselineAgainV1`), never cached, and never evidence that the stage caused a red; a file that is not on the live tree is `unknown` (every red in it is the stage's). Every definite verdict is stored beside the ledger of the live reds, which is rewritten (`landBaselineLedgerV1`). */
 export function landBaselineV1(setup:LandBaselineSetupV1):LandBaselinePortV1{
  const policy=setup.policy??LAND_BASELINE_POLICY_V1,now=setup.now??Date.now,root=setup.root,verdicts=join(machinePathV1(root,...policy.directory),policy.verdictsFile);
  return async request=>{
   const at=now(),{keys,hits}=landBaselineLookupV1(root,request.files,at,policy,new Set(request.fresh)),hit=(file:string):RowV1|undefined=>hits.get(file);
   const absent=(file:string):boolean=>!existsSync(join(root,file)),missing=request.files.filter(file=>hit(file)===undefined&&!absent(file));
   if(missing.length)request.notice?.(landBaselineTextV1(request.language,"progress.run",{count:missing.length,cached:request.files.length-missing.length}));
-  const measured=missing.length?await measure(setup,request,missing):new Map<string,MeasureV1>(),fresh:RowV1[]=[];
-  for(const [file,row] of measured){const key=keys.get(file);if(key!==undefined&&row.status!=="unknown"&&storable(row.names,policy))fresh.push({file,key,status:row.status,names:row.names,at});}
+  const measured=missing.length?await landBaselineAgainV1({files:missing,measure:files=>measure(setup,request,files),now,policy,...request.signal?{signal:request.signal}:{},...request.notice?{notice:count=>request.notice!(landBaselineTextV1(request.language,"unverified.again",{count}))}:{}}):new Map<string,MeasureV1>(),fresh:RowV1[]=[];
+  for(const [file,row] of measured){const key=keys.get(file);if(key!==undefined&&(row.status==="passed"||row.status==="failed")&&storable(row.names,policy))fresh.push({file,key,status:row.status,names:row.names,at});}
   if(fresh.length){
    const current=landBaselineReadV1<{rows:readonly RowV1[]}>(verdicts,"Verdicts")?.rows??[],replaced=new Set(fresh.map(row=>row.file)),kept=current.filter(row=>!replaced.has(row.file)&&at-row.at<=(row.status==="passed"?policy.passedMaximumAgeMs:Number.MAX_SAFE_INTEGER));
    landBaselineWriteV1(verdicts,{version:1,rows:[...kept,...fresh].sort((left,right)=>right.at-left.at).slice(0,policy.maximumRows)});
@@ -167,7 +182,7 @@ export function landBaselineV1(setup:LandBaselineSetupV1):LandBaselinePortV1{
    const row=hit(file);
    if(row!==undefined)return {file,status:row.status,names:row.names,cached:true};
    if(absent(file))return {file,status:"unknown",names:[],reason:landBaselineTextV1(request.language,"unknown.new-file"),cached:false};
-   const found=measured.get(file)??{status:"unknown" as const,names:[],reason:landBaselineTextV1(request.language,"unknown.no-verdict")};
+   const found=measured.get(file)??{status:"unverified" as const,names:[],reason:landBaselineTextV1(request.language,"unknown.no-verdict")};
    return {file,status:found.status,names:found.names,...found.reason===undefined?{}:{reason:found.reason},cached:false};
   });
  };

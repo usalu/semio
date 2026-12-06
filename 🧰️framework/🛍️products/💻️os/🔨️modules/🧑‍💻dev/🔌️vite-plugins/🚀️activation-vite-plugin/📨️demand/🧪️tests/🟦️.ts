@@ -1,7 +1,18 @@
 import {expect,test} from "bun:test";
 import {withComponentDemandTransportV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🟦️.ts";
-import {requestCutComponentV1,materializeCutClosureV1,requireCutDemandV1} from "../🟦️.ts";
+import {requestCutComponentV1,materializeCutClosureV1,requireCutDemandV1,activationCutSourceRootV1} from "../🟦️.ts";
+import Ajv from "ajv";
+import {resolve} from "node:path";
+import authorityCases from "./source-authority.json" with {type:"json"};
+import authoritySchema from "./source-authority.schema.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
+
+test("cut demand requires its retained source root without changing replay",()=>{
+ const valid=new Ajv().compile(authoritySchema);expect(valid(authorityCases)).toBe(true);
+ const oracle=new Ajv().compile({oneOf:[{type:"object",properties:{cut:{const:true},root:{type:"string",pattern:"^/"},replay:{type:"null"}},required:["cut","root","replay"]},{type:"object",properties:{cut:{const:false},root:{type:"null"}},required:["cut","root"]}]});
+ const channel={name:"semio-component-demand-v1",endpoint:"http://127.0.0.1:1234",secret:"a".repeat(64)};
+ for(const row of authorityCases){expect(oracle(row)).toBe(row.result!=="refuse");const root=row.root?.startsWith("/")?resolve(".","authority-fixture",row.root.slice(1)):row.root,replay=row.replay?resolve(".","authority-fixture",row.replay.slice(1)):undefined,options={cutDemand:row.cut?channel:undefined,cutSourceRoot:root??undefined,replaySourceRoot:replay};if(row.result==="refuse")expect(()=>activationCutSourceRootV1(options)).toThrow();else expect(activationCutSourceRootV1(options)).toBe(row.result==="cut"?root:row.result==="replay"?replay:undefined);}
+});
 
 test("cut closure demands every declared ID before checking and publishing installed bytes",async()=>{
  const events:string[]=[];

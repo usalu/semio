@@ -13,7 +13,7 @@ import {fileURLToPath} from "node:url";
 import policy from "../../🔣️.json" with {type:"json"};
 import {snapshotRefreshLaneV1} from "../../⏩️advance/🟦️.ts";
 import {snapshotAdoptOwnV1,snapshotFreezeOwnV1} from "../../🧊️frozen/🟦️.ts";
-import {snapshotCaptureV1,snapshotPruneV1,snapshotPruneBackingV1,snapshotTakeLaneV1} from "../../🟦️.ts";
+import {snapshotCaptureV1,snapshotPruneV1,snapshotPruneBackingV1,snapshotPruneInodesV1,snapshotTakeLaneV1} from "../../🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),main=join(here,"../../🟦️.ts");
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-lane-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
@@ -38,6 +38,21 @@ test("pressure pruning retires only quiet unmounted lanes until measured space r
   expect(gone).toEqual(row.expected);
   expect(availableBytes()).toBeGreaterThanOrEqual(row.targetBytes);
   for(const entry of row.lanes)expect(existsSync(join(base,entry.name,"marker"))).toBe(!row.expected.includes(entry.name));
+ }finally{db.close();for(const entry of held)entry.release();}
+}));
+
+test("inode pressure retires idle lanes oldest first until the free inodes recover, never a held, recent or main lane, like the SQLite model",scratch(async directory=>{
+ const {default:row}=await import("./inode-pressure.vectors.json"),base=join(directory,"base"),held=[],db=new Database(":memory:");
+ try{
+  for(const entry of row.lanes){lane(base,entry.name,entry.hours);if(entry.held)held.push(await snapshotTakeLaneV1(base,entry.name));}
+  const freeInodes=()=>row.initialFreeInodes+row.lanes.filter(entry=>!existsSync(join(base,entry.name))).reduce((sum,entry)=>sum+entry.files,0);
+  const expected=db.query("with eligible as (select json_extract(value,'$.name') name, json_extract(value,'$.files') files, json_extract(value,'$.hours') hours from json_each(?1) where json_extract(value,'$.name')<>'main' and not json_extract(value,'$.held') and json_extract(value,'$.hours')>=?2), ranked as (select name,coalesce(sum(files) over(order by hours desc,name rows between unbounded preceding and 1 preceding),0) before from eligible) select name from ranked where ?3+before<?4 order by before").all(JSON.stringify(row.lanes),row.quietHours,row.initialFreeInodes,row.targetFreeInodes) as {name:string}[];
+  expect(expected.map(entry=>entry.name)).toEqual(row.expected);
+  const gone=await snapshotPruneInodesV1(base,Date.now(),{targetFreeInodes:row.targetFreeInodes,quietMs:row.quietHours*3600_000,freeInodes},{mountPoints:()=>[]});
+  expect(gone).toEqual(row.expected);
+  expect(freeInodes()).toBeGreaterThanOrEqual(row.targetFreeInodes);
+  for(const entry of row.lanes)expect(existsSync(join(base,entry.name,"marker"))).toBe(!row.expected.includes(entry.name));
+  expect(await snapshotPruneInodesV1(base,Date.now(),{targetFreeInodes:1,quietMs:0,freeInodes:()=>null},{mountPoints:()=>[]})).toEqual([]);
  }finally{db.close();for(const entry of held)entry.release();}
 }));
 

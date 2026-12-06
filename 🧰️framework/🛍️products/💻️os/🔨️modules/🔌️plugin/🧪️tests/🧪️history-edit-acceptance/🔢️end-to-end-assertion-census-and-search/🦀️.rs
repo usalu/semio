@@ -29,6 +29,7 @@ where
     M: ReferenceSpaceMember + MemberFactory + Send + 'static,
     <A as ArtifactApp>::Snapshot: pack::snapshot::ArtifactDsl,
 {
+    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
     let mut caller = artifact_app_laws::OriginalFixtureCaller::admit().expect("reserved commit close caller");
     let mut cx = acceptance_context(&mut caller);
     let mut cases = acceptance_cases::<A>(fixtures).into_iter();
@@ -49,7 +50,7 @@ where
                 _ => None,
             }).unwrap_or_else(|| panic!("{plugin}: undo of {} admits no reserved spawn-job", case.directory));
             if queued {
-                let output = semio_plugin_reactor_jobs::reserved::drive_framework_reserved_registry_job(job, input, &mut cx).expect("reserved undo job output");
+                let output = semio_plugin_reactor_jobs::reserved::drive_framework_reserved_registry_job(job, input, &mut cx, &mut artifact_app_laws::fixture_next_host_turn).expect("reserved undo job output").0;
                 assert!(app.admit_reserved_spawned_job(job, Ok(output)).expect("reserved undo commit admission"), "{plugin}: the finished undo job must queue its reserved commit");
             }
             artifact_app_laws::close_registered_fixture_app(&mut app, acceptance_policy(), &mut cx)
@@ -79,6 +80,7 @@ where
     M: ReferenceSpaceMember + MemberFactory + Send + 'static,
     <A as ArtifactApp>::Snapshot: pack::snapshot::ArtifactDsl,
 {
+    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
     let case = acceptance_close_case::<A>(fixtures, directory);
     let mut caller = artifact_app_laws::OriginalFixtureCaller::admit().expect("history close caller");
     let mut cx = acceptance_context(&mut caller);
@@ -152,6 +154,7 @@ where
     M: ReferenceSpaceMember + MemberFactory + Send + 'static,
     <A as ArtifactApp>::Snapshot: pack::snapshot::ArtifactDsl,
 {
+    let _arena = semio_plugin_testing_laws::FixtureUiArena::admit();
     let descriptors = <A::Mutation as ::protocol::Mutation<A::Snapshot>>::DESCRIPTORS;
     if descriptors.is_empty() {
         return format!("{plugin}: no parent-lane leaf (a composed parent edits its content on the child lane)");

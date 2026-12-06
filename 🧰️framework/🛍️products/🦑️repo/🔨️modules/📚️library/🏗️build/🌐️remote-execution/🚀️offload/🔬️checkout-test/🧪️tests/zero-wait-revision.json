@@ -1,0 +1,5 @@
+[
+  {"bytes":10,"expected":{"held":true}},
+  {"bytes":5,"expected":{"held":false,"reason":"behind","detail":"g1-m01"}},
+  {"bytes":null,"expected":{"held":false,"reason":"behind","detail":"no cut published"}}
+]

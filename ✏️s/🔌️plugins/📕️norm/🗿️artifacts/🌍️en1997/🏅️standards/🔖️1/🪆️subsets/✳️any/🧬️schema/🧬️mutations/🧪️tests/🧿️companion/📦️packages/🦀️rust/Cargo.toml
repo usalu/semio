@@ -1,0 +1,81 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-norm-en1997-mutations-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Companion tests of the EN 1997 mutation dispatch: semantics, round trips and kind catalogue"
+publish = false
+
+[package.metadata.semio]
+role = "library"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-artifact-norm-en1997-mutations = { path = "../../../../📦️packages/🦀️rust", features = ["test-support"] }
+semio-s-artifact-norm-en1997-mut-design-more = { workspace = true }
+semio-s-artifact-norm-en1997-mut-foundations-more = { workspace = true }
+semio-s-artifact-norm-en1997-mut-investigation-more = { workspace = true }
+semio-s-artifact-norm-en1997-mut-pile-lateral = { workspace = true }
+semio-s-artifact-norm-en1997-mut-layer-water-more = { workspace = true }
+semio-s-artifact-norm-en1997-mut-nested-rows-more = { workspace = true }
+semio-s-artifact-norm-en1997-mut-pile-dynamic = { workspace = true }
+semio-s-artifact-norm-en1997-mut-lab-test-consolidation = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { workspace = true }
+semio-s-artifact-norm-en1997-diff = { workspace = true }
+semio-s-artifact-norm-en1997-model = { workspace = true }
+semio-s-artifact-norm-en1997-mut-design = { workspace = true }
+semio-s-artifact-norm-en1997-mut-design-cases = { workspace = true }
+semio-s-artifact-norm-en1997-mut-foundations = { workspace = true }
+semio-s-artifact-norm-en1997-mut-rows = { workspace = true }
+semio-s-artifact-norm-en1997-mut-structures = { workspace = true }
+semio-s-artifact-norm-en1997-mut-investigation = { workspace = true }
+semio-s-artifact-norm-en1997-mut-ground = { workspace = true }
+semio-s-artifact-norm-en1997-mut-characteristic-basis = { workspace = true }
+semio-s-artifact-norm-en1997-mut-ground-investigation = { workspace = true }
+semio-s-artifact-norm-en1997-mut-ground-reading = { workspace = true }
+semio-s-artifact-norm-en1997-mut-placements = { workspace = true }
+semio-s-artifact-norm-en1997-mut-nested-rows = { workspace = true }
+semio-s-artifact-norm-en1997-mut-layer = { workspace = true }
+semio-s-artifact-norm-en1997-mut-layer-investigation = { workspace = true }
+semio-s-artifact-norm-en1997-mut-footing = { workspace = true }
+semio-s-artifact-norm-en1997-mut-load-case = { workspace = true }
+semio-s-artifact-norm-en1997-mut-pile = { workspace = true }
+semio-s-artifact-norm-en1997-mut-pile-tension = { workspace = true }
+semio-s-artifact-norm-en1997-mut-profile = { workspace = true }
+semio-s-artifact-norm-en1997-mut-wall = { workspace = true }
+semio-s-artifact-norm-en1997-mut-wall-loads = { workspace = true }
+semio-s-artifact-norm-en1997-mut-wall-reinforcement = { workspace = true }
+semio-s-artifact-norm-en1997-mut-slope = { workspace = true }
+semio-s-artifact-norm-en1997-mut-uplift = { workspace = true }
+semio-s-artifact-norm-en1997-mut-anchor = { workspace = true }
+semio-s-artifact-norm-en1997-mut-anchor-proof = { workspace = true }
+semio-s-artifact-norm-en1997-mut-anchor-test = { workspace = true }
+semio-s-artifact-norm-en1997-mut-embedded-wall = { workspace = true }
+semio-s-artifact-norm-en1997-mut-embedded-wall-pressure = { workspace = true }
+semio-s-artifact-norm-en1997-mut-pile-group = { workspace = true }
+semio-s-artifact-norm-en1997-mut-pile-group-resistance = { workspace = true }
+semio-s-artifact-norm-en1997-mut-lab-test = { workspace = true }
+semio-s-artifact-norm-en1997-mut-lab-point = { workspace = true }
+semio-s-artifact-norm-en1997-mut-layer-water = { workspace = true }
+semio-s-plugin-norm-compliance = { workspace = true }
+semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+semio-os-store-test-support = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
+semio-framework-async-macros = { workspace = true }
+semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+semio-s-plugin-norm-app-surface = { workspace = true, features = ["compliance-testing"] }
+semio-s-mutation-vectors = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+semio-plugin = { workspace = true }

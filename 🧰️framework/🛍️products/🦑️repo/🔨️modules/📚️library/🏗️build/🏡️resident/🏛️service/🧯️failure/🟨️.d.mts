@@ -36,3 +36,6 @@ export function externalTerminationOfV1(error: unknown, depth?: number): string|
 
 /** 💰️ The words of a closure the admission refused over its declared budget (`scope-budget-exceeded`): the verdict of the refusal, or, when it crossed a process boundary as text, the first line of its English message; `undefined` for every other failure. @see ../../../🕸️graph/🚪️admission/💰️budget/🟦️.ts */
 export function budgetRefusalOfV1(error: unknown, depth?: number): Readonly<{target:string;owners:string;limit:string;over:string;kinds:string;heavy:string}>|undefined;
+
+/** 🧭️ The words of a read whose admitted owner registry changed before the source boundary (searched in the error and its causes); `undefined` for every other failure. */
+export function registryChangedOfV1(error: unknown, depth?: number): string|undefined;

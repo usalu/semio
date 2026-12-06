@@ -1,0 +1,8 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "a lane without dependency folder is bound to the live generation as a real folder", "lane": "absent", "after": "directory"},
+  {"name": "a lane link to the live generation is replaced by a real folder", "lane": "live-generation", "after": "directory"},
+  {"name": "a lane link to a generation of its own is kept for the whole run", "lane": "own-generation", "after": "link-own-generation"}
+ ]
+}

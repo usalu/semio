@@ -5,8 +5,14 @@
   "manifest": {
     "pluginId": "layout",
     "label": {
-      "native": { "en": "Layout", "de": "Layout" },
-      "reuse": { "en": "Layout", "de": "Layout" }
+      "native": {
+        "en": "Layout",
+        "de": "Layout"
+      },
+      "reuse": {
+        "en": "Layout",
+        "de": "Layout"
+      }
     },
     "version": "0.1.0",
     "apps": [
@@ -75,161 +81,6 @@
               }
             },
             "actions": [
-              {
-                "id": "addFrame",
-                "label": {
-                  "native": {
-                    "en": "Add Frame",
-                    "de": "Rahmen hinzufügen"
-                  },
-                  "reuse": {
-                    "en": "Add Frame",
-                    "de": "Rahmen hinzufügen"
-                  }
-                },
-                "kind": "mutation",
-                "iconId": "sparkles",
-                "args": [
-                  {
-                    "id": "kind",
-                    "label": {
-                      "native": {
-                        "en": "Kind",
-                        "de": "Art"
-                      },
-                      "reuse": {
-                        "en": "Kind",
-                        "de": "Art"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string",
-                      "options": [
-                        {
-                          "value": "rect",
-                          "label": {
-                            "native": {
-                              "en": "Rectangle",
-                              "de": "Rechteck"
-                            },
-                            "reuse": {
-                              "en": "Rectangle",
-                              "de": "Rechteck"
-                            }
-                          }
-                        },
-                        {
-                          "value": "text",
-                          "label": {
-                            "native": {
-                              "en": "Text Frame",
-                              "de": "Textrahmen"
-                            },
-                            "reuse": {
-                              "en": "Text Frame",
-                              "de": "Textrahmen"
-                            }
-                          }
-                        },
-                        {
-                          "value": "image",
-                          "label": {
-                            "native": {
-                              "en": "Image Frame",
-                              "de": "Bildrahmen"
-                            },
-                            "reuse": {
-                              "en": "Image Frame",
-                              "de": "Bildrahmen"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "required": false,
-                    "default": "rect"
-                  },
-                  {
-                    "id": "x",
-                    "label": {
-                      "native": {
-                        "en": "X",
-                        "de": "X"
-                      },
-                      "reuse": {
-                        "en": "X",
-                        "de": "X"
-                      }
-                    },
-                    "schema": {
-                      "kind": "number",
-                      "integer": false
-                    },
-                    "required": false
-                  },
-                  {
-                    "id": "y",
-                    "label": {
-                      "native": {
-                        "en": "Y",
-                        "de": "Y"
-                      },
-                      "reuse": {
-                        "en": "Y",
-                        "de": "Y"
-                      }
-                    },
-                    "schema": {
-                      "kind": "number",
-                      "integer": false
-                    },
-                    "required": false
-                  }
-                ],
-                "inPalette": true,
-                "semantics": {
-                  "effects": {
-                    "writes": [
-                      "artifact:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": true
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.write"
-                    ],
-                    "approval": "whenDestructive"
-                  },
-                  "execution": {
-                    "preview": "diff",
-                    "undo": {
-                      "kind": "inverse"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": true,
-                    "cancellable": true,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "description": {
-                    "native": {
-                      "en": "Places a new frame on a page — the box that holds an image, a text block or a nested artifact.",
-                      "de": "Platziert einen neuen Rahmen auf einer Seite — den Kasten für Bild, Textblock oder eingebettetes Artefakt."
-                    },
-                    "reuse": {
-                      "en": "Places a new frame on a page — the box that holds an image, a text block or a nested artifact.",
-                      "de": "Platziert einen neuen Rahmen auf einer Seite — den Kasten für Bild, Textblock oder eingebettetes Artefakt."
-                    }
-                  },
-                  "useWhen": [
-                    "add a frame",
-                    "place an image box",
-                    "add a text frame"
-                  ]
-                }
-              },
               {
                 "id": "addPage",
                 "label": {
@@ -405,64 +256,6 @@
                 }
               },
               {
-                "id": "patchDocument",
-                "label": {
-                  "native": {
-                    "en": "Patch Document",
-                    "de": "Dokument aktualisieren"
-                  },
-                  "reuse": {
-                    "en": "Patch Document",
-                    "de": "Dokument aktualisieren"
-                  }
-                },
-                "kind": "mutation",
-                "iconId": "sparkles",
-                "args": [],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "writes": [
-                      "artifact:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": true
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.write"
-                    ],
-                    "approval": "whenDestructive"
-                  },
-                  "execution": {
-                    "preview": "diff",
-                    "undo": {
-                      "kind": "inverse"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": true,
-                    "cancellable": true,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "description": {
-                    "native": {
-                      "en": "Sets one named property of the layout document — its name, print target, or data fields.",
-                      "de": "Setzt eine benannte Eigenschaft des Layoutdokuments — Name, Druckziel oder Datenfelder."
-                    },
-                    "reuse": {
-                      "en": "Sets one named property of the layout document — its name, print target, or data fields.",
-                      "de": "Setzt eine benannte Eigenschaft des Layoutdokuments — Name, Druckziel oder Datenfelder."
-                    }
-                  },
-                  "useWhen": [
-                    "rename the layout",
-                    "set the print target"
-                  ]
-                }
-              },
-              {
                 "id": "translateSelection",
                 "label": {
                   "native": {
@@ -627,901 +420,6 @@
                     }
                   }
                 }
-              },
-              {
-                "id": "interactionSelect",
-                "label": {
-                  "native": {
-                    "en": "Select",
-                    "de": "Auswählen"
-                  },
-                  "reuse": {
-                    "en": "Select",
-                    "de": "Auswählen"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "mouse-pointer",
-                "args": [
-                  {
-                    "id": "domainId",
-                    "label": {
-                      "native": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      },
-                      "reuse": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "targets",
-                    "label": {
-                      "native": {
-                        "en": "Targets",
-                        "de": "Ziele"
-                      },
-                      "reuse": {
-                        "en": "Targets",
-                        "de": "Ziele"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "merge",
-                    "label": {
-                      "native": {
-                        "en": "Merge",
-                        "de": "Zusammenführen"
-                      },
-                      "reuse": {
-                        "en": "Merge",
-                        "de": "Zusammenführen"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string",
-                      "options": [
-                        {
-                          "value": "replace",
-                          "label": {
-                            "native": {
-                              "en": "Replace",
-                              "de": "Ersetzen"
-                            },
-                            "reuse": {
-                              "en": "Replace",
-                              "de": "Ersetzen"
-                            }
-                          }
-                        },
-                        {
-                          "value": "additive",
-                          "label": {
-                            "native": {
-                              "en": "Additive",
-                              "de": "Additiv"
-                            },
-                            "reuse": {
-                              "en": "Additive",
-                              "de": "Additiv"
-                            }
-                          }
-                        },
-                        {
-                          "value": "subtractive",
-                          "label": {
-                            "native": {
-                              "en": "Subtractive",
-                              "de": "Subtraktiv"
-                            },
-                            "reuse": {
-                              "en": "Subtractive",
-                              "de": "Subtraktiv"
-                            }
-                          }
-                        },
-                        {
-                          "value": "invertive",
-                          "label": {
-                            "native": {
-                              "en": "Invertive",
-                              "de": "Invertierend"
-                            },
-                            "reuse": {
-                              "en": "Invertive",
-                              "de": "Invertierend"
-                            }
-                          }
-                        },
-                        {
-                          "value": "range",
-                          "label": {
-                            "native": {
-                              "en": "Range",
-                              "de": "Bereich"
-                            },
-                            "reuse": {
-                              "en": "Range",
-                              "de": "Bereich"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "method",
-                    "label": {
-                      "native": {
-                        "en": "Method",
-                        "de": "Methode"
-                      },
-                      "reuse": {
-                        "en": "Method",
-                        "de": "Methode"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string",
-                      "options": [
-                        {
-                          "value": "pick",
-                          "label": {
-                            "native": {
-                              "en": "Pick",
-                              "de": "Auswahl"
-                            },
-                            "reuse": {
-                              "en": "Pick",
-                              "de": "Auswahl"
-                            }
-                          }
-                        },
-                        {
-                          "value": "rectangle",
-                          "label": {
-                            "native": {
-                              "en": "Rectangle",
-                              "de": "Rechteck"
-                            },
-                            "reuse": {
-                              "en": "Rectangle",
-                              "de": "Rechteck"
-                            }
-                          }
-                        },
-                        {
-                          "value": "lasso",
-                          "label": {
-                            "native": {
-                              "en": "Lasso",
-                              "de": "Lasso"
-                            },
-                            "reuse": {
-                              "en": "Lasso",
-                              "de": "Lasso"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "required": true
-                  }
-                ],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "interactionHover",
-                "label": {
-                  "native": {
-                    "en": "Hover",
-                    "de": "Darüberfahren"
-                  },
-                  "reuse": {
-                    "en": "Hover",
-                    "de": "Darüberfahren"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "eye",
-                "args": [
-                  {
-                    "id": "domainId",
-                    "label": {
-                      "native": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      },
-                      "reuse": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "channel",
-                    "label": {
-                      "native": {
-                        "en": "Channel",
-                        "de": "Kanal"
-                      },
-                      "reuse": {
-                        "en": "Channel",
-                        "de": "Kanal"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "targets",
-                    "label": {
-                      "native": {
-                        "en": "Targets",
-                        "de": "Ziele"
-                      },
-                      "reuse": {
-                        "en": "Targets",
-                        "de": "Ziele"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": false
-                  },
-                  {
-                    "id": "targetId",
-                    "label": {
-                      "native": {
-                        "en": "Target",
-                        "de": "Ziel"
-                      },
-                      "reuse": {
-                        "en": "Target",
-                        "de": "Ziel"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": false
-                  },
-                  {
-                    "id": "granularityId",
-                    "label": {
-                      "native": {
-                        "en": "Granularity",
-                        "de": "Granularität"
-                      },
-                      "reuse": {
-                        "en": "Granularity",
-                        "de": "Granularität"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": false
-                  }
-                ],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "clearSelection",
-                "label": {
-                  "native": {
-                    "en": "Clear Selection",
-                    "de": "Auswahl aufheben"
-                  },
-                  "reuse": {
-                    "en": "Clear Selection",
-                    "de": "Auswahl aufheben"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "mouse-pointer-2",
-                "args": [],
-                "keys": "escape",
-                "inPalette": true,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "selectAll",
-                "label": {
-                  "native": {
-                    "en": "Select All",
-                    "de": "Alles auswählen"
-                  },
-                  "reuse": {
-                    "en": "Select All",
-                    "de": "Alles auswählen"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "maximize-2",
-                "args": [],
-                "keys": "mod+a",
-                "inPalette": true,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "setSelectionMode",
-                "label": {
-                  "native": {
-                    "en": "Set Selection Mode",
-                    "de": "Auswahlmodus festlegen"
-                  },
-                  "reuse": {
-                    "en": "Set Selection Mode",
-                    "de": "Auswahlmodus festlegen"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "sliders-horizontal",
-                "args": [
-                  {
-                    "id": "domainId",
-                    "label": {
-                      "native": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      },
-                      "reuse": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "mode",
-                    "label": {
-                      "native": {
-                        "en": "Mode",
-                        "de": "Modus"
-                      },
-                      "reuse": {
-                        "en": "Mode",
-                        "de": "Modus"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string",
-                      "options": [
-                        {
-                          "value": "single",
-                          "label": {
-                            "native": {
-                              "en": "Single",
-                              "de": "Einzeln"
-                            },
-                            "reuse": {
-                              "en": "Single",
-                              "de": "Einzeln"
-                            }
-                          }
-                        },
-                        {
-                          "value": "multiple",
-                          "label": {
-                            "native": {
-                              "en": "Multiple",
-                              "de": "Mehrfach"
-                            },
-                            "reuse": {
-                              "en": "Multiple",
-                              "de": "Mehrfach"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "required": true
-                  }
-                ],
-                "inPalette": true,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "setInteractionGranularity",
-                "label": {
-                  "native": {
-                    "en": "Set Granularity",
-                    "de": "Granularität festlegen"
-                  },
-                  "reuse": {
-                    "en": "Set Granularity",
-                    "de": "Granularität festlegen"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "layers",
-                "args": [
-                  {
-                    "id": "domainId",
-                    "label": {
-                      "native": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      },
-                      "reuse": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "granularityId",
-                    "label": {
-                      "native": {
-                        "en": "Granularity",
-                        "de": "Granularität"
-                      },
-                      "reuse": {
-                        "en": "Granularity",
-                        "de": "Granularität"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  }
-                ],
-                "inPalette": true,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "cancelTypedOperation",
-                "label": {
-                  "native": {
-                    "en": "Cancel Operation",
-                    "de": "Vorgang abbrechen"
-                  },
-                  "reuse": {
-                    "en": "Cancel Operation",
-                    "de": "Vorgang abbrechen"
-                  }
-                },
-                "kind": "view",
-                "iconId": "square",
-                "args": [],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "hostEvent",
-                "label": {
-                  "native": {
-                    "en": "Window Event",
-                    "de": "Fensterereignis"
-                  },
-                  "reuse": {
-                    "en": "Window Event",
-                    "de": "Fensterereignis"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "hand",
-                "args": [
-                  {
-                    "id": "windowId",
-                    "label": {
-                      "native": {
-                        "en": "Window",
-                        "de": "Fenster"
-                      },
-                      "reuse": {
-                        "en": "Window",
-                        "de": "Fenster"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "kind",
-                    "label": {
-                      "native": {
-                        "en": "Event",
-                        "de": "Ereignis"
-                      },
-                      "reuse": {
-                        "en": "Event",
-                        "de": "Ereignis"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string",
-                      "options": [
-                        {
-                          "value": "blur",
-                          "label": {
-                            "native": {
-                              "en": "Window lost focus",
-                              "de": "Fenster hat den Fokus verloren"
-                            },
-                            "reuse": {
-                              "en": "Window lost focus",
-                              "de": "Fenster hat den Fokus verloren"
-                            }
-                          }
-                        },
-                        {
-                          "value": "captureLost",
-                          "label": {
-                            "native": {
-                              "en": "Pointer capture lost",
-                              "de": "Zeigererfassung verloren"
-                            },
-                            "reuse": {
-                              "en": "Pointer capture lost",
-                              "de": "Zeigererfassung verloren"
-                            }
-                          }
-                        },
-                        {
-                          "value": "retiring",
-                          "label": {
-                            "native": {
-                              "en": "Window closing",
-                              "de": "Fenster wird geschlossen"
-                            },
-                            "reuse": {
-                              "en": "Window closing",
-                              "de": "Fenster wird geschlossen"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "required": true
-                  }
-                ],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "description": {
-                    "native": {
-                      "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
-                      "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
-                    },
-                    "reuse": {
-                      "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
-                      "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
-                    }
-                  }
-                }
-              },
-              {
-                "id": "exportArtifactDocument",
-                "label": {
-                  "native": {
-                    "en": "Export Document",
-                    "de": "Dokument exportieren"
-                  },
-                  "reuse": {
-                    "en": "Export Document",
-                    "de": "Dokument exportieren"
-                  }
-                },
-                "kind": "shell",
-                "iconId": "export",
-                "args": [],
-                "inPalette": true,
-                "category": "transfer",
-                "semantics": {
-                  "effects": {
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "shell.navigate"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "audience": "chrome"
-                }
-              },
-              {
-                "id": "importArtifactDocument",
-                "label": {
-                  "native": {
-                    "en": "Import Document…",
-                    "de": "Dokument importieren…"
-                  },
-                  "reuse": {
-                    "en": "Import Document…",
-                    "de": "Dokument importieren…"
-                  }
-                },
-                "kind": "shell",
-                "iconId": "import",
-                "args": [],
-                "inPalette": true,
-                "category": "transfer",
-                "semantics": {
-                  "effects": {
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "shell.navigate"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "audience": "chrome"
-                }
               }
             ],
             "utilities": [
@@ -1553,1274 +451,13 @@
                 "kind": "none"
               }
             },
-            "actions": [
-              {
-                "id": "interactionSelect",
-                "label": {
-                  "native": {
-                    "en": "Select",
-                    "de": "Auswählen"
-                  },
-                  "reuse": {
-                    "en": "Select",
-                    "de": "Auswählen"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "mouse-pointer",
-                "args": [
-                  {
-                    "id": "domainId",
-                    "label": {
-                      "native": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      },
-                      "reuse": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "targets",
-                    "label": {
-                      "native": {
-                        "en": "Targets",
-                        "de": "Ziele"
-                      },
-                      "reuse": {
-                        "en": "Targets",
-                        "de": "Ziele"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "merge",
-                    "label": {
-                      "native": {
-                        "en": "Merge",
-                        "de": "Zusammenführen"
-                      },
-                      "reuse": {
-                        "en": "Merge",
-                        "de": "Zusammenführen"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string",
-                      "options": [
-                        {
-                          "value": "replace",
-                          "label": {
-                            "native": {
-                              "en": "Replace",
-                              "de": "Ersetzen"
-                            },
-                            "reuse": {
-                              "en": "Replace",
-                              "de": "Ersetzen"
-                            }
-                          }
-                        },
-                        {
-                          "value": "additive",
-                          "label": {
-                            "native": {
-                              "en": "Additive",
-                              "de": "Additiv"
-                            },
-                            "reuse": {
-                              "en": "Additive",
-                              "de": "Additiv"
-                            }
-                          }
-                        },
-                        {
-                          "value": "subtractive",
-                          "label": {
-                            "native": {
-                              "en": "Subtractive",
-                              "de": "Subtraktiv"
-                            },
-                            "reuse": {
-                              "en": "Subtractive",
-                              "de": "Subtraktiv"
-                            }
-                          }
-                        },
-                        {
-                          "value": "invertive",
-                          "label": {
-                            "native": {
-                              "en": "Invertive",
-                              "de": "Invertierend"
-                            },
-                            "reuse": {
-                              "en": "Invertive",
-                              "de": "Invertierend"
-                            }
-                          }
-                        },
-                        {
-                          "value": "range",
-                          "label": {
-                            "native": {
-                              "en": "Range",
-                              "de": "Bereich"
-                            },
-                            "reuse": {
-                              "en": "Range",
-                              "de": "Bereich"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "method",
-                    "label": {
-                      "native": {
-                        "en": "Method",
-                        "de": "Methode"
-                      },
-                      "reuse": {
-                        "en": "Method",
-                        "de": "Methode"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string",
-                      "options": [
-                        {
-                          "value": "pick",
-                          "label": {
-                            "native": {
-                              "en": "Pick",
-                              "de": "Auswahl"
-                            },
-                            "reuse": {
-                              "en": "Pick",
-                              "de": "Auswahl"
-                            }
-                          }
-                        },
-                        {
-                          "value": "rectangle",
-                          "label": {
-                            "native": {
-                              "en": "Rectangle",
-                              "de": "Rechteck"
-                            },
-                            "reuse": {
-                              "en": "Rectangle",
-                              "de": "Rechteck"
-                            }
-                          }
-                        },
-                        {
-                          "value": "lasso",
-                          "label": {
-                            "native": {
-                              "en": "Lasso",
-                              "de": "Lasso"
-                            },
-                            "reuse": {
-                              "en": "Lasso",
-                              "de": "Lasso"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "required": true
-                  }
-                ],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "interactionHover",
-                "label": {
-                  "native": {
-                    "en": "Hover",
-                    "de": "Darüberfahren"
-                  },
-                  "reuse": {
-                    "en": "Hover",
-                    "de": "Darüberfahren"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "eye",
-                "args": [
-                  {
-                    "id": "domainId",
-                    "label": {
-                      "native": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      },
-                      "reuse": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "channel",
-                    "label": {
-                      "native": {
-                        "en": "Channel",
-                        "de": "Kanal"
-                      },
-                      "reuse": {
-                        "en": "Channel",
-                        "de": "Kanal"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "targets",
-                    "label": {
-                      "native": {
-                        "en": "Targets",
-                        "de": "Ziele"
-                      },
-                      "reuse": {
-                        "en": "Targets",
-                        "de": "Ziele"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": false
-                  },
-                  {
-                    "id": "targetId",
-                    "label": {
-                      "native": {
-                        "en": "Target",
-                        "de": "Ziel"
-                      },
-                      "reuse": {
-                        "en": "Target",
-                        "de": "Ziel"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": false
-                  },
-                  {
-                    "id": "granularityId",
-                    "label": {
-                      "native": {
-                        "en": "Granularity",
-                        "de": "Granularität"
-                      },
-                      "reuse": {
-                        "en": "Granularity",
-                        "de": "Granularität"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": false
-                  }
-                ],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "clearSelection",
-                "label": {
-                  "native": {
-                    "en": "Clear Selection",
-                    "de": "Auswahl aufheben"
-                  },
-                  "reuse": {
-                    "en": "Clear Selection",
-                    "de": "Auswahl aufheben"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "mouse-pointer-2",
-                "args": [],
-                "keys": "escape",
-                "inPalette": true,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "selectAll",
-                "label": {
-                  "native": {
-                    "en": "Select All",
-                    "de": "Alles auswählen"
-                  },
-                  "reuse": {
-                    "en": "Select All",
-                    "de": "Alles auswählen"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "maximize-2",
-                "args": [],
-                "keys": "mod+a",
-                "inPalette": true,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "setSelectionMode",
-                "label": {
-                  "native": {
-                    "en": "Set Selection Mode",
-                    "de": "Auswahlmodus festlegen"
-                  },
-                  "reuse": {
-                    "en": "Set Selection Mode",
-                    "de": "Auswahlmodus festlegen"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "sliders-horizontal",
-                "args": [
-                  {
-                    "id": "domainId",
-                    "label": {
-                      "native": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      },
-                      "reuse": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "mode",
-                    "label": {
-                      "native": {
-                        "en": "Mode",
-                        "de": "Modus"
-                      },
-                      "reuse": {
-                        "en": "Mode",
-                        "de": "Modus"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string",
-                      "options": [
-                        {
-                          "value": "single",
-                          "label": {
-                            "native": {
-                              "en": "Single",
-                              "de": "Einzeln"
-                            },
-                            "reuse": {
-                              "en": "Single",
-                              "de": "Einzeln"
-                            }
-                          }
-                        },
-                        {
-                          "value": "multiple",
-                          "label": {
-                            "native": {
-                              "en": "Multiple",
-                              "de": "Mehrfach"
-                            },
-                            "reuse": {
-                              "en": "Multiple",
-                              "de": "Mehrfach"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "required": true
-                  }
-                ],
-                "inPalette": true,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "setInteractionGranularity",
-                "label": {
-                  "native": {
-                    "en": "Set Granularity",
-                    "de": "Granularität festlegen"
-                  },
-                  "reuse": {
-                    "en": "Set Granularity",
-                    "de": "Granularität festlegen"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "layers",
-                "args": [
-                  {
-                    "id": "domainId",
-                    "label": {
-                      "native": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      },
-                      "reuse": {
-                        "en": "Domain",
-                        "de": "Domäne"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "granularityId",
-                    "label": {
-                      "native": {
-                        "en": "Granularity",
-                        "de": "Granularität"
-                      },
-                      "reuse": {
-                        "en": "Granularity",
-                        "de": "Granularität"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  }
-                ],
-                "inPalette": true,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "cancelTypedOperation",
-                "label": {
-                  "native": {
-                    "en": "Cancel Operation",
-                    "de": "Vorgang abbrechen"
-                  },
-                  "reuse": {
-                    "en": "Cancel Operation",
-                    "de": "Vorgang abbrechen"
-                  }
-                },
-                "kind": "view",
-                "iconId": "square",
-                "args": [],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "hostEvent",
-                "label": {
-                  "native": {
-                    "en": "Window Event",
-                    "de": "Fensterereignis"
-                  },
-                  "reuse": {
-                    "en": "Window Event",
-                    "de": "Fensterereignis"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "hand",
-                "args": [
-                  {
-                    "id": "windowId",
-                    "label": {
-                      "native": {
-                        "en": "Window",
-                        "de": "Fenster"
-                      },
-                      "reuse": {
-                        "en": "Window",
-                        "de": "Fenster"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "kind",
-                    "label": {
-                      "native": {
-                        "en": "Event",
-                        "de": "Ereignis"
-                      },
-                      "reuse": {
-                        "en": "Event",
-                        "de": "Ereignis"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string",
-                      "options": [
-                        {
-                          "value": "blur",
-                          "label": {
-                            "native": {
-                              "en": "Window lost focus",
-                              "de": "Fenster hat den Fokus verloren"
-                            },
-                            "reuse": {
-                              "en": "Window lost focus",
-                              "de": "Fenster hat den Fokus verloren"
-                            }
-                          }
-                        },
-                        {
-                          "value": "captureLost",
-                          "label": {
-                            "native": {
-                              "en": "Pointer capture lost",
-                              "de": "Zeigererfassung verloren"
-                            },
-                            "reuse": {
-                              "en": "Pointer capture lost",
-                              "de": "Zeigererfassung verloren"
-                            }
-                          }
-                        },
-                        {
-                          "value": "retiring",
-                          "label": {
-                            "native": {
-                              "en": "Window closing",
-                              "de": "Fenster wird geschlossen"
-                            },
-                            "reuse": {
-                              "en": "Window closing",
-                              "de": "Fenster wird geschlossen"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "required": true
-                  }
-                ],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "description": {
-                    "native": {
-                      "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
-                      "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
-                    },
-                    "reuse": {
-                      "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
-                      "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
-                    }
-                  }
-                }
-              },
-              {
-                "id": "exportArtifactDocument",
-                "label": {
-                  "native": {
-                    "en": "Export Document",
-                    "de": "Dokument exportieren"
-                  },
-                  "reuse": {
-                    "en": "Export Document",
-                    "de": "Dokument exportieren"
-                  }
-                },
-                "kind": "shell",
-                "iconId": "export",
-                "args": [],
-                "inPalette": true,
-                "category": "transfer",
-                "semantics": {
-                  "effects": {
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "shell.navigate"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "audience": "chrome"
-                }
-              },
-              {
-                "id": "importArtifactDocument",
-                "label": {
-                  "native": {
-                    "en": "Import Document…",
-                    "de": "Dokument importieren…"
-                  },
-                  "reuse": {
-                    "en": "Import Document…",
-                    "de": "Dokument importieren…"
-                  }
-                },
-                "kind": "shell",
-                "iconId": "import",
-                "args": [],
-                "inPalette": true,
-                "category": "transfer",
-                "semantics": {
-                  "effects": {
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "shell.navigate"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "audience": "chrome"
-                }
-              }
-            ],
+            "actions": [],
             "utilities": [],
             "interactions": [],
             "capabilities": []
           }
         ],
         "actions": [
-          {
-            "id": "exportPng",
-            "label": {
-              "native": {
-                "en": "Export Png",
-                "de": "Png exportieren"
-              },
-              "reuse": {
-                "en": "Export Png",
-                "de": "Png exportieren"
-              }
-            },
-            "kind": "shell",
-            "iconId": "code",
-            "args": [],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": true,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.navigate"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Renders the layout to downloadable PNG raster images.",
-                  "de": "Rendert das Layout in herunterladbare PNG-Rasterbilder."
-                },
-                "reuse": {
-                  "en": "Renders the layout to downloadable PNG raster images.",
-                  "de": "Rendert das Layout in herunterladbare PNG-Rasterbilder."
-                }
-              }
-            }
-          },
-          {
-            "id": "exportSvg",
-            "label": {
-              "native": {
-                "en": "Export Svg",
-                "de": "Svg exportieren"
-              },
-              "reuse": {
-                "en": "Export Svg",
-                "de": "Svg exportieren"
-              }
-            },
-            "kind": "shell",
-            "iconId": "code",
-            "args": [],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": true,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.navigate"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Renders the layout to a downloadable SVG vector document.",
-                  "de": "Rendert das Layout in ein herunterladbares SVG-Vektordokument."
-                },
-                "reuse": {
-                  "en": "Renders the layout to a downloadable SVG vector document.",
-                  "de": "Rendert das Layout in ein herunterladbares SVG-Vektordokument."
-                }
-              }
-            }
-          },
-          {
-            "id": "exportPdf",
-            "label": {
-              "native": {
-                "en": "Export Pdf",
-                "de": "Pdf exportieren"
-              },
-              "reuse": {
-                "en": "Export Pdf",
-                "de": "Pdf exportieren"
-              }
-            },
-            "kind": "shell",
-            "iconId": "code",
-            "args": [],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": true,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.navigate"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Renders the whole layout to a downloadable PDF.",
-                  "de": "Rendert das gesamte Layout in eine herunterladbare PDF-Datei."
-                },
-                "reuse": {
-                  "en": "Renders the whole layout to a downloadable PDF.",
-                  "de": "Rendert das gesamte Layout in eine herunterladbare PDF-Datei."
-                }
-              },
-              "useWhen": [
-                "export the document as pdf",
-                "print this layout to pdf"
-              ]
-            }
-          },
-          {
-            "id": "exportStep",
-            "label": {
-              "native": {
-                "en": "Export STEP",
-                "de": "STEP exportieren"
-              },
-              "reuse": {
-                "en": "Export STEP",
-                "de": "STEP exportieren"
-              }
-            },
-            "kind": "shell",
-            "iconId": "code",
-            "args": [],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": true,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.navigate"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Exports the active page geometry and text annotations as STEP.",
-                  "de": "Exportiert Geometrie und Textanmerkungen der aktiven Seite als STEP."
-                },
-                "reuse": {
-                  "en": "Exports the active page geometry and text annotations as STEP.",
-                  "de": "Exportiert Geometrie und Textanmerkungen der aktiven Seite als STEP."
-                }
-              }
-            }
-          },
-          {
-            "id": "exportIdml",
-            "label": {
-              "native": {
-                "en": "Export IDML",
-                "de": "IDML exportieren"
-              },
-              "reuse": {
-                "en": "Export IDML",
-                "de": "IDML exportieren"
-              }
-            },
-            "kind": "shell",
-            "iconId": "code",
-            "args": [],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": true,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.navigate"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Exports editable pages, text and supported assets as an IDML package.",
-                  "de": "Exportiert bearbeitbare Seiten, Text und unterstützte Assets als IDML-Paket."
-                },
-                "reuse": {
-                  "en": "Exports editable pages, text and supported assets as an IDML package.",
-                  "de": "Exportiert bearbeitbare Seiten, Text und unterstützte Assets als IDML-Paket."
-                }
-              }
-            }
-          },
-          {
-            "id": "exportPackage",
-            "label": {
-              "native": {
-                "en": "Export Package",
-                "de": "Paket exportieren"
-              },
-              "reuse": {
-                "en": "Export Package",
-                "de": "Paket exportieren"
-              }
-            },
-            "kind": "shell",
-            "iconId": "code",
-            "args": [],
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": true,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.navigate"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Bundles the layout and every asset it references into one downloadable package.",
-                  "de": "Bündelt das Layout und alle referenzierten Assets in ein herunterladbares Paket."
-                },
-                "reuse": {
-                  "en": "Bundles the layout and every asset it references into one downloadable package.",
-                  "de": "Bündelt das Layout und alle referenzierten Assets in ein herunterladbares Paket."
-                }
-              }
-            }
-          },
-          {
-            "id": "deleteSelection",
-            "label": {
-              "native": {
-                "en": "Delete Selection",
-                "de": "Auswahl löschen"
-              },
-              "reuse": {
-                "en": "Delete Selection",
-                "de": "Auswahl löschen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "category": "selection",
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": true,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Removes the selected pages or frames from the layout.",
-                  "de": "Entfernt die ausgewählten Seiten oder Rahmen aus dem Layout."
-                },
-                "reuse": {
-                  "en": "Removes the selected pages or frames from the layout.",
-                  "de": "Entfernt die ausgewählten Seiten oder Rahmen aus dem Layout."
-                }
-              }
-            }
-          },
           {
             "id": "canvasDrop",
             "label": {
@@ -5684,6 +3321,815 @@
               },
               "audience": "chrome"
             }
+          },
+          {
+            "id": "interactionSelect",
+            "label": {
+              "native": {
+                "en": "Select",
+                "de": "Auswählen"
+              },
+              "reuse": {
+                "en": "Select",
+                "de": "Auswählen"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "mouse-pointer",
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  },
+                  "reuse": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "targets",
+                "label": {
+                  "native": {
+                    "en": "Targets",
+                    "de": "Ziele"
+                  },
+                  "reuse": {
+                    "en": "Targets",
+                    "de": "Ziele"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "merge",
+                "label": {
+                  "native": {
+                    "en": "Merge",
+                    "de": "Zusammenführen"
+                  },
+                  "reuse": {
+                    "en": "Merge",
+                    "de": "Zusammenführen"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "replace",
+                      "label": {
+                        "native": {
+                          "en": "Replace",
+                          "de": "Ersetzen"
+                        },
+                        "reuse": {
+                          "en": "Replace",
+                          "de": "Ersetzen"
+                        }
+                      }
+                    },
+                    {
+                      "value": "additive",
+                      "label": {
+                        "native": {
+                          "en": "Additive",
+                          "de": "Additiv"
+                        },
+                        "reuse": {
+                          "en": "Additive",
+                          "de": "Additiv"
+                        }
+                      }
+                    },
+                    {
+                      "value": "subtractive",
+                      "label": {
+                        "native": {
+                          "en": "Subtractive",
+                          "de": "Subtraktiv"
+                        },
+                        "reuse": {
+                          "en": "Subtractive",
+                          "de": "Subtraktiv"
+                        }
+                      }
+                    },
+                    {
+                      "value": "invertive",
+                      "label": {
+                        "native": {
+                          "en": "Invertive",
+                          "de": "Invertierend"
+                        },
+                        "reuse": {
+                          "en": "Invertive",
+                          "de": "Invertierend"
+                        }
+                      }
+                    },
+                    {
+                      "value": "range",
+                      "label": {
+                        "native": {
+                          "en": "Range",
+                          "de": "Bereich"
+                        },
+                        "reuse": {
+                          "en": "Range",
+                          "de": "Bereich"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              },
+              {
+                "id": "method",
+                "label": {
+                  "native": {
+                    "en": "Method",
+                    "de": "Methode"
+                  },
+                  "reuse": {
+                    "en": "Method",
+                    "de": "Methode"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "pick",
+                      "label": {
+                        "native": {
+                          "en": "Pick",
+                          "de": "Auswahl"
+                        },
+                        "reuse": {
+                          "en": "Pick",
+                          "de": "Auswahl"
+                        }
+                      }
+                    },
+                    {
+                      "value": "rectangle",
+                      "label": {
+                        "native": {
+                          "en": "Rectangle",
+                          "de": "Rechteck"
+                        },
+                        "reuse": {
+                          "en": "Rectangle",
+                          "de": "Rechteck"
+                        }
+                      }
+                    },
+                    {
+                      "value": "lasso",
+                      "label": {
+                        "native": {
+                          "en": "Lasso",
+                          "de": "Lasso"
+                        },
+                        "reuse": {
+                          "en": "Lasso",
+                          "de": "Lasso"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "interactionHover",
+            "label": {
+              "native": {
+                "en": "Hover",
+                "de": "Darüberfahren"
+              },
+              "reuse": {
+                "en": "Hover",
+                "de": "Darüberfahren"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "eye",
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  },
+                  "reuse": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "channel",
+                "label": {
+                  "native": {
+                    "en": "Channel",
+                    "de": "Kanal"
+                  },
+                  "reuse": {
+                    "en": "Channel",
+                    "de": "Kanal"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "targets",
+                "label": {
+                  "native": {
+                    "en": "Targets",
+                    "de": "Ziele"
+                  },
+                  "reuse": {
+                    "en": "Targets",
+                    "de": "Ziele"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              },
+              {
+                "id": "targetId",
+                "label": {
+                  "native": {
+                    "en": "Target",
+                    "de": "Ziel"
+                  },
+                  "reuse": {
+                    "en": "Target",
+                    "de": "Ziel"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              },
+              {
+                "id": "granularityId",
+                "label": {
+                  "native": {
+                    "en": "Granularity",
+                    "de": "Granularität"
+                  },
+                  "reuse": {
+                    "en": "Granularity",
+                    "de": "Granularität"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              }
+            ],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "clearSelection",
+            "label": {
+              "native": {
+                "en": "Clear Selection",
+                "de": "Auswahl aufheben"
+              },
+              "reuse": {
+                "en": "Clear Selection",
+                "de": "Auswahl aufheben"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "mouse-pointer-2",
+            "args": [],
+            "keys": "escape",
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "selectAll",
+            "label": {
+              "native": {
+                "en": "Select All",
+                "de": "Alles auswählen"
+              },
+              "reuse": {
+                "en": "Select All",
+                "de": "Alles auswählen"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "maximize-2",
+            "args": [],
+            "keys": "mod+a",
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setSelectionMode",
+            "label": {
+              "native": {
+                "en": "Set Selection Mode",
+                "de": "Auswahlmodus festlegen"
+              },
+              "reuse": {
+                "en": "Set Selection Mode",
+                "de": "Auswahlmodus festlegen"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "sliders-horizontal",
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  },
+                  "reuse": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "mode",
+                "label": {
+                  "native": {
+                    "en": "Mode",
+                    "de": "Modus"
+                  },
+                  "reuse": {
+                    "en": "Mode",
+                    "de": "Modus"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "single",
+                      "label": {
+                        "native": {
+                          "en": "Single",
+                          "de": "Einzeln"
+                        },
+                        "reuse": {
+                          "en": "Single",
+                          "de": "Einzeln"
+                        }
+                      }
+                    },
+                    {
+                      "value": "multiple",
+                      "label": {
+                        "native": {
+                          "en": "Multiple",
+                          "de": "Mehrfach"
+                        },
+                        "reuse": {
+                          "en": "Multiple",
+                          "de": "Mehrfach"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setInteractionGranularity",
+            "label": {
+              "native": {
+                "en": "Set Granularity",
+                "de": "Granularität festlegen"
+              },
+              "reuse": {
+                "en": "Set Granularity",
+                "de": "Granularität festlegen"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "layers",
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  },
+                  "reuse": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "granularityId",
+                "label": {
+                  "native": {
+                    "en": "Granularity",
+                    "de": "Granularität"
+                  },
+                  "reuse": {
+                    "en": "Granularity",
+                    "de": "Granularität"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelTypedOperation",
+            "label": {
+              "native": {
+                "en": "Cancel Operation",
+                "de": "Vorgang abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel Operation",
+                "de": "Vorgang abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "hostEvent",
+            "label": {
+              "native": {
+                "en": "Window Event",
+                "de": "Fensterereignis"
+              },
+              "reuse": {
+                "en": "Window Event",
+                "de": "Fensterereignis"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "hand",
+            "args": [
+              {
+                "id": "windowId",
+                "label": {
+                  "native": {
+                    "en": "Window",
+                    "de": "Fenster"
+                  },
+                  "reuse": {
+                    "en": "Window",
+                    "de": "Fenster"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "kind",
+                "label": {
+                  "native": {
+                    "en": "Event",
+                    "de": "Ereignis"
+                  },
+                  "reuse": {
+                    "en": "Event",
+                    "de": "Ereignis"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "blur",
+                      "label": {
+                        "native": {
+                          "en": "Window lost focus",
+                          "de": "Fenster hat den Fokus verloren"
+                        },
+                        "reuse": {
+                          "en": "Window lost focus",
+                          "de": "Fenster hat den Fokus verloren"
+                        }
+                      }
+                    },
+                    {
+                      "value": "captureLost",
+                      "label": {
+                        "native": {
+                          "en": "Pointer capture lost",
+                          "de": "Zeigererfassung verloren"
+                        },
+                        "reuse": {
+                          "en": "Pointer capture lost",
+                          "de": "Zeigererfassung verloren"
+                        }
+                      }
+                    },
+                    {
+                      "value": "retiring",
+                      "label": {
+                        "native": {
+                          "en": "Window closing",
+                          "de": "Fenster wird geschlossen"
+                        },
+                        "reuse": {
+                          "en": "Window closing",
+                          "de": "Fenster wird geschlossen"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
+                  "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
+                },
+                "reuse": {
+                  "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
+                  "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
+                }
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -5695,11 +4141,11 @@
             "label": {
               "native": {
                 "en": "Artifact",
-                "de": "Artefakt"
+                "de": "Dokument"
               },
               "reuse": {
                 "en": "Artifact",
-                "de": "Artefakt"
+                "de": "Dokument"
               }
             },
             "group": "workbench",
@@ -5868,7 +4314,708 @@
           }
         ],
         "tools": [],
-        "commands": [],
+        "commands": [
+          {
+            "id": "addFrame",
+            "label": {
+              "native": {
+                "en": "Add Frame",
+                "de": "Rahmen hinzufügen"
+              },
+              "reuse": {
+                "en": "Add Frame",
+                "de": "Rahmen hinzufügen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [
+              {
+                "id": "kind",
+                "label": {
+                  "native": {
+                    "en": "Kind",
+                    "de": "Art"
+                  },
+                  "reuse": {
+                    "en": "Kind",
+                    "de": "Art"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "rect",
+                      "label": {
+                        "native": {
+                          "en": "Rectangle",
+                          "de": "Rechteck"
+                        },
+                        "reuse": {
+                          "en": "Rectangle",
+                          "de": "Rechteck"
+                        }
+                      }
+                    },
+                    {
+                      "value": "text",
+                      "label": {
+                        "native": {
+                          "en": "Text Frame",
+                          "de": "Textrahmen"
+                        },
+                        "reuse": {
+                          "en": "Text Frame",
+                          "de": "Textrahmen"
+                        }
+                      }
+                    },
+                    {
+                      "value": "image",
+                      "label": {
+                        "native": {
+                          "en": "Image Frame",
+                          "de": "Bildrahmen"
+                        },
+                        "reuse": {
+                          "en": "Image Frame",
+                          "de": "Bildrahmen"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": false,
+                "default": "rect"
+              },
+              {
+                "id": "x",
+                "label": {
+                  "native": {
+                    "en": "X",
+                    "de": "X"
+                  },
+                  "reuse": {
+                    "en": "X",
+                    "de": "X"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": false
+              },
+              {
+                "id": "y",
+                "label": {
+                  "native": {
+                    "en": "Y",
+                    "de": "Y"
+                  },
+                  "reuse": {
+                    "en": "Y",
+                    "de": "Y"
+                  }
+                },
+                "schema": {
+                  "kind": "number",
+                  "integer": false
+                },
+                "required": false
+              },
+              {
+                "id": "pageId",
+                "label": {
+                  "native": {
+                    "en": "Page",
+                    "de": "Seite"
+                  },
+                  "reuse": {
+                    "en": "Page",
+                    "de": "Seite"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              }
+            ],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Places a new frame on a page — the box that holds an image, a text block or a nested artifact.",
+                  "de": "Platziert einen neuen Rahmen auf einer Seite — den Kasten für Bild, Textblock oder eingebettetes Artefakt."
+                },
+                "reuse": {
+                  "en": "Places a new frame on a page — the box that holds an image, a text block or a nested artifact.",
+                  "de": "Platziert einen neuen Rahmen auf einer Seite — den Kasten für Bild, Textblock oder eingebettetes Artefakt."
+                }
+              },
+              "useWhen": [
+                "add a frame",
+                "place an image box",
+                "add a text frame"
+              ]
+            }
+          },
+          {
+            "id": "exportPng",
+            "label": {
+              "native": {
+                "en": "Export Png",
+                "de": "Png exportieren"
+              },
+              "reuse": {
+                "en": "Export Png",
+                "de": "Png exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": true,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Renders the layout to downloadable PNG raster images.",
+                  "de": "Rendert das Layout in herunterladbare PNG-Rasterbilder."
+                },
+                "reuse": {
+                  "en": "Renders the layout to downloadable PNG raster images.",
+                  "de": "Rendert das Layout in herunterladbare PNG-Rasterbilder."
+                }
+              }
+            }
+          },
+          {
+            "id": "exportSvg",
+            "label": {
+              "native": {
+                "en": "Export Svg",
+                "de": "Svg exportieren"
+              },
+              "reuse": {
+                "en": "Export Svg",
+                "de": "Svg exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": true,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Renders the layout to a downloadable SVG vector document.",
+                  "de": "Rendert das Layout in ein herunterladbares SVG-Vektordokument."
+                },
+                "reuse": {
+                  "en": "Renders the layout to a downloadable SVG vector document.",
+                  "de": "Rendert das Layout in ein herunterladbares SVG-Vektordokument."
+                }
+              }
+            }
+          },
+          {
+            "id": "exportPdf",
+            "label": {
+              "native": {
+                "en": "Export Pdf",
+                "de": "Pdf exportieren"
+              },
+              "reuse": {
+                "en": "Export Pdf",
+                "de": "Pdf exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": true,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Renders the whole layout to a downloadable PDF.",
+                  "de": "Rendert das gesamte Layout in eine herunterladbare PDF-Datei."
+                },
+                "reuse": {
+                  "en": "Renders the whole layout to a downloadable PDF.",
+                  "de": "Rendert das gesamte Layout in eine herunterladbare PDF-Datei."
+                }
+              },
+              "useWhen": [
+                "export the document as pdf",
+                "print this layout to pdf"
+              ]
+            }
+          },
+          {
+            "id": "exportStep",
+            "label": {
+              "native": {
+                "en": "Export STEP",
+                "de": "STEP exportieren"
+              },
+              "reuse": {
+                "en": "Export STEP",
+                "de": "STEP exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": true,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Exports the active page geometry and text annotations as STEP.",
+                  "de": "Exportiert Geometrie und Textanmerkungen der aktiven Seite als STEP."
+                },
+                "reuse": {
+                  "en": "Exports the active page geometry and text annotations as STEP.",
+                  "de": "Exportiert Geometrie und Textanmerkungen der aktiven Seite als STEP."
+                }
+              }
+            }
+          },
+          {
+            "id": "exportIdml",
+            "label": {
+              "native": {
+                "en": "Export IDML",
+                "de": "IDML exportieren"
+              },
+              "reuse": {
+                "en": "Export IDML",
+                "de": "IDML exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": true,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Exports editable pages, text and supported assets as an IDML package.",
+                  "de": "Exportiert bearbeitbare Seiten, Text und unterstützte Assets als IDML-Paket."
+                },
+                "reuse": {
+                  "en": "Exports editable pages, text and supported assets as an IDML package.",
+                  "de": "Exportiert bearbeitbare Seiten, Text und unterstützte Assets als IDML-Paket."
+                }
+              }
+            }
+          },
+          {
+            "id": "exportPackage",
+            "label": {
+              "native": {
+                "en": "Export Package",
+                "de": "Paket exportieren"
+              },
+              "reuse": {
+                "en": "Export Package",
+                "de": "Paket exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "code",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": true,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Bundles the layout and every asset it references into one downloadable package.",
+                  "de": "Bündelt das Layout und alle referenzierten Assets in ein herunterladbares Paket."
+                },
+                "reuse": {
+                  "en": "Bundles the layout and every asset it references into one downloadable package.",
+                  "de": "Bündelt das Layout und alle referenzierten Assets in ein herunterladbares Paket."
+                }
+              }
+            }
+          },
+          {
+            "id": "patchDocument",
+            "label": {
+              "native": {
+                "en": "Patch Document",
+                "de": "Dokument aktualisieren"
+              },
+              "reuse": {
+                "en": "Patch Document",
+                "de": "Dokument aktualisieren"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Sets one named property of the layout document — its name, print target, or data fields.",
+                  "de": "Setzt eine benannte Eigenschaft des Layoutdokuments — Name, Druckziel oder Datenfelder."
+                },
+                "reuse": {
+                  "en": "Sets one named property of the layout document — its name, print target, or data fields.",
+                  "de": "Setzt eine benannte Eigenschaft des Layoutdokuments — Name, Druckziel oder Datenfelder."
+                }
+              },
+              "useWhen": [
+                "rename the layout",
+                "set the print target"
+              ]
+            }
+          },
+          {
+            "id": "deleteSelection",
+            "label": {
+              "native": {
+                "en": "Delete Selection",
+                "de": "Auswahl löschen"
+              },
+              "reuse": {
+                "en": "Delete Selection",
+                "de": "Auswahl löschen"
+              }
+            },
+            "category": "selection",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": true,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes the selected pages or frames from the layout.",
+                  "de": "Entfernt die ausgewählten Seiten oder Rahmen aus dem Layout."
+                },
+                "reuse": {
+                  "en": "Removes the selected pages or frames from the layout.",
+                  "de": "Entfernt die ausgewählten Seiten oder Rahmen aus dem Layout."
+                }
+              }
+            }
+          },
+          {
+            "id": "exportArtifactDocument",
+            "label": {
+              "native": {
+                "en": "Export Document",
+                "de": "Dokument exportieren"
+              },
+              "reuse": {
+                "en": "Export Document",
+                "de": "Dokument exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "export",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "audience": "chrome"
+            }
+          },
+          {
+            "id": "importArtifactDocument",
+            "label": {
+              "native": {
+                "en": "Import Document…",
+                "de": "Dokument importieren…"
+              },
+              "reuse": {
+                "en": "Import Document…",
+                "de": "Dokument importieren…"
+              }
+            },
+            "category": "transfer",
+            "iconId": "import",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "audience": "chrome"
+            }
+          }
+        ],
         "interactions": [
           {
             "id": "elements",
@@ -6247,270 +5394,7 @@
                 "kind": "none"
               }
             },
-            "actions": [
-              {
-                "id": "cancelTypedOperation",
-                "label": {
-                  "native": {
-                    "en": "Cancel Operation",
-                    "de": "Vorgang abbrechen"
-                  },
-                  "reuse": {
-                    "en": "Cancel Operation",
-                    "de": "Vorgang abbrechen"
-                  }
-                },
-                "kind": "view",
-                "iconId": "square",
-                "args": [],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  }
-                }
-              },
-              {
-                "id": "hostEvent",
-                "label": {
-                  "native": {
-                    "en": "Window Event",
-                    "de": "Fensterereignis"
-                  },
-                  "reuse": {
-                    "en": "Window Event",
-                    "de": "Fensterereignis"
-                  }
-                },
-                "kind": "interaction",
-                "iconId": "hand",
-                "args": [
-                  {
-                    "id": "windowId",
-                    "label": {
-                      "native": {
-                        "en": "Window",
-                        "de": "Fenster"
-                      },
-                      "reuse": {
-                        "en": "Window",
-                        "de": "Fenster"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string"
-                    },
-                    "required": true
-                  },
-                  {
-                    "id": "kind",
-                    "label": {
-                      "native": {
-                        "en": "Event",
-                        "de": "Ereignis"
-                      },
-                      "reuse": {
-                        "en": "Event",
-                        "de": "Ereignis"
-                      }
-                    },
-                    "schema": {
-                      "kind": "string",
-                      "options": [
-                        {
-                          "value": "blur",
-                          "label": {
-                            "native": {
-                              "en": "Window lost focus",
-                              "de": "Fenster hat den Fokus verloren"
-                            },
-                            "reuse": {
-                              "en": "Window lost focus",
-                              "de": "Fenster hat den Fokus verloren"
-                            }
-                          }
-                        },
-                        {
-                          "value": "captureLost",
-                          "label": {
-                            "native": {
-                              "en": "Pointer capture lost",
-                              "de": "Zeigererfassung verloren"
-                            },
-                            "reuse": {
-                              "en": "Pointer capture lost",
-                              "de": "Zeigererfassung verloren"
-                            }
-                          }
-                        },
-                        {
-                          "value": "retiring",
-                          "label": {
-                            "native": {
-                              "en": "Window closing",
-                              "de": "Fenster wird geschlossen"
-                            },
-                            "reuse": {
-                              "en": "Window closing",
-                              "de": "Fenster wird geschlossen"
-                            }
-                          }
-                        }
-                      ]
-                    },
-                    "required": true
-                  }
-                ],
-                "inPalette": false,
-                "semantics": {
-                  "effects": {
-                    "reads": [
-                      "config:{self}"
-                    ],
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "artifacts.read",
-                      "shell.observe"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "description": {
-                    "native": {
-                      "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
-                      "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
-                    },
-                    "reuse": {
-                      "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
-                      "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
-                    }
-                  }
-                }
-              },
-              {
-                "id": "exportArtifactDocument",
-                "label": {
-                  "native": {
-                    "en": "Export Document",
-                    "de": "Dokument exportieren"
-                  },
-                  "reuse": {
-                    "en": "Export Document",
-                    "de": "Dokument exportieren"
-                  }
-                },
-                "kind": "shell",
-                "iconId": "export",
-                "args": [],
-                "inPalette": true,
-                "category": "transfer",
-                "semantics": {
-                  "effects": {
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "shell.navigate"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "audience": "chrome"
-                }
-              },
-              {
-                "id": "importArtifactDocument",
-                "label": {
-                  "native": {
-                    "en": "Import Document…",
-                    "de": "Dokument importieren…"
-                  },
-                  "reuse": {
-                    "en": "Import Document…",
-                    "de": "Dokument importieren…"
-                  }
-                },
-                "kind": "shell",
-                "iconId": "import",
-                "args": [],
-                "inPalette": true,
-                "category": "transfer",
-                "semantics": {
-                  "effects": {
-                    "external": false,
-                    "destructive": false,
-                    "reversible": false
-                  },
-                  "policy": {
-                    "scopes": [
-                      "shell.navigate"
-                    ],
-                    "approval": "never"
-                  },
-                  "execution": {
-                    "preview": "none",
-                    "undo": {
-                      "kind": "none"
-                    },
-                    "idempotency": "none",
-                    "expectedRevision": false,
-                    "cancellable": false,
-                    "class": "interactive",
-                    "interactiveJob": "migrated"
-                  },
-                  "audience": "chrome"
-                }
-              }
-            ],
+            "actions": [],
             "utilities": [],
             "interactions": [],
             "capabilities": []
@@ -6852,6 +5736,182 @@
               },
               "audience": "chrome"
             }
+          },
+          {
+            "id": "cancelTypedOperation",
+            "label": {
+              "native": {
+                "en": "Cancel Operation",
+                "de": "Vorgang abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel Operation",
+                "de": "Vorgang abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "hostEvent",
+            "label": {
+              "native": {
+                "en": "Window Event",
+                "de": "Fensterereignis"
+              },
+              "reuse": {
+                "en": "Window Event",
+                "de": "Fensterereignis"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "hand",
+            "args": [
+              {
+                "id": "windowId",
+                "label": {
+                  "native": {
+                    "en": "Window",
+                    "de": "Fenster"
+                  },
+                  "reuse": {
+                    "en": "Window",
+                    "de": "Fenster"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "kind",
+                "label": {
+                  "native": {
+                    "en": "Event",
+                    "de": "Ereignis"
+                  },
+                  "reuse": {
+                    "en": "Event",
+                    "de": "Ereignis"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "blur",
+                      "label": {
+                        "native": {
+                          "en": "Window lost focus",
+                          "de": "Fenster hat den Fokus verloren"
+                        },
+                        "reuse": {
+                          "en": "Window lost focus",
+                          "de": "Fenster hat den Fokus verloren"
+                        }
+                      }
+                    },
+                    {
+                      "value": "captureLost",
+                      "label": {
+                        "native": {
+                          "en": "Pointer capture lost",
+                          "de": "Zeigererfassung verloren"
+                        },
+                        "reuse": {
+                          "en": "Pointer capture lost",
+                          "de": "Zeigererfassung verloren"
+                        }
+                      }
+                    },
+                    {
+                      "value": "retiring",
+                      "label": {
+                        "native": {
+                          "en": "Window closing",
+                          "de": "Fenster wird geschlossen"
+                        },
+                        "reuse": {
+                          "en": "Window closing",
+                          "de": "Fenster wird geschlossen"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
+                  "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
+                },
+                "reuse": {
+                  "en": "Tells the program that a window lost focus, lost the pointer capture of a gesture or is about to close, so an open gesture there ends without a trace.",
+                  "de": "Teilt dem Programm mit, dass ein Fenster den Fokus oder die Zeigererfassung einer Geste verloren hat oder gleich geschlossen wird, damit eine offene Geste dort spurlos endet."
+                }
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -6886,7 +5946,96 @@
         ],
         "utilities": [],
         "tools": [],
-        "commands": [],
+        "commands": [
+          {
+            "id": "exportArtifactDocument",
+            "label": {
+              "native": {
+                "en": "Export Document",
+                "de": "Dokument exportieren"
+              },
+              "reuse": {
+                "en": "Export Document",
+                "de": "Dokument exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "export",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "audience": "chrome"
+            }
+          },
+          {
+            "id": "importArtifactDocument",
+            "label": {
+              "native": {
+                "en": "Import Document…",
+                "de": "Dokument importieren…"
+              },
+              "reuse": {
+                "en": "Import Document…",
+                "de": "Dokument importieren…"
+              }
+            },
+            "category": "transfer",
+            "iconId": "import",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "audience": "chrome"
+            }
+          }
+        ],
         "interactions": [],
         "namedLayouts": [],
         "defaultLayout": {
@@ -7095,11 +6244,11 @@
         "label": {
           "native": {
             "en": "Artifact",
-            "de": "Artefakt"
+            "de": "Dokument"
           },
           "reuse": {
             "en": "Artifact",
-            "de": "Artefakt"
+            "de": "Dokument"
           }
         },
         "group": "workbench",

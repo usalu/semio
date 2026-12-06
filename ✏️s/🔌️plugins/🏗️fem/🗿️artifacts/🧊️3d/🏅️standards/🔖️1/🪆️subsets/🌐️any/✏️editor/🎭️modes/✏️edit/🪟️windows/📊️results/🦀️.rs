@@ -301,6 +301,9 @@ fn failed(doc: &Fem3dSnapshot, window: &Fem3dResultsWindowConfig, interaction: &
 pub fn render(doc: &Fem3dSnapshot, cfg: &Fem3dResultsWindowConfig, interaction: &Fem3dInteractionSnapshot, operation: Option<semio_plugin::AppRenderOperationContext>, authority: Option<semio_plugin::WindowConfigAuthorityIdentity>, live: &dyn Fem3dLiveSession, labels: &Fem3dLabels, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let mut display = config_result_display(cfg);
     display.mode = cfg.result_mode.display(semio_s_fem_app_surface::supported_mode_index(cfg.result_mode, cfg.result_mode_index, doc.analysis.modal_count, doc.analysis.buckling_count));
+    if doc.load_cases.is_empty() && display.source_id.is_none() && matches!(display.mode, DisplayMode::Static | DisplayMode::Buckling(_)) {
+        return failed(doc, cfg, interaction, labels.no_load_case.as_str().to_owned(), locale);
+    }
     if operation.is_some() {
         let mode = match display.mode { DisplayMode::Modal(index) => Some(index), _ => None };
         let mut request = result_request(doc, display.source_id.as_deref(), mode).map_err(|message| semio_plugin::PluginAssemblyError::new("fem3d.results-source", message))?;

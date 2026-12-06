@@ -11,11 +11,12 @@ import texts from "../../📖️texts/🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
 import {snapshotDoorV1} from "../../🚪️door/🟦️.ts";
 import type {SnapshotPolicyV1} from "../../🟦️.ts";
-import {snapshotPublishOutputsV1,snapshotSourceLaneV1,snapshotSourceLimitsV1,snapshotSourcePlanV1,takeSnapshotSourceOptionV1} from "../🟦️.ts";
+import {storeReceiptOutputV1} from "../../../🧾️store-receipt/🟨️.mjs";
+import {snapshotGeneratedTargetV1,snapshotPublishOutputsV1,snapshotSourceLaneV1,snapshotSourceLimitsV1,snapshotSourcePlanV1,takeSnapshotSourceOptionV1} from "../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 const checkout=join(import.meta.dir,"../../../../../../../../..");
-const oracle=JSON.parse((()=>{const result=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"});if(result.status!==0)throw Error(result.stderr||"Source oracle failed");return result.stdout;})()) as {options:readonly ({refused:true}|{remaining:string[];choice:string|null})[];outputs:readonly (string[]|null)[];hashes:Record<string,string>};
+const oracle=JSON.parse((()=>{const result=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json"),join(import.meta.dir,"../🧬️generated/🔣️.json")],{encoding:"utf8"});if(result.status!==0)throw Error(result.stderr||"Source oracle failed");return result.stdout;})()) as {options:readonly ({refused:true}|{remaining:string[];choice:string|null})[];outputs:readonly (string[]|null)[];generated:readonly (string[]|null)[];hashes:Record<string,string>};
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-source-"));try{await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
 const write=(root:string,files:Record<string,string>)=>{for(const [path,body] of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),body);}};
 const listing=(root:string,path="",found:Record<string,string>={}):Record<string,string>=>{for(const name of readdirSync(join(root,path))){const next=path===""?name:path+"/"+name;if(lstatSync(join(root,next)).isDirectory())listing(root,next,found);else found[next]=readFileSync(join(root,next),"utf8");}return found;};
@@ -30,7 +31,7 @@ test("the --source option is taken out of the arguments exactly as an independen
    return;
   }
   const mine=takeSnapshotSourceOptionV1(row.argv,{});
-  expect([...mine.argv]).toEqual(row.remaining);expect(mine.choice??null).toBe(row.choice);
+  expect([...mine.argv]).toEqual(row.remaining);expect(mine.choice??null).toBe(row.choice as NonNullable<typeof mine.choice>|null);
   expect(other).toEqual({remaining:row.remaining,choice:row.choice});
  });
  expect(()=>takeSnapshotSourceOptionV1(["run","a:b","--source=x"],{SEMIO_LANGUAGE:"de"})).toThrow(fragment("source.invalid","de"));
@@ -66,6 +67,10 @@ test("a Play release task of the real checkout resolves to a snapshot run with i
  const plan=snapshotSourcePlanV1({root:checkout,operation:["run","@semio-tech/semio-tech-play:build","--configuration=release"]});
  expect(plan).toMatchObject({kind:"snapshot",from:"declared",task:"@semio-tech/semio-tech-play:build",outputs:["🏢️semio-tech/🎡️play/.🧾️store/build.json"]});
  expect(plan!.roots).toContain("media");
+ expect(snapshotSourcePlanV1({root:checkout,operation:["run","@semio-tech/semio-tech-play:release-export","--configuration=release"]})?.outputs).toEqual(["🏢️semio-tech/🎡️play/dist/cdn"]);
+ const manifest=JSON.parse(readFileSync(join(checkout,"🏢️semio-tech/🎡️play/📋️project.json"),"utf8")) as {targets:Record<string,{dependsOn?:string[];metadata?:{semio?:{release?:{prerequisites:string[]}}}}>};
+ expect(manifest.targets.build!.metadata!.semio!.release!.prerequisites).toContain("@semio-tech/plugin-registry:generate");
+ expect(manifest.targets["release-verify"]!.dependsOn).toContain("@semio-tech/plugin-registry:generate");
  expect(snapshotSourcePlanV1({root:checkout,operation:["run","@semio-tech/semio-tech-play:serve"]})).toBeUndefined();
 });
 
@@ -103,3 +108,18 @@ test("the front door runs a declared snapshot task in root mode on its own lane 
  expect(seen[1]!.mode).toBe("digest");expect(seen[1]!.lane).toBeUndefined();
  expect(said).toContain(fragment("source.chosen","en").slice(0,10));
 }));
+
+test("generated targets resolve by name from the family table exactly as an independent regex oracle reads it, and the snapshot plan accepts them",()=>{
+ fixture.generated.forEach((row,index)=>{
+  const mine=row.declared?undefined:snapshotGeneratedTargetV1(row.owner,row.target);
+  const expected=row.outputs===null?null:row.outputs.map(output=>output==="{receipt}"?storeReceiptOutputV1((row as {receipt:string}).receipt):output);
+  expect(mine?.outputs??null).toEqual(expected);
+  expect(oracle.generated[index]).toEqual(row.outputs);
+ });
+ const owner={name:"@semio-tech/framework-os-dev",root:"d",manifest:"d/📋️project.json"},files={"📋️build-owners.json":JSON.stringify({owners:[owner]}),[owner.manifest]:JSON.stringify({targets:{declared:{outputs:["{projectRoot}/o"]}}})};
+ const plan=(task:string,choice?:"snapshot")=>snapshotSourcePlanV1({root:"/c",operation:["run",task],...choice?{choice}:{},environment:{}},path=>files[path.replace("/c/","")]);
+ expect(plan(owner.name+":activate-cad-react-prototype","snapshot")).toMatchObject({kind:"snapshot",from:"option",roots:[],outputs:[".cache/b/p/m/browser/prototype/runtime/react/cad"]});
+ expect(plan(owner.name+":declared","snapshot")!.outputs).toEqual(["d/o"]);
+ expect(plan(owner.name+":activate-cad-react-prototype")).toBeUndefined();
+ expect(()=>plan(owner.name+":nope","snapshot")).toThrow(fragment("source.unknown","en"));
+});

@@ -1,0 +1,6 @@
+{
+  "directories": ["worker-c", "worker-a", "worker-b"],
+  "files": ["ready.json"],
+  "cancelAfter": 1,
+  "expected": ["worker-a", "worker-b", "worker-c"]
+}

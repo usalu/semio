@@ -6,10 +6,16 @@ use std::sync::Arc;
 const TECHNOLOGY_GROUPS: &[&str] = &["🔨️modules", "🛍️products", "🔌️plugins"];
 const BUNDLE_GROUPS: &[&str] = &["🔨️modules", "🗿️artifacts", "sites"];
 
+struct IndexedBundle {
+    technology: usize,
+    bundle: usize,
+    id: String,
+}
+
 pub(super) struct TechnologyInventory {
     technologies: Vec<Technology>,
     by_name: HashMap<String, usize>,
-    by_root: HashMap<String, (usize, usize)>,
+    by_root: HashMap<String, IndexedBundle>,
 }
 
 impl TechnologyInventory {
@@ -17,23 +23,35 @@ impl TechnologyInventory {
         let mut inventory = Self { technologies, by_name: HashMap::new(), by_root: HashMap::new() };
         for (ti, technology) in inventory.technologies.iter().enumerate() {
             inventory.by_name.entry(technology.name.clone()).or_insert(ti);
+        }
+        for (ti, technology) in inventory.technologies.iter().enumerate() {
             for (bi, bundle) in technology.bundles.iter().flatten().enumerate() {
                 let root = normalize_path(&bundle.root);
-                if !root.is_empty() { inventory.by_root.entry(root).or_insert((ti, bi)); }
+                if !root.is_empty() {
+                    let id = inventory.bundle_id(bundle);
+                    inventory.by_root.entry(root).or_insert(IndexedBundle { technology: ti, bundle: bi, id });
+                }
             }
         }
         inventory
     }
 
-    fn owner(&self, path: &str) -> Option<&Bundle> {
-        let normalized = normalize_path(path);
-        let mut ancestor = normalized.as_str();
+    fn lookup(&self, path: &str) -> Option<(&String, &IndexedBundle)> {
+        let normalized = artifact_ids::id_path(path);
+        let mut ancestor = normalized.as_ref();
         loop {
-            if let Some(&(technology, bundle)) = self.by_root.get(ancestor) {
-                return self.technologies[technology].bundles.as_ref()?.get(bundle);
-            }
+            if let Some(owner) = self.by_root.get_key_value(ancestor) { return Some(owner); }
             ancestor = ancestor.rsplit_once('/')?.0;
         }
+    }
+
+    fn owner(&self, path: &str) -> Option<&Bundle> {
+        let (_, owner) = self.lookup(path)?;
+        self.technologies[owner.technology].bundles.as_ref()?.get(owner.bundle)
+    }
+
+    pub(super) fn owner_identity(&self, path: &str) -> Option<(&str, &str)> {
+        self.lookup(path).map(|(root, owner)| (root.as_str(), owner.id.as_str()))
     }
 
     fn bundle_id(&self, bundle: &Bundle) -> String {
@@ -131,7 +149,7 @@ impl Codebase {
         self.technology_inventory().technologies.clone()
     }
 
-    fn technology_inventory(&self) -> Arc<TechnologyInventory> {
+    pub(super) fn technology_inventory(&self) -> Arc<TechnologyInventory> {
         let mut cache = self.technologies.lock().expect("technology cache");
         Arc::clone(cache.get_or_insert_with(|| Arc::new(TechnologyInventory::new(self.load_technologies()))))
     }
@@ -256,7 +274,7 @@ impl Codebase {
     /// 📍️ The id of the deepest bundle containing the path.
     pub fn bundle_id_by_path(&self, path: &str) -> Option<String> {
         let inventory = self.technology_inventory();
-        inventory.owner(path).map(|bundle| inventory.bundle_id(bundle))
+        inventory.owner_identity(path).map(|(_, id)| id.to_owned())
     }
 
     /// 📂️ The bundle owning a path — the deepest matching bundle root.

@@ -70,7 +70,7 @@ test("a grant row of another format is announced once per process, however many 
   const directory=prepare(fresh()),now=Date.now(),grants=join(directory,"grants"),lines:string[]=[],boot=hostBootAtV1(directory,now);
   mkdirSync(grants,{recursive:true});
   writeFileSync(join(grants,"unversioned1.json"),JSON.stringify({id:"unversioned1",operation:"run",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:now,pid:process.pid,bootAtMs:boot}));
-  writeFileSync(join(grants,"deadholder01.json"),JSON.stringify({id:"deadholder01",operation:"run",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:now,pid:2147483647,bootAtMs:boot}));
+  writeFileSync(join(grants,"deadholder01.json"),JSON.stringify({id:"deadholder01",operation:"run",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:now,pid:2147483647,startMs:now-3600000,bootAtMs:boot}));
   const environment={LANG:language==="de"?"de_CH.UTF-8":"en_US.UTF-8",SEMIO_LANGUAGE:language};
   for(let admission=0;admission<3;admission++)await withHostCapacityV1(options(directory,{environment,write:line=>lines.push(line)}),async()=>undefined);
   const announced=lines.filter(line=>line.includes("unversioned1"));

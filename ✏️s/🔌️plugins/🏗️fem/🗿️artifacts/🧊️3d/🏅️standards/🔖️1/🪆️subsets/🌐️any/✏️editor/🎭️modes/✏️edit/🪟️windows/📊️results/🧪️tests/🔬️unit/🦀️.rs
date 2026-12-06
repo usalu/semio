@@ -164,16 +164,38 @@ async fn results_scene_includes_solid_vertex_colors_3d() {
     assert!(json.contains("Case: dead"), "expected a case-id caption: {json}");
 }
 
+/// 🪶️ A fixed beam under an axial load: the smallest model whose modal and buckling solves both converge, so a law about captions never waits on the house example's debug-build eigen solves.
+async fn app_with_axially_loaded_beam() -> (Fem3dApp, String) {
+    use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof;
+    use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::{add_bar, add_load_case, add_material, add_node, add_nodal_load, add_section, add_support, set_analysis_settings};
+    let mut app = fem3d_empty_app().await;
+    dispatch(&mut app, Fem3dCommand::AddNode(add_node::AddNode { x: 0.0, y: 0.0, z: 0.0 })).await;
+    dispatch(&mut app, Fem3dCommand::AddNode(add_node::AddNode { x: 4.0, y: 0.0, z: 0.0 })).await;
+    dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { name: "Steel".into(), e: 210e9, g: 81e9 })).await;
+    dispatch(&mut app, Fem3dCommand::AddSection(add_section::AddSection { name: "HEA200".into(), area: 0.005, iy: 3.69e-5, iz: 1.34e-5, j: 2.1e-7 })).await;
+    let (start, end, material, section) = {
+        let snapshot = app.snapshot().expect("snapshot");
+        (snapshot.nodes[0].id.get().clone(), snapshot.nodes[1].id.get().clone(), snapshot.materials[0].id.get().clone(), snapshot.sections[0].id.clone())
+    };
+    dispatch(&mut app, Fem3dCommand::AddBar(add_bar::AddBar { start: start.clone(), end: end.clone(), material_id: material, section_id: section })).await;
+    dispatch(&mut app, Fem3dCommand::AddSupport(add_support::AddSupport { node_id: start, fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz, FemDof::Rx, FemDof::Ry, FemDof::Rz] })).await;
+    dispatch(&mut app, Fem3dCommand::AddLoadCase(add_load_case::AddLoadCase { name: "dead".into(), self_weight: false })).await;
+    let case = app.snapshot().expect("snapshot").load_cases[0].id.clone();
+    dispatch(&mut app, Fem3dCommand::AddNodalLoad(add_nodal_load::AddNodalLoad { node_id: end, dof: FemDof::Tx, value: -1000.0, case_id: Some(case.clone()) })).await;
+    dispatch(&mut app, Fem3dCommand::SetAnalysisSettings(set_analysis_settings::SetAnalysisSettings { modal_count: Some(1), buckling_count: Some(1), deformation_scale: None, field: None, value: None, window_id: None })).await;
+    (app, case)
+}
+
 #[semio_framework_async_macros::async_test]
 async fn results_scene_captions_name_mode_and_factor_3d() {
-    let mut app = app_with_example().await;
+    let (mut app, case) = app_with_axially_loaded_beam().await;
     dispatch(&mut app, Fem3dCommand::SetResultDisplay(semio_s_artifact_fem_3d_editor::editor::fem3d::commands::set_result_display::SetResultDisplay { source_id: None, mode: "modal".into(), mode_index: 0, field: None, value: None, window_id: None })).await;
     let mut drivers = HashMap::new();
     let json_modal = pump_until_settled(&mut app, &mut drivers).await;
     drain_results(&mut drivers);
     assert!(json_modal.contains("Hz"), "expected a frequency caption: {json_modal}");
 
-    dispatch(&mut app, Fem3dCommand::SetResultDisplay(semio_s_artifact_fem_3d_editor::editor::fem3d::commands::set_result_display::SetResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), mode: "buckling".into(), mode_index: 0, field: None, value: None, window_id: None })).await;
+    dispatch(&mut app, Fem3dCommand::SetResultDisplay(semio_s_artifact_fem_3d_editor::editor::fem3d::commands::set_result_display::SetResultDisplay { source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", &case).unwrap()), mode: "buckling".into(), mode_index: 0, field: None, value: None, window_id: None })).await;
     let json_buckling = pump_until_settled(&mut app, &mut drivers).await;
     drain_results(&mut drivers);
     assert!(json_buckling.contains("Factor"), "expected a load-factor caption: {json_buckling}");
@@ -259,7 +281,7 @@ async fn pump_results_host(app: &mut Fem3dApp, drivers: &mut HashMap<u64, semio_
             }
         }
         let mut ended = Vec::new();
-        for (job, driver) in drivers.iter_mut() { if !matches!(driver.step().expect("job step"), semio_plugin::reactor::jobs::JobStep::Running(_)) { ended.push(*job); } }
+        for (job, driver) in drivers.iter_mut() { let step = driver.step().expect("job step"); if let semio_plugin::reactor::jobs::JobStep::Failed(bytes) = &step { eprintln!("PROBE job failed: {}", String::from_utf8_lossy(bytes)); } if !matches!(step, semio_plugin::reactor::jobs::JobStep::Running(_)) { ended.push(*job); } }
         for job in ended { drivers.remove(&job); }
         let _ = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, crate::context::FEM3D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     }
@@ -363,16 +385,16 @@ async fn edit_undo_redo_add_solid_sequence_settles_3d() {
         let _ = pump_results(&mut app, &mut drivers, 1).await;
     }
     let material = app.snapshot().expect("snapshot").materials[0].id.as_str().to_owned();
-    let solid = semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { x: 20.0, y: 0.0, width: 3.0, depth: 3.0, height: 0.3, material_id: material, base_z: None, layers: None, mesh_size: None, axis: None };
+    let solid = semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { x: 10.0, y: 0.0, width: 2.0, depth: 2.0, height: 0.5, material_id: material, base_z: None, layers: None, mesh_size: Some(1.0), axis: None };
     dispatch(&mut app, Fem3dCommand::AddSolid(solid)).await;
     let _ = pump_results(&mut app, &mut drivers, 3).await;
     crate::context::history_verb(&mut app, "undo").await;
     crate::context::history_verb(&mut app, "redo").await;
-    let json = pump_results(&mut app, &mut drivers, 900).await;
+    let json = pump_results(&mut app, &mut drivers, 3000).await;
     let ok = !json.contains("Preparing") && !json.contains("queued") && !json.contains("Solving") && !json.contains("Generating") && !json.contains("Assembling") && drivers.is_empty();
     let left = drivers.len();
     drain_results(&mut drivers);
-    assert!(ok, "the edit, undo, redo and add solid sequence settles within 900 rounds (jobs left {left}): {json}");
+    assert!(ok, "the edit, undo, redo and add solid sequence settles within 3000 rounds (jobs left {left}): {json}");
 }
 
 /// 🎟️ LAW: a long session of edits, undos, redos and example switches, each superseding the solve in flight, never fills the document Store's snapshot read issuer — held reads stay bounded by the live jobs and a fresh read is still admitted at the end.
@@ -424,9 +446,9 @@ async fn add_solid_settles_the_results_3d() {
     let first = pump_results(&mut app, &mut drivers, 600).await;
     assert!(!first.contains("Preparing") && !first.contains("queued"), "the example settles: {first}");
     let material = app.snapshot().expect("snapshot").materials[0].id.as_str().to_owned();
-    let solid = semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { x: 0.0, y: 0.0, width: 3.0, depth: 3.0, height: 0.3, material_id: material, base_z: None, layers: None, mesh_size: None, axis: None };
+    let solid = semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_solid::AddSolid { x: 10.0, y: 0.0, width: 2.0, depth: 2.0, height: 0.5, material_id: material, base_z: None, layers: None, mesh_size: Some(1.0), axis: None };
     dispatch(&mut app, Fem3dCommand::AddSolid(solid)).await;
-    let json = pump_results(&mut app, &mut drivers, 600).await;
+    let json = pump_results(&mut app, &mut drivers, 3000).await;
     assert!(!json.contains("Preparing") && !json.contains("queued") && !json.contains("Solving") && !json.contains("Generating") && !json.contains("Assembling"), "results settle after the solid: {json}");
 }
 

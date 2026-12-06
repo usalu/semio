@@ -16,6 +16,7 @@ const repository=await privateRepositoryWorkspaceV1();
 /** 📦️ Verifies portable publication, cancellation and complete bytes through independent Python. */
 export async function testArtifactPublication(output: string): Promise<void> {
   await testConcurrentPublishersOfOneArtifactV1(output);
+  await testUnsoundWriteKeepsPublicationV1(output);
   const fixture = JSON.parse(readFileSync(resolve(import.meta.dirname, "🧫️fixtures/🔣️.json"), "utf8"));
   const validator = new (createRequire(import.meta.url)("ajv").default)({strict:true}), schema = JSON.parse(readFileSync(resolve(import.meta.dirname,"../🧬️schema/🔣️.json"),"utf8"));
   assert.ok(validator.validate(schema,fixture));
@@ -188,4 +189,29 @@ async function testConcurrentPublishersOfOneArtifactV1(output: string): Promise<
     if (previousMode === undefined) delete process.env.SEMIO_LEASE_ORDER; else process.env.SEMIO_LEASE_ORDER = previousMode;
     rmSync(root, { recursive: true, force: true }); rmSync(leaseDirectory, { recursive: true, force: true });
   }
+}
+
+/** 💾️ A thin arm64 Mach-O image whose signature blob is intact or zeroed, the shape an interrupted (ENOSPC) write leaves. */
+function machOImageV1(signed: boolean): Buffer {
+  const image = Buffer.alloc(8192), command = 32;
+  image.writeUInt32LE(0xfeedfacf, 0); image.writeUInt32LE(0x0100000c, 4); image.writeUInt32LE(1, 16); image.writeUInt32LE(16, 20);
+  image.writeUInt32LE(0x1d, command); image.writeUInt32LE(16, command + 4); image.writeUInt32LE(4096, command + 8); image.writeUInt32LE(4096, command + 12);
+  if (signed) { image.writeUInt32BE(0xfade0cc0, 4096); image.writeUInt32BE(512, 4100); }
+  return image;
+}
+
+/** 🛡️ A write that lost its bytes is refused before the rename, and the previously published binary stays byte-identical. */
+async function testUnsoundWriteKeepsPublicationV1(output: string): Promise<void> {
+  const root = mkdtempSync(join(output, "ap-sound-")), staging = join(root, "dist"), leaseRoot = resolve(repository.root, ".cache/b/l/m/data");
+  mkdirSync(leaseRoot, { recursive: true });
+  const leaseDirectory = mkdtempSync(join(leaseRoot, "ap-sound-")), input = join(root, "input", "tool");
+  mkdirSync(dirname(input), { recursive: true });
+  writeFileSync(input, machOImageV1(true), { mode: 0o755 });
+  await stageArtifacts(staging, "sound-owner", new Map([["tool", input]]), { leaseDirectory });
+  const published = readFileSync(join(staging, "tool"));
+  writeFileSync(input, machOImageV1(false), { mode: 0o755 });
+  await assert.rejects(() => stageArtifacts(staging, "sound-owner", new Map([["tool", input]]), { leaseDirectory }), /unsound file: .*not a signature/);
+  assert.ok(readFileSync(join(staging, "tool")).equals(published), "The previous published binary must stay untouched");
+  assert.deepEqual(readdirSync(root).filter(name => name.startsWith(".stage-")), [], "No stage directory may remain");
+  rmSync(root, { recursive: true, force: true }); rmSync(leaseDirectory, { recursive: true, force: true });
 }

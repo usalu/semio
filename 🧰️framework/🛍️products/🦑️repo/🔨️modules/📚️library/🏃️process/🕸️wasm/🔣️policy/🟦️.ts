@@ -16,7 +16,7 @@ import {CATALOG_LANGUAGES_V1} from "../../../../../../../🔨️modules/🏃️p
 import {checkResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {NativeImageFullErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
 import {existsSync,readFileSync,realpathSync} from "node:fs";
-import {join,resolve,relative,dirname,basename,isAbsolute} from "node:path";
+import {join,resolve,relative,dirname,basename,isAbsolute,sep} from "node:path";
 import {spawnSync} from "node:child_process";
 import {getWorkspaceRoot} from "../../../🗂️workspaces/🟦️.ts";
 import { requireWasmBindgenSourceLockV1, wasmBindgenVersion, wasmBindgenCargoCommandV1, wasmBindgenCommandMatchesV1 } from "../../../⚡️caching/🦀️cargo/🕸️wasm-bindgen/🟦️.ts";
@@ -46,9 +46,9 @@ const WASM_BINDGEN_TOOL_PORT_V1:WasmBindgenToolPortV1={
  probe:(command,environment)=>{const result=spawnSync(command,["--version"],{windowsHide:true,env:environment,encoding:"utf8",timeout:10000});return{status:result.status,stdout:result.stdout??""};},
 };
 /** 📦️ Resolves the exact locked owned generator before an ambient executable. */
-export function resolveWasmBindgenBin(repoRoot=getWorkspaceRoot(),env:Readonly<Record<string,string|undefined>>=process.env,port:WasmBindgenToolPortV1=WASM_BINDGEN_TOOL_PORT_V1):string{
+export function resolveWasmBindgenBin(repoRoot=getWorkspaceRoot(),env:Readonly<Record<string,string|undefined>>=process.env,port:WasmBindgenToolPortV1=WASM_BINDGEN_TOOL_PORT_V1,toolRoot:string=repoRoot):string{
  const version=wasmBindgenVersion(port.lock(repoRoot));if(env.WASM_BINDGEN_VERSION&&env.WASM_BINDGEN_VERSION!==version)throw Error("WASM_BINDGEN_VERSION disagrees with Cargo.lock");
- const explicit=env.SEMIO_TOOL_WASM_BINDGEN,candidates=explicit?[resolve(repoRoot,explicit)]:[...(env.CARGO_HOME?[wasmBindgenCargoCommandV1(env.CARGO_HOME)]:[]),port.prepared(repoRoot),port.lookup(env)];
+ const explicit=env.SEMIO_TOOL_WASM_BINDGEN,candidates=explicit?[resolve(toolRoot,explicit)]:[...(env.CARGO_HOME?[wasmBindgenCargoCommandV1(env.CARGO_HOME)]:[]),port.prepared(toolRoot),port.lookup(env)];
  for(const command of new Set(candidates)){if(!command||!port.exists(command))continue;const observed=port.probe(command,env);if(observed.status===0&&wasmBindgenCommandMatchesV1(observed.stdout,version))return command;}
  throw Error("wasm-bindgen "+version+" is required; run repo run workspace:deps-wasm");
 }
@@ -75,13 +75,14 @@ export function wasmPackEnvironment(repoRoot: string, bindgen: string, env: Read
 }
 
 /** 🔨️ Authors tools and compiler stores from one explicit child environment. */
-export function repositoryWasmBuildPolicyV1(cwd: string, compilerEnvironment: Readonly<Record<string,string|undefined>> = process.env): WasmBuildPolicyV1 {
-  const mode = readBuildMode(compilerEnvironment.SEMIO_BUILD_MODE), root = getWorkspaceRoot(compilerEnvironment);
-  requireWasmBindgenSourceLockV1(root, relative(root, resolve(cwd)).replaceAll("\\", "/"));
-  const bindgen = resolveWasmBindgenBin(root, compilerEnvironment), environment = wasmPackEnvironment(root, bindgen, compilerEnvironment), local = resolveWorkspaceBin("wasm-pack", cwd);
-  const cargo = runtimeParseTomlV1(readFileSync(join(cwd, "Cargo.toml"), "utf8")) as { package?: { name?: string } };
-  if (!cargo.package?.name) throw Error("WASM source owner requires an authored Cargo package name");
-  return { version: 1, workspaceRoot:root,sourceBoundary:repositoryStrictStorageV1(root).sourceBoundary,compilerConfiguration: join(root,".cargo/config.toml"), cwd: resolve(cwd), sourceOwner: relative(root,resolve(cwd)).replaceAll("\\","/"), mode, artifactDirectory: compilerEnvironment.SEMIO_TEST_ARTIFACT_DIR ? resolve(compilerEnvironment.SEMIO_TEST_ARTIFACT_DIR) : join(cwd, "dist"), buildDirectory: cargoDirectories(root, compilerEnvironment).build, leaseDirectory: machinePathV1(root,".cache","b","l","m","data"), budgetMs: buildBudgetMs(), packageName: cargo.package.name, searchPath: environment.PATH ?? "", bindgen: { command: bindgen, args: [] }, wasmPack: local ? { command: process.execPath, args: [local] } : { command: "wasm-pack", args: [] } };
+export function repositoryWasmBuildPolicyV1(cwd: string, compilerEnvironment: Readonly<Record<string,string|undefined>> = process.env, sourceRoot?:string): WasmBuildPolicyV1 {
+  const mode=readBuildMode(compilerEnvironment.SEMIO_BUILD_MODE),workspace=getWorkspaceRoot(compilerEnvironment),root=sourceRoot===undefined?workspace:resolve(sourceRoot),owner=relative(root,resolve(cwd));
+  if(!owner||isAbsolute(owner)||owner===".."||owner.startsWith(".."+sep))throw Error("Contained WASM source owner required");
+  requireWasmBindgenSourceLockV1(root,owner.replaceAll("\\","/"));
+  const bindgen=resolveWasmBindgenBin(root,compilerEnvironment,undefined,workspace),environment=wasmPackEnvironment(workspace,bindgen,compilerEnvironment),local=resolveWorkspaceBin("wasm-pack",cwd);
+  const cargo=runtimeParseTomlV1(readFileSync(join(cwd,"Cargo.toml"),"utf8")) as {package?:{name?:string}};
+  if(!cargo.package?.name)throw Error("WASM source owner requires an authored Cargo package name");
+  return {version:1,workspaceRoot:root,sourceBoundary:repositoryStrictStorageV1(workspace).sourceBoundary,compilerConfiguration:join(root,".cargo/config.toml"),cwd:resolve(cwd),sourceOwner:owner.replaceAll("\\","/"),mode,artifactDirectory:compilerEnvironment.SEMIO_TEST_ARTIFACT_DIR?resolve(compilerEnvironment.SEMIO_TEST_ARTIFACT_DIR):join(cwd,"dist"),buildDirectory:cargoDirectories(workspace,compilerEnvironment).build,leaseDirectory:machinePathV1(workspace,".cache","b","l","m","data"),budgetMs:buildBudgetMs(),packageName:cargo.package.name,searchPath:environment.PATH??"",bindgen:{command:bindgen,args:[]},wasmPack:local?{command:process.execPath,args:[local]}:{command:"wasm-pack",args:[]}};
 }
 
 export type RepositoryWasmBuildOptionsV1=Omit<WasmPackWebBuildOptions,"storage"|"environment"|"cargoConfigurationSelectors"|"withCargoInputs">&Readonly<{invocation:ScriptInvocation;producer:"browser-canvas"|"browser-module"}>;

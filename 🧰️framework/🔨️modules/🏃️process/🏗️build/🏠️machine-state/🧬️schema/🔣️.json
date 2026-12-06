@@ -27,6 +27,24 @@
         "de": {"ignored": "Das Maschinenzustandsverzeichnis {value} wird ignoriert: es muss ein absoluter Pfad mit höchstens {maximum} Zeichen sein."}
       }
     },
+    "Protection": {
+      "const": {
+        "platforms": ["darwin"],
+        "homeFolders": ["Documents", "Desktop", "Downloads", "Library/Mobile Documents", "Library/CloudStorage"],
+        "absoluteFolders": ["/Volumes"],
+        "stateFolder": "Library/Caches/semio/state",
+        "provisioned": [".cache", "b"],
+        "identityCharacters": 8,
+        "probeMilliseconds": 8000,
+        "probeArguments": ["--version"]
+      }
+    },
+    "ProbeTexts": {
+      "const": {
+        "en": {"hung": "A program on {directory} did not start within {seconds} s: macOS blocks programs on disk image volumes mounted inside a protected folder ({folder}). Declare SEMIO_MACHINE_STATE_DIRECTORY outside Documents, Desktop, Downloads, iCloud Drive and removable volumes, or unset it so the default {state} applies, then detach the image volumes and rerun.", "failed": "A program on {directory} cannot start: {reason}."},
+        "de": {"hung": "Ein Programm auf {directory} ist innerhalb von {seconds} s nicht gestartet: macOS blockiert Programme auf Disk-Image-Volumes, die in einem geschützten Ordner eingehängt sind ({folder}). SEMIO_MACHINE_STATE_DIRECTORY ausserhalb von Dokumente, Schreibtisch, Downloads, iCloud Drive und Wechselmedien setzen oder entfernen, damit der Standard {state} gilt, dann die Image-Volumes auswerfen und neu starten.", "failed": "Ein Programm auf {directory} kann nicht starten: {reason}."}
+      }
+    },
     "Exempt": {
       "const": []
     }

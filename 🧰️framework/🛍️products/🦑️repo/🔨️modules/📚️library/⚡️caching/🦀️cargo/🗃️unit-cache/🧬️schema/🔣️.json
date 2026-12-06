@@ -566,6 +566,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
+          "not": { "enum": [".", ".."] },
           "pattern": "^[^/\\\\]+$"
         },
         "sha256": {
@@ -980,6 +981,9 @@
         }
       }
     },
+    "EntryMissReason": {
+      "enum": ["absent", "unreadable", "invalid-entry", "missing-output", "changed-dependency", "changed-environment", "missing-object", "restore-failed"]
+    },
     "Lookup": {
       "type": "object",
       "additionalProperties": false,
@@ -1023,6 +1027,12 @@
             "fleet-hit",
             "miss"
           ]
+        },
+        "entryMissReasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 8,
+          "items": { "$ref": "#/definitions/EntryMissReason" }
         },
         "components": {
           "type": "object",

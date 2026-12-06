@@ -5,6 +5,7 @@ import {gitV1} from "../../../../../../../../🔨️modules/🏃️process/📦�
 import {ToolErrorV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🏃️run/🟦️.ts";
 import {semioActionKeyV1,semioCanonicalV1,semioHashV1,semioSelectFilesV1,type SemioEntryV1,type SemioEventV1,type SemioRecordTaskV1,type SemioRecordV1,type SemioStatusV1} from "../🟦️.ts";
 import {semioCacheInputDigestsV1,type SemioCacheInputPortV1} from "../📥️cache-inputs/🟦️.ts";
+import type {SemioCacheSelectionPortV1} from "../📥️cache-inputs/🔍️selection/🟦️.ts";
 import {SemioStoreV1} from "../🗄️store/🟦️.ts";
 import {packSemioEntryV1,unpackSemioEntryV1,type SemioRemoteV1} from "../🌐️remote/🟦️.ts";
 import type {SemioActionKeyPortV1} from "../🔑️action-key/🟦️.ts";
@@ -14,7 +15,7 @@ import {buildCacheDecisionV1,buildTaskInputsV1,planBuildTasksV1,type BuildTaskPl
 import type { BuildGraphV1 } from "../../../🕸️graph/📋️model/🟦️.ts";
 
 /** 🔌️ What a run needs from the outside: the workspace, the stores, how to list files, how to run a task body, the environment, a clock and a log. */
-export type SemioPortsV1=Readonly<{workspace:string;store:SemioStoreV1;remote?:SemioRemoteV1;inventory(signal:AbortSignal):Promise<readonly string[]>;execute:SemioExecutorV1;environment:Readonly<Record<string,string|undefined>>;now():number;write(chunk:string):void;runtime?(command:string,signal:AbortSignal):Promise<string>;actionKey?:SemioActionKeyPortV1;cacheInputs?:SemioCacheInputPortV1}>;
+export type SemioPortsV1=Readonly<{workspace:string;store:SemioStoreV1;remote?:SemioRemoteV1;inventory(signal:AbortSignal):Promise<readonly string[]>;execute:SemioExecutorV1;environment:Readonly<Record<string,string|undefined>>;now():number;write(chunk:string):void;runtime?(command:string,signal:AbortSignal):Promise<string>;actionKey?:SemioActionKeyPortV1;cacheInputs?:SemioCacheInputPortV1;cacheSelection?:SemioCacheSelectionPortV1}>;
 /** 🎛️ Cancellation and progress of one run. */
 export type SemioHooksV1=Readonly<{signal:AbortSignal;onEvent?:(event:SemioEventV1)=>void|Promise<void>;onSettled?:()=>void|Promise<void>}>;
 
@@ -185,7 +186,8 @@ export async function runPlannedSemioTasksV1(graph:BuildGraphV1,request:BuildTas
     if(inputs.some(input=>input.kind==="unsupported"||input.kind==="runtime"&&!ports.runtime))decision={cache:false,reason:"unsupported-input"};
     else{
      inventory??=ports.inventory(signal);
-     const files=semioSelectFilesV1(await inventory,inputs.flatMap(input=>input.kind==="file"&&!input.exclude?[input.pattern]:[]),[...inputs.flatMap(input=>input.kind==="file"&&input.exclude?[input.pattern]:[]),...outputs.flatMap(path=>[path,path+"/**"])]);
+     const paths=await inventory,include=inputs.flatMap(input=>input.kind==="file"&&!input.exclude?[input.pattern]:[]),exclude=[...inputs.flatMap(input=>input.kind==="file"&&input.exclude?[input.pattern]:[]),...outputs.flatMap(path=>[path,path+"/**"])];
+     const files=await ports.cacheSelection?.(paths,include,exclude,signal)??semioSelectFilesV1(paths,include,exclude);
      const digests=await digest(files),rows=files.map((path,index)=>[path,digests[index]!] as const);
      const external=inputs.flatMap(input=>input.kind==="external"?input.names.map(name=>[`external:${name}`,semioHashV1(semioCanonicalV1((graph.externalNodes??{})[name]??(graph.externalNodes??{})["npm:"+name]??null))] as const):[]);
      const runtime=await Promise.all(inputs.flatMap(input=>input.kind==="runtime"?[input.command]:[]).map(async command=>{let known=runtimes.get(command);if(!known){known=ports.runtime!(command,signal);runtimes.set(command,known);}return [`runtime:${command}`,await known] as const;}));

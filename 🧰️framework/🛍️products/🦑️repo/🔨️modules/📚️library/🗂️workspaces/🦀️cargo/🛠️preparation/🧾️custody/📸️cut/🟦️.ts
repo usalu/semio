@@ -46,13 +46,12 @@ export function assertCargoPreparationCutBytesV1(origin:string,cut:string,values
    let actual:string|null;
    try{actual=cargoPreparationInputV1(cut,captured,input.kind,input.suffix).sha256;}catch(error){throw new Error("Preparation cut input refused: "+context,{cause:error});}
    if(actual===input.sha256)continue;
-   const detail="Preparation bytes differ from captured cut: "+context;
    if(stage==="source"){
     let live:string|null|undefined;
     try{live=cargoPreparationInputV1(origin,input.path,input.kind,input.suffix).sha256;}catch{}
-    if(live===actual)throw staleImplementationV1(detail);
+    if(live===actual)throw staleImplementationV1("Preparation bytes differ from captured cut: "+context);
    }
-   throw concurrentEditV1("bytes",input.path,detail,"build");
+   throw concurrentEditV1("bytes",input.path,"Preparation bytes differ from captured cut: "+context,"build");
   }
  }
 }

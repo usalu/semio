@@ -18414,7 +18414,21 @@
             "componentKind": ""
           }
         },
-        "faultNotices": []
+        "faultNotices": [
+          {
+            "code": "clipboard.copy.too-large",
+            "label": {
+              "native": {
+                "en": "The process is too large to copy.",
+                "de": "Der Prozess ist zu groß zum Kopieren."
+              },
+              "reuse": {
+                "en": "The process is too large to copy.",
+                "de": "Der Prozess ist zu groß zum Kopieren."
+              }
+            }
+          }
+        ]
       }
     ],
     "examples": [

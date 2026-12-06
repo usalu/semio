@@ -1,4 +1,6 @@
 use crate::protocol;
+use semio_s_artifact_stdio_contract::editing::SnapshotEditEvent;
+use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::edit_rules::special;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{
     construction::{build_minimal_xlsx, stamp_workbook_namespaces}, inferences::workbook::project_defined_names,
     snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxSnapshot, XlsxWorkbook},
@@ -124,4 +126,132 @@ fn typed_insertion_recalculates_an_unresolved_reference_and_undoes_exactly() {
     assert_eq!(cell.value, XlsxCellValue::Formula { expr: fixture["reference"].as_str().unwrap().into(), cached: Some(Box::new(XlsxCellValue::Number(fixture["afterCached"].as_f64().unwrap()))) });
     for operation in inverse { assert!(apply_checked(&mut after, &operation).is_some()); }
     assert_eq!(after, before);
+}
+
+#[test]
+fn typed_removal_rewrites_qualified_local_name_and_restores_exactly() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/🔣️.json")).unwrap();
+    let workbook = &fixture["sheetScopedRemovalWorkbook"];
+    let formula = &fixture["sheetScopedRemovals"][workbook["formulaCase"].as_u64().unwrap() as usize];
+    let input = workbook["inputName"].as_str().unwrap();
+    let result = workbook["remainingName"].as_str().unwrap();
+    let local_name = workbook["localName"].as_str().unwrap();
+
+    for strict in [false, true] {
+        let mut before = stamp_workbook_namespaces(build_minimal_xlsx(XlsxWorkbook {
+            sheets: vec![
+                XlsxSheet { name: input.into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(workbook["inputValue"].as_f64().unwrap()) }] },
+                XlsxSheet { name: result.into(), cells: vec![XlsxCell {
+                    row: 1, col: 0,
+                    value: XlsxCellValue::Formula { expr: formula["formula"].as_str().unwrap().into(), cached: Some(Box::new(XlsxCellValue::Number(workbook["cachedBefore"].as_f64().unwrap()))) },
+                }] },
+            ],
+            ..Default::default()
+        }), strict);
+        let path = before.workbook_part_path().unwrap();
+        let root = before.xml_part_mut(&path).unwrap().document.root.as_mut().unwrap();
+        let XmlNode::Element { children, .. } = root else { panic!("missing workbook") };
+        children.retain(|node| !matches!(node, XmlNode::Element { name, .. } if name == "definedNames"));
+        children.push(XmlNode::Element { name: "definedNames".into(), attrs: Vec::new(), children: vec![
+            XmlNode::Element {
+                name: "definedName".into(),
+                attrs: vec![XmlAttr { name: "name".into(), value: local_name.into() }],
+                children: vec![XmlNode::Text { text: workbook["globalValue"].to_string() }],
+            },
+            XmlNode::Element {
+                name: "definedName".into(),
+                attrs: vec![XmlAttr { name: "name".into(), value: local_name.into() }, XmlAttr { name: "localSheetId".into(), value: "0".into() }],
+                children: vec![XmlNode::Text { text: format!("{input}!$A$1") }],
+            },
+        ] });
+        assert_eq!(project_defined_names(&before).unwrap().len(), 2);
+
+        let part = before.xml_parts.iter().position(|part| part.path == path).unwrap();
+        let XmlNode::Element { children, .. } = before.xml_parts[part].document.root.as_ref().unwrap() else { panic!("missing workbook") };
+        let sheets = children.iter().position(|node| matches!(node, XmlNode::Element { name, .. } if name.ends_with("sheets"))).unwrap();
+        let event = SnapshotEditEvent::RemoveValue { path: format!("/xmlParts/{part}/document/root/children/{sheets}/children/0") };
+        let edits = special(&event, &before).unwrap().expect("worksheet row removal is handled");
+        assert_eq!(edits.first(), Some(&XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: input.into() })));
+        let mut inverse = Vec::new();
+        let mut after = before.clone();
+        for edit in &edits {
+            inverse.splice(0..0, protocol::ColdMutation::inverse(edit, &after).unwrap());
+            assert!(apply_checked(&mut after, edit).is_some());
+        }
+        let projected = after.project_workbook().unwrap();
+        let [sheet] = projected.sheets.as_slice() else { panic!("expected one remaining worksheet") };
+        assert_eq!(sheet.name, result);
+        let XlsxCellValue::Formula { expr, cached } = &sheet.cells[0].value else { panic!("expected a remaining formula") };
+        assert_eq!(expr, formula["expected"].as_str().unwrap());
+        assert!(matches!(cached.as_deref(), None | Some(XlsxCellValue::Error(_))), "stale cache: {cached:?}");
+
+        let names = project_defined_names(&after).unwrap();
+        assert_eq!(names.len(), 1);
+        assert_eq!(names[0].name, local_name);
+        assert_eq!(names[0].local_sheet, None);
+
+        let removed = after.clone();
+        for mutation in inverse {
+            assert!(apply_checked(&mut after, &mutation).is_some());
+        }
+        assert_eq!(after, before);
+        for edit in &edits {
+            assert!(apply_checked(&mut after, edit).is_some());
+        }
+        assert_eq!(after, removed);
+    }
+}
+
+#[test]
+fn typed_sheet_removal_preserves_surviving_span_endpoints() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📋️shared-formulas/🔣️.json")).unwrap();
+    for case in fixture["sheetSpanRemovals"].as_array().unwrap() {
+        let text = |name| case[name].as_str().unwrap();
+        let mut sheets: Vec<_> = case["sheets"].as_array().unwrap().iter()
+            .map(|name| XlsxSheet { name: name.as_str().unwrap().into(), cells: Vec::new() }).collect();
+        sheets.push(XlsxSheet { name: "Result".into(), cells: vec![XlsxCell {
+            row: 1, col: 0, value: XlsxCellValue::Formula { expr: text("formula").into(), cached: None },
+        }] });
+        let before = build_minimal_xlsx(XlsxWorkbook { sheets, ..Default::default() });
+        let edit = XlsxMutation::RemoveSheet(remove_sheet::RemoveSheet { name: text("removed").into() });
+        let inverse = protocol::ColdMutation::inverse(&edit, &before).unwrap();
+        let mut after = before.clone();
+        assert!(apply_checked(&mut after, &edit).is_some());
+        let workbook = after.project_workbook().unwrap();
+        let result = workbook.sheets.iter().find(|sheet| sheet.name == "Result").unwrap();
+        let XlsxCellValue::Formula { expr, .. } = &result.cells[0].value else { panic!("expected a remaining formula") };
+        assert_eq!(expr, text("expected"), "{}", text("formula"));
+        for operation in inverse { assert!(apply_checked(&mut after, &operation).is_some()); }
+        assert_eq!(after, before);
+    }
+}
+
+#[test]
+fn typed_sheet_moves_rewrite_crossed_span_endpoints() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/↕️sheet-span/🔣️.json")).unwrap();
+    let formula = |expr: &str, value| XlsxCellValue::Formula { expr: expr.into(), cached: Some(Box::new(XlsxCellValue::Number(value))) };
+    for strict in [false, true] {
+        for case in fixture["cases"].as_array().unwrap() {
+            let text = |name| case[name].as_str().unwrap();
+            let cell = |value| XlsxCell { row: 1, col: 0, value };
+            let mut sheets: Vec<_> = fixture["sheets"].as_array().unwrap().iter().map(|sheet| XlsxSheet {
+                name: sheet["name"].as_str().unwrap().into(), cells: vec![cell(XlsxCellValue::Number(sheet["value"].as_f64().unwrap()))],
+            }).collect();
+            sheets.push(XlsxSheet { name: "Result".into(), cells: vec![cell(formula(text("formula"), case["before"].as_f64().unwrap()))] });
+            let before = stamp_workbook_namespaces(build_minimal_xlsx(XlsxWorkbook { sheets, ..Default::default() }), strict);
+            let edit = XlsxMutation::MoveSheet(move_sheet::MoveSheet { name: text("move").into(), index: case["index"].as_u64().unwrap() as usize });
+            let inverse = protocol::ColdMutation::inverse(&edit, &before).unwrap();
+            let mut after = before.clone();
+            assert!(apply_checked(&mut after, &edit).is_some(), "{}", text("id"));
+            let book = after.project_workbook().unwrap();
+            let expected_order = case["order"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).chain(["Result"]);
+            assert!(book.sheets.iter().map(|sheet| sheet.name.as_str()).eq(expected_order), "{}", text("id"));
+            assert_eq!(book.sheets.last().unwrap().cells[0].value, formula(text("expected"), case["after"].as_f64().unwrap()), "{}", text("id"));
+            let moved = after.clone();
+            for mutation in inverse { assert!(apply_checked(&mut after, &mutation).is_some()); }
+            assert_eq!(after, before, "{} exact undo", text("id"));
+            assert!(apply_checked(&mut after, &edit).is_some());
+            assert_eq!(after, moved, "{} exact redo", text("id"));
+        }
+    }
 }

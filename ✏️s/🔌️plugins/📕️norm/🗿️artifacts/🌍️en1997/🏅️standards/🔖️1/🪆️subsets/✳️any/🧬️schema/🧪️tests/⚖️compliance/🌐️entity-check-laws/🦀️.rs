@@ -280,3 +280,19 @@ fn seismic_wall_sliding_agrees_with_the_wedge_maximisation_oracle_and_carries_re
     let impossible = check_project(&doc).checks.into_iter().find(|c| c.id == "en1998.5.7.3.seismic-sliding.wall-W1").expect("no equilibrium");
     assert!(impossible.status == CheckStatus::Fail && impossible.remedies.iter().any(|r| r.target.path.ends_with(".seismicKh")));
 }
+
+/// ⛰️ Extruded slip body (SLOPE-05) against an independent simplified Bishop analysis (EN 1997-1 11.5, GEO-3 `γ_φ' = γ_c' = 1.25`, 3000 slices of the user circle, `γ_sat = γ' + 9.81`, water table at the stated depth, cohesive end planes `2 c_d Σ b h ρ / (R Σ W sin α B)`): the 60-slice kernel agrees within 1e-3.
+#[test]
+fn extruded_slope_body_matches_the_converged_bishop_hand_values() {
+    use semio_s_artifact_norm_en1997_io::text::snapshot::decode_en1997_snapshot_json;
+    for (text, id, expected) in [
+        (include_str!("../../../../🧪️tests/🧫️fixtures/🚦️check-outcome/slope-extruded-pass/🔣️.json"), "slope-S1", 0.281_184_140_66),
+        (include_str!("../../../../🧪️tests/🧫️fixtures/🚦️check-outcome/slope-extruded-fail/🔣️.json"), "slope-S1", 1.119_771_652_51),
+        (include_str!("../../../../🧪️tests/🧫️fixtures/🚦️check-outcome/ground-showcase-pass/🔣️.json"), "slope-S2", 0.323_507_322_59),
+    ] {
+        let doc = decode_en1997_snapshot_json(text).expect("fixture");
+        let check = check_project(&doc).checks.into_iter().find(|c| c.id == format!("en1997.11.bishop3d.{id}")).expect("extruded check");
+        let utilisation = 1.0 / check.computed.value;
+        assert!((utilisation - expected).abs() <= 1e-3 * expected, "{id}: utilisation {utilisation} against hand value {expected}");
+    }
+}

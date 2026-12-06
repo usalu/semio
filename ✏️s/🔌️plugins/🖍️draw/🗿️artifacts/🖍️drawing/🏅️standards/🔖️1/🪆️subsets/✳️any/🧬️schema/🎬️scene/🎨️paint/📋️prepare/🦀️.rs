@@ -49,6 +49,45 @@ fn reuse_lookup(plan:&DocumentScenePlan,at:usize,flatness:f64,source:&PreparedSc
 }
 fn placeholder(old:&PreparedGeometry)->Option<PreparedGeometry>{let PreparedPaint::Path(r)=&old.paint else{return None};Some(PreparedGeometry{geometry_bounds:old.geometry_bounds,bounds:old.bounds,paint:PreparedPaint::Path(PaintedPathRegions{flatness:r.flatness,fill_rule:r.fill_rule.clone(),fill:Vec::new(),stroke:Vec::new(),bounds:r.bounds,points:r.points,contours:r.contours})})}
 fn same_counts(a:&PreparedGeometry,b:&PreparedGeometry)->bool{matches!((&a.paint,&b.paint),(PreparedPaint::Path(x),PreparedPaint::Path(y)) if x.points==y.points&&x.contours==y.contours)}
+/// 🔑️ Geometry is a pure function of exactly these plan fields, so equal fields keep the painted regions valid.
+fn same_geometry(a:&DocumentSceneNode,b:&DocumentSceneNode)->bool{
+ a.visible==b.visible&&(!a.visible||match(&a.content,&b.content){
+  (DocumentSceneContent::Path{..},DocumentSceneContent::Path{..})|(DocumentSceneContent::Glyphs{..},DocumentSceneContent::Glyphs{..})=>same_paint(a,b),
+  (DocumentSceneContent::Image{width,height,..},DocumentSceneContent::Image{width:other_width,height:other_height,..})=>width==other_width&&height==other_height&&a.transform.iter().zip(&b.transform).all(|(x,y)|x.to_bits()==y.to_bits()),
+  (DocumentSceneContent::Group{..},DocumentSceneContent::Group{..})=>true,
+  _=>false})
+}
+impl PreparedScene{
+ /// 🩹️ Moves freshly prepared nodes into the places of the given roots of this complete scene, in place and without allocating the scene again: `plan` holds the nodes of exactly those roots in ascending order, `geometry` their repainted regions or `None` when every node keeps its painted geometry. Everything is validated first and nothing changes when a root run differs in length, a kept geometry would no longer match, or the totals would exceed `limits`. The replaced nodes and regions stay behind in `plan` and `geometry` for funded retirement.
+ pub fn patch_roots(&mut self,roots:&[usize],plan:&mut DocumentScenePlan,mut geometry:Option<&mut Vec<PreparedGeometry>>,limits:&PaintedSceneLimits)->bool{
+  let count=self.plan.nodes.len();
+  if self.geometry.len()!=count||geometry.as_ref().is_some_and(|geometry|geometry.len()!=plan.nodes.len()){return false}
+  let first=|node:&DocumentSceneNode|node.source_path.first().map_or(usize::MAX,|root|usize::from(*root));
+  let mut runs=Vec::with_capacity(roots.len());let mut at=0;
+  for&root in roots{while at<count&&first(&self.plan.nodes[at])<root{at+=1;}let start=at;while at<count&&first(&self.plan.nodes[at])==root{at+=1;}runs.push((start,at-start));}
+  let mut next=0;
+  for(&root,&(start,length))in roots.iter().zip(&runs){
+   let Some(fresh)=plan.nodes.get(next..next+length)else{return false};
+   if length==0||fresh.iter().any(|node|first(node)!=root)||geometry.is_none()&&!fresh.iter().zip(&self.plan.nodes[start..start+length]).all(|(new,old)|same_geometry(old,new)){return false}
+   next+=length;
+  }
+  if next!=plan.nodes.len(){return false}
+  let tally=|nodes:&[DocumentSceneNode]|nodes.iter().map(|node|match &node.content{DocumentSceneContent::Path{segments,..}|DocumentSceneContent::Glyphs{segments,..}=>segments.len(),_=>0}).sum::<usize>();
+  let spots=|regions:&[PreparedGeometry]|regions.iter().fold((0usize,0usize),|(points,contours),item|match &item.paint{PreparedPaint::Empty=>(points,contours),PreparedPaint::Path(path)=>(points+path.points,contours+path.contours),PreparedPaint::Image(_)=>(points+4,contours+1)});
+  let(mut old_segments,mut old_points,mut old_contours)=(0usize,0usize,0usize);
+  for&(start,length)in &runs{old_segments+=tally(&self.plan.nodes[start..start+length]);let(points,contours)=spots(&self.geometry[start..start+length]);old_points+=points;old_contours+=contours;}
+  let segments=self.counts.segments.saturating_sub(old_segments)+tally(&plan.nodes);
+  let(points,contours)=match geometry.as_deref(){Some(regions)=>{let(points,contours)=spots(regions);(self.counts.points.saturating_sub(old_points)+points,self.counts.contours.saturating_sub(old_contours)+contours)},None=>(self.counts.points,self.counts.contours)};
+  if segments>limits.max_segments||points>limits.max_points||contours>limits.max_contours{return false}
+  let mut next=0;
+  for&(start,length)in &runs{
+   for offset in 0..length{std::mem::swap(&mut self.plan.nodes[start+offset],&mut plan.nodes[next+offset]);}
+   if let Some(regions)=geometry.as_deref_mut(){for offset in 0..length{std::mem::swap(&mut self.geometry[start+offset],&mut regions[next+offset]);}}
+   next+=length;
+  }
+  self.counts.segments=segments;self.counts.points=points;self.counts.contours=contours;true
+ }
+}
 semio_framework_2d::physical_work_retirement!(PreparedSceneCloseJob,PreparedScene);
 /// 🧱️ Constructor adoption preserves every actual owner until funded publication or controlled retirement.
 #[derive(semio_framework_value::RetireOwned)]
@@ -141,6 +180,11 @@ impl ScenePaintJob{
    SceneUnit::new(result, self.last_turn_work, self.last_turn_semantic_work, |progress| progress.done)
   });
   turn.settle(&mut self.last_turn_work,&mut self.last_turn_semantic_work)
+ }
+ /// 🩹️ Patches the completed scene of this job into the complete `base` scene: its nodes and repainted regions take the places of the given roots of `base`, which keeps every other node and region untouched. The job then owns the replaced parts. Returns false and changes nothing when the roots do not fit.
+ pub fn patch_into(&mut self,base:&mut PreparedScene,roots:&[usize],limits:&PaintedSceneLimits)->bool{
+  let Some(scene)=self.output.as_mut().filter(|scene|scene.flatness.to_bits()==base.flatness.to_bits())else{return false};
+  base.patch_roots(roots,&mut scene.plan,Some(&mut scene.geometry),limits)
  }
  /// 🔢️ Number of nodes whose geometry still has to be moved in from the source scene.
  pub fn reused_count(&self)->usize{self.reused.0.iter().map(|word|word.count_ones() as usize).sum()}

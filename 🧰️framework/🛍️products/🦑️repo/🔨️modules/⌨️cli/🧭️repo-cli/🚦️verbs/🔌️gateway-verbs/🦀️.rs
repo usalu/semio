@@ -1,22 +1,12 @@
-//! 🔌️ Gateway verbs: `mcp`, `graphql`, `test` and `hook`, the doors to the other front ends.
+//! 🔌️ Gateway verbs: `graphql`, `test` and `hook`, the doors to the other front ends.
 
 use super::flag_or_arg;
 use semio_framework_repo_cli_command_framework::{CliError, Invocation};
 use semio_framework_repo_cli_event_stream::Format;
-use semio_framework_repo_cli_mcp_verb::RepoRepository;
 use semio_framework_repo_codebase::Codebase;
 use semio_framework_repo_test_runner::ScopeKind;
 use serde_json::{Map, Value as Json};
 use std::collections::BTreeMap;
-
-pub fn mcp(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
-    if invocation.flag("dry-run") {
-        return Ok(());
-    }
-    let raw = if invocation.args().is_empty() { std::env::var(semio_framework_repo_mcp::PROFILE_ENVIRONMENT).unwrap_or_default() } else { invocation.arg(0) };
-    let profile = semio_framework_repo_mcp::Profile::parse(&raw).map_err(|error| CliError::Message(error.to_string()))?;
-    semio_framework_repo_mcp::serve_stdio(RepoRepository::open(&invocation.root(), profile), profile).map_err(|error| CliError::Message(error.to_string()))
-}
 
 pub fn graphql(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
     let mut query = flag_or_arg(invocation, "query", 0);

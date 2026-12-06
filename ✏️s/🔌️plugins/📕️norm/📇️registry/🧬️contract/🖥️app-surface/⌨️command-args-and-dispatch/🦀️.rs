@@ -16,8 +16,8 @@ fn whole_arg(value: &semio_framework_value::DslValue) -> Option<u64> {
 
 /// 🎯️ Builds the args-side of an app's `command_from_action` bridge for `selected-check` — the shells
 /// still speak `{action,args}` for chrome actions.
-pub fn selected_check_index_arg(args: Option<&semio_framework_value::DslValue>) -> Option<u32> {
-    args.and_then(|value| value.get("index")).and_then(whole_arg).map(|value| value as u32)
+pub fn selected_check_id_arg(args: Option<&semio_framework_value::DslValue>) -> Option<String> {
+    args.and_then(|value| value.get("id")).and_then(semio_framework_value::DslValue::as_str).map(str::to_owned)
 }
 
 /// 🎯️ Path argument used by `setField` / `insertItem` / `removeItem`.
@@ -349,10 +349,10 @@ where
 mod live_command_tests;
 
 /// 🧾️ Every tool id of a live Eurocode editor: the five retained tools, six live tools and five entity tools, in `app_commands!` row order.
-pub const NORM_EDITOR_TOOL_IDS: &[&str] = &["setSelectedCheckIndex", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"];
+pub const NORM_EDITOR_TOOL_IDS: &[&str] = &["setSelectedCheckId", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"];
 
 /// 🪟️ The editor tool ids every norm app declares as window ACTIONS: each one reads a window (its Results config, the pointer gesture and handles, the viewport view lane or the ghost preview).
-pub const NORM_EDITOR_ACTION_IDS: &[&str] = &["setSelectedCheckIndex", "setFields", "previewRemedy", "clearPreview", "viewportAct", "copyEntities"];
+pub const NORM_EDITOR_ACTION_IDS: &[&str] = &["setSelectedCheckId", "setFields", "previewRemedy", "clearPreview", "viewportAct", "copyEntities"];
 
 /// 🎛️ The editor tool ids every norm app declares as whole-artifact COMMANDS (category `document`): they need nothing from one window.
 pub const NORM_EDITOR_COMMAND_IDS: &[&str] = &["setField", "insertItem", "removeItem", "applyRemedy", "cancelEvaluation", "evaluateUnits", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"];

@@ -1,0 +1,20 @@
+{
+  "componentDigests": {
+    "selected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "replaced": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "supportDigests": {
+    "selected": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "replaced": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+  },
+  "qualifiedDigest": "85bd847f072a1a7c2d0a0497416c0d823b478aeb77dccddadbb37bd0f51c47a2",
+  "cases": [
+    {"name":"live WGPU requires a qualified receipt","renderer":"wgpu","component":"selected","support":"selected","receipt":"qualified","accepted":true},
+    {"name":"same-ID component replacement invalidates WGPU receipt","renderer":"wgpu","component":"replaced","support":"selected","receipt":"qualified","accepted":false},
+    {"name":"WGPU rejects changed support bytes","renderer":"wgpu","component":"selected","support":"replaced","receipt":"qualified","accepted":false},
+    {"name":"WGPU rejects missing support digest","renderer":"wgpu","component":"selected","support":null,"receipt":"selected","accepted":false},
+    {"name":"WGPU rejects component-only digest","renderer":"wgpu","component":"selected","support":"selected","receipt":"selected","accepted":false},
+    {"name":"React uses the instance component digest","renderer":"react","component":"selected","support":null,"receipt":"selected","accepted":true},
+    {"name":"React rejects a shared receipt in place of its instance receipt","renderer":"react","component":"selected","support":null,"receipt":"qualified","accepted":false}
+  ]
+}

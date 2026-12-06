@@ -11,11 +11,11 @@ static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_s
 pub(crate) type Environment<'a> = &'a dyn Fn(&str) -> Option<String>;
 
 pub(crate) fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
-pub(crate) fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
-pub(crate) fn rows(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
-pub(crate) fn number(value: &Value) -> u64 { value.as_u64().unwrap_or_default() }
+pub fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
+pub fn rows(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
+pub fn number(value: &Value) -> u64 { value.as_u64().unwrap_or_default() }
 pub(crate) fn milliseconds(time: SystemTime) -> u64 { time.duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
-pub(crate) fn now() -> u64 { milliseconds(SystemTime::now()) }
+pub fn now() -> u64 { milliseconds(SystemTime::now()) }
 
 pub(crate) fn message(language: &str, key: &str, pairs: &[(&str, &str)]) -> String {
     let template = text(&SCHEMA["definitions"]["Messages"]["const"][language][key]);
@@ -57,91 +57,14 @@ pub(crate) fn cache(env: Environment<'_>) -> PathBuf {
     base.join("semio")
 }
 
-fn pattern(value: &str, pattern: &str) -> bool {
-    let bytes = value.as_bytes();
-    match pattern {
-        "^[0-9a-f]{12}$" => bytes.len() == 12 && bytes.iter().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')),
-        "^[a-z][a-z0-9]{0,11}$" => bytes.len() <= 12 && bytes.first().is_some_and(u8::is_ascii_lowercase)
-            && bytes.iter().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit()),
-        "^[A-Za-z0-9._-]{1,64}$" => (1..=64).contains(&bytes.len())
-            && bytes.iter().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')),
-        "^[A-Za-z0-9_-]{8,32}$" | "^[A-Za-z0-9_-]{22}$" => {
-            let length = if pattern.ends_with("{22}$") { bytes.len() == 22 } else { (8..=32).contains(&bytes.len()) };
-            length && bytes.iter().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
-        }
-        "^[A-Za-z0-9._:-]{1,128}$" => (1..=128).contains(&bytes.len())
-            && bytes.iter().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-')),
-        "^[^\\s]{1,200}$" => (1..=200).contains(&value.chars().count()) && !value.chars().any(|character| character.is_whitespace() || character=='\u{feff}'),
-        "^[^\\u0000-\\u001F\\u007F-\\u009F]{1,120}$" => (1..=120).contains(&value.chars().count()) && !value.chars().any(char::is_control),
-        "^[a-z][a-z0-9-]*$" => bytes.first().is_some_and(u8::is_ascii_lowercase)
-            && bytes.iter().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-'),
-        "^[^\\p{Cc}]{1,120}$" => (1..=120).contains(&value.chars().count()) && !value.chars().any(char::is_control),
-        "^[0-9a-f]{12}\\.[a-z][a-z0-9]{0,11}$" => address_parts(value).is_some(),
-        _ => false,
-    }
-}
+#[path = "../🧬️record-schema/🦀️.rs"]
+mod record_schema;
+use record_schema::pattern;
+pub(crate) use record_schema::{address_parts, validates};
 
 fn valid(value: &Value, rule: &Value) -> bool { validates(value, rule, &SCHEMA) }
 
-pub(crate) fn validates(value: &Value, rule: &Value, document: &Value) -> bool {
-    if let Some(reference) = rule["$ref"].as_str() {
-        return reference.strip_prefix('#').and_then(|pointer| document.pointer(pointer)).is_some_and(|rule| validates(value, rule, document));
-    }
-    if rule.get("const").is_some_and(|expected| value != expected) || rule["enum"].as_array().is_some_and(|choices| !choices.contains(value)) {
-        return false;
-    }
-    if let Some(choices) = rule["anyOf"].as_array() {
-        return choices.iter().any(|rule| validates(value, rule, document));
-    }
-    let type_value = &rule["type"];
-    if let Some(types) = type_value.as_array() {
-        return types.iter().any(|kind| {
-            let mut rule = rule.clone();
-            rule["type"] = kind.clone();
-            validates(value, &rule, document)
-        });
-    }
-    match text(type_value) {
-        "object" => value.as_object().is_some_and(|fields| {
-            let properties = &rule["properties"];
-            rows(&rule["required"]).iter().all(|key| fields.contains_key(text(key)))
-                && rule["maxProperties"].as_u64().is_none_or(|maximum|fields.len() as u64<=maximum)
-                && fields.iter().all(|(key,value)| {
-                    if let Some(names)=rule.get("propertyNames") {
-                        if names["pattern"].as_str().is_some_and(|expression|!pattern(key,expression)){return false;}
-                    }
-                    properties.get(key).or_else(||rule["additionalProperties"].is_object().then_some(&rule["additionalProperties"]))
-                        .map_or(rule["additionalProperties"] != false, |rule| validates(value,rule,document))
-                })
-        }),
-        "array" => value.as_array().is_some_and(|items| {
-            rule["maxItems"].as_u64().is_none_or(|maximum| items.len() as u64 <= maximum)
-                && items.iter().all(|item| validates(item, &rule["items"], document))
-                && (rule["uniqueItems"] != true || items.iter().enumerate().all(|(index, item)| !items[..index].contains(item)))
-        }),
-        "string" => value.as_str().is_some_and(|value| {
-            let length = value.encode_utf16().count() as u64;
-            rule["minLength"].as_u64().is_none_or(|minimum| length >= minimum)
-                && rule["maxLength"].as_u64().is_none_or(|maximum| length <= maximum)
-                && rule["pattern"].as_str().is_none_or(|expression| pattern(value, expression))
-        }),
-        "integer" => value.as_f64().is_some_and(|value| value.fract() == 0.0
-            && rule["minimum"].as_f64().is_none_or(|minimum| value >= minimum)
-            && rule["maximum"].as_f64().is_none_or(|maximum| value <= maximum)),
-        "number" => value.as_f64().is_some_and(|value| rule["minimum"].as_f64().is_none_or(|minimum| value >= minimum)
-            && rule["maximum"].as_f64().is_none_or(|maximum| value <= maximum)),
-        "boolean" => value.is_boolean(),
-        "null" => value.is_null(),
-        _ => true,
-    }
-}
-
-pub(crate) fn address_parts(address: &str) -> Option<(&str, &str)> {
-    let (tree, id) = address.split_once('.')?;
-    (pattern(tree, "^[0-9a-f]{12}$") && pattern(id, "^[a-z][a-z0-9]{0,11}$")).then_some((tree, id))
-}
-
-pub(crate) fn read(registry: &Path, worktree: &str, id: &str) -> Option<Value> {
+pub fn read(registry: &Path, worktree: &str, id: &str) -> Option<Value> {
     if !pattern(worktree, "^[0-9a-f]{12}$") || !pattern(id, "^[a-z][a-z0-9]{0,11}$") { return None; }
     let value: Value = serde_json::from_slice(&fs::read(registry.join(worktree).join(format!("{id}.json"))).ok()?).ok()?;
     (value["id"] == id && value["worktree"] == worktree && valid(&value, &SCHEMA["definitions"]["AgentSession"])).then_some(value)
@@ -185,18 +108,18 @@ fn modified(path: &Path) -> Option<u64> {
     Some(registry_milliseconds(modified))
 }
 
-fn registry_milliseconds(time: Duration) -> u64 {
+pub fn registry_milliseconds(time: Duration) -> u64 {
     (time.as_secs() as f64 * 1000.0 + f64::from(time.subsec_nanos()) / 1_000_000.0).floor() as u64
 }
 
-fn state(seconds: f64, anchor: bool) -> &'static str {
+pub fn state(seconds: f64, anchor: bool) -> &'static str {
     let rules = &policy()["liveness"];
     if seconds <= number(&rules["idleSeconds"]) as f64 { "live" }
     else if (anchor && seconds <= number(&rules["anchoredSeconds"]) as f64) || seconds <= number(&rules["collectSeconds"]) as f64 { "idle" }
     else { "gone" }
 }
 
-fn shares(items: &[(&str, u64)]) -> std::collections::BTreeMap<String, u64> {
+pub fn shares(items: &[(&str, u64)]) -> std::collections::BTreeMap<String, u64> {
     share_amounts(items, number(&policy()["resources"]["shareBasisPoints"]))
 }
 
@@ -213,7 +136,7 @@ pub(crate) fn share_amounts(items: &[(&str, u64)], whole:u64) -> std::collection
     }).collect()
 }
 
-pub(crate) fn list(registry: &Path, worktree: &str, now: u64, alive: impl Fn(u64) -> bool) -> Vec<Value> {
+pub fn list(registry: &Path, worktree: &str, now: u64, alive: impl Fn(u64) -> bool) -> Vec<Value> {
     let mut ids: Vec<_> = fs::read_dir(registry.join(worktree)).into_iter().flatten().filter_map(Result::ok)
         .filter_map(|entry| entry.file_name().to_str()?.strip_suffix(".json").map(str::to_owned)).collect();
     ids.sort();
@@ -280,7 +203,7 @@ fn client(raw: &str, fallback: &'static str) -> &'static str {
     clients().iter().map(|row| text(&row["id"])).find(|id| raw.contains(id)).unwrap_or(fallback)
 }
 
-fn client_process(raw: &str) -> Option<&'static str> {
+pub fn client_process(raw: &str) -> Option<&'static str> {
     let command = raw.trim();
     let (executable, rest) = if let Some((executable, rest)) = command.strip_prefix('"').and_then(|command| command.split_once('"')) {
         (executable, rest.trim_start())
@@ -306,6 +229,10 @@ fn identity(seed: &Value) -> Result<(Value, Option<Value>), String> {
         let (client, origin) = if seed["origin"] == "service" { ("service", "service") }
             else { (seed["client"].as_str().map_or("human", |raw| client(raw, "mcp")), "explicit") };
         return Ok((json!({"id":id,"client":client,"origin":origin}), None));
+    }
+    if let Some(value) = seed["environment"][text(&rules["agentEnvironment"])].as_str().map(sanitize).filter(|value| !value.is_empty()) {
+        let client = seed["client"].as_str().map_or("human", |raw| client(raw, "mcp"));
+        return Ok((json!({"id":value,"client":client,"origin":"environment"}), None));
     }
     for row in clients() {
         let Some(variable) = row["environment"].as_str() else { continue };
@@ -348,7 +275,7 @@ fn base36(mut value: u64) -> String {
     String::from_utf8(result).expect("ASCII digits")
 }
 
-pub(crate) fn derive(seed: &Value) -> Result<(Value, Option<Value>), String> {
+pub fn derive(seed: &Value) -> Result<(Value, Option<Value>), String> {
     let (agent, anchor) = identity(seed)?;
     let name = text(&agent["id"]);
     let identity = &policy()["identity"];
@@ -377,7 +304,7 @@ pub(crate) fn private_directory(path: &Path) -> io::Result<()> {
     builder.create(path)
 }
 
-pub(crate) fn atomic(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
+pub fn atomic(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
     let mut temporary = path.as_os_str().to_os_string();
     temporary.push(format!(".{}.tmp", std::process::id()));
     let temporary = PathBuf::from(temporary);
@@ -443,14 +370,16 @@ fn ledger(directory: &Path, time: u64, event: &str, session: &Value, reason: Opt
     }
 }
 
-pub(crate) fn attach(registry: &Path, address: &str, time: u64) -> Option<Value> {
+/// An address names an existing session; an explicit agent name (`SEMIO_AGENT`) wins over it unless the session already belongs to that agent.
+pub fn attach(registry: &Path, address: &str, time: u64, agent: Option<&str>) -> Option<Value> {
     let (tree, id) = address_parts(address)?;
     let record = read(registry, tree, id)?;
+    if agent.map(sanitize).filter(|name| !name.is_empty()).is_some_and(|name| text(&record["agent"]["id"]) != name) { return None; }
     touch(&registry.join(tree).join(format!("{id}.seen")), time, false);
     Some(record)
 }
 
-pub(crate) fn open(registry: &Path, worktree: &str, mut derived: Value, anchor: Option<Value>, weight: Option<u64>, time: u64) -> io::Result<Value> {
+pub fn open(registry: &Path, worktree: &str, mut derived: Value, anchor: Option<Value>, weight: Option<u64>, time: u64) -> io::Result<Value> {
     let id = text(&derived["id"]).to_owned();
     if !pattern(&id, "^[a-z][a-z0-9]{0,11}$") || !pattern(worktree, "^[0-9a-f]{12}$") {
         return Err(io::Error::new(io::ErrorKind::InvalidInput, "Agent session identity required"));
@@ -491,7 +420,7 @@ pub(crate) fn open(registry: &Path, worktree: &str, mut derived: Value, anchor: 
     Ok(session)
 }
 
-pub(crate) enum Close {
+pub enum Close {
     Absent,
     Busy(&'static str, u64),
     Complete { session: Value, released: usize, kept: usize, closed: bool },
@@ -499,12 +428,12 @@ pub(crate) enum Close {
 
 pub(crate) fn session_id(id: &str) -> bool { pattern(id, "^[a-z][a-z0-9]{0,11}$") }
 
-pub(crate) fn token_exists(registry: &Path, session: &Value) -> bool {
+pub fn token_exists(registry: &Path, session: &Value) -> bool {
     let path = registry.join(text(&session["worktree"])).join(format!("{}.token", text(&session["id"])));
     fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file()) && File::open(path).is_ok()
 }
 
-pub(crate) fn close(registry: &Path, tree: &str, id: &str, time: u64, force: bool, collect: bool,
+pub fn close(registry: &Path, tree: &str, id: &str, time: u64, force: bool, collect: bool,
     alive: impl Fn(u64) -> bool, reclaim: impl FnOnce(&Value) -> (usize, usize)) -> io::Result<Close> {
     if !session_id(id) || !pattern(tree, "^[0-9a-f]{12}$") { return Ok(Close::Absent); }
     let directory = registry.join(tree);
@@ -535,12 +464,13 @@ pub(crate) fn close(registry: &Path, tree: &str, id: &str, time: u64, force: boo
 }
 
 pub(crate) fn has_client_environment(env: Environment<'_>) -> bool {
-    clients().iter().filter_map(|row| row["environment"].as_str()).any(|name| env(name).is_some_and(|value| !value.is_empty()))
+    env(text(&policy()["identity"]["agentEnvironment"])).is_some_and(|value| !value.is_empty()) || clients().iter().filter_map(|row| row["environment"].as_str()).any(|name| env(name).is_some_and(|value| !value.is_empty()))
 }
 
 pub(crate) fn client_environment(env: Environment<'_>) -> Value {
-    let values: serde_json::Map<_, _> = clients().iter().filter_map(|row| {
-        let name = row["environment"].as_str()?;
+    let agent = text(&policy()["identity"]["agentEnvironment"]);
+    let values: serde_json::Map<_, _> = clients().iter().map(|row| row["environment"].as_str()).chain([Some(agent)]).filter_map(|name| {
+        let name = name?;
         Some((name.into(), json!(env(name).filter(|value| !value.is_empty())?)))
     }).collect();
     json!(values)
@@ -589,115 +519,15 @@ pub(crate) mod sandbox;
 #[path = "📊️usage/🦀️.rs"]
 pub(crate) mod usage;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+#[path = "🌿️current/🦀️.rs"]
+mod current;
+pub(crate) use current::scheduled_session;
 
-    #[test]
-    fn identity_state_and_budget_match_neutral_fixtures() {
-        let fixture: Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
-        for case in rows(&fixture["identity"]) {
-            let (derived, _) = derive(&case["seed"]).unwrap();
-            let found = json!({
-                "agent":derived["agent"]["id"],"client":derived["agent"]["client"],"origin":derived["agent"]["origin"],
-                "session":derived["id"],"lane":derived["resources"]["cargo"]["lane"],"testsRoot":derived["resources"]["tests"]["root"],
-                "bazel":derived["resources"]["bazel"]["preference"],"nx":derived["resources"]["nx"]["namespace"],"leaseOwner":derived["lease"]["owner"]
-            });
-            let expected = case["expected"].as_object().unwrap();
-            for name in found.as_object().unwrap().keys() { assert_eq!(found[name], expected[name], "{}", case["name"]); }
-        }
-        for case in rows(&fixture["clientProcess"]) {
-            assert_eq!(client_process(text(&case["command"])), case["client"].as_str(), "{}", case["command"]);
-        }
-        for case in rows(&fixture["state"]) {
-            assert_eq!(state(case["facts"]["ageSeconds"].as_f64().unwrap(), case["facts"]["anchorAlive"] == true), text(&case["state"]));
-        }
-        for case in rows(&fixture["shares"]) {
-            let inputs: Vec<_> = rows(&case["rows"]).iter().map(|row| (text(&row["id"]), number(&row["weight"]))).collect();
-            assert_eq!(json!(shares(&inputs)), case["shares"]);
-        }
-    }
-
-    #[test]
-    fn store_attaches_without_overwriting_capability_or_open_event() {
-        let output = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-        let registry = output.join(format!("ns-{}-{}", std::process::id(), now()));
-        struct Cleanup(PathBuf);
-        impl Drop for Cleanup { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
-        let _cleanup = Cleanup(registry.clone());
-        let tree = "001122334455";
-        let (derived, anchor) = derive(&json!({"agent":"reviewer","ownerPid":23})).unwrap();
-        let mut record = open(&registry, tree, derived.clone(), anchor, None, 1000).unwrap();
-        let id = record["id"].as_str().unwrap().to_owned();
-        record["capability"] = json!({"scopes":["query"],"projects":["dashboard"],"expiresAtMs":4000});
-        let file = registry.join(tree).join(format!("{id}.json"));
-        atomic(&file, record.to_string().as_bytes(), 0o600).unwrap();
-        let reattached = open(&registry, tree, derived, Some(json!({"pid":24,"started":""})), Some(4), 2000).unwrap();
-        assert_eq!(reattached["openedAtMs"], 1000);
-        assert_eq!(reattached["anchors"], json!([{"pid":23,"started":""},{"pid":24,"started":""}]));
-        assert_eq!(reattached["capability"], record["capability"]);
-        assert_eq!(reattached["budget"]["weight"], 4);
-        assert_eq!(attach(&registry, &format!("{tree}.{id}"), 3000), Some(reattached));
-        assert_eq!(fs::read_to_string(registry.join(tree).join("ledger.jsonl")).unwrap().lines().count(), 1);
-        assert_eq!(list(&registry, tree, 3000, |_| false)[0]["shareBasisPoints"], 10000);
-        assert_eq!(list(&registry, "001122334456", 3000, |_| false), Vec::<Value>::new());
-    }
-
-    #[test]
-    fn concurrent_reattaches_preserve_each_owner_anchor() {
-        let output = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-        let registry = output.join(format!("nc-{}-{}", std::process::id(), now()));
-        struct Cleanup(PathBuf);
-        impl Drop for Cleanup { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
-        let _cleanup = Cleanup(registry.clone());
-        let tree = "001122334455";
-        std::thread::scope(|scope| {
-            for pid in 4000..4004 {
-                let registry = &registry;
-                scope.spawn(move || {
-                    let (derived, anchor) = derive(&json!({"agent":"parallel","ownerPid":pid})).unwrap();
-                    open(registry, tree, derived, anchor, None, 1000).unwrap();
-                });
-            }
-        });
-        let rows = list(&registry, tree, 1000, |_| false);
-        assert_eq!(rows.len(), 1);
-        let mut pids: Vec<_> = super::rows(&rows[0]["session"]["anchors"]).iter().map(|anchor| number(&anchor["pid"])).collect();
-        pids.sort_unstable();
-        assert_eq!(pids, [4000, 4001, 4002, 4003]);
-        assert_eq!(fs::read_to_string(registry.join(tree).join("ledger.jsonl")).unwrap().lines().count(), 1);
-    }
-
-    #[test]
-    fn close_refuses_live_owners_and_collects_only_gone_records() {
-        let output = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-        let registry = output.join(format!("nd-{}-{}", std::process::id(), now()));
-        struct Cleanup(PathBuf);
-        impl Drop for Cleanup { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
-        let _cleanup = Cleanup(registry.clone());
-        let tree = "001122334455";
-        let (derived, anchor) = derive(&json!({"agent":"keeper","ownerPid":23})).unwrap();
-        let session = open(&registry, tree, derived, anchor, None, 1000).unwrap();
-        let id = text(&session["id"]);
-        let live = |pid| pid == 23;
-        let token = registry.join(tree).join(format!("{id}.token"));
-        fs::write(&token, "fixture").unwrap();
-        assert!(matches!(close(&registry, tree, id, 1000, false, false, live, |_| unreachable!()).unwrap(), Close::Busy("live", 23)));
-        assert!(matches!(close(&registry, tree, id, 1000, false, true, live, |_| unreachable!()).unwrap(), Close::Absent));
-        assert!(token_exists(&registry, &session));
-        assert!(matches!(close(&registry, tree, id, 4_000_000, false, true, |_| false, |_| (1, 1)).unwrap(), Close::Complete { released: 1, kept: 1, closed: false, .. }));
-        assert!(matches!(close(&registry, tree, id, 4_000_001, false, true, |_| false, |_| (1, 0)).unwrap(), Close::Complete { released: 1, kept: 0, closed: true, .. }));
-        assert!(!token_exists(&registry, &session));
-        assert!(read(&registry, tree, id).is_none());
-        let events: Vec<Value> = fs::read_to_string(registry.join(tree).join("ledger.jsonl")).unwrap().lines()
-            .map(|line| serde_json::from_str(line).unwrap()).collect();
-        assert_eq!(events.iter().map(|event| text(&event["event"])).collect::<Vec<_>>(), ["open", "close", "collect"]);
-        assert_eq!(events[2]["reason"], "dead");
-    }
-
-    #[test]
-    fn last_seen_uses_the_shared_javascript_millisecond_projection() {
-        assert_eq!(registry_milliseconds(Duration::new(1_796_246_390, 789_999_961)), 1_796_246_390_790);
-        assert_eq!(registry_milliseconds(Duration::new(1_796_246_390, 789_999_000)), 1_796_246_390_789);
-    }
+/// 🔬️ The registry internals the companion sessions tests exercise.
+#[doc(hidden)]
+pub mod seam {
+    pub use super::current::scheduled_session;
+    pub use super::{atomic, attach, client_process, close, derive, list, now, number, open, read, registry_milliseconds, rows, shares, state, text, token_exists, Close};
+    pub mod ancestry { pub use super::super::ancestry::{linux, ps, windows}; }
+    pub mod sandbox { pub use super::super::sandbox::{abandoned, count, reclaim, PROTOCOL}; }
 }

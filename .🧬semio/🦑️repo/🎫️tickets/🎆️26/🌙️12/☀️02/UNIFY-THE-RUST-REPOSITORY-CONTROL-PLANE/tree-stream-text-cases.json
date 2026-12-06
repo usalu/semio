@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "files": [
+    "arbeit/Ähre/über.rs",
+    "arbeit/Ähre/猫.ts",
+    "arbeit/Éclair.go"
+  ],
+  "scope": "arbeit",
+  "text": "[🖥Codebase](repo://codebase)\n└️─️─️ 🗃️arbeit\n    ├️─️─️ 🗃️ähre\n    │️   ├️─️─️ 💻über\n    │️   └️─️─️ 💻猫\n    └️─️─️ 💻éclair\n",
+  "markdown": "- [🖥Codebase](repo://codebase)\n  - [🗃️arbeit](repo://folder/🗃️arbeit)\n    - [🗃️arbeit🗃️ähre](repo://folder/🗃️arbeit🗃️ähre)\n      - [🗃️arbeit🗃️ähre💻über](repo://file/🗃️arbeit🗃️ähre💻über)\n      - [🗃️arbeit🗃️ähre💻猫](repo://file/🗃️arbeit🗃️ähre💻猫)\n    - [🗃️arbeit💻éclair](repo://file/🗃️arbeit💻éclair)\n"
+}

@@ -182,8 +182,8 @@ fn replay(state: &StatusState, session: &mut FlowEvalSession) {
             }),
             "cancel" => {
                 crate::preview_reply::cancel(session, VIEW_PREVIEW_WINDOW_ID);
-                let payload = preview_eval::FlowEvalRelease { window_id: VIEW_PREVIEW_WINDOW_ID.to_string(), window_kind_id: preview::WINDOW_KIND_ID.to_string() };
-                let invocations = preview_eval::release_invocations_for(&payload, address(state.addressable));
+                let payload = preview_eval::FlowEvalRelease { window_id: VIEW_PREVIEW_WINDOW_ID.to_string(), window_kind_id: preview::WINDOW_KIND_ID.to_string(), brep_evaluation_parked: true, brep_tessellation_parked: true, math_parked: false };
+                let invocations = preview_eval::release_invocations_for(&payload, address(state.addressable).ok().as_deref(), None);
                 assert_eq!(!invocations.is_empty(), state.addressable, "{}: an addressable kernel is told, an unaddressable one is not", state.id);
             }
             other => panic!("{}: unknown status-contract event {other}", state.id),

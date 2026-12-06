@@ -197,6 +197,17 @@ pub fn cad_named_pane_child(document_id: &str, pane: CadPaneId) -> CadModelChild
     let target = semio_framework_artifact_reference::ArtifactRef { artifact_id: child_id.clone(), dialect };
     store::os_store::artifact_child::ArtifactChild::new(child_id, target)
 }
+/// 🧊️ The id of the topology child that belongs to the pane model child `model_child_id`: the same stem, `-topology` for `-model`.
+pub fn cad_pane_topology_child_id(model_child_id: &str) -> String {
+    format!("{}-topology", model_child_id.strip_suffix("-model").unwrap_or(model_child_id))
+}
+/// 🧊️ The topology child of the pane `pane` of the bundled document `document_id`: born with the topology of that pane's bundled scene (`cad_genesis_child_pack`), so every primitive of a shipped example can be moved and linked across panes.
+pub fn cad_named_pane_topology_child(document_id: &str, pane: CadPaneId) -> CadBrepChild {
+    let child_id = cad_pane_topology_child_id(&cad_named_pane_child(document_id, pane).child_id);
+    let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "brep".into() };
+    let target = semio_framework_artifact_reference::ArtifactRef { artifact_id: child_id.clone(), dialect };
+    store::os_store::artifact_child::ArtifactChild::new(child_id, target)
+}
 /// 🈳️ The composed model child an EMPTY pane of a new document is born with, so the document composes every pane from
 /// its first render and an object gesture always has a child lane to land on (design §20.15). Its genesis is the empty
 /// scene of the catalogue ([`cad_bundled_pane_scene`]).

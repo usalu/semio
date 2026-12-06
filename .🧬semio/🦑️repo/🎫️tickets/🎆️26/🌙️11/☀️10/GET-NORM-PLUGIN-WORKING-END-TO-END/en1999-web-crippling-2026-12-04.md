@@ -13,5 +13,8 @@
 - Once a reviewer fills the registry, the existing `.feature` row (`en1999.1-4.web-crippling.patch-sheet`) will compare Rust vs Python numerically; update its expected status/utilisation then.
 
 ## Verdicts
-- Static: oracle edit parsed (python3 imports fine); `--self-check` could not run here (`sectionproperties` not installed natively).
-- `repo test-file` on `check-outcome-en1999-1/🥒️.feature` and the Rust test: not finished at report time (cargo build of the Rust subject still running on a loaded host, >7 min; log in `🗑️generated/feature.txt`, may still be writing). Not verified green.
+- Oracle self-check: PASS (`uv run --frozen --all-groups python <oracle> --self-check`, pinned `sectionproperties`/`Pynite`/`scipy`); `crippling` residual 2.2e-16 against the hand literal 17727.4816 N.
+- Rust formula, standalone `rustc` (ticket `🗑️generated/crippling.rs`, E = 70e9 as `na_de::E_PA`, same inputs as the unit test): 17727.481568 N, within 1e-3 of the literal: PASS. This checks the formula text only, not the workspace test.
+- `.feature` `check-outcome-en1999-1` (`repo test-file`): run 1 and run 3 each FAILED on the 900 s running budget during a cold cargo build of the Rust subject, with no assertion output; the `--remote-only` run was refused (`no-idle-machine`). Infrastructure failures, not test failures. No verdict on the scenario itself.
+- Rust unit test `web_crippling_resistance_matches_the_hand_computed_formula_of_6_1_7` (`repo test-file` on the compliance `🦀️.rs`): run 3 failed after 3057 s with exit 137 (SIGKILL under memory pressure, ~1580 s of that waiting for the scheduler). Relaunched natively (`🗑️generated/rust4.txt`); it was still queued with no output at report time. No verdict.
+- Not changed: no registry values were invented, so the `.feature` row still compares the `unverifiedBasis`/0 outcome until a reviewer fills the registry.

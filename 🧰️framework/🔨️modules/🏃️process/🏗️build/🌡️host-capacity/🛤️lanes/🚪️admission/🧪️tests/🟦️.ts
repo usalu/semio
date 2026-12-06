@@ -6,6 +6,7 @@ import {fileURLToPath} from "node:url";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {hostCapacityNotAdmittedV1,newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostRequestV1,type HostSampleV1} from "../../../🟦️.ts";
+import ledgerCase from "./ledger.json";
 import decisionFixture from "../../../🧪️tests/🧫️fixtures/🔣️.json";
 import {decideLaneAdmissionV1,laneOfWorkV1,laneStepV1,type LaneRowV1} from "../🟦️.ts";
 
@@ -16,7 +17,7 @@ const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:
 const control=()=>({signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 const request=(operation:string,megabytes:number,priority:HostRequestV1["priority"]="batch"):HostRequestV1=>({id:newHostCapacityIdV1(),operation,priority,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:megabytes});
 const options=(directory:string,asked:HostRequestV1,over:Partial<HostCapacityOptionsV1>={}):HostCapacityOptionsV1=>({directory,policy,request:asked,control:control(),environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:host(),swappedOutMegabytes:0}),...over});
-const row=(id:string,operation:string,over:Partial<LaneRowV1>={}):LaneRowV1=>({id,operation,priority:"batch",reservedMegabytes:1000,pid:100,startMs:5,admittedAtMs:1000,...over});
+const row=(id:string,operation:string,over:Partial<LaneRowV1>={}):LaneRowV1=>({id,operation,priority:"batch",heldMegabytes:1000,...over});
 
 test("the step of an operation is its link or final word, everything else compiles; interactive priority has its own lane",()=>{
  expect(laneStepV1("cargo-link")).toBe("link");
@@ -28,7 +29,7 @@ test("the step of an operation is its link or final word, everything else compil
 });
 
 test("a second link step waits while one runs, and the wait of a queued link step older than the starve bound drains the general lane (injected clock)",()=>{
- const rows=[row("a","cargo-link",{pid:1}),row("b","cargo-check",{pid:2})],base={rows,waiters:[],requestId:"x",nowMs:200_000,needMegabytes:500,wantedMegabytes:800,budgetMegabytes:20000,waitedMilliseconds:0};
+ const rows=[row("a","cargo-link"),row("b","cargo-check")],base={rows,waiters:[],requestId:"x",nowMs:200_000,needMegabytes:500,wantedMegabytes:800,budgetMegabytes:20000,waitedMilliseconds:0};
  expect(decideLaneAdmissionV1({...base,operation:"cargo-link",priority:"batch"}).decision).toMatchObject({lane:"highMemory",verdict:"wait",reason:"high-memory-busy"});
  expect(decideLaneAdmissionV1({...base,operation:"cargo-check",priority:"batch"}).decision.verdict).toBe("admit");
  const queued=[{request:{id:"w",operation:"cargo-link",priority:"batch"},arrivedAtMs:200_000-130_000}];
@@ -57,4 +58,24 @@ test("the gate source calls the lane decision where a grant is admitted",()=>{
  const source=readFileSync(fileURLToPath(new URL("../../../🎫️gate/🟦️.ts",import.meta.url)),"utf8");
  expect(source).toContain("decideLaneAdmissionV1(");
  expect(source.indexOf("decideLaneAdmissionV1(")).toBeLessThan(source.indexOf("const offeredGrant="));
+});
+
+
+test("a lane-deferred globally fitting request reports its real wait without an undefined reason",async()=>{
+ for(const language of ["en","de"] as const){
+  const directory=mkdtempSync(join(tmpdir(),"lane-wait-"));roots.push(directory);let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});let entered!:()=>void;const ready=new Promise<void>(resolve=>{entered=resolve;});
+  const first=withHostCapacityV1(options(directory,request("cargo-link",4000)),async()=>{entered();await hold;});await ready;const lines:string[]=[],facts:unknown[]=[];
+  const second=withHostCapacityV1(options(directory,request("cargo-link",1000),{environment:{SEMIO_LANGUAGE:language},write:line=>lines.push(line),onWait:fact=>facts.push(fact)}),async()=>"ran");
+  const deadline=Date.now()+5000;while(facts.length===0&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,10));
+  try{expect(facts.length).toBeGreaterThan(0);expect(facts[0]).toMatchObject({reason:"occupied"});expect(lines.some(line=>line.includes("undefined"))).toBe(false);expect(lines.some(line=>line.includes(language==="en"?"lane":"Spur"))).toBe(true);}finally{release();await first;await second;}
+ }
+},30000);
+
+test("the shared ledger case preserves execution slots, interactive overflow and the oldest eligible link",()=>{
+ const rows=ledgerCase.rows.map(({held,lent,foreign,...work})=>({...work,heldMegabytes:held,...lent?{lentSinceMs:1}:{},...foreign?{foreign:{}}:{}}));
+ const result=decideLaneAdmissionV1({...ledgerCase.request,requestId:ledgerCase.request.id,nowMs:ledgerCase.now,rows,
+  waiters:ledgerCase.waiters.map(work=>({request:work,arrivedAtMs:work.arrived})),needMegabytes:ledgerCase.need,wantedMegabytes:ledgerCase.wanted,budgetMegabytes:ledgerCase.budget,waitedMilliseconds:0});
+ const {reason,roomMegabytes,...ask}=ledgerCase.expected;
+ expect(result.ask).toMatchObject(ask);
+ expect(result.decision).toMatchObject({reason,roomMegabytes});
 });

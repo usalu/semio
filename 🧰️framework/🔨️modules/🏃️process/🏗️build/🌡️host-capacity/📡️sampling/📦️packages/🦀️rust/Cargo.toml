@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-capacity-sampling"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Physical host and container resource observations"
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-sampling"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-capacity-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

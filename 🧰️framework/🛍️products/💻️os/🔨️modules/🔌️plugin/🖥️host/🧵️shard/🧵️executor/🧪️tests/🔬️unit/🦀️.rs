@@ -356,7 +356,7 @@ async fn mounted_fixed_replay_uses_the_same_shard_guest_route_at_one_two_four_an
         }
         assert!(ready, "fixed replay seed activation did not reach the mounted running set");
         let operation = JobOperation { operation: 1, base_revision: 0, generation: u64::from(actor.generation()) + 1, preview_sequence: 0, seed: 1u64.rotate_left(17) ^ actor.0 ^ job };
-        let turn = JobTurn { job, operation, step_sequence: 0 };
+        let turn = JobTurn { job, operation, step_sequence: 0, crossings: 1 };
         mock.script_job_step(actor, JobStep::Running { progress: Some(vec![11, 13]) }).await;
         let step = Envelope { to: actor, from: semio_framework_actor::Origin::Kernel, lane: semio_framework_actor::Lane::Interactive, seq: 2, deadline_ms: None, coalesce: None, cancel_of: None, payload: Payload::JobStep { turn } };
         executor.send_frame(encode_frame(semio_plugin_host_shard::ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget, envelopes: vec![step] }).await, semio_framework_actor::Lane::Interactive).await;

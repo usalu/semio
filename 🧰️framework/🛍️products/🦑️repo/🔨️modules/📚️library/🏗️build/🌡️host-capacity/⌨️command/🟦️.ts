@@ -1,3 +1,7 @@
+import {randomUUID} from "node:crypto";
+import execution from "./🏃️run/🧬️schema/🔣️.json" with {type:"json"};
+import {hasPhysicalCapacityStoreV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️rows/🟦️.ts";
+import capacitySchema from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json" with {type:"json"};
 import {spawn} from "node:child_process";
 import {describeForeignHostGrantV1,formatHostCapacityV1,idleHostGrantReportV1,hostCapacityErrorV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,hostEnvironmentPriorityV1,type HostCapacityPolicyV1,type HostRequestV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import type {HostCapacityPortsV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
@@ -11,7 +15,7 @@ import {UNIT_CEILING_POLICY_V1,unitGrantMegabytesV1,unitLearnedPeakMegabytesV1,t
 import {terminateOwnedChildTreeGracefullyV1} from "../../../../../../../🔨️modules/🏃️process/🪓️termination/🟦️.ts";
 
 /** 🔌️ What the capacity command touches: the result writer, environment, directory and policy; tests replace them. The waiting lines of `capacity run` always go to the diagnostic stream. */
-export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>;onChildStart?:()=>void}>;
+export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>;historyRoot?:string;onChildStart?:()=>void;waitForDisk?:(signal:AbortSignal)=>Promise<void>}>;
 
 const flag=(head:readonly string[],name:string):string|undefined=>{
  for(let index=0;index<head.length;index++){const argument=head[index]!;if(argument===`--${name}`)return head[index+1];if(argument.startsWith(`--${name}=`))return argument.slice(name.length+3);}
@@ -23,12 +27,31 @@ const positive=(value:string|undefined,name:string):number|undefined=>{
  return parsed;
 };
 
+/** 🕰️ Reads `--queued-since=<epoch milliseconds>`: when the command first queued, so a run submitted again after an exit 75 (`PREEMPTED_EXIT_V1`) keeps its place in the line; a malformed value or one in the future is a typed fault, one older than the protocol bound is clamped by the gate.
+ * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json (`queuedSinceMs`) */
+export function queuedSinceOfV1(head:readonly string[],now:number):number|undefined{
+ const value=flag(head,"queued-since");if(value===undefined)return undefined;
+ const parsed=/^\d+$/u.test(value)?Number(value):NaN;
+ if(!Number.isSafeInteger(parsed)||parsed>now)throw Error("Capacity option --queued-since requires a past time in epoch milliseconds / Die Option --queued-since verlangt eine vergangene Zeit in Millisekunden seit 1970");
+ return parsed;
+}
+
 /** 🎟️ Reads `--unit=<crate>|<target>|<final|library>`: the compile unit whose measured peak sizes the grant (`unitGrantMegabytesV1`); a malformed spec is a typed fault. */
 export function unitSpec(value:string|undefined):Readonly<{crate:string;target:string;final:boolean}>|undefined{
  if(value===undefined)return undefined;
  const [crate="",target="",kind="",...rest]=value.split("|");
  if(!crate||!target||kind!=="final"&&kind!=="library"||rest.length>0)throw Error("Capacity option --unit requires <crate>|<target>|<final|library>");
  return Object.freeze({crate,target,final:kind==="final"});
+}
+
+function compileUnitReservationV1(unit:NonNullable<ReturnType<typeof unitSpec>>,asked:number|undefined,learned?:number):number{
+ return Math.max(asked??0,unitGrantMegabytesV1(UNIT_CEILING_POLICY_V1,unit,learned));
+}
+
+/** 🏔️ Resolves the physical compile-unit floor before scheduler admission. */
+export function capacityUnitFloorV1(head:readonly string[]):number|undefined{
+ const unit=unitSpec(flag(head,"unit"));
+ return unit===undefined?undefined:compileUnitReservationV1(unit,positive(flag(head,"memory"),"memory"));
 }
 
 /** ⛓️ The exit code of a run that was preempted to break a memory hold-and-wait (`EX_TEMPFAIL`): the command was stopped gracefully, its memory is released and the same command may be run again at once. */
@@ -57,19 +80,53 @@ async function status(head:readonly string[],context:CapacityCommandContextV1,po
  }finally{control.dispose();}
 }
 
+/** 📏 Prepares the actual public run request before a gate can own it. */
+export async function prepareCapacityRunV1(head:readonly string[],command:readonly string[],context:Pick<CapacityCommandContextV1,"environment"|"unitHistory"|"historyRoot">,policy:HostCapacityPolicyV1,makeId:()=>string,signal?:AbortSignal){
+ if(command.length===0)throw Error("Capacity run requires a command after --");
+ const spec=flag(head,"unit"),unit=unitSpec(spec),asked=positive(flag(head,"memory"),"memory"),cpu=positive(flag(head,"cpu"),"cpu"),jobs=positive(flag(head,"jobs"),"jobs"),operation=flag(head,"operation")??"command";
+ if(operation==="interactive-service"&&asked===undefined)throw Error("Interactive service requires --memory");
+ let peak:number|undefined;
+ if(unit&&spec!==undefined){
+  if(context.unitHistory)peak=unitLearnedPeakMegabytesV1(await context.unitHistory(),unit);
+  else if(context.historyRoot){
+   const {readPhysicalCompilerPeakV1}=await import("./🏃️run/🟦️.ts");
+   peak=await readPhysicalCompilerPeakV1(context.historyRoot,spec,context.environment,signal);
+  }
+ }
+ const memory=unit===undefined?asked:compileUnitReservationV1(unit,asked,peak);
+ const sized:HostRequestV1|undefined=memory!==undefined?requireHostCapacityV1<HostRequestV1>("Request",{id:makeId(),operation:operation==="interactive-service"?operation:"command",priority:operation==="interactive-service"?"interactive":hostEnvironmentPriorityV1(context.environment)??"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,minimumMegabytes:memory,perJobMegabytes:memory,cpuPerJob:cpu??1,retainReservation:true}):sizeHostRequestV1(policy,{id:makeId(),operation,environment:context.environment,...jobs!==undefined?{preferredJobs:jobs}:{}});
+ if(!sized)throw Error(`Unknown capacity operation: ${operation}`);
+ const queuedSinceMs=queuedSinceOfV1(head,Date.now());
+ return {memory,operation,request:queuedSinceMs===undefined?sized:{...sized,queuedSinceMs}};
+}
+
+/** 🔁️ The line a preempted run prints so that the caller runs the same command again with its original submission time and keeps its place in the line. */
+export function retryAdviceV1(submittedMs:number):string{return `capacity-retry --queued-since=${submittedMs} / erneut mit --queued-since=${submittedMs} starten, die Warteposition bleibt erhalten`;}
+
 /** ▶️ Runs any command under a capacity grant, so ad-hoc heavy work (a test runner, a compiler, a generator) is admitted like every other expensive operation. */
-async function run(head:readonly string[],command:readonly string[],context:CapacityCommandContextV1,policy:HostCapacityPolicyV1,directory:string,signal?:AbortSignal):Promise<number>{
+async function run(head:readonly string[],command:readonly string[],context:CapacityCommandContextV1,policy:HostCapacityPolicyV1,directory:string,signal?:AbortSignal,nativeScheduler=false,prepared?:Awaited<ReturnType<typeof prepareCapacityRunV1>>):Promise<number>{
  if(command.length===0)throw Error("Capacity run requires a command after --");
  const {agentSessionAddressV1,currentAgentSessionV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts");
  const {newHostCapacityIdV1,readLiveHostCapacityReservationV1,withHostCapacityV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
- const unit=unitSpec(flag(head,"unit")),granted=unit===undefined?undefined:unitGrantMegabytesV1(UNIT_CEILING_POLICY_V1,unit,context.unitHistory===undefined?undefined:unitLearnedPeakMegabytesV1(await context.unitHistory(),unit)),asked=positive(flag(head,"memory"),"memory"),memory=granted===undefined?asked:Math.max(asked??0,granted),cpu=positive(flag(head,"cpu"),"cpu"),jobs=positive(flag(head,"jobs"),"jobs"),operation=flag(head,"operation")??"command";
- if(operation==="interactive-service"&&asked===undefined)throw Error("Interactive service requires --memory");
- const sized:HostRequestV1|undefined=memory!==undefined?requireHostCapacityV1<HostRequestV1>("Request",{id:newHostCapacityIdV1(),operation:operation==="interactive-service"?operation:"command",priority:operation==="interactive-service"?"interactive":hostEnvironmentPriorityV1(context.environment)??"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,minimumMegabytes:memory,perJobMegabytes:memory,cpuPerJob:cpu??1,retainReservation:true}):sizeHostRequestV1(policy,{id:newHostCapacityIdV1(),operation,environment:context.environment,...jobs!==undefined?{preferredJobs:jobs}:{}});
- if(!sized)throw Error(`Unknown capacity operation: ${operation}`);
+ const {memory,operation,request:sized}=prepared??await prepareCapacityRunV1(head,command,context,policy,newHostCapacityIdV1,signal);
+ const submittedMs=sized.queuedSinceMs??Date.now();
  const waiting=createCapacityControlV1(),waitSignal=signal===undefined?waiting.control.signal:AbortSignal.any([waiting.control.signal,signal]),control={...waiting.control,signal:waitSignal};
  try{
-  await(await import("../💽️disk/🟦️.ts")).waitForHeavyCommandDiskV1(context.environment,command,{write:writeDiagnosticLineV1,signal:waitSignal,capacityDirectory:directory});
+  try{if(context.waitForDisk)await context.waitForDisk(waitSignal);else await(await import("../💽️disk/🟦️.ts")).waitForHeavyCommandDiskV1(context.environment,command,{write:writeDiagnosticLineV1,signal:waitSignal,capacityDirectory:directory});}
+  catch(error){if(waitSignal.aborted)return 130;throw error;}
   const session=currentAgentSessionV1({environment:context.environment});
+  if(hasPhysicalCapacityStoreV1(directory)){
+   const nativeArgs:string[]=memory===undefined
+    ? ["--operation="+sized.operation,"--jobs="+sized.preferredJobs]
+    : ["--memory="+memory,"--cpu="+sized.cpuPerJob,"--operation="+sized.operation];
+   if(sized.queuedSinceMs!==undefined)nativeArgs.push("--queued-since="+sized.queuedSinceMs);
+   const {runPhysicalCapacityCommandV1}=await import("./🏃️run/🟦️.ts");
+   const code=await runPhysicalCapacityCommandV1(directory,{id:sized.id,address:agentSessionAddressV1(session),weight:session.budget.weight,language:resolveHostCapacityLanguageV1(context.environment),
+    ...nativeScheduler?{scheduler:{id:randomUUID(),agent:session.agent.id,options:head}}:{}},
+    nativeArgs,command,context.environment,context.cwd,waitSignal,context.onChildStart);
+   if(code===PREEMPTED_EXIT_V1)writeDiagnosticLineV1(retryAdviceV1(submittedMs));
+   return code;
+  }
   return await withHostCapacityV1({...context,write:writeDiagnosticLineV1,directory,policy,request:sized,control,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{
    const environment={...context.environment,...handle.environment,...handle.plan.jobs>0&&sized.perJobMegabytes>0?{SEMIO_BUILD_PARALLEL:String(handle.jobs)}:{}};
    if(memory!==undefined){
@@ -96,6 +153,7 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
      child.once("error",reject);
      child.once("exit",(code,signal)=>{
       const interrupt=signal==="SIGINT"||signal==="SIGKILL"&&stopping?.signal==="SIGINT";
+      if(preempted)writeDiagnosticLineV1(retryAdviceV1(submittedMs));
       resolve(preempted?PREEMPTED_EXIT_V1:waitSignal.aborted?130:code??(signal===null?1:interrupt?130:143));
      });
     });
@@ -109,9 +167,25 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
 
 /** 🛫️ Runs `capacity run` through the single-flight key of every other build (`runSingleFlightCommandV1`: the arguments without presentation flags plus the fingerprint of the working directory), so two agents that script the same command in the same unchanged directory run it once, before any memory is asked for; a gate directory named by the caller is its own world and runs directly. */
 async function runShared(args:readonly string[],head:readonly string[],command:readonly string[],context:CapacityCommandContextV1,policy:HostCapacityPolicyV1,directory:string):Promise<number>{
- const{runSingleFlightCommandV1}=await import("../../🧭️invocation/🗓️schedule/🟦️.ts"),controller=new AbortController(),forward=():void=>controller.abort();
+ const{runSingleFlightCommandV1,explicitCapacityMemoryV1,scheduledInvocationEstimateV1}=await import("../../🧭️invocation/🗓️schedule/🟦️.ts"),controller=new AbortController(),forward=():void=>controller.abort();
  process.once("SIGINT",forward);process.once("SIGTERM",forward);
- try{return await runSingleFlightCommandV1({args:["capacity",...args],cwd:context.cwd??process.cwd(),environment:context.environment,write:writeDiagnosticLineV1,signal:controller.signal,...context.onChildStart?{onAttached:context.onChildStart}:{},...context.store===undefined?{}:{store:context.store},run:scheduled=>run(head,command,context,policy,directory,scheduled.signal)});}
+ try{
+  const environment=context.environment,native=environment[execution.definitions.Protocol.const.schedulerEnvironment];
+  if(native&&native===environment.SEMIO_TOOL_REPO&&command[0]===native&&environment.SEMIO_SCHEDULED_JOB===undefined&&
+   !environment[capacitySchema.definitions.Protocol.const.grantEnvironment]&&!environment[capacitySchema.definitions.Protocol.const.handoverEnvironment]&&context.store===undefined&&context.directory===undefined&&
+   explicitCapacityMemoryV1(["capacity",...args])!==undefined&&hasPhysicalCapacityStoreV1(directory)){
+   return await run(head,command,context,policy,directory,controller.signal,true);
+  }
+  let prepared:Awaited<ReturnType<typeof prepareCapacityRunV1>>|undefined;
+  let estimate:Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>|undefined;
+  if(flag(head,"unit")!==undefined){
+   const {newHostCapacityIdV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
+   const {scheduledEstimateV1}=await import("../../🗓️scheduler/📈️learn/🟦️.ts");
+   prepared=await prepareCapacityRunV1(head,command,context,policy,newHostCapacityIdV1,controller.signal);
+   estimate=await scheduledInvocationEstimateV1(["capacity",...args],()=>scheduledEstimateV1("phase:compile",512,environment),prepared.memory);
+  }
+  return await runSingleFlightCommandV1({args:["capacity",...args],cwd:context.cwd??process.cwd(),environment:context.environment,write:writeDiagnosticLineV1,signal:controller.signal,...estimate?{estimate}:{},...context.onChildStart?{onAttached:context.onChildStart}:{},...context.store===undefined?{}:{store:context.store},run:scheduled=>run(head,command,context,policy,directory,scheduled.signal,false,prepared)});}
+ catch(error){if(controller.signal.aborted)return 130;throw error;}
  finally{process.off("SIGINT",forward);process.off("SIGTERM",forward);}
 }
 

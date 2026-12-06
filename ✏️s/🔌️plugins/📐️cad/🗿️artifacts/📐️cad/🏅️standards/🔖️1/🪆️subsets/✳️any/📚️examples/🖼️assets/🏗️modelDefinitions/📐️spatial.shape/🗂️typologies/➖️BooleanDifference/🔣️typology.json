@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by solid.booleanDifference.", "de": "Typologie, die von solid.booleanDifference erzeugt wird." },
     "reuse": { "en": "Typology produced by solid.booleanDifference.", "de": "Typologie, die von solid.booleanDifference erzeugt wird." }
   },
-  "actions": ["command.addSelection"],
+  "actions": ["command.addSelection", "command.finish"],
   "interactions": ["solid.booleanDifference"],
   "primitiveKinds": ["solid"]
 }

@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "name": "closed valid",
+      "patch": {},
+      "schema": true,
+      "admitted": true
+    },
+    {
+      "name": "relative coordinate",
+      "patch": {
+        "path": "unchecked/graph.json"
+      },
+      "schema": true,
+      "admitted": false
+    },
+    {
+      "name": "unsupported revision",
+      "patch": {
+        "version": 2
+      },
+      "schema": false,
+      "admitted": false
+    },
+    {
+      "name": "bad snapshot digest",
+      "patch": {
+        "digest": "bad"
+      },
+      "schema": false,
+      "admitted": false
+    },
+    {
+      "name": "bad selection digest",
+      "patch": {
+        "selectionDigest": "bad"
+      },
+      "schema": false,
+      "admitted": false
+    },
+    {
+      "name": "unexpected parent launch",
+      "patch": {
+        "launches": [
+          [
+            "repo",
+            "run",
+            "foreign:probe"
+          ]
+        ]
+      },
+      "schema": false,
+      "admitted": false
+    }
+  ]
+}

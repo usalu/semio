@@ -1,0 +1,29 @@
+[
+  {
+    "membership": "0::/unified\n2:cpu,cpuacct:/legacy/work",
+    "base": "/sys/fs/cgroup/cpu,cpuacct",
+    "path": "/legacy/work",
+    "logical": 16,
+    "quota": 150000,
+    "period": 100000,
+    "cores": 2
+  },
+  {
+    "membership": "1:memory:/memory\n0::/cpu/work",
+    "base": "/sys/fs/cgroup",
+    "path": "/cpu/work",
+    "logical": 16,
+    "quota": 200000,
+    "period": 100000,
+    "cores": 2
+  },
+  {
+    "membership": "3:cpuacct:/account\n0::/work",
+    "base": "/sys/fs/cgroup",
+    "path": "/work",
+    "logical": 2,
+    "quota": 350000,
+    "period": 100000,
+    "cores": 2
+  }
+]

@@ -121,6 +121,7 @@
           "file-names"
         ],
         "codegenValues": [
+          "lto=off",
           "opt-level=0",
           "opt-level=1",
           "opt-level=2",

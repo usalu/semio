@@ -49,6 +49,8 @@ fn references_ranges_and_sheet_qualifiers_resolve() {
     assert_eq!(evaluate("SUM(A1:A3)"), number(6.0));
     let workbook = workbook_of(&[("S", &[("A1", formula("'My Sheet'!B2+Other!B2"))]), ("My Sheet", &[("B2", number(5.0))]), ("Other", &[("B2", number(1.0))])]);
     assert_eq!(recalculate_workbook(&workbook)[0].cached, number(6.0));
+    assert_eq!(evaluate("SUM(S!A:A)"), number(6.0));
+    assert_eq!(evaluate("SUM(S!1:1)"), number(2.0));
 }
 
 #[test]
@@ -127,9 +129,8 @@ fn expected_cache(expected: &serde_json::Value) -> XlsxCellValue {
     }
 }
 
-#[test]
-fn formula_recalculation_fixture_matches_the_independent_formulas_library() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/🔣️.json")).unwrap();
+fn assert_formula_fixture(input: &str) {
+    let fixture: serde_json::Value = serde_json::from_str(input).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         let computed = recalculate_workbook(&fixture_workbook(case));
         for (key, expected) in case["expected"].as_object().unwrap() {
@@ -143,6 +144,70 @@ fn formula_recalculation_fixture_matches_the_independent_formulas_library() {
             }
         }
     }
+}
+
+#[test]
+fn formula_recalculation_fixture_matches_the_independent_formulas_library() {
+    assert_formula_fixture(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/🔣️.json"));
+}
+
+#[test]
+fn formula_sheet_span_recalculates_across_the_current_sheet_order() {
+    let input = include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/📚️sheet-span.json");
+    assert_formula_fixture(input);
+    let fixture: serde_json::Value = serde_json::from_str(input).unwrap();
+    let mut before = fixture_workbook(&fixture["cases"][0]);
+    let address = cell_of("A1", None).unwrap();
+    let at_a1 = |cell: &XlsxCell| (cell.row, cell.col) == (address.row, address.col);
+    before.sheets[0].cells.retain(at_a1);
+    let XlsxCellValue::Formula { cached, .. } = &mut before.sheets[0].cells[0].value else { unreachable!() };
+    *cached = Some(Box::new(number(10.0)));
+
+    let mut edited = before.clone();
+    edited.sheets[2].cells.iter_mut().find(|cell| at_a1(cell)).unwrap().value = number(31.0);
+    let (updates, incomplete) = recalculate_after_edit(&before, &edited, &[], &[]);
+    assert!(!incomplete);
+    assert_eq!(updates.iter().map(|update| update.cached.clone()).collect::<Vec<_>>(), vec![Some(number(38.0))]);
+
+    let mut reordered = before.clone();
+    reordered.sheets.swap(2, 4);
+    let (updates, incomplete) = recalculate_after_edit(&before, &reordered, &[], &[]);
+    assert!(!incomplete);
+    assert_eq!(updates.iter().map(|update| update.cached.clone()).collect::<Vec<_>>(), vec![Some(number(507.0))]);
+}
+
+#[test]
+fn defined_ranges_preserve_reference_semantics_in_aggregates() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️formula-recalculation/🏷️defined-ranges.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let book = fixture_workbook(case);
+        let names: Vec<_> = case["names"].as_array().unwrap().iter().map(|name| XlsxDefinedName {
+            name: name["name"].as_str().unwrap().into(),
+            expression: name["expression"].as_str().unwrap().into(),
+            local_sheet: name["local_sheet"].as_u64().map(|index| index as usize),
+        }).collect();
+        let (updates, incomplete) = recalculate_after_edit(&book, &book, &names, &names);
+        assert!(!incomplete);
+        for (key, expected) in case["expected"].as_object().unwrap() {
+            let (sheet, reference) = key.rsplit_once('!').unwrap();
+            let target = cell_of(reference, None).unwrap();
+            let actual = updates.iter().find(|cell| cell.sheet == sheet && cell.row == target.row && cell.col == target.col).unwrap_or_else(|| panic!("{key} not computed"));
+            assert_eq!(actual.cached, Some(expected_cache(expected)), "{key}");
+        }
+    }
+}
+
+#[test]
+fn cyclic_and_relative_defined_names_remain_unresolved() {
+    let book = workbook_of(&[("S", &[("A1", number(2.0)), ("B1", formula("SUM(Cycle)")), ("B2", formula("SUM(Relative)")), ("B3", formula("SUM(écycle)"))])]);
+    let names = [
+        XlsxDefinedName { name: "Cycle".into(), local_sheet: None, expression: "Cycle".into() },
+        XlsxDefinedName { name: "Relative".into(), local_sheet: None, expression: "A1".into() },
+        XlsxDefinedName { name: "Écycle".into(), local_sheet: None, expression: "ÉCYCLE".into() },
+    ];
+    let (updates, incomplete) = recalculate_after_edit(&book, &book, &names, &names);
+    assert!(incomplete);
+    assert!(updates.is_empty());
 }
 
 #[test]

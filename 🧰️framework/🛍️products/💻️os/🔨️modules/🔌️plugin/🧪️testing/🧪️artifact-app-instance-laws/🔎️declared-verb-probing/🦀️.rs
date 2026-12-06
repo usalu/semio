@@ -166,6 +166,24 @@ where
     (document, config)
 }
 
+/// 🪟️ The persisted state of every window instance the app holds right now (id, kind and config pack), so a verb that only retunes a window (camera, result display, playback) is observed by what it wrote, not just by the lane it published.
+async fn declared_verb_window_configs<A, M>(app: &VcsArtifactApp<A, M>) -> Vec<u8>
+where
+    A: ArtifactApp,
+    M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
+{
+    let mut bytes = Vec::new();
+    for window in PluginApp::window_config_packs(app).await.unwrap_or_default() {
+        bytes.extend_from_slice(window.window_id.as_bytes());
+        bytes.extend_from_slice(window.window_kind_id.as_bytes());
+        if let Ok((pack, spr)) = window.source.pair() {
+            bytes.extend_from_slice(pack);
+            bytes.extend_from_slice(spr);
+        }
+    }
+    bytes
+}
+
 /// 🪆️ `slot/child_id` of every composed child the parent names right now that no child store holds.
 async fn declared_verb_unheld_children<A, M>(app: &VcsArtifactApp<A, M>) -> Vec<String>
 where
@@ -215,6 +233,7 @@ where
                     .any(|effect| matches!(effect, semio_framework::kernel::Effect::DownloadMediaExport { .. } | semio_framework::kernel::Effect::IconRenderExport { .. } | semio_framework::kernel::Effect::VideoRenderExport { .. }));
                 let lanes = receipt.lanes.iter().map(|lane| declared_verb_lane_name(*lane)).collect::<std::collections::BTreeSet<_>>();
                 let (document_after, config_after) = declared_verb_state(&mut app).await;
+                let windows_after = declared_verb_window_configs(&app).await;
                 let orphaned_children = declared_verb_unheld_children(&app).await.into_iter().filter(|child| !unheld_before.contains(child)).collect();
                 let rendered = match render_registered_fixture_app(&mut app,body_key,view,cx).await {
                     Ok(projected) => projected,
@@ -225,7 +244,7 @@ where
                 };
                 let lane_text = lanes.iter().copied().collect::<Vec<_>>().join(",");
                 let fingerprint = declared_verb_fingerprint(
-                    [document_after.as_slice(), config_after.as_slice(), lane_text.as_bytes(), rendered.as_bytes()].into_iter().chain(effects.iter().map(|effect| effect.as_bytes())).chain(events.iter().map(|event| event.as_bytes())),
+                    [document_after.as_slice(), config_after.as_slice(), windows_after.as_slice(), lane_text.as_bytes(), rendered.as_bytes()].into_iter().chain(effects.iter().map(|effect| effect.as_bytes())).chain(events.iter().map(|event| event.as_bytes())),
                 );
                 DeclaredVerbOutcome::Settled(DeclaredVerbEffect {
                     user_path_written: downloaded || lanes.contains("download"),
@@ -258,10 +277,10 @@ pub async fn render_registered_fixture_app<PA:semio_plugin_reactor_app::PluginAp
 /// 🧹️ Retires the stationary render tree through the host's own funded close after the caller observed it, so the next render rebuilds from the current document instead of re-serving the retained tree.
 fn release_fixture_render<PA:semio_plugin_reactor_app::PluginApp>(app:&mut PA,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>
 {
-    fixture_end_turn(cx)?;
+    let fuel=OriginalFixtureCaller::turn_fuel();let (grant,_)=cx.original_turn_ceiling();
     for _ in 0..OriginalFixtureCaller::maximum_turns(){
+        fixture_renew_turn(cx,fuel,grant)?;
         if app.close_render_work_request(cx)?==Some(true){return Ok(())}
-        if cx.should_yield(){break}
     }
     Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original fixture render tree release remained pending under its authored caller").into())
 }
@@ -577,6 +596,30 @@ where
     let unprobed = declared.commands.iter().chain(declared.modes.iter().flat_map(|mode| mode.commands.iter())).map(|command| command.id.as_str()).filter(|id| !semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(id) && !probes.iter().any(|probe| probe.verb == *id)).collect::<Vec<_>>();
     assert!(unprobed.is_empty(), "declared command(s) without a probe: {unprobed:?}");
     let findings = probes.iter().flat_map(declared_verb_findings).filter(|finding| !matches!(finding, DeclaredVerbFinding::AgentLaneDiverges { .. })).map(|finding| finding.to_string()).collect::<Vec<_>>();
-    assert!(findings.is_empty(), "{} finding(s) over {} declared verb(s):\n{}", findings.len(), probes.len(), findings.join("\n"));
+    assert!(findings.is_empty(), "{} finding(s) over {} declared verb(s):\n{}\nobserved outcomes of the flagged verbs:\n{}", findings.len(), probes.len(), findings.join("\n"), declared_verb_outcome_report(&probes));
     probes
+}
+
+/// 🔬️ One line of what a dispatch did: the refusal by name, or the settle's lanes, document and config change, host effects and fingerprint.
+fn describe_declared_verb_outcome(outcome: &DeclaredVerbOutcome) -> String {
+    match outcome {
+        DeclaredVerbOutcome::Unreachable { code, detail, .. } => format!("unreachable {code} ({detail})"),
+        DeclaredVerbOutcome::Refused { code, detail, .. } => format!("refused {code} ({detail})"),
+        DeclaredVerbOutcome::Settled(effect) => format!("settled lanes={:?} document={} replaced={} config={} effects={} fingerprint={:016x}", effect.lanes, effect.document_changed, effect.document_replaced, effect.config_changed, effect.host_effects, effect.fingerprint),
+    }
+}
+
+/// 🔬️ The staged and per-argument outcomes of every verb with a finding, so a failing law names what each probe observed.
+fn declared_verb_outcome_report(probes: &[DeclaredVerbProbe]) -> String {
+    probes
+        .iter()
+        .filter(|probe| !declared_verb_findings(probe).is_empty())
+        .flat_map(|probe| {
+            probe.windows.iter().flat_map(move |window| {
+                std::iter::once(format!("{} [{}] staged: {}", probe.verb, window.window, describe_declared_verb_outcome(&window.staged)))
+                    .chain(window.arguments.iter().map(move |argument| format!("{} [{}] `{}` (siblings specified: {}): {} | {}", probe.verb, window.window, argument.argument, argument.others_specified, describe_declared_verb_outcome(&argument.first), describe_declared_verb_outcome(&argument.second))))
+            })
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }

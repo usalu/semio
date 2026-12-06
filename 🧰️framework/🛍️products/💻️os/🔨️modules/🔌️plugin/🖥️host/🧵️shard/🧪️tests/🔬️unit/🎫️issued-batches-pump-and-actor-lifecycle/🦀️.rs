@@ -92,7 +92,7 @@ async fn retain_replay_seed(shard: &mut ShardLoop, actor: ActorId, job: u64) -> 
     for _ in 0..64 {
         let seed = shard.replay_seeds.iter().flatten().find(|seed| seed.actor == actor.0 && seed.job == job).expect("mounted replay seed");
         if matches!(seed.phase, ReplaySeedPhase::Retained) {
-            return seed.authority;
+            return JobTurn { crossings: 1, ..seed.authority };
         }
         shard.granted_budgets.insert(actor.0, IssuedShardTurn::whole(semio_framework_actor::Budget { fuel: 1, wall_ms: 1, ..semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Maintenance) }, semio_framework::kernel::RetainedTurnInput { operation: 1, generation: 1, epoch: 1, work: semio_framework_actor::OriginalActorTurnWork{clock_binding:1,absolute_deadline_us:u64::MAX,fuel:1_000_000}, grant: semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 } }, 1).expect("declared replay authority"));
         assert!(shard.drive_replay_seed().await.expect("replay retention opportunity"));
@@ -132,7 +132,7 @@ fn test_job_operation(actor: ActorId, job: u64, preview_sequence: u64) -> JobOpe
 }
 
 fn test_job_turn(actor: ActorId, job: u64, step_sequence: u64, preview_sequence: u64) -> JobTurn {
-    JobTurn { job, operation: test_job_operation(actor, job, preview_sequence), step_sequence }
+    JobTurn { job, operation: test_job_operation(actor, job, preview_sequence), step_sequence, crossings: 1 }
 }
 
 #[semio_framework_async_macros::async_test]

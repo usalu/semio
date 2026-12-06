@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "nonce": "0123456789abcdef0123456789abcdef",
+  "rest": "Wg==",
+  "cases": [
+    {
+      "name": "wrong-first-offset",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "eA==",
+          "last": true
+        }
+      ],
+      "acks": [
+        {
+          "accepted": true,
+          "index": 1,
+          "offset": 0,
+          "ended": true,
+          "text": "BAD",
+          "origin": "worker-a",
+          "checkpoint": {
+            "pending": [],
+            "started": true
+          }
+        }
+      ],
+      "expected": {
+        "streamed": "x",
+        "remainder": "Z",
+        "bytes": 1
+      }
+    },
+    {
+      "name": "wrong-after-pending",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "4g==",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 1,
+          "offset": 1,
+          "origin": "worker-a",
+          "data": "gqw=",
+          "last": true
+        }
+      ],
+      "acks": [
+        {
+          "accepted": true,
+          "index": 1,
+          "offset": 1,
+          "ended": false,
+          "text": "",
+          "origin": "worker-a",
+          "checkpoint": {
+            "pending": [
+              226
+            ],
+            "started": false
+          }
+        },
+        {
+          "accepted": true,
+          "index": 2,
+          "offset": 4,
+          "ended": true,
+          "text": "BAD",
+          "origin": "worker-a",
+          "checkpoint": {
+            "pending": [],
+            "started": true
+          }
+        }
+      ],
+      "expected": {
+        "streamed": "€",
+        "remainder": "Z",
+        "bytes": 3
+      }
+    }
+  ]
+}

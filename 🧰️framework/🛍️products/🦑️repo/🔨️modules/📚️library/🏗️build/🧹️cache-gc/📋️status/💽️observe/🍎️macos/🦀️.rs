@@ -2,66 +2,15 @@
 
 use super::{blocks, read_text, volume, OwnedJsonSchemaValidator};
 use serde_json::{json,Value};
-use std::{collections::BTreeMap,io::Read,path::Path,process::{Command,Stdio},sync::LazyLock,thread,time::{Duration,Instant}};
+use std::{collections::BTreeMap,path::Path,sync::LazyLock};
 
-static DISK_INFO: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🧬️schema/🔣️.json")).expect("authored disk info schema")["definitions"]["DiskInfo"]["const"].clone());
 static SHARD: LazyLock<Value> = LazyLock::new(||serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json")).expect("authored image shard schema"));
 static EVENT: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| OwnedJsonSchemaValidator::compile(&json!({"definitions":SHARD["definitions"],"$ref":"#/definitions/Event"}).to_string()).expect("authored image shard event schema"));
 
-fn string(key:&str)->&'static str { DISK_INFO[key].as_str().expect("authored diskutil field") }
-
-fn read_diskutil(mount: &Path, cancelled: &dyn Fn() -> bool) -> Option<String> {
-    let mut child = Command::new(string("infoProgram"))
-        .args(DISK_INFO["infoArguments"].as_array()?.iter().map(|value|value.as_str().unwrap()))
-        .arg(mount).env_clear().env("PATH","/usr/bin:/bin:/usr/sbin:/sbin").env("LANG","C").env("LC_ALL","C")
-        .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
-    let stdout=child.stdout.take()?;
-    let output=thread::spawn(move || {
-        let mut data=String::new();
-        stdout.take(128 * 1024 + 1).read_to_string(&mut data).ok()?;
-        (data.len()<=128*1024).then_some(data)
-    });
-    let deadline=Instant::now()+Duration::from_secs(3);
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return output.join().ok().flatten().filter(|_|status.success()),
-            Ok(None) if !cancelled() && Instant::now()<deadline => thread::sleep(Duration::from_millis(5)),
-            _ => { let _=child.kill(); let _=child.wait(); let _=output.join(); return None; }
-        }
-    }
-}
-
-fn field<'a>(plist: &'a str, key: &str, tag: &str) -> Option<&'a str> {
-    let key_tag=format!("<key>{key}</key>");
-    let (_,value)=plist.split_once(&key_tag)?;
-    if value.contains(&key_tag) { return None; }
-    let value=value.trim_start().strip_prefix(&format!("<{tag}>"))?;
-    Some(value.split_once(&format!("</{tag}>"))?.0)
-}
-
-fn xml_string(value: &str) -> Option<String> {
-    let mut decoded=String::with_capacity(value.len());
-    let mut rest=value;
-    while let Some((before,after))=rest.split_once('&') {
-        decoded.push_str(before);
-        let (named,tail)=after.split_once(';')?;
-        decoded.push(match named { "amp"=>'&',"lt"=>'<',"gt"=>'>',"quot"=>'"',"apos"=>'\'', decimal if decimal.starts_with("#x")=>char::from_u32(u32::from_str_radix(&decimal[2..],16).ok()?)?, decimal if decimal.starts_with('#')=>char::from_u32(decimal[1..].parse().ok()?)?, _=>return None });
-        rest=tail;
-    }
-    decoded.push_str(rest);
-    Some(decoded)
-}
-
-fn volume_used(plist: &str, mount: &Path, capacity: u64) -> Option<u64> {
-    if field(plist,string("filesystemTypeKey"),"string")?!=string("darwinFilesystemType") { return None; }
-    let target=xml_string(field(plist,string("mountPointKey"),"string")?)?;
-    if Path::new(&target)!=mount && mount.canonicalize().ok().as_deref()!=Some(Path::new(&target)) { return None; }
-    let used=field(plist,string("volumeUsedKey"),"integer")?.parse().ok()?;
-    (used>0 && used<=capacity).then_some(used)
-}
-
-pub(super) fn mounted_use(mount: &Path, total: u64, _: u64, cancelled: &dyn Fn() -> bool) -> Option<u64> {
-    volume_used(&read_diskutil(mount,cancelled)?,mount,total)
+pub(super) fn mounted_use(mount: &Path, capacity: u64, _: u64, cancelled: &dyn Fn() -> bool) -> Option<u64> {
+    if cancelled() { return None; }
+    semio_framework_repo_preflight::physical::apfs_volume_used_bytes(mount)
+        .ok().flatten().filter(|used| *used > 0 && *used <= capacity && !cancelled())
 }
 
 fn layouts(log:&str, maximum:usize, cancelled:&dyn Fn()->bool) -> Option<BTreeMap<String,String>> {
@@ -114,21 +63,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn apfs_volume_matches_the_shared_cache_usage_fixture() {
-        let usage: Value = serde_json::from_str(include_str!("../../../🧪️tests/📁️directory/usage.json")).expect("authored cache usage fixture");
-        let plist = format!("<plist><dict><key>MountPoint</key><string>{}</string><key>FilesystemType</key><string>{}</string><key>CapacityInUse</key><integer>{}</integer></dict></plist>",
-            usage["plist"]["MountPoint"].as_str().unwrap(), usage["plist"]["FilesystemType"].as_str().unwrap(), usage["plist"]["CapacityInUse"].as_u64().unwrap());
-        let mount = Path::new(usage["mount"].as_str().unwrap());
-        let capacity = usage["expected"]["capacityBytes"].as_u64().unwrap();
-        assert_eq!(volume_used(&plist, mount, capacity), usage["expected"]["usedBytes"].as_u64());
-        assert_eq!(volume_used(&plist, &mount.with_extension("foreign"), capacity), None);
-    }
-
-    #[test]
-    fn apfs_volume_binds_the_mount_path_and_handles_xml_entities() {
-        let plist="<plist><dict><key>MountPoint</key><string>/mount&amp; é</string><key>CapacityInUse</key><integer>2048</integer><key>FilesystemType</key><string>apfs</string></dict></plist>";
-        assert_eq!(volume_used(plist,Path::new("/mount& é"),4096),Some(2048));
-        assert_eq!(volume_used(plist,Path::new("/different"),4096),None);
-        assert_eq!(volume_used(plist,Path::new("/mount& é"),1024),None);
+    fn mounted_apfs_allocation_matches_the_independent_volume_fixture() {
+        let fixture: Value = serde_json::from_str(include_str!("../../../🧪️tests/📁️directory/apfs-volume.json")).unwrap();
+        assert_eq!(mounted_use(Path::new(env!("CARGO_MANIFEST_DIR")), u64::MAX, 0, &|| false), None);
+        if let Some(path) = std::env::var_os("SEMIO_TEST_APFS_VOLUME") {
+            let mount = Path::new(&path);
+            let observed: u64 = std::env::var("SEMIO_TEST_APFS_USED").unwrap().parse().unwrap();
+            for query in fixture["queries"].as_array().unwrap() {
+                let capacity = if query["capacity"] == "volume" { fixture["maximumBytes"].as_u64().unwrap() } else { observed-1 };
+                let expected = (query["result"] == "observed").then_some(observed);
+                let path = mount.join(query["path"].as_str().unwrap());
+                assert_eq!(mounted_use(&path, capacity, 0, &|| query["cancelled"].as_bool().unwrap()), expected);
+            }
+        }
     }
 }

@@ -1,0 +1,421 @@
+//! 🚪️ Selects and issues one native retained grant against a fresh host and locked roster.
+
+pub use semio_framework_capacity_ledger::{CommandScope,ScopedOutcome};
+
+#[path = "policy.rs"]
+mod policy;
+
+mod learning;
+
+use semio_framework_capacity_lanes as lanes;
+use semio_framework_capacity_ledger::{AdmissionReceipt, BorrowedAdmission, HolderSample, LedgerTransaction, Value};
+use semio_framework_capacity_run_request::{self as request, Plan, Policy, Prepared, ReservationMode};
+use semio_framework_capacity_sampling::{self as sampling, Sample};
+use semio_framework_schema_validator::OwnedJsonSchemaValidator;
+use serde_json::json;
+use std::{io, path::Path, sync::LazyLock, time::{Duration, Instant}};
+
+/// 📐️ The authored host gate policy used for the request, lane and plan together.
+pub struct GatePolicy {
+    plan: Policy,
+    lanes: lanes::Policy,
+    poll: Duration,
+    progress: Duration,
+    lock_wait: Duration,
+    maximum_sample_age: u64,
+    maximum_waiters: usize,
+}
+
+impl GatePolicy {
+    /// 📝 The already-validated policy for preparing a public request.
+    pub fn request_policy(&self)->&Policy { &self.plan }
+
+    /// 🌋️ Uses the same policy pressure and swap law as the admission evaluator.
+    pub fn pressured(&self,host:&Value)->bool { semio_framework_capacity_decision::under_pressure(self.plan.document(),host) }
+
+    pub fn from_host_policy(source: &[u8]) -> Result<Self, Error> {
+        Self::from_policy(Policy::from_host_policy(source).map_err(Error::Request)?)
+    }
+
+    /// 📜 Validates the decoded repository policy once for both admission and planning.
+    pub fn from_document(host: Value) -> Result<Self, Error> {
+        Self::from_policy(Policy::from_document(host).map_err(Error::Request)?)
+    }
+
+    fn from_policy(plan: Policy) -> Result<Self, Error> {
+        let wait = &plan.document()["wait"];
+        let positive = |name| wait[name].as_u64().filter(|value| *value > 0).ok_or(Error::InvalidObservation("capacity timing"));
+        Ok(Self {
+            poll: Duration::from_millis(positive("pollMilliseconds")?), progress: Duration::from_millis(positive("progressMilliseconds")?),
+            lock_wait: Duration::from_millis(positive("lockStaleMilliseconds")?), maximum_sample_age: positive("sampleMaximumAgeMilliseconds")?,
+            maximum_waiters: usize::try_from(positive("maximumWaiters")?).map_err(io::Error::other).map_err(Error::Ledger)?,
+            plan, lanes: policy::lanes_policy(),
+        })
+    }
+
+    pub fn monitor(&self) -> Result<semio_framework_capacity_ledger::MonitorPolicy, Error> {
+        let wait = &self.plan.document()["wait"];
+        let duration = |name| wait[name].as_u64().map(Duration::from_millis).ok_or(Error::InvalidObservation("holder timing"));
+        Ok(semio_framework_capacity_ledger::MonitorPolicy::new(duration("heartbeatMilliseconds")?, self.poll,
+            duration("staleMilliseconds")?, self.lock_wait)?)
+    }
+
+    pub fn sample_host(&self, previous: &Value, total: Option<u64>, cores: Option<u64>, now: &dyn Fn() -> u64,
+        query: &sampling::Probe<'_>, cancelled: &dyn Fn() -> bool) -> Option<Sample> {
+        sampling::sample(self.plan.document(), previous, total, cores, now, query, cancelled)
+    }
+}
+
+/// 🪪️ Samples current boot and process birth using the native host identity reader.
+pub fn observe_holder(pid: u64) -> Option<HolderSample> {
+    let owner = semio_framework_process_identity::observe(pid)?;
+    Some(HolderSample { pid:owner.pid, start_ms:owner.start_ms, boot_at_ms:owner.boot_at_ms,
+        now_ms:owner.now_ms, observed_megabytes:None })
+}
+
+/// 🧭️ An issued session contribution to queue fairness.
+pub struct Session {
+    address: String,
+    weight: u64,
+}
+
+impl Session {
+    pub fn new(address: &str, weight: u64) -> Result<Self, Error> {
+        static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
+            let properties = &sampling::SCHEMA["definitions"]["Waiter"]["properties"];
+            OwnedJsonSchemaValidator::compile(&json!({"type":"object","required":["session","weight"],
+                "properties":{"session":properties["session"],"weight":properties["weight"]}}).to_string())
+                .expect("closed session address and weight")
+        });
+        VALIDATOR.validate_json(&json!({"session":address,"weight":weight}).to_string())
+            .map_err(|_| Error::InvalidObservation("capacity session"))?;
+        Ok(Self { address:address.into(), weight })
+    }
+}
+
+/// 🧰️ The gate caller's existing physical and cancellation authorities.
+pub struct Ports<'a> {
+    pub session: Option<&'a Session>,
+    pub sample: &'a mut dyn FnMut() -> Option<Sample>,
+    pub holder: &'a dyn Fn(u64) -> Option<HolderSample>,
+    pub now: &'a dyn Fn() -> u64,
+    pub warden: &'a dyn Fn() -> io::Result<Option<Value>>,
+    pub cancelled: &'a dyn Fn() -> bool,
+    pub progress: &'a mut dyn FnMut(&Wait),
+    pub deadline: Option<Instant>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Wait {
+    FreshSample,
+    Ledger,
+    Warden,
+    Capacity(String),
+    Lane,
+    Loan,
+    ExactReservation,
+}
+
+#[derive(Debug)]
+pub enum Error {
+    Cancelled,
+    Deadline,
+    Unavailable(&'static str),
+    InvalidObservation(&'static str),
+    Refused(String),
+    Request(request::Error),
+    Ledger(io::Error),
+    Cleanup { prior: Box<Error>, source: io::Error },
+}
+
+impl From<io::Error> for Error {
+    fn from(error: io::Error) -> Self {
+        if error.kind() == io::ErrorKind::Interrupted { Self::Cancelled } else { Self::Ledger(error) }
+    }
+}
+
+/// 📜️ A physical booking and the tool's nominal plan from the same closed decision.
+pub struct Grant {
+    pub receipt: AdmissionReceipt,
+    pub plan: Plan,
+    pub reserved_megabytes: u64,
+    available_megabytes:u64,
+    wire_plan: String,
+    minimum: semio_framework_capacity_ledger::Minimum,
+    learning: Option<learning::Class>,
+}
+
+impl Grant {
+    /// 📣 Describes this physical booking using the sample from its admission decision.
+    pub fn admission_message(&self,operation:&str,language:&str)->Option<String>{
+        Some(sampling::SCHEMA["definitions"]["Messages"]["const"][language]["admitted"].as_str()?
+            .replace("{operation}",operation).replace("{jobs}",&self.plan.jobs.to_string())
+            .replace("{reserved}",&self.reserved_megabytes.to_string()).replace("{available}",&self.available_megabytes.to_string())
+            .replace("{floor}",&self.plan.floor_megabytes.to_string()))
+    }
+
+    pub fn run_with_start(
+        self, command: std::process::Command, policy: &semio_framework_capacity_ledger::MonitorPolicy,
+        observe: &(dyn Fn(u64) -> Option<HolderSample> + Sync),
+        stop: &(dyn Fn() -> Option<semio_framework_capacity_ledger::Stop> + Sync),
+        start: &dyn Fn() -> io::Result<()>,
+    ) -> Result<i32, semio_framework_capacity_ledger::ExecuteError> {
+        self.receipt.run_with_start(&self.wire_plan,self.minimum,command,policy,observe,stop,start)
+    }
+    /// 📸️ Keeps the one physical booking for every admitted stage of a bounded capture.
+    pub fn run_scope<T>(self,policy:&semio_framework_capacity_ledger::MonitorPolicy,
+        observe:&(dyn Fn(u64)->Option<HolderSample>+Sync),stop:&(dyn Fn()->Option<semio_framework_capacity_ledger::Stop>+Sync),
+        body:impl FnOnce(&CommandScope<'_>)->T,
+    )->Result<ScopedOutcome<T>,semio_framework_capacity_ledger::ExecuteError>{
+        self.receipt.run_scope(&self.wire_plan,self.minimum,policy,observe,stop,body)
+    }
+
+}
+
+#[derive(Clone, Copy)]
+enum Ownership<'a> {
+    Ordinary,
+    FixedRebuild,
+    GraphPlan,
+    Supplemental(&'a BorrowedAdmission),
+}
+
+struct Pending<'a> {
+    root: &'a Path,
+    prepared: &'a Prepared,
+    waiter: Value,
+    wire: Vec<u8>,
+    owner: HolderSample,
+    arrived_at: u64,
+    minimum_memory: u64,
+    retained: bool,
+    published: bool,
+    ownership: Ownership<'a>,
+}
+
+impl<'a> Pending<'a> {
+    #[cfg(test)]
+    fn new(root: &'a Path, prepared: &'a Prepared, owner: HolderSample, session: Option<&Session>) -> Result<Self, Error> {
+        Self::with_ownership(root, prepared, owner, session, Ownership::Ordinary)
+    }
+
+    fn with_ownership(root: &'a Path, prepared: &'a Prepared, owner: HolderSample, session: Option<&Session>,
+        ownership: Ownership<'a>,
+    ) -> Result<Self, Error> {
+        if owner.pid != u64::from(std::process::id()) || owner.start_ms == 0 || owner.start_ms > owner.now_ms {
+            return Err(Error::InvalidObservation("holder identity"));
+        }
+        let typed=&prepared.request;
+        let request: Value = serde_json::from_str(&typed.wire().map_err(Error::Request)?).map_err(io::Error::other)?;
+        let graph_sizing=typed.graph_plan_sizing();
+        if graph_sizing.is_some()!=matches!(ownership, Ownership::GraphPlan) {
+            return Err(Error::Unavailable("dedicated graph plan owner required"));
+        }
+        let retained=match prepared.reservation {
+            ReservationMode::Policy if graph_sizing.is_some() && typed.retain_reservation => true,
+            ReservationMode::Exact { memory,cpu,.. } if typed.retain_reservation && typed.minimum_jobs==1 && typed.preferred_jobs==1
+                && typed.fixed_megabytes==0 && typed.per_job_megabytes==memory && typed.minimum_megabytes==Some(memory)
+                && typed.cpu_per_job==cpu => true,
+            ReservationMode::Policy if !typed.retain_reservation => false,
+            _ => return Err(Error::Unavailable("changed capacity request")),
+        };
+        if matches!(ownership, Ownership::FixedRebuild)
+            && (!retained || typed.operation != "command" || typed.priority != request::Priority::Interactive)
+        { return Err(Error::Unavailable("fixed rebuild requires a retained interactive command")); }
+        if matches!(ownership, Ownership::Supplemental(_)) && (retained || typed.operation != "cargo-growth") {
+            return Err(Error::Unavailable("fixed rebuild borrowing requires a supplemental request"));
+        }
+        let minimum_memory=typed.minimum_booking().map_err(Error::Request)?;
+        let maximum_age=sampling::SCHEMA["definitions"]["Protocol"]["const"]["queuedSinceMaximumMilliseconds"]
+            .as_u64().expect("capacity retry age");
+        let arrived_at=graph_sizing.and_then(|sizing| sizing.queued_since_ms)
+            .map_or(owner.now_ms, |since| since.clamp(owner.now_ms.saturating_sub(maximum_age),owner.now_ms));
+        let mut waiter = json!({"request":request,"pid":owner.pid,"startMs":owner.start_ms,"arrivedAtMs":arrived_at});
+        if let Some(session) = session {
+            waiter["session"] = session.address.as_str().into();
+            waiter["weight"] = session.weight.into();
+        }
+        let wire = serde_json::to_vec(&waiter).map_err(io::Error::other)?;
+        Ok(Self { root, prepared, waiter, wire, owner, arrived_at, minimum_memory, retained, published:false, ownership })
+    }
+
+    fn withdraw(&self, policy: &GatePolicy) -> io::Result<()> {
+        if !self.published { return Ok(()); }
+        let until = Instant::now()+policy.lock_wait;
+        loop {
+            if let Some(mut transaction) = LedgerTransaction::try_acquire(self.root)? {
+                transaction.withdraw(&self.wire)?;
+                return Ok(());
+            }
+            if Instant::now() >= until { return Err(io::ErrorKind::TimedOut.into()); }
+            std::thread::sleep(Duration::from_millis(25).min(policy.poll));
+        }
+    }
+
+    fn fresh(&self, host: &Value, now: u64, policy: &GatePolicy) -> bool {
+        host["atMs"].as_u64().and_then(|sampled| now.checked_sub(sampled)).is_some_and(|age| age <= policy.maximum_sample_age)
+    }
+
+    fn attempt(&mut self, policy: &GatePolicy, ports: &mut Ports<'_>) -> Result<Result<Grant, Wait>, Error> {
+        let Some(sample) = (ports.sample)() else { return Ok(Err(Wait::FreshSample)); };
+        let host = &sample.host;
+        if !self.fresh(host, (ports.now)(), policy) { return Ok(Err(Wait::FreshSample)); }
+        semio_framework_capacity_schema::Definition::Host.validator().validate_json(&host.to_string()).map_err(|_| Error::InvalidObservation("host sample shape"))?;
+        let warden = (ports.warden)()?;
+        let holder = (ports.holder)(self.owner.pid).ok_or(Error::InvalidObservation("holder lost"))?;
+        if holder.pid != self.owner.pid || holder.start_ms != self.owner.start_ms {
+            return Err(Error::InvalidObservation("holder changed"));
+        }
+        checkpoint(ports)?;
+        let Some(mut transaction) = LedgerTransaction::try_acquire(self.root)? else { return Ok(Err(Wait::Ledger)); };
+        let mut roster = transaction.roster(ports.cancelled)?;
+        if let Ownership::Supplemental(parent) = self.ownership {
+            if !roster.grants.iter().any(|grant| parent.matches_fixed_rebuild_scope(grant)) {
+                return Err(Error::Unavailable("fixed rebuild reservation lost"));
+            }
+        }
+        if !self.published {
+            if roster.waiters.len() >= policy.maximum_waiters { return Err(Error::Refused("capacity queue full".into())); }
+            transaction.enqueue(&self.wire)?;
+            self.published = true;
+            if !roster.waiters.iter().any(|row| row == &self.waiter) { roster.waiters.push(self.waiter.clone()); }
+        }
+        let at = (ports.now)();
+        if !self.fresh(host, at, policy) { return Ok(Err(Wait::FreshSample)); }
+        if policy::warden_holds(warden.as_ref(), self.minimum_memory, &self.prepared.request.operation, at)? { return Ok(Err(Wait::Warden)); }
+        let (jobs, memory) = match policy::pick(policy, self, host, &roster, at, ports.cancelled)? {
+            policy::Choice::Admit {jobs,memory} => (jobs,memory),
+            policy::Choice::Wait(reason) => return Ok(Err(reason)),
+        };
+        let current = (ports.now)();
+        if !self.fresh(host, current, policy) { return Ok(Err(Wait::FreshSample)); }
+        checkpoint(ports)?;
+        let total = host["totalMegabytes"].as_u64().ok_or(Error::InvalidObservation("host total"))?;
+        let available_megabytes=host["availableMegabytes"].as_u64().ok_or(Error::InvalidObservation("host available"))?;
+        let plan = if matches!(self.ownership, Ownership::GraphPlan) {
+            self.prepared.request.graph_plan_booking(total, memory, &policy.plan)
+        } else {
+            self.prepared.request.plan(total, jobs, &policy.plan)
+        }.map_err(Error::Request)?;
+        let wire_plan=plan.wire().map_err(Error::Request)?;
+        let mut row = json!({"revision":1,"id":self.prepared.request.id,"operation":self.prepared.request.operation,
+            "jobs":jobs,"cpu":plan.cpu,"reservedMegabytes":memory,"admittedAtMs":current,"observedMegabytes":null,
+            "pid":holder.pid,"startMs":holder.start_ms,"bootAtMs":holder.boot_at_ms,
+            "priority":self.waiter["request"]["priority"],"arrivedAtMs":self.arrived_at,"plan":serde_json::from_str::<Value>(&wire_plan).map_err(io::Error::other)?});
+        for name in ["rampMilliseconds","rampSlot","curveMegabytes","label"] {
+            if let Some(value)=self.waiter["request"].get(name) {row[name]=value.clone();}
+        }
+        if self.retained { row["retainReservation"]=true.into(); }
+        if let Some(session) = self.waiter.get("session") { row["session"] = session.clone(); }
+        if let Some(cwd) = self.prepared.cwd().to_str() { row["checkout"] = cwd.into(); }
+        let wire = serde_json::to_vec(&row).map_err(io::Error::other)?;
+        checkpoint(ports)?;
+        let receipt = match self.ownership {
+            Ownership::FixedRebuild => transaction.admit_fixed_rebuild(&self.wire, &wire, learning::measure_attached),
+            Ownership::GraphPlan => transaction.admit_graph_plan(&self.wire, &wire, learning::measure_attached),
+            _ if self.retained => transaction.admit_held(&self.wire, &wire, Some(learning::measure_attached)),
+            _ => transaction.admit_planned(&self.wire, &wire),
+        }?;
+        self.published = false;
+        let minimum=semio_framework_capacity_ledger::Minimum {memory,cpu:plan.cpu};
+        let learning=learning::Class::new(self.prepared,policy,host,jobs,total);
+        Ok(Ok(Grant { receipt,plan,reserved_megabytes:memory,available_megabytes,wire_plan,minimum,learning }))
+    }
+}
+
+fn checkpoint(ports: &Ports<'_>) -> Result<(), Error> {
+    if (ports.cancelled)() { Err(Error::Cancelled) }
+    else if ports.deadline.is_some_and(|deadline| Instant::now() >= deadline) { Err(Error::Deadline) }
+    else { Ok(()) }
+}
+
+fn wait_turn(delay: Duration, ports: &Ports<'_>) -> Result<(), Error> {
+    let end = Instant::now().checked_add(delay).ok_or(Error::InvalidObservation("capacity poll interval"))?;
+    loop {
+        checkpoint(ports)?;
+        let remaining = end.saturating_duration_since(Instant::now());
+        if remaining.is_zero() { return Ok(()); }
+        std::thread::sleep(remaining.min(Duration::from_millis(25)));
+    }
+}
+
+fn run_turns(pending: &mut Pending<'_>, policy: &GatePolicy, ports: &mut Ports<'_>) -> Result<Grant, Error> {
+    let mut last = None;
+    loop {
+        checkpoint(ports)?;
+        match pending.attempt(policy, ports)? {
+            Ok(admitted) => return Ok(admitted),
+            Err(reason) => {
+                if last.as_ref().is_none_or(|(time, previous): &(Instant, Wait)| previous != &reason || time.elapsed() >= policy.progress) {
+                    (ports.progress)(&reason);
+                    last = Some((Instant::now(), reason));
+                }
+            }
+        }
+        wait_turn(policy.poll, ports)?;
+    }
+}
+
+/// 🎟️ Waits for an exact fresh reservation within a caller-owned native ledger.
+pub fn wait_exact(root: &Path, prepared: &Prepared, policy: &GatePolicy, ports: Ports<'_>) -> Result<Grant, Error> {
+    if !matches!(prepared.reservation,ReservationMode::Exact { .. }) { return Err(Error::Unavailable("policy-sized capacity")); }
+    wait_owned(root,prepared,policy,ports)
+}
+
+/// 🎟️ Leases the owned resources actually selected for an authored explicit or policy-sized request.
+pub fn wait_owned(root: &Path, prepared: &Prepared, policy: &GatePolicy, ports: Ports<'_>) -> Result<Grant, Error> {
+    wait_with_ownership(root, prepared, policy, ports, Ownership::Ordinary)
+}
+
+/// 🏗️ Issues a rebuild scope only for an ordinary exact paid interactive command.
+pub fn wait_command(root: &Path, prepared: &Prepared, policy: &GatePolicy, ports: Ports<'_>) -> Result<Grant, Error> {
+    if matches!(prepared.reservation, ReservationMode::Exact { requires_fresh: false, .. })
+        && !prepared.unit_sized && prepared.request.operation == "command"
+        && prepared.request.priority == request::Priority::Interactive
+    {
+        return wait_fixed_rebuild(root, prepared, policy, ports);
+    }
+    wait_owned(root, prepared, policy, ports)
+}
+
+/// 🧱 Leases a fixed, fully paid rebuild scope for one retained interactive command.
+pub fn wait_fixed_rebuild(root: &Path, prepared: &Prepared, policy: &GatePolicy, ports: Ports<'_>) -> Result<Grant, Error> {
+    wait_with_ownership(root, prepared, policy, ports, Ownership::FixedRebuild)
+}
+
+/// 🏡 Waits through the shared queue for the actual paid resident graph booking.
+pub fn wait_graph_plan(root: &Path, prepared: &Prepared, policy: &GatePolicy, ports: Ports<'_>) -> Result<Grant, Error> {
+    wait_with_ownership(root, prepared, policy, ports, Ownership::GraphPlan)
+}
+
+/// 🌱 Adds only the requested supplement while the same fixed scope is present in the locked roster.
+pub fn wait_supplemental(root: &Path, prepared: &Prepared, policy: &GatePolicy, ports: Ports<'_>,
+    parent: Option<&BorrowedAdmission>,
+) -> Result<Grant, Error> {
+    let ownership = parent.filter(|parent| parent.is_fixed_rebuild_scope()).map_or(Ownership::Ordinary, Ownership::Supplemental);
+    wait_with_ownership(root, prepared, policy, ports, ownership)
+}
+
+fn wait_with_ownership(root: &Path, prepared: &Prepared, policy: &GatePolicy, mut ports: Ports<'_>, ownership: Ownership<'_>) -> Result<Grant, Error> {
+    checkpoint(&ports)?;
+    if policy.plan.document()["enabled"] != true { return Err(Error::Unavailable("disabled host capacity policy")); }
+    let owner = (ports.holder)(u64::from(std::process::id())).ok_or(Error::InvalidObservation("holder unavailable"))?;
+    let mut pending = Pending::with_ownership(root, prepared, owner, ports.session, ownership)?;
+    match run_turns(&mut pending, policy, &mut ports) {
+        Ok(admitted) => Ok(admitted),
+        Err(prior) => match pending.withdraw(policy) {
+            Ok(()) => Err(prior),
+            Err(source) => Err(Error::Cleanup { prior: Box::new(prior), source }),
+        },
+    }
+}
+
+#[path = "inheritance.rs"]
+mod inheritance;
+pub mod growth;
+pub mod graph_plan;
+pub use inheritance::{run_inherited,run_inherited_command,run_inherited_scope,InheritedError};
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

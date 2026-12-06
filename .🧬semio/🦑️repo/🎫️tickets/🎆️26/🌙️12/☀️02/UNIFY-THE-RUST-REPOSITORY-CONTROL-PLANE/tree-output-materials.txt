@@ -1,0 +1,6 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/🎨️rendering/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/🧪️tests/🌳️monorepo-tree-build/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🧪️tests/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🧪️tests/json-output.json

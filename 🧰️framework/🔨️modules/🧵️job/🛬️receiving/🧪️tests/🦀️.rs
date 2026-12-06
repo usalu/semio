@@ -105,7 +105,7 @@ fn original_context_retirement_after_cancel_keeps_ledger_deadline_fuel_and_exact
    let deadline=if case["deadlineOpen"].as_bool().unwrap(){cx.deadline_us()}else{0};let before=cx.retained_progress();
    let result:Result<(),OriginalTurnFailure>=cx.with_original_work_loan(case["fuel"].as_u64().unwrap(),deadline,|cx|cx.with_original_retirement(|cx|{
     let mut outcome=None;let mut child=None;
-    let(result,heap)=observe_heap(||{let quote=(RetainedCloneGrant{maximum_items:8,maximum_copy_bytes:8192,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:64},cx.fuel_remaining().min(6));cx.with_native_retirement_receiving(&mut outcome,quote,|control,body_grant|{visited.set(true);assert_eq!(Some((control.ledger_identity(),control.retirement_recipient_identity().unwrap())),identity);child=Some(retire_original_text(&mut close,&mut frame,control,body_grant));Ok(())})});
+    let(result,heap)=observe_heap(||{let quote=(RetainedCloneGrant{maximum_items:8,maximum_copy_bytes:8192,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:64},cx.fuel_remaining().min(6));cx.with_native_retirement_receiving(&mut outcome,quote,|control,body_grant,_work|{visited.set(true);assert_eq!(Some((control.ledger_identity(),control.retirement_recipient_identity().unwrap())),identity);child=Some(retire_original_text(&mut close,&mut frame,control,body_grant));Ok(())})});
     match result{Ok(true)=>{source_received(outcome);let turn=child.expect("actual retirement result is retained");let p=turn.result.unwrap().progress();assert_eq!((heap.0,heap.1),(p.retained_capacity_bytes,p.released_bytes));},Ok(false)=>{assert!(outcome.is_none()&&child.is_none());assert_eq!((heap.0,heap.1),(0,0));},Err(failure)=>{assert!(!case["visited"].as_bool().unwrap());assert_eq!(failure.retained_progress(),Default::default());assert!(outcome.is_none()&&child.is_none());assert_eq!((heap.0,heap.1),(0,0));}}Ok(())
    }));
    initial=delta(cx.retained_progress(),before);if let Err(failure)=result{assert!(!case["visited"].as_bool().unwrap());assert_eq!(failure.retained_progress(),Default::default())}Ok(())
@@ -114,7 +114,7 @@ fn original_context_retirement_after_cancel_keeps_ledger_deadline_fuel_and_exact
    if close.terminal_is_empty()&&!frame.has_pending_recovery(){break}
    let admitted=owner.owned_bytes();let mut actual=Default::default();caller.refreshed_turn_with_decoder(grant,&mut owner,|cx|cx.with_original_retirement(|cx|{
     let before=cx.retained_progress();let mut outcome=None;let mut child=None;
-    let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{let body=cx.retained_grant().maximum_copy_bytes;let quote=StepContext::native_retirement_quote(close.selected_demand(body)?,close.next_computational_work(body)?.max(1));cx.with_native_retirement_receiving(&mut outcome,quote,|control,body_grant|{assert_eq!(Some((control.ledger_identity(),control.retirement_recipient_identity().unwrap())),identity);child=Some(retire_original_text(&mut close,&mut frame,control,RetainedCloneGrant{maximum_copy_bytes:body,..body_grant}));Ok(())})});assert!(result?);source_received(outcome);let p=child.expect("funded original retirement ran").result.unwrap().progress();actual=delta(cx.retained_progress(),before);assert!(!heap.overflowed);assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));assert!(actual.fits(grant));Ok(())
+    let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{let body=cx.retained_grant().maximum_copy_bytes;let quote=StepContext::native_retirement_quote(close.selected_demand(body)?,close.next_computational_work(body)?.max(1));cx.with_native_retirement_receiving(&mut outcome,quote,|control,body_grant,_work|{assert_eq!(Some((control.ledger_identity(),control.retirement_recipient_identity().unwrap())),identity);child=Some(retire_original_text(&mut close,&mut frame,control,RetainedCloneGrant{maximum_copy_bytes:body,..body_grant}));Ok(())})});assert!(result?);source_received(outcome);let p=child.expect("funded original retirement ran").result.unwrap().progress();actual=delta(cx.retained_progress(),before);assert!(!heap.overflowed);assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));assert!(actual.fits(grant));Ok(())
    })).unwrap();assert_eq!(owner.owned_bytes()-admitted,actual.retained_capacity_bytes);
   }
   assert!(close.terminal_is_empty()&&!frame.has_pending_recovery());assert_eq!(owner.receiving_identity(),identity);close_decoder(&mut caller,&mut owner,grant);caller.retire(stock);
@@ -169,12 +169,12 @@ fn cancelled_source_recovers_actual_pending_child_with_same_construction_issuer(
   cx.original_cancel_token().cancel_now();
   semio_framework_job_context::testkit::with_retained_receipt_policy(cx,|cx|->Result<(),OriginalTurnFailure>{
    let narrow=RetainedCloneGrant{maximum_items:1,..cx.retained_grant()};cx.narrow_original_work_budget(StepBudget::new(cx.fuel_remaining(),cx.deadline_us(),narrow))?;
-   let quote=(cx.retained_grant(),cx.fuel_remaining());assert!(!cx.with_native_retirement_receiving(&mut denied,quote,|_,_|{visited=true;Ok(())})?);Ok(())
+   let quote=(cx.retained_grant(),cx.fuel_remaining());assert!(!cx.with_native_retirement_receiving(&mut denied,quote,|_,_,_|{visited=true;Ok(())})?);Ok(())
   })?;
   assert!(!visited&&denied.is_none());
   cx.with_original_retirement(|cx|{
    let before=cx.retained_progress();let work=cx.original_work_units_spent();
-   assert!(cx.with_native_retirement_receiving(&mut outcome,StepContext::native_retirement_quote(RetirementDemand{depth:1,..Default::default()},1),|control,body_grant|{
+   assert!(cx.with_native_retirement_receiving(&mut outcome,StepContext::native_retirement_quote(RetirementDemand{depth:1,..Default::default()},1),|control,body_grant,_work|{
     assert_eq!(Some((control.ledger_identity(),control.retirement_recipient_identity().unwrap())),identity);
     control.resolve_unallocated_receiving_child(&mut frame,reply.take().unwrap()).unwrap();
     let turn=control.finish_receiving(&mut frame);assert_eq!(turn.work,1);assert_eq!(turn.result.unwrap().copied_items,1);Ok(())
@@ -188,11 +188,11 @@ fn cancelled_source_recovers_actual_pending_child_with_same_construction_issuer(
  let expected=typed_fixture["value"].as_u64().unwrap();let mut typed=None;let mut typed_visited=false;
  let exact=OriginalNativeReceivingOutcome::<u64>::typed_placement().unwrap();let narrow=RetainedCloneGrant{maximum_copy_bytes:exact.copied_bytes-1,..stock};
  caller.refreshed_turn_with_decoder(narrow,&mut owner,|cx|cx.with_original_retirement(|cx|{
-  let quote=(cx.retained_grant(),cx.fuel_remaining());assert!(!cx.with_native_retirement_receiving_value(&mut typed,quote,|_,_|{typed_visited=true;Ok(expected)})?);Ok(())
+  let quote=(cx.retained_grant(),cx.fuel_remaining());assert!(!cx.with_native_retirement_receiving_value(&mut typed,quote,|_,_,_|{typed_visited=true;Ok(expected)})?);Ok(())
  })).unwrap();assert!(!typed_visited&&typed.is_none());
  for _ in 0..stock.maximum_items{if typed.is_some(){break}caller.refreshed_turn_with_decoder(stock,&mut owner,|cx|cx.with_original_retirement(|cx|{
   let before=cx.retained_progress();
-  let(result,witness)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_native_retirement_receiving_value(&mut typed,StepContext::native_retirement_quote(RetirementDemand{depth:1,..Default::default()},1),|control,_grant|{
+  let(result,witness)=semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_native_retirement_receiving_value(&mut typed,StepContext::native_retirement_quote(RetirementDemand{depth:1,..Default::default()},1),|control,_grant,_work|{
    typed_visited=true;assert_eq!(Some((control.ledger_identity(),control.retirement_recipient_identity().unwrap())),identity);Ok(expected)
   }));
   assert!(!witness.overflowed);let heap=(witness.requested_bytes,witness.released_bytes);

@@ -451,6 +451,7 @@ pub struct SessionLog {
     marks_loaded: bool,
     tracker: Tracker,
     known: bool,
+    may_open_path: bool,
 }
 
 impl SessionLog {
@@ -459,17 +460,23 @@ impl SessionLog {
         let stem = log_stem(session_id);
         for (segment, _) in segments(directory, &stem) { let _ = std::fs::remove_file(segment_path(directory, &stem, segment)); }
         let _ = std::fs::remove_file(marks_path(directory, &stem));
-        Self { directory: directory.to_path_buf(), stem, end: 0, ring: VecDeque::new(), ring_start: 0, hot: true, writer: None, unwritten: Vec::new(), reader: None, marks: VecDeque::new(), marks_loaded: true, tracker: Tracker::new(ready), known: true }
+        Self { directory: directory.to_path_buf(), stem, end: 0, ring: VecDeque::new(), ring_start: 0, hot: true, writer: None, unwritten: Vec::new(), reader: None, marks: VecDeque::new(), marks_loaded: true, tracker: Tracker::new(ready), known: true, may_open_path: true }
     }
 
     /// ♻️ The log an earlier daemon left for a session: files only, read when someone asks.
     pub fn restore(directory: &Path, session_id: &str) -> Self {
         let stem = log_stem(session_id);
         let end = segments(directory, &stem).last().map_or(0, |(segment, length)| segment * SEGMENT_BYTES + length);
-        Self { directory: directory.to_path_buf(), stem, end, ring: VecDeque::new(), ring_start: end, hot: false, writer: None, unwritten: Vec::new(), reader: None, marks: VecDeque::new(), marks_loaded: false, tracker: Tracker::new(None), known: false }
+        Self { directory: directory.to_path_buf(), stem, end, ring: VecDeque::new(), ring_start: end, hot: false, writer: None, unwritten: Vec::new(), reader: None, marks: VecDeque::new(), marks_loaded: false, tracker: Tracker::new(None), known: false, may_open_path: true }
     }
 
     pub fn end(&self) -> u64 { self.end }
+
+    /// 📻 Keeps the in-memory stream and any already-open predecessor files.
+    pub fn abandon_path(&mut self) {
+        self.may_open_path = false;
+        self.marks_loaded = true;
+    }
 
     pub fn tracker(&mut self) -> &mut Tracker { &mut self.tracker }
 
@@ -484,7 +491,9 @@ impl SessionLog {
         if !self.hot { self.hot = true; self.ring.clear(); self.ring_start = self.end; }
         self.tracker.feed(data, self.end);
         for mark in self.tracker.take_marks() {
-            if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(marks_path(&self.directory, &self.stem)) { let _ = writeln!(file, "{} {}", mark.offset, hex(&mark.preamble)); }
+            if self.may_open_path {
+                if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(marks_path(&self.directory, &self.stem)) { let _ = writeln!(file, "{} {}", mark.offset, hex(&mark.preamble)); }
+            }
             self.marks.push_back(mark);
         }
         self.ring.extend(data);
@@ -507,7 +516,7 @@ impl SessionLog {
         while !rest.is_empty() {
             let segment = from / SEGMENT_BYTES;
             if self.writer.as_ref().map(|(current, _)| *current) != Some(segment) {
-                let _ = std::fs::create_dir_all(&self.directory);
+                if !self.may_open_path { break; }
                 self.writer = std::fs::OpenOptions::new().create(true).append(true).open(segment_path(&self.directory, &self.stem, segment)).ok().map(|file| (segment, file));
                 if segment >= 2 { self.retire(segment - 1); }
             }
@@ -530,6 +539,7 @@ impl SessionLog {
     pub fn cool(&mut self) {
         self.flush();
         self.writer = None;
+        if !self.may_open_path { return; }
         self.ring = VecDeque::new();
         self.ring_start = self.end;
         self.hot = false;
@@ -540,12 +550,14 @@ impl SessionLog {
         self.unwritten.clear();
         self.writer = None;
         self.reader = None;
+        if !self.may_open_path { return; }
         for (segment, _) in segments(&self.directory, &self.stem) { let _ = std::fs::remove_file(segment_path(&self.directory, &self.stem, segment)); }
         let _ = std::fs::remove_file(marks_path(&self.directory, &self.stem));
     }
 
     /// ⏮️ The first offset that can still be read.
     pub fn oldest(&self) -> u64 {
+        if !self.may_open_path { return self.ring_start; }
         let on_disk = segments(&self.directory, &self.stem).first().map(|(segment, _)| segment * SEGMENT_BYTES);
         on_disk.unwrap_or(if self.hot { self.ring_start } else { self.end }).min(if self.hot { self.ring_start } else { u64::MAX })
     }
@@ -592,6 +604,7 @@ impl SessionLog {
         self.flush();
         let segment = offset / SEGMENT_BYTES;
         if self.reader.as_ref().map(|(current, _)| *current) != Some(segment) {
+            if !self.may_open_path { return Fetch::Lost; }
             self.reader = std::fs::File::open(segment_path(&self.directory, &self.stem, segment)).ok().map(|file| (segment, file));
         }
         let Some((_, file)) = self.reader.as_mut() else { return Fetch::Lost };

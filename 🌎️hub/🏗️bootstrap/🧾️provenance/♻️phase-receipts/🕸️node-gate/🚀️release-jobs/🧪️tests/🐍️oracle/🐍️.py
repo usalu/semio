@@ -1,4 +1,20 @@
-import json, sys
+import hashlib, json, os, sys
+
+def measure(root, members):
+    files = []
+    def walk(path):
+        if os.path.islink(path) or not os.path.exists(path): return False
+        if os.path.isfile(path):
+            data = open(path, "rb").read()
+            files.append({"path": os.path.relpath(path, root).replace(os.sep, "/"), "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)})
+            return True
+        if not os.path.isdir(path): return False
+        any_ = False
+        for name in sorted(os.listdir(path)): any_ = walk(os.path.join(path, name)) or any_
+        return any_
+    for member in members:
+        if not walk(os.path.join(root, member)): return None
+    return sorted(files, key=lambda row: row["path"].encode())
 
 def specs(jobs, outputs):
     by = {j["id"]: j for j in jobs}
@@ -29,7 +45,10 @@ def specs(jobs, outputs):
     return sorted(rows, key=lambda r: r["id"])
 
 if __name__ == "__main__":
-    if "--stdin" in sys.argv:
+    if "--measure" in sys.argv:
+        request = json.load(sys.stdin)
+        print(json.dumps(measure(request["root"], request["members"])))
+    elif "--stdin" in sys.argv:
         print(json.dumps([specs(x["jobs"], x["outputs"]) for x in json.load(sys.stdin)]))
     else:
         jobs = [{"id": "a", "cwd": "x", "after": []}, {"id": "b", "cwd": "y", "after": ["job:a"]}, {"id": "c", "cwd": "z", "after": ["b"]}]

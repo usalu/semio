@@ -75,8 +75,8 @@ test("the real scheduler places a test file only on a worker that offers checkou
    refusedUploads=0;
    const chunks:string[]=[];
    const reply=await ask("a/ok.ts",undefined,row.streamLive?text=>chunks.push(text):undefined);
-   expect(reply.kind,JSON.stringify(row)+JSON.stringify(reply)).toBe(row.verdict);
-   expect(reply.kind).toBe((verdict.get(row.stream,row.status) as {kind:string}).kind);
+   expect<string>(reply.kind,JSON.stringify(row)+JSON.stringify(reply)).toBe(row.verdict);
+   expect<string>(reply.kind).toBe((verdict.get(row.stream,row.status) as {kind:string}).kind);
    expect(refusedUploads).toBe(1);
    if(reply.kind==="done"){
     expect(reply.result).toMatchObject({status:"passed",files:[{pass:1,fail:0}]});

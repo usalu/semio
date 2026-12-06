@@ -4,6 +4,7 @@ import {expect,test} from "bun:test";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {basename,join} from "node:path";
+import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {connectHostV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
 
 const platform=process.platform==="win32"?"win32":"linux",base=platform==="win32"?tmpdir():"/tmp";
@@ -32,4 +33,12 @@ test("a service that has said no phase leaves the plain wait text, and a later p
  expect(plain?.en).toMatch(/^Waiting for the repo graph service \(\d+ ms\)\.$/u);
  const later=await waitWith("[repo] still working after 5 s; last phase started: source.capture\n[repo] still working after 50 s; last phase started: source.served\n");
  expect(later?.en).toContain("it is in source.served.");
+});
+
+test("the wait names the newest report of the service and never a phase it has finished",async()=>{
+ for(const row of fixture.cases){
+  const said=await waitWith(row.log),literal=(text:string)=>new RegExp("^"+text.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&").replace("\\{ms\\}","\\d+")+"$","u");
+  expect(said?.en,row.name).toMatch(literal(row.en));
+  expect(said?.de,row.name).toMatch(literal(row.de));
+ }
 });

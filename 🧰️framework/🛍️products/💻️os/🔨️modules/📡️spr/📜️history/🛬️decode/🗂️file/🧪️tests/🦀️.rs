@@ -31,7 +31,7 @@ fn original_history_metadata_rejects_invalid_extents(){
 fn staged_history_birth_retains_original_source_and_pays_each_partial_close(){
  let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let limits:HistoryReadLimits=serde_json::from_value(law["limits"].clone()).unwrap();let source:&[u8]=b"spr";
  let axes=&law["grant"];let n=|key:&str|axes[key].as_u64().unwrap()as usize;let retirement_grant=RetainedCloneGrant{maximum_items:n("items"),maximum_copy_bytes:n("copyBytes"),maximum_capacity_bytes:n("capacityBytes"),maximum_release_bytes:n("releaseBytes"),maximum_depth:n("depth")};
- let grant=RetainedCloneGrant{maximum_copy_bytes:32768,..base_grant()};
+ let grant=RetainedCloneGrant{maximum_items:1<<30,maximum_copy_bytes:32768,maximum_capacity_bytes:(1<<62)-1,maximum_release_bytes:(1<<62)-1,maximum_depth:64};
  let cursor=std::mem::size_of::<(usize,usize)>();assert!(2*std::mem::size_of::<Option<RetainedHistorySourcePartial>>()+cursor<=grant.maximum_copy_bytes,"empty History partial exceeds copy policy");assert!(2*std::mem::size_of::<Option<RetainedSourceDictionary>>()+cursor<=grant.maximum_copy_bytes,"empty History dictionary exceeds copy policy");
  for cut in [0,1,2,8,24,1000]{
   let mut observer=|_|true;let mut retirement=NativeDecodeRetirementRecipient::new();let mut control=NativeDecodeControl::new(1<<20,&mut observer);control.install_retirement_recipient(&mut retirement).unwrap();let mut work=SourceWork::new();

@@ -9,7 +9,7 @@ pub(crate) mod model;
 #[test]
 fn sibling_writes_replay_against_the_preceding_typed_parent() {
     use semio_framework_value::FromValue;
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🪆️nested-edit/🧫️cases/🔣️.json")).expect("language-neutral cases");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/🪆️nested-edit/🧫️cases/🔣️.json")).expect("language-neutral cases");
     let bundle = &fixture["bundle"];
     let source = model::Document::from_value(DslValue::from(&bundle["document"])).expect("typed source");
     let writes: Vec<_> = bundle["writes"].as_array().expect("writes").iter().map(|write| FieldWrite { path: write["path"].as_str().expect("path").to_owned(), value: DslValue::from(&write["value"]) }).collect();
@@ -49,7 +49,7 @@ fn typed_bundle_refuses_errors_and_fatals_but_preserves_warning_operations() {
 
 #[test]
 fn public_typed_admission_keeps_exact_values_and_refuses_a_coercible_raw_draft() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🪆️nested-edit/🧫️cases/🔣️.json")).expect("typed admission cases");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/🪆️nested-edit/🧫️cases/🔣️.json")).expect("typed admission cases");
     for case in fixture["typedAdmission"].as_array().expect("typed admission cases") {
         model::reset_retired();
         let source = model::document();
@@ -91,7 +91,7 @@ fn ui_numeric_adaptation_precedes_exact_typed_admission() {
 #[test]
 fn joint_remedies_share_atomic_apply_preview_and_fixture_output() {
     use semio_s_plugin_norm_compliance::{CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🪆️nested-edit/🧫️cases/🩹️joint.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/🪆️nested-edit/🧫️cases/🩹️joint.json")).unwrap();
     let writes = fixture["writes"].as_array().unwrap();
     let paths: Vec<String> = writes.iter().map(|w| w["path"].as_str().unwrap().to_owned()).collect();
     let subject = SubjectRef::new("fixture", &paths[0], LocalizedCopy::new("Fixture", "Beispiel"));

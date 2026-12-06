@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by curve.control-point-curve.", "de": "Typologie, die von curve.control-point-curve erzeugt wird." },
     "reuse": { "en": "Typology produced by curve.control-point-curve.", "de": "Typologie, die von curve.control-point-curve erzeugt wird." }
   },
-  "actions": ["command.finish"],
+  "actions": ["command.finish", "command.addPoint"],
   "interactions": ["curve.controlPointCurve"],
   "primitiveKinds": ["curve"]
 }

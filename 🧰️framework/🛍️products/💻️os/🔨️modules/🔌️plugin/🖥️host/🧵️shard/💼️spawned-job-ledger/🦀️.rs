@@ -221,6 +221,12 @@ pub fn decode_live_jobs(bytes: &[u8]) -> Option<Vec<LiveJob>> {
     rest.is_empty().then_some(live)
 }
 
+/// 👀️ Whether the Task Manager has queued a cancel of `actor`'s `job` for `owner`'s shard, without taking it: a crossing loop stops here and leaves the cancel to the next pump.
+pub fn has_job_cancel(owner: usize, actor: u64, job: u64) -> bool {
+    let (Ok(owners), Ok(queue)) = (OWNERS.lock(), CANCELS.lock()) else { return false };
+    queue.iter().any(|(queued_actor, queued_job)| *queued_actor == actor && *queued_job == job && owners.get(&format!("{actor}#{job}")) == Some(&owner))
+}
+
 /// 🛑️ Takes the cancels the Task Manager queued for jobs of `owner`'s shard; the shard applies each exactly as it applies a guest's `Effect::CancelJob`.
 pub fn take_job_cancels(owner: usize) -> Vec<(u64, u64)> {
     let (Ok(owners), Ok(mut queue)) = (OWNERS.lock(), CANCELS.lock()) else { return Vec::new() };

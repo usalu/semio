@@ -31,7 +31,7 @@ use semio_plugin_reactor_app::admit_addressed_action_view;
 use semio_plugin_testing_laws::artifact_app_laws;
 use semio_plugin_plugin_program::plugin_runtime;
 use semio_os_kernel as protocol;
-use semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission;
+use crate::app_testing::artifact_app_laws::settle_framework_reserved_admission;
 use semio_os_kernel as store;
 use semio_plugin_tool_run as tool_run;
 use semio_plugin_abi::ArtifactAnalysis;

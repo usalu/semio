@@ -28,7 +28,7 @@ use semio_plugin_job::reserved_jobs::plugin_job_yield_once;
 use semio_plugin_plugin_program::plugin_runtime;
 use semio_os_kernel as protocol;
 use semio_plugin_job::reserved_job_outcomes;
-use semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission;
+use crate::app_testing::artifact_app_laws::settle_framework_reserved_admission;
 use semio_os_kernel as store;
 use semio_plugin_tool_run as tool_run;
 use semio_plugin_abi::ArtifactAnalysis;
@@ -308,7 +308,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                 plugin_job_yield_once().await;
             }
             let admitted = admission.expect("undo admits its reserved job");
-            let undone = semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(&mut active.app, admitted, cx).await.expect("undo reserved-job commit");
+            let undone = crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(&mut active.app, admitted, cx).await.expect("undo reserved-job commit");
             artifact_app_laws::settle_registered_typed_operation(&mut active.app, id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(),cx).await.expect("undo publication");
             let skipped: Vec<String> = undone.diagnostics.iter().map(|diagnostic| diagnostic.message.clone()).collect();
             assert!(skipped.is_empty(), "the group undo skips no member of its own gesture: {skipped:?}");
@@ -326,7 +326,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
                 plugin_job_yield_once().await;
             }
             let admitted = admission.expect("redo admits its reserved job");
-            semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(&mut active.app, admitted, cx).await.expect("redo reserved-job commit");
+            crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(&mut active.app, admitted, cx).await.expect("redo reserved-job commit");
             artifact_app_laws::settle_registered_typed_operation(&mut active.app, id, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(),cx).await.expect("redo publication");
             assert_eq!(active.app.snapshot().expect("redone parent snapshot").count, 9);
             let TestMembers::Child(child) = &mut active.app.child_composition.children.get_mut(&("slot".to_string(), "child-1".to_string())).expect("redone child").member;

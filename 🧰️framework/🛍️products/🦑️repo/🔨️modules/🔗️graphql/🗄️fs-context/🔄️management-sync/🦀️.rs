@@ -27,7 +27,7 @@ impl FsRepoContext {
             id: String::new(),
             path: path.to_string(),
             uri: self.codebase.folder_uri(path),
-            name: semio_framework_repo_identity::base_of(path),
+            name: semio_framework_repo_identity::base_of(path).to_owned(),
             parent_id: None,
             bundle_id: None,
             kind: self.codebase.derive_folder_kind(path),

@@ -52,6 +52,7 @@
               "growth",
               "queue",
               "exclusive",
+              "guard",
               "idle"
             ]
           },

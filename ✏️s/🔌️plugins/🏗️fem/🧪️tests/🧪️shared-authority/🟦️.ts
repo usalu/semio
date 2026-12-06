@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { colorInputSelfTests } from "@semio-tech/ui-contract/testing/color-input";
 import Ajv from "ajv";
 import Decimal from "decimal.js";
-import { parseResultMode, resultModeUsesShape, resultModeEigenvalue } from "../../⚙️engine/🖥️app-surface/🧬️schema/👁️result-mode/🟦️.ts";
+import { parseResultMode, resultModeUsesShape, resultModeEigenvalue, supportedResultModeIndex } from "../../⚙️engine/🖥️app-surface/🧬️schema/👁️result-mode/🟦️.ts";
 import projectionSchema from "../../⚙️engine/🖥️app-surface/🧬️schema/👁️result-projection/🔣️.json";
 import projectionFixture from "../../⚙️engine/🖥️app-surface/🧪️tests/🧫️fixtures/👁️result-projection/🔣️.json";
 
@@ -19,6 +19,12 @@ test("shared FEM result modes project eigenvectors and the declared physical uni
       expect(actual, row.id).toBeCloseTo(row.displayValue, 12);
       expect(actual, row.id).toBeCloseTo(oracle!, 12);
     }
+  }
+  for (const row of projectionFixture.supportedIndices) {
+    const count = row.mode === "modal" ? row.modalCount : row.bucklingCount;
+    const oracle = row.mode === "static" ? row.index : count === 0 ? 0 : Math.min(row.index, count - 1);
+    expect(supportedResultModeIndex(parseResultMode(row.mode), row.index, row.modalCount, row.bucklingCount), row.id).toBe(row.expected);
+    expect(row.expected, row.id).toBe(oracle);
   }
 });
 

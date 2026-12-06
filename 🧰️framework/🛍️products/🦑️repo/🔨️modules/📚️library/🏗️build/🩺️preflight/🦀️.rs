@@ -17,6 +17,9 @@ static TEXTS: LazyLock<Value> = LazyLock::new(|| {
 #[path = "💽️physical/🦀️.rs"]
 pub mod physical;
 
+#[path = "../🌡️host-capacity/💽️disk/kernel.rs"]
+pub mod disk_admission;
+
 #[path = "📡️worker/🦀️.rs"]
 pub mod worker;
 

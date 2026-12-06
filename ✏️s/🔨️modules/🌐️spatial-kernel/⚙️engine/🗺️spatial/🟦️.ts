@@ -228,11 +228,11 @@ export interface SpatialPreviewKernel {
   aabbIntersect(a: Aabb, b: Aabb): Aabb | null;
   solidPrimitiveAabb(solid: SolidPrimitive): Aabb;
   modelObjectAabb(model: Model, solid: SolidRecord): Aabb | null;
-  boxModelDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number }, solid: SolidRef): ModelDiff;
+  boxModelDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }, solid: SolidRef): ModelDiff;
   meshFaceModelDiff(mesh: MeshTransfer, idTag: string): ModelDiff;
   evaluateAnchorPosition(model: Model, anchor: AnchorRecord): Vec3;
   anchorPlacementFromEntity(model: Model, kind: AnchorAttachment["kind"], id: string, point: Vec3): { readonly position: Vec3; readonly attachment: AnchorAttachment } | null;
-  computeBoxPreviewLayout(cornerA: Vec3, cornerB: Vec3, height: number): { readonly position: Vec3; readonly scale: Vec3 };
+  computeBoxPreviewLayout(cornerA: Vec3, cornerB: Vec3, height: number, yaw?: number): { readonly position: Vec3; readonly scale: Vec3; readonly yaw: number };
   transformPointsForPreviewKind(previewKind: string, params: Record<string, unknown>): (point: Vec3) => Vec3;
   constrainMovePoint(from: Vec3, to: Vec3, mode: string, cplaneNormal?: Vec3): Vec3;
   facePoints(model: Model, face: FaceRecord): readonly Vec3[];
@@ -300,7 +300,7 @@ export function spatialKernelCommandFor(id: string): SpatialKernelCommand | null
 export interface SpatialKernel extends SpatialPreviewKernel {
   readonly id: string;
   readonly operations: readonly string[];
-  createBoxFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number }): Promise<SolidRef>;
+  createBoxFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): Promise<SolidRef>;
   volume(solid: SolidRef): Promise<number>;
   tessellate(solid: SolidRef, tolerance: number, model?: Model): Promise<MeshTransfer>;
   query?(name: string, params: Record<string, unknown>, ctx?: KernelQueryContext): Promise<unknown>;
@@ -317,7 +317,7 @@ export interface SpatialKernel extends SpatialPreviewKernel {
   executeCommandDiff(commandId: string, params: Record<string, unknown>): Promise<{ readonly diff: ModelDiff }>;
   extrudeWire(input: { wireId: string; distance: number; direction: Vec3; model: Model }): Promise<SolidRef>;
   offsetFaces(input: { faceIds: readonly string[]; distance: number; model: Model }): Promise<void>;
-  createBoxFromCornersDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }>;
+  createBoxFromCornersDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }>;
   extrudeWireDiff(input: { wireId: string; distance: number; direction: Vec3; model: Model }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }>;
   offsetFacesDiff(input: { faceIds: readonly string[]; distance: number; model: Model }): Promise<{ readonly diff: ModelDiff }>;
   vertexDistance(a: VertexRef, b: VertexRef, model: Model): Promise<number>;

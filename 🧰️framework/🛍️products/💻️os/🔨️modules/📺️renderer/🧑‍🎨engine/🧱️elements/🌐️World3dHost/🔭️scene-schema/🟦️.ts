@@ -278,6 +278,7 @@ type WorldEngagementPreviewBox = {
   readonly cornerA?: readonly [number, number, number];
   readonly cornerB?: readonly [number, number, number];
   readonly height?: number;
+  readonly yaw?: number;
 };
 
 type WorldEngagementPreviewLinearHandle = {

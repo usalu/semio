@@ -56,3 +56,7 @@ mod exchange_turns;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "🔁️native-poll/🦀️.rs"]
 mod native_poll;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🔀️extension-router/🦀️.rs"]
+pub mod extension_router;

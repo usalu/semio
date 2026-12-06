@@ -1,5 +1,5 @@
 //! 🧹️ The actual typed turn, encoder and borrowed bytes remain until same-Source paid closure.
-use semio_framework::kernel::TurnResult;
+use semio_framework_kernel::TurnResult;
 use semio_framework_job::{OriginalTurnFailure,OriginalSourceBinding,OriginalCallerReturnPlace,StepContext,close_original_retained_step};
 use semio_framework_pack_json_source::SourceJsonEncoder;
 use semio_framework_kernel_json::KernelTurnJsonSource;

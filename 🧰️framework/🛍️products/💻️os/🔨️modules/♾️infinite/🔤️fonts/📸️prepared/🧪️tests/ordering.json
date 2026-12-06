@@ -1,0 +1,10 @@
+{
+  "requiredOrder": [
+    "cargo",
+    "capture",
+    "scratch",
+    "execute",
+    "publish"
+  ],
+  "requiredAuthority": "original"
+}

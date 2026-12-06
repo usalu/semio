@@ -1,0 +1,2 @@
+root ['conflict:area']
+succ ['chain-conflict:area@root']

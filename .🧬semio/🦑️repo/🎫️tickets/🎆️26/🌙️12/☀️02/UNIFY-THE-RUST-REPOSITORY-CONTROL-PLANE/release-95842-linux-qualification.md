@@ -1,0 +1,23 @@
+# Linux ARM64 Qualification for 95842
+
+## Exact Source
+
+The registered MCP stage successor captured 174,020 files and 1,716 MiB after one observation. Its immutable source ID is `95842e957d478bb3eca9bed96268ebdec5fde25115c2305037d7447b5bd46143`. All 279 files in the approved extended roster matched their physical content and the full source inventory. The initial 274-path roster had two expected scope revisions, in the remote offload client and MCP entrypoint. The final roster includes the approved replay and dry-run checks. Cargo.lock SHA-256 is `6e808050823ac717e12eef10d5f7f52da427df3ff4928db6b55c160ef81a52a0`. [Release observation](🗑️generated/routes/mcp-stage-release.log) · [Initial roster delta](🗑️generated/routes/95842e957d47-seal-material-delta.json) · [Exact 279-material receipt](🗑️generated/routes/95842e957d47-mcp-stage-sealed-verified.json) · [Linux Source holder](🗑️generated/routes/95842e957d47-linux-source-custody.log)
+
+The Linux build is one ordinary 3,584 MiB request, `20261205T031140342Z-69990-mn7jdr`. It uses one compiler job in the source-qualified Cargo namespace with the locked external registry and tool identities. The previous cut’s independently frozen executable and ongoing runtime qualification retain their own Source custody. [Linux admission](🗑️generated/routes/95842e957d47-linux-admission.log)
+
+Strict physical Linux ARM64 musl preflight accepted 380 first-party units across 435 locked units. The optional Stage discovery oracle is a physically frozen ELF built by pinned Go 1.26.9. It checks cursor progress, globally unique tool listing, and closed `stage_lock` / `stage_cargo` argument schemas with their required operands through an actual public MCP session. The release guest driver binds the probe bytes to SHA-256 and requires its positive marker. [Linux source audit](🗑️generated/routes/95842e957d47-linux-preflight.log) · [Independent guest delivery](🗑️generated/routes/95842-linux-stage-probe.json)
+
+## Source-isolated Linux compile and ELF
+
+The sole registered capacity request exited 0 after 15m 03s of Cargo work. The exact frozen Linux export contains 48,642,680 bytes, SHA-256 `97f5fc9926a8f8d1bb46fa9d88839faac12222390e353bea332151cb39162ce4`. A separate standard-library verifier checked ELF64 little-endian AArch64 identity, a single physical link, read-only mode `0555`, and the exact source inventory and lock. The hardened tool-material key selected a namespace distinct from the earlier `b9a28` retry. This run starts cold under the hardened key. The controlled cross-cut cache fixture independently demonstrates safe warm reuse when the identity stays the same. [Build](🗑️generated/routes/95842e957d47-linux-build.log) · [Verified ELF](🗑️generated/routes/95842e957d47-linux-verified-subject.json)
+
+The runtime check is one ordinary 3,584 MiB request, `20261205T034242502Z-19739-6s9u5q`, with the exact frozen ELF and independent pinned Stage discovery probe. [Guest admission](🗑️generated/routes/95842e957d47-linux-guest.log)
+
+## Runtime acceptance
+
+The sole admitted VM run exited 0 in 5.328 seconds of guest preparation and execution after the standard 3,584 MiB grant. Linux `6.18.60-0-virt` ARM64 ran five public workload probes, German incremental output, the update planner, native scheduler projection and an independent Go rename oracle. Real MCP initialization succeeded. Its first page had 64 commands and the new Go client found `stage_lock` and `stage_cargo` across bounded cursor pages, each with a closed schema and the correct required operands. Two actual `runc` Ubuntu 24.04.3 executions as `vscode` also passed the public version, localized command and MCP discovery checks. [Guest receipt](🗑️generated/linux-guest/release-linux-9k2_hox6/qualification.json) · [Serial evidence](🗑️generated/linux-guest/release-linux-9k2_hox6/serial.log)
+
+Independent bounded CPIO inspection yielded the exact frozen repo executable, the exact Go client and its opt-in marker. The successful serial SHA-256 is `dda983d7f835ea285796fb82480dca9e47e26d7c11e717d9756f9c80943b32e0`. The terminal, unreferenced boot capsule was retired, reclaiming 313,319,424 allocated bytes. The Linux export, Go probe, logs, receipts, and current qualified compiler namespace remain. [Capsule proof and retirement](🗑️generated/routes/95842e957d47-linux-boot-retired.json)
+
+The matching macOS request was retired for the corrected global-options successor. This remains a standalone Linux qualification. Once no remaining reader held the intermediate source, the ticket's holder exited cooperatively, preserving the source directory, frozen ELF and successful guest receipt. [Holder retirement](🗑️generated/routes/95842e957d47-linux-source-retired.json)

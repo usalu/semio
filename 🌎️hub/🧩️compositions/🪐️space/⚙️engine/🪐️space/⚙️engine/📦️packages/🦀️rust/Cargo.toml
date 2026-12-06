@@ -32,6 +32,7 @@ semio-framework = { workspace = true }
 semio-os = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-schema = { workspace = true }
+semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 
 [dev-dependencies]

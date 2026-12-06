@@ -12,7 +12,7 @@ test("broker history uses the consumed profile and separates LTO choices", () =>
       const rendered = renderCargoProfileConfigurationV1({ version: 1, mode: row.mode, target: "wasm32-wasip2", producer: "artifact", operation: "build", compositions: row.compositions }, "🌎️hub/Cargo.toml", "repository");
       const args = cargoProfileInvocationArgumentsV1(["build"], rendered);
       const oracle = db.query("select ?1 || case when ?2='thin' then '' else '+lto-' || ?2 end history").get(row.mode, row.lto) as { history: string };
-      expect(rendered.plan.target.lto, row.name).toBe(row.lto);
+      expect<unknown>(rendered.plan.target.lto, row.name).toBe(row.lto);
       expect(oracle.history, row.name).toBe(row.history);
       expect(repositoryCargoHistoryProfileV1(args, rendered), row.name).toBe(oracle.history);
       expect(repositoryCargoHistoryProfileV1(["nextest", "run", "--cargo-profile", row.mode], rendered), row.name).toBe(oracle.history);
@@ -30,6 +30,6 @@ test("broker history uses the consumed profile and separates LTO choices", () =>
     const launcher = readFileSync(new URL("../../🟦️.ts", import.meta.url), "utf8");
     expect(launcher).toContain("repositoryCargoHistoryProfileV1(compilerArgs,input.selections[0]!.configuration.profile)");
     expect(launcher).toContain("broker.registerPass({id:policy.pass,profile:historyProfile,");
-    expect(launcher).toContain("admitted(compilerArgs,historyProfile,compilerEnvironment,");
+    expect(launcher).toContain("admitted(graph,compilerArgs,historyProfile,compilerEnvironment,");
   } finally { db.close(); }
 });

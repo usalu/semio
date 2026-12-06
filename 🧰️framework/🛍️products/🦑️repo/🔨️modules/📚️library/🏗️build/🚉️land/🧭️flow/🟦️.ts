@@ -2,21 +2,24 @@ import {snapshotRetireBaseV1} from "../../📸️snapshot/🟦️.ts";
 import {appendFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {landAppendLandingV1,landCadencePathsV1,landApplyV1,landAreaOfV1,landBaseProblemsV1,landCacheDirectoryV1,landOverlayBaseV1,landChangesetV1,landLiveHashV1,landLockV1,landVerifyChangesetV1,landMergeGitV1,landRebaseV1,landRecordRollbackV1,landRollbackChangesetV1,readLandPolicyV1,validateLandDocumentV1,type LandApplyPortsV1,type LandBaseProblemV1,type LandChangesetV1,type LandMergeV1,type LandOptionsV1,type LandPolicyV1} from "../🟦️.ts";
+import {landAppendLandingV1,landCadencePathsV1,landApplyV1,landAreaOfV1,landBaseProblemsV1,landCacheDirectoryV1,landOverlayBaseV1,landChangesetV1,landLiveHashV1,landLockV1,landVerifyChangesetV1,landMergeGitV1,landPresentV1,landRebaseV1,landRecordRollbackV1,landRollbackChangesetV1,readLandPolicyV1,validateLandDocumentV1,type LandApplyPortsV1,type LandBaseProblemV1,type LandChangesetV1,type LandMergeV1,type LandOptionsV1,type LandPolicyV1} from "../🟦️.ts";
 import {landChangedLiveV1,landChangedStagedV1,landChangesetInputsV1,landDriftedV1,landRecheckScopeV1,landSnapshotV1,type LandRecheckScopeV1,type LandSnapshotV1} from "../🔁️recheck/🟦️.ts";
 import {landAdmitV1,landAwaitAdmissionV1,landRunningReadsV1,type LandCadencePathsV1,type LandRunningV1,type LandVerdictV1} from "../🚦️admission/🟦️.ts";
-import {landBuildOverlayV1,landRemoveOverlayV1,landPauseV1} from "../🪟️overlay/🟦️.ts";
+import {landRemoveOverlayV1,landPauseV1} from "../🪟️overlay/🟦️.ts";
+import {LAND_REFRESH_POLICY_V1,landRecordGateWritesV1,landRefreshedBuildV1} from "../🪟️overlay/🔄️refresh/🟦️.ts";
+import type {StageSyncJournalV1} from "../🎭️stage-run/🔁️change-sync/🟦️.ts";
+import {stageRunReasonV1} from "../🎭️stage-run/📖️texts/🟦️.ts";
 import {landTakeOverlaySlotV1} from "../🪟️overlay/🎰️slots/🟦️.ts";
 import {landRunGatesV1,landTestsV1,type LandGatePortsV1,type LandGateRowV1} from "../🔬️gates/🟦️.ts";
 import {landTextV1,refuseLandV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 import {landClaimHoldV1,landClaimLinesV1,type LandClaimsPortV1} from "../🛎️claims/🟦️.ts";
 
 /** 📤️ The structured result of one run. */
-export type LandResultV1=Readonly<{version:1;mode:"land"|"check"|"rollback";status:"landed"|"checked"|"failed"|"refused"|"queued"|"rolled-back";id:string;lane:string;seconds:number;areas:readonly string[];admission:LandAdmissionInfoV1;entries:readonly Readonly<{path:string;op:"write"|"delete";base:string|null;after:string|null;area:string}>[];gates:readonly LandGateRowV1[];rollback:string;landings:boolean;reason?:string;deferred?:readonly string[]}>;
+export type LandResultV1=Readonly<{version:1;mode:"land"|"check"|"rollback";status:"landed"|"checked"|"failed"|"refused"|"queued"|"rolled-back";id:string;lane:string;seconds:number;areas:readonly string[];admission:LandAdmissionInfoV1;entries:readonly Readonly<{path:string;op:"write"|"delete";base:string|null;after:string|null;area:string}>[];gates:readonly LandGateRowV1[];rollback:string;landings:boolean;reason?:string;deferred?:readonly string[];refusal?:"caused"|"infrastructure";causes?:readonly string[]}>;
 /** 🚦️ What the result says about admission: whether a path is bound to a cadence, whether it may apply, the next fixed opening (`now` when open) and the operations it waits for. */
 export type LandAdmissionInfoV1=Readonly<{bound:boolean;open:boolean;next:string;waiting:readonly Readonly<{id:string;command:string;paths:number;etaMs:number|null}>[]}>;
 /** 🔌️ The seams of a run; tests replace the clock, the waits, the merge, the gates and the apply. */
-export type LandFlowPortsV1=LandGatePortsV1&Readonly<{cacheDirectory?:string;merge?:LandMergeV1;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;apply?:Partial<Omit<LandApplyPortsV1,"lockRoot">>;lockPollMilliseconds?:number;running?:()=>Promise<readonly LandRunningV1[]|undefined>;claims?:LandClaimsPortV1;healthy?:(paths:readonly string[],say:(line:string)=>void)=>Promise<unknown>}>;
+export type LandFlowPortsV1=LandGatePortsV1&Readonly<{cacheDirectory?:string;merge?:LandMergeV1;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;apply?:Partial<Omit<LandApplyPortsV1,"lockRoot">>;lockPollMilliseconds?:number;running?:()=>Promise<readonly LandRunningV1[]|undefined>;claims?:LandClaimsPortV1;healthy?:(paths:readonly string[],say:(line:string)=>void)=>Promise<unknown>;journal?:StageSyncJournalV1|null}>;
 /** 🎬️ What one run is asked to do; `paths` (with `directory` as their base) verifies live files instead of a stage: only a check, nothing is applied; `changeset` is a changeset that is already built and settled (the cumulative one of a batch): only a check. */
 export type LandRequestV1=Readonly<{mode:"land"|"check"|"rollback";directory?:string;paths?:readonly string[];changeset?:LandChangesetV1;id?:string;options:LandOptionsV1;language:LandLanguageV1;environment:NodeJS.ProcessEnv}>;
 
@@ -35,13 +38,19 @@ export const landProblemLinesV1=(problems:readonly LandBaseProblemV1[],language:
 
 /** 🔁️ Compares the bases of a changeset with the live tree and, with `rebase`, merges every stale file three-way onto the live version (the staged `directory` holds the bases); the one implementation of a single landing and of every changeset of a batch. A merge that conflicts, or without a merge tool, stays a problem and is named. `held` is the output of the stages that land before it (see `landBaseProblemsV1`): a base on such an output is compared with it and never rebased. */
 export function landSettleBasesV1(root:string,directory:string|undefined,changeset:LandChangesetV1,rebase:boolean,merge:LandMergeV1,notice:(line:string)=>void,language:LandLanguageV1,held:ReadonlyMap<string,string|null>=new Map()):Readonly<{changeset:LandChangesetV1;problems:readonly LandBaseProblemV1[]}>{
- let problems=landBaseProblemsV1(root,changeset,held),settled=changeset;
+ const present=landPresentV1(changeset,landBaseProblemsV1(root,changeset,held));
+ let problems=present.remaining,settled=present.changeset;
+ for(const path of present.present)notice(landTextV1(language,"base.present",{path}));
  if(problems.length&&rebase&&directory!==undefined){
-  const chained=problems.filter(problem=>held.has(problem.path)),rebased=landRebaseV1(root,directory,changeset,problems.filter(problem=>!held.has(problem.path)),merge);
+  const chained=problems.filter(problem=>held.has(problem.path)),rebased=landRebaseV1(root,directory,settled,problems.filter(problem=>!held.has(problem.path)),merge);
   settled=rebased.changeset;problems=[...rebased.remaining,...chained];
   for(const path of rebased.merged)notice(landTextV1(language,"rebase.merged",{path}));
   if(rebased.unavailable)notice(landTextV1(language,"rebase.unavailable",{reason:"git merge-file"}));
-  for(const problem of problems)if(problem.kind==="stale"&&!rebased.unavailable)notice(landTextV1(language,"rebase.conflict",{path:problem.path}));
+  for(const problem of problems){
+   const hunk=rebased.hunks.get(problem.path);
+   if(hunk!==undefined)notice(landTextV1(language,"rebase.hunk",{path:problem.path,line:hunk.line,staged:hunk.staged,live:hunk.live,count:hunk.count}));
+   else if(problem.kind==="stale"&&!rebased.unavailable)notice(landTextV1(language,"rebase.conflict",{path:problem.path}));
+  }
  }
  return {changeset:settled,problems};
 }
@@ -90,15 +99,18 @@ export async function landRunV1(root:string,request:LandRequestV1,ports:LandFlow
    notice(text("recheck.scoped",{count:changed.length,gates:[...scope.stale].sort().join(", ")}));
   }
   const {overlay,release}=landTakeOverlaySlotV1(ports.cacheDirectory===undefined?landOverlayBaseV1(root,request.environment,limits):join(cacheDirectory,"overlay"));
+  let gated:number|undefined;
   try{
    notice(text("progress.overlay",{directory:overlay}));
-   await landBuildOverlayV1(root,overlay,changeset,ports,limits);
+   await landRefreshedBuildV1(root,overlay,changeset,ports,limits,{journal:ports.journal??null,now,render:(code,detail)=>stageRunReasonV1(language,code,detail),text,notice,...ports.signal?{signal:ports.signal}:{}});
+   gated=now()-LAND_REFRESH_POLICY_V1.gateSlackMilliseconds;
    const recorded=landSnapshotV1(root,changeset,landChangesetInputsV1(overlay,changeset,cacheDirectory,limits,root),[]);
    gates=await landRunGatesV1({root,overlay,cacheDirectory,changeset,language,bench:request.options.bench,...scope?{scope}:{}},{...ports,notice,deferred},limits);
    memo={...recorded,rows:gates};
-  }finally{try{const stuck=limits.overlay.retain?undefined:await landRemoveOverlayV1(overlay,{...ports,sleep},limits);if(stuck!==undefined)notice(text("overlay.left",{directory:overlay,code:stuck}));else if(!limits.overlay.retain)await snapshotRetireBaseV1(overlay,request.environment).catch(()=>false);}finally{release();}}
+  }finally{try{if(gated!==undefined&&limits.overlay.retain)landRecordGateWritesV1(overlay,gated,{journal:ports.journal??null,text,notice,...ports.signal?{signal:ports.signal}:{}});const stuck=limits.overlay.retain?undefined:await landRemoveOverlayV1(overlay,{...ports,sleep},limits);if(stuck!==undefined)notice(text("overlay.left",{directory:overlay,code:stuck}));else if(!limits.overlay.retain)await snapshotRetireBaseV1(overlay,request.environment).catch(()=>false);}finally{release();}}
   const failed=gates.filter(row=>row.status==="failed"||row.status==="unverified");
-  if(failed.length)return done("failed",{reason:failed.map(row=>row.id+": "+row.detail.join(" | ")).join("\n")});
+  const infrastructure=failed.length>0&&failed.every(row=>row.status==="unverified"&&row.reason!=="too-large");
+  if(failed.length)return done("failed",{reason:failed.map(row=>row.id+": "+row.detail.join(" | ")).join("\n"),refusal:infrastructure?"infrastructure":"caused",...infrastructure?{causes:[...new Set(failed.map(row=>row.cause??"host"))].sort()}:{}});
   return undefined;
  };
  const settle=async():Promise<LandResultV1|undefined>=>{

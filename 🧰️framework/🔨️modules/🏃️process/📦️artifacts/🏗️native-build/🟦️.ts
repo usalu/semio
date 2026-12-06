@@ -1,4 +1,6 @@
+import {machOSignatureDefectV1} from "./🔏️signature/🟦️.ts";
 import type {CargoCompilationUnitV1} from "./🕸️units/🟦️.ts";
+import {recheckCargoGraphFailureV1} from "./🕸️units/📥️capture/🔁️recheck/🟦️.ts";
 import{createPhaseLedgerV1,phaseLedgerV1,phaseLedgerFileSinkV1,phaseLedgerTaskV1,phaseTableLinesV1,withPhaseLedgerV1,readCargoTimingsV1,cargoTimingsLinesV1,readUnitEventsV1,unitEventRowsV1}from"./🧮️phase-ledger/🟦️.ts";
 import {cargoMaximumPathCharactersV1,requireCargoSelectedPathEnvelopeV1,requireCargoSelectedPathEnvelopeControlledV1} from "./📏️path-envelope/🟦️.ts";
 import {localCargoJobserverTokensV1} from "./🎰️jobserver/🟦️.ts";
@@ -41,7 +43,7 @@ import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from 
 import {captureCargoCompilationGraphV1,actualCargoCompilerPlanningPortV1,type CargoCompilerPlanningPortV1} from "./🕸️units/📥️capture/🟦️.ts";
 import {admitCargoSourceBoundariesV1,actualCargoSourceAdmissionPortV1,type CargoSourceBoundaryPolicyV1,type CargoSourceAdmissionPortV1,type CargoSourceAdmissionMemoV1,type DeferredCargoSourcesV1} from "./📥️source/🎟️admission/🟦️.ts";
 import {verifyCargoGeneratedSourcesV1} from "./📥️source/🏭️generated-owner/🦀️compiler/🟦️.ts";
-import {announcedLiveCargoSourceV1,failedLiveCargoSourceV1,recordFailedCargoPackageV1,liveCargoOriginDriftV1,liveCargoOriginMismatchV1,publishCargoSourceDriftV1,watchCargoSourceDriftV1,type CargoAdmittedSourceV1,type CargoSourceDriftV1} from "./📥️source/👁️drift/🟦️.ts";
+import {selectedLiveCargoWorkspaceLockV1,announcedLiveCargoSourceV1,failedLiveCargoSourceV1,recordFailedCargoPackageV1,liveCargoOriginDriftV1,liveCargoOriginMismatchV1,publishCargoSourceDriftV1,watchCargoSourceDriftV1,type CargoAdmittedSourceV1,type CargoSourceDriftV1} from "./📥️source/👁️drift/🟦️.ts";
 import {requireNativeStoragePathV1} from "./💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { checkoutSnapshotProtocolV1,checkoutSnapshotProvesV1,requireCheckoutSnapshotRootV1 } from "../../🏗️build/📸️checkout-snapshot/🟦️.ts";
 import { chmodSync, closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readlinkSync, rmSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
@@ -308,7 +310,7 @@ export function verifyCapturedCargoArtifactsV1(capture:CapturedCargoArtifactsV1)
 async function withCompletedCargoArtifactCaptureV1(owner:string,files:ReadonlyMap<string,string>,origins:ReadonlyMap<string,string>,receipt:string,options:CargoArtifactBuildOptionsV1,compilation?:CompletedCargoCompilationViewV1,liveOrigin?:CargoLiveOriginProofV1):Promise<void>{
  const limits=captureSourceSchema.properties;requireIssuedResourceControlV1(options.control);requireNativeStorageReservationV1(options.storage,options.control);if(!files.size||files.size>limits.maximumFiles.const)throw Error("Finite completed Cargo file count required");
  const observe=(maximum:number)=>({maxBytes:maximum,maxWork:Math.ceil(maximum/limits.chunkBytes.const)+16,chunkBytes:limits.chunkBytes.const,cancelled:()=>options.control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(options.control)??Number.MAX_SAFE_INTEGER,onProgress:()=>checkResourceLeaseControl(options.control)}),facts=new Map<string,{path:string;sha256:string;byteLength:number}>(),identities=new Map<string,readonly bigint[]>(),stamp=(row:{dev:bigint;ino:bigint;size:bigint;mode:bigint;mtimeNs:bigint;ctimeNs:bigint})=>[row.dev,row.ino,row.size,row.mode,row.mtimeNs,row.ctimeNs]as const;let total=0;
- for(const[name,path]of files){requireNativeStoragePathV1(options.storage.backing.root,path);const stat=await lstat(path,{bigint:true}),extent=Number(stat.size);if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1n||!Number.isSafeInteger(extent)||extent>limits.maximumBytes.const-total)throw Error("Finite original Cargo capture file required");total+=extent;identities.set(name,stamp(stat));facts.set(name,await withArtifactDescriptorSlotV1(()=>observePhysicalFileV1(path,observe(extent))));}
+ for(const[name,path]of files){requireNativeStoragePathV1(options.storage.backing.root,path);const defect=await machOSignatureDefectV1(path);if(defect)throw Error(`Cargo produced an executable macOS refuses to run (${name}): ${defect}`);const stat=await lstat(path,{bigint:true}),extent=Number(stat.size);if(!stat.isFile()||stat.isSymbolicLink()||stat.nlink!==1n||!Number.isSafeInteger(extent)||extent>limits.maximumBytes.const-total)throw Error("Finite original Cargo capture file required");total+=extent;identities.set(name,stamp(stat));facts.set(name,await withArtifactDescriptorSlotV1(()=>observePhysicalFileV1(path,observe(extent))));}
  requireNativeStoragePathV1(options.storage.backing.root,receipt);const observed=await withArtifactDescriptorSlotV1(()=>readPhysicalFileV1(receipt,observe(options.maximumObservationBytes)));let observation:string;try{observation=new TextDecoder("utf-8",{fatal:true}).decode(observed.bytes);const parsed=decodeCargoProvenanceV1(observation);if(parsed.status!==0||parsed.cancelled)throw Error("Actual completed Cargo observation required");for(const[name,fact]of facts){if(name===options.sourcesRecord)continue;const originals=[...origins].filter(([,key])=>key===name).map(([path])=>path),matches=parsed.units.flatMap(unit=>unit.artifacts.filter(artifact=>originals.includes(artifact.path)));if(matches.length!==1||matches[0]!.sha256!==fact.sha256)throw Error("Captured bytes lack one exact actual compiler observation");}}finally{observed.bytes.fill(0);}
  const metadata={version:1,owner,files:[...facts].map(([name,fact])=>({name,bytes:fact.byteLength,sha256:fact.sha256})),observation:{bytes:observed.claim.byteLength,sha256:observed.claim.sha256}};readCompletedCargoCaptureMetadataV1(metadata,options.maximumObservationBytes);
  if(liveOrigin&&cargoLiveOriginsV1.get(liveOrigin)?.receiptSha256!==observed.claim.sha256)throw Error("Completed Cargo receipt differs from live source proof");
@@ -419,7 +421,7 @@ async function withCargoArtifactPlanLedgeredV1<T>(manifest:string,args:string[],
       check();
       if(workspaceRoot)await requireActualCargoWorkspaceV1(manifest,args,policy.cwd,options.environment??process.env,control,workspaceRoot);
       await measureV1("recheck:recipe",()=>recipe.recheck());
-      const current=await measureV1("recheck:graph",()=>captureCargoCompilationGraphV1(selected,control,options.planningPort??actualCargoCompilerPlanningPortV1()));
+      const current=await measureV1("recheck:graph",()=>recheckCargoGraphFailureV1(()=>captureCargoCompilationGraphV1(selected,control,options.planningPort??actualCargoCompilerPlanningPortV1()),()=>recipe.recheck(),check));
       const planningDifference=cargoArtifactPlanningDifferenceV1(planning,current,check);
       if(planningDifference)refuseDrift(planningDifference,"Admitted Cargo artifact planning graph changed");
       await measureV1("recheck:envelope",()=>requireCargoSelectedPathEnvelopeControlledV1(policy.buildDirectory,current.units,control));
@@ -593,7 +595,7 @@ class ReceiptFileSinkV1 implements CargoProvenanceSinkV1 {
 }
 
 /** 📝️ One completed invocation's observation as a session stages it: the receipt waiting for the session's recheck and the records its leaves are derived from. */
-export type CargoProvenanceStagedV1 = Readonly<{ receiptPath: string; units: readonly CargoUnitObservationV1[]; buildResources: readonly CargoBuildResourcesV1[] }>;
+export type CargoProvenanceStagedV1 = Readonly<{ receiptPath: string; manifest: string; cwd: string; args: readonly string[]; invocationInputs: readonly CargoInvocationInputV1[]; units: readonly CargoUnitObservationV1[]; buildResources: readonly CargoBuildResourcesV1[] }>;
 
 /** 🔐️ Where a provenance session takes its physical authority from: one port per observed invocation, settled (its structural observations rechecked) when that
  * invocation's receipt is staged, and one final recheck of every file the session read. */
@@ -1146,7 +1148,7 @@ export class CargoProvenanceSessionV1 {
       await physical.checkpoint();
       this.staged.push({ temporary, destinations, physical });
       staged = true;
-      const stagedHandle=Object.freeze({ receiptPath, units: observedUnits, buildResources: observedResources });const receiptSha256=pendingSnapshot||this.liveSource?sink.sha256():undefined;if(pendingSnapshot)this.pendingSnapshots.set(stagedHandle,Object.freeze({snapshot:pendingSnapshot,sha256:receiptSha256!,byteLength:sink.bytes}));if(this.liveSource)this.originProofs.set(stagedHandle,mintCargoLiveOriginV1(completed,this.liveSource.origin,this.liveSource.workspace,this.liveSource.control,receiptSha256!));return stagedHandle;
+      const stagedHandle=Object.freeze({ receiptPath, manifest: invocation.manifest, cwd: invocation.cwd, args: invocation.args, invocationInputs, units: observedUnits, buildResources: observedResources });const receiptSha256=pendingSnapshot||this.liveSource?sink.sha256():undefined;if(pendingSnapshot)this.pendingSnapshots.set(stagedHandle,Object.freeze({snapshot:pendingSnapshot,sha256:receiptSha256!,byteLength:sink.bytes}));if(this.liveSource)this.originProofs.set(stagedHandle,mintCargoLiveOriginV1(completed,this.liveSource.origin,this.liveSource.workspace,this.liveSource.control,receiptSha256!));return stagedHandle;
     } finally {
       await handle.close().catch(() => undefined);
       if (!staged) await rm(temporary, { force: true });
@@ -1371,6 +1373,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
     driftDiagnostic=publishCargoSourceDriftV1(options.control,mismatch);
     cancel();
   });
+  if(stopLiveSourceWatch&&snapshotRows){const selected=selectedLiveCargoWorkspaceLockV1(options.liveSourceOrigin,policy.cwd,selectedWorkspace?.root,Boolean(resolverLock),snapshotRows);if(selected)stopLiveSourceWatch.add(selected);}
   const stopSourceWatchOnExit=()=>{void stopSourceWatch();void stopLiveSourceWatch?.();};
   child.once("exit",stopSourceWatchOnExit);
   options.control.signal?.addEventListener("abort", cancel, { once: true });

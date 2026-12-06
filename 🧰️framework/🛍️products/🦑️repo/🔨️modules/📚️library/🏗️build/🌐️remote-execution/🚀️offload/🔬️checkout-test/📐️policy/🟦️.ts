@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {remoteExecutionHostPropertiesV1,type RemoteExecutionPropertyV1} from "../../../🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -49,11 +49,12 @@ export type CheckoutTestFaultV1=Readonly<{version:1;origin:string;cut:CheckoutTe
 export type CheckoutTestUnmetV1=Readonly<{version:1;origin:string;cut:CheckoutTestCutV1;unmet:readonly Readonly<{kind:"managed"|"system"|"condition";id:string}>[];message:Readonly<{en:string;de:string}>}>;
 
 type Definition="Policy"|"Request"|"Result"|"Fault"|"Unmet"|"Cut"|"Chunk"|"Measures";
+const contracts:Partial<Record<Definition,CompiledJsonSchemaSubset>>={};
 
 /** 🛂️ Validates one value against a named definition of the schema and names the first problem; nothing is thrown. */
 export function checkoutTestProblemV1(definition:Definition,value:unknown):string|undefined{
- const errors=validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema as never);
- return errors.length===0?undefined:String(typeof errors[0]==="string"?errors[0]:(errors[0] as {message?:string}).message??JSON.stringify(errors[0]));
+ const contract=contracts[definition]??=compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},schema);
+ return contract.validate(value)[0];
 }
 
 /** 🛡️ Requires one value to satisfy its definition. */

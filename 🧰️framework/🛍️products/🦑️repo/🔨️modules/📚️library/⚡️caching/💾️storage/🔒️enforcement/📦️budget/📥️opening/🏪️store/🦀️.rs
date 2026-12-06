@@ -76,10 +76,13 @@ pub use mounted::MountedGraphAttachment;
 mod request;
 pub use request::{ GraphStoreBackend, GraphStoreRequest, LeaseNamespaceRequest};
 
+#[path = "🔒️custody/compiler_telemetry.rs"]
+mod compiler_telemetry;
+pub use compiler_telemetry::{compiler_peak_worker,compiler_registry_holds,observe_repository_compiler_peak};
 
 #[path = "🔒️custody/budget.rs"]
 mod budget;
-pub use budget::{ProductsObservation, observe_existing_repository_products, read_existing_repository_graph, read_settled_repository_graph};
+pub use budget::{ProductsObservation, observe_existing_repository_products, observe_settled_repository_products, read_existing_repository_graph, read_settled_repository_graph};
 
 #[path = "🔒️custody/boot.rs"]
 mod boot;
@@ -97,4 +100,4 @@ pub use products_retirement::retire_products_files;
 #[path = "🔒️custody/report.rs"]
 mod report;
 #[cfg(unix)]
-pub use report::{publish_existing_report,report_wait_notice,ReportFailure};
+pub use report::{publish_existing_report,publish_existing_report_guarded,report_name,report_wait_notice,ReportFailure};

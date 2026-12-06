@@ -88,6 +88,10 @@ pub enum CadToolEntry {
     CreateDerived { pane: CadPaneId, element: SemioModelElement, geometry: semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot },
     /// ❌️ An element an edit consumed, removed from whichever pane holds it.
     Remove { id: String },
+    /// 🧲️ A move of sub-object primitives (vertices, edges, faces, ...) named by id, each with its offset; resolved against the document's topology children into [`CadToolEntry::BrepLeaves`] before the emit, since it lands on no model child.
+    MovePrimitives { pane: CadPaneId, moves: Vec<(String, [f64; 3])> },
+    /// 🧱️ The leaves a primitive move lands on one topology child (`breps` slot), published in the same emit as the model leaves.
+    BrepLeaves { child_id: String, leaves: Vec<semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation> },
 }
 
 /// 🧱️ One leaf the transform tool yields: a child-lane leaf on `pane`'s composed model child.
@@ -253,7 +257,7 @@ pub fn cad_tool_yields(models: &CadPaneModels, entries: &[CadToolEntry]) -> Vec<
                     (!owned.is_empty()).then(|| (format!("transform:{index}:{}", pane.model_definition_id()), *pane, record.leaf(owned)))
                 })
                 .collect(),
-            CadToolEntry::Transform(_) => Vec::new(),
+            CadToolEntry::Transform(_) | CadToolEntry::MovePrimitives { .. } | CadToolEntry::BrepLeaves { .. } => Vec::new(),
             CadToolEntry::Create { pane, element } | CadToolEntry::CreateDerived { pane, element, .. } => vec![(format!("create:{index}"), *pane, SemioModelMutation::InsertElement(InsertElement { element: element.clone(), at: None }))],
             CadToolEntry::Remove { id } => states.iter().find(|(_, state)| state.elements.iter().any(|element| element.id == *id)).map(|(pane, _)| vec![(format!("remove:{index}"), *pane, SemioModelMutation::RemoveElement(RemoveElement { id: id.clone() }))]).unwrap_or_default(),
         };
@@ -298,6 +302,18 @@ pub fn cad_transform_tool_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, 
 /// 🧊️ [`cad_transform_tool_emit`] for entries that may carry derived topology: every [`CadToolEntry::CreateDerived`]
 /// lands with a topology child of its own, published in the same exact tool transaction as the model leaves.
 pub fn cad_tool_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+    use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
+    let (brep_entries, entries): (Vec<CadToolEntry>, Vec<CadToolEntry>) = entries.into_iter().filter(|entry| !matches!(entry, CadToolEntry::MovePrimitives { .. })).partition(|entry| matches!(entry, CadToolEntry::BrepLeaves { .. }));
+    let mut emit = cad_model_entries_emit(doc, verb, entries)?;
+    for entry in brep_entries {
+        if let CadToolEntry::BrepLeaves { child_id, leaves } = entry {
+            emit.child_preparations.push_back(ChildEmitPreparation::of_owned::<SemioBrepSnapshot, SemioBrepMutation>("breps", child_id, leaves));
+        }
+    }
+    Ok(emit)
+}
+
+fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
     use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
     use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
     if !entries.iter().any(|entry| matches!(entry, CadToolEntry::CreateDerived { .. })) {

@@ -1,0 +1,10 @@
+{
+  "compilePeakMiB": 3072,
+  "availableMiB": 1024,
+  "inspectionMiB": 768,
+  "cases": [
+    {"name": "exact inspection", "arguments": ["--store=isolated", "--configuration=prototype", "--", "metadata", "--offline", "--locked", "--no-deps", "--format-version", "1"], "inspection": true},
+    {"name": "shared lane", "arguments": ["--store=shared", "--configuration=prototype", "--", "metadata", "--offline", "--locked", "--no-deps", "--format-version", "1"], "inspection": false},
+    {"name": "resolving metadata", "arguments": ["--store=isolated", "--configuration=prototype", "--", "metadata", "--offline", "--locked", "--format-version", "1"], "inspection": false}
+  ]
+}

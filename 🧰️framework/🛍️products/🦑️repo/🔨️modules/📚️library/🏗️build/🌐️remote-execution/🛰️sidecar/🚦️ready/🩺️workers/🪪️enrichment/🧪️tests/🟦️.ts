@@ -59,7 +59,7 @@ test.skipIf(!native||!artifact)("native worker enrichment preserves origin, fres
   const details:Record<string,WorkerEnrichmentV1>={};
   expect(await collectReadyWorkersV1({store,nowMs:now,executable:native,origin:"g1-m01",publish:()=>{},
    enrich:(origin,detail)=>{details[origin]={...details[origin],...detail};}})).toHaveLength(3);
-  expect(details).toEqual({"g1-m01":fixture.expected["g1-m01"]});
+  expect<Record<string,unknown>>(details).toEqual({"g1-m01":fixture.expected["g1-m01"]});
   const nativeRows=await readFleetWorkersV1({root:store,environment:{SEMIO_FLEET_STORE_ROOT:store,SEMIO_FLEET_NATIVE_READER:native,SEMIO_FLEET_NATIVE_ENRICHMENT:"2"},language:"en",now:()=>now});
   expect(nativeRows.workers).toEqual(reference.workers);
   const refused=join(store,"v1","origins","g1-m02","collect-last.json");
@@ -77,7 +77,7 @@ test.skipIf(!native||!artifact)("native worker enrichment preserves origin, fres
    symlinkSync(join(store,"v1","origins","g1-m01","collect-last.json"),refused);
    let later:WorkerEnrichmentV1={};
    await collectReadyWorkersV1({store,nowMs:now,executable:native,origin:"g1-m03",publish:()=>{},enrich:(_,detail)=>{later={...later,...detail};}});
-   expect(later).toEqual(fixture.expected["g1-m03"]);
+   expect<Record<string,unknown>>(later).toEqual(fixture.expected["g1-m03"]);
    await collectReadyWorkersV1({store,nowMs:now,executable:native,origin:"g1-m02",publish:()=>{},enrich:(_,detail)=>{expect(detail.collect).toBeUndefined();}});
   }
   const controller=new AbortController();

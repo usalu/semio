@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { SqliteDatabaseV1 as Database } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import { test } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🧪️test/🟦️.ts";
 import { mkdir, mkdtemp, readdir, readFile, lstat, writeFile } from "node:fs/promises";
-import { join, resolve, dirname } from "node:path";
+import { join, resolve, dirname, parse } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import Ajv from "ajv";
@@ -43,6 +43,8 @@ test("canonical files and folders JSON agrees with independent schema and SQLite
   assert.equal(resourceAjv.getSchema(resources.$id + "#/$defs/Fixture")!(resourceCases), true, JSON.stringify(resourceAjv.errors));
   const db = new Database(":memory:");
   try {
+    const routes = db.query("SELECT json_extract(value,'$.name') AS name, json_array_length(value,'$.prefix') AS count, json_extract(value,'$.prefix[0]') AS first FROM json_each($fixture,'$.clientRoutes') ORDER BY name").all({ $fixture: JSON.stringify(corpus) });
+    assert.deepEqual(routes, [{name:"bare",count:0,first:null},{name:"json",count:1,first:"--json"}]);
     for (const row of resourceCases.cases) {
       const field = row.uri === "repo://files" ? "files" : "folders", rows = content(field, JSON.stringify(row.document));
       const oracle = db.query("SELECT json_extract(value,'$.path') AS path FROM json_each($document,$pointer) ORDER BY path").all({ $document: JSON.stringify(row.document), $pointer: "$.repo." + field }) as { path: string }[];
@@ -191,6 +193,22 @@ registerBuildTestLawV1("official installed repo MCP SDK bounds explicit sibling 
       assert.ok(run.value.notifications + captured.length - run.value.messages <= policy.maximumNotifications);
       assert.deepEqual(await inventory(directory, control), expected); assert.equal(process.cwd(), beforeCwd);
       results.push({ ...run.value, stdoutBytes: Buffer.byteLength(run.capture.stdout), stderrBytes: Buffer.byteLength(run.capture.stderr), stdoutSha256: createHash("sha256").update(run.capture.stdout).digest("hex"), stderrSha256: createHash("sha256").update(run.capture.stderr).digest("hex") });
+    }
+    const selected = physical(join(fixtures, "selected")); await mkdir(selected);
+    await writeFile(physical(join(selected, "package.json")), JSON.stringify({workspaces:[]}));
+    await writeFile(physical(join(selected, "📋️project.json")), JSON.stringify({name:"root-fixture",targets:{}}));
+    await writeFile(physical(join(selected, "selected.rs")), "pub fn selected() {}\n");
+    const physicalExpected = await inventory(selected, control), expected = { ...physicalExpected, files: physicalExpected.files.filter(path => path !== "package.json" && path !== "📋️project.json") }, outside = parse(selected).root;
+    for (const route of corpus.clientRoutes) {
+      const childEnvironment = scriptInvocationEnvironment(original, { ...environment, SEMIO_REPO_MCP_CLIENT: "codex" });
+      delete childEnvironment.SEMIO_WORKSPACE_ROOT; delete childEnvironment.REPO_ROOT;
+      const run = await withOwnedCommandChannelV1(before.dispatcher?.path ?? before.record.executable, [...route.prefix, "mcp", "codex"], outside, { control, env: childEnvironment, output: policy.output }, async channel => {
+        return conversation({ check: () => checkResourceLeaseControl(control), read: () => readOwnedCommandChannelLineV1(channel), write: text => writeOwnedCommandChannelV1(channel, { version: 1, text }), close: () => closeOwnedCommandChannelV1(channel) }, selected, expected, "codex", route.name);
+      });
+      assert.ok(run.value.serverRequests > 0, route.name + ": roots/list required");
+      assert.equal(run.capture.status, run.value.terminal!.status);
+      assert.deepEqual(await inventory(selected, control), physicalExpected);
+      results.push({ ...run.value, route: route.name });
     }
     assertSameInstalledFrontendProofV1(before, await captureInstalledFrontendProofV1(root, control, environment));
     await writeFile(physical(join(artifacts, "installed-repo-mcp-scope.json")), JSON.stringify({ version: 1, protocolBody: "passed", installed: before.record, results, outerWhole: "recorded-by-owning-target" }, null, 2) + "\n", { flag: "wx" });

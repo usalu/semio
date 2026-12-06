@@ -1,8 +1,8 @@
 {
   "version": 1,
   "reference": {
-    "en": "Milliseconds on the reference machine (8 cores, 16 GB, idle, warm graph); a smaller machine's limits are lengthened by its speed factor. Provisional: calibrated from the measured phases of waves 1125-1127 (H38, H43, H61), to be recalibrated by the first idle `repo bench latency` runs.",
-    "de": "Millisekunden auf der Referenzmaschine (8 Kerne, 16 GB, unbelastet, warmer Graph); die Grenzen einer kleineren Maschine werden um ihren Geschwindigkeitsfaktor verlängert. Vorläufig: aus den gemessenen Phasen der Wellen 1125-1127 (H38, H43, H61) kalibriert, mit den ersten unbelasteten `repo bench latency`-Läufen neu zu kalibrieren."
+    "en": "Milliseconds on the reference machine (8 cores, 16 GB, idle, warm graph); a smaller machine's limits are lengthened by its speed factor. Provisional: calibrated from the measured phases of waves 1125-1127 (H38, H43, H61), to be recalibrated by the first idle `repo bench latency` runs. The MCP dry-run initialization has a provisional warm reference of 50 ms.",
+    "de": "Millisekunden auf der Referenzmaschine (8 Kerne, 16 GB, unbelastet, warmer Graph); die Grenzen einer kleineren Maschine werden um ihren Geschwindigkeitsfaktor verlängert. Vorläufig: aus den gemessenen Phasen der Wellen 1125-1127 (H38, H43, H61) kalibriert, mit den ersten unbelasteten `repo bench latency`-Läufen neu zu kalibrieren. Für den MCP-Initialisierungsprobelauf gilt ein vorläufiger Warmstart-Referenzwert von 50 ms."
   },
   "targets": {
     "project": "@teaching/proctor:build",
@@ -44,6 +44,16 @@
       "wallMs": 25,
       "toleranceMs": 0,
       "phases": {},
+      "trips": {}
+    },
+    {
+      "id": "mcp-init",
+      "args": ["mcp", "codex", "--dry-run"],
+      "title": {"en": "MCP workspace initialization (dry run)", "de": "MCP-Arbeitsbereichsinitialisierung (Probelauf)"},
+      "wallMs": 50,
+      "toleranceMs": 0,
+      "requiredProfile": {"phase": "mcp.workspace.initialize", "mode": "dry-run", "timeoutMilliseconds": 10000},
+      "phases": {"mcp": 50},
       "trips": {}
     },
     {

@@ -178,7 +178,9 @@ export async function remoteCacheStatusV1(args:readonly string[],context:RemoteC
  }
  const observation=await observeRemoteCacheStatusV1(context);
  if(!observation.configured)return {version:1,configured:false,contract:null,effectiveUpload:false,token:null,renderings:null,probes:null,server:null,serverFault:null,store,resolution:null,remote:null};
- const {contract,token,renderings,probes,server,resolution}=observation,fault=observation.serverFault;
+ const {contract,token,renderings,server,resolution}=observation,fault=observation.serverFault;
+ const probes=observation.probes.map(probe=>({...probe,authorized:probe.authorized?true:probe.status===401||probe.status===403?false:null}));
+ const authorised=probes.some(probe=>probe.authorized===false)?false:probes.length>0&&probes.every(probe=>probe.authorized===true)?true:null;
  const serverFault=fault===null?null:{...fault,message:both(`status.fault.${fault.reason}`,{status:fault.status??0})};
  const sum=(field:"hits"|"misses"):number|null=>server===null?null:Object.values(server.counters).reduce((total,row)=>total+row[field],0);
  const divergenceHours=(server?.divergences?.hourly??[]).map(row=>{
@@ -186,18 +188,26 @@ export async function remoteCacheStatusV1(args:readonly string[],context:RemoteC
   return {hour:row.hour,count:row.count,byKind:row.byKind,text:Object.fromEntries(LANGUAGES.map(language=>[language,remoteCacheTextV1(language,"status.divergences.hour",{hour,count:row.count,kinds})]))};
  });
  const status={version:1,configured:true,contract,effectiveUpload:remoteCacheEffectiveUploadV1(contract),token,renderings,probes,server,serverFault,divergenceHours,store,resolution,
-  remote:{endpoint:contract.endpoint,reachable:probes.some(probe=>probe.reachable),authorised:probes.length>0&&probes.every(probe=>probe.authorized),entries:server?.entries??null,bytes:server?.bytes??null,maximumBytes:server?.maximumBytes??null,hits:sum("hits"),misses:sum("misses"),fleetGeneration:resolution.factsGeneration}};
+  remote:{endpoint:contract.endpoint,reachable:probes.some(probe=>probe.reachable),authorised,entries:server?.entries??null,bytes:server?.bytes??null,maximumBytes:server?.maximumBytes??null,hits:sum("hits"),misses:sum("misses"),fleetGeneration:resolution.factsGeneration}};
  requireRemoteCacheShapeV1("Status",status,"Closed remote cache status required");
- if(parsed.flags.has("--text"))for(const language of remoteCacheLanguagesV1(parsed.values["--lang"],context.environment))for(const line of remoteCacheStatusTextV1(language,server))context.write(line);
+ if(parsed.flags.has("--text"))for(const language of remoteCacheLanguagesV1(parsed.values["--lang"],context.environment)){
+  if(fault!==null)context.write(remoteCacheTextV1(language,`status.fault.${fault.reason}`,{status:fault.status??0}));
+  else for(const line of remoteCacheStatusTextV1(language,server))context.write(line);
+ }
  return status;
 }
 
 /** 🧾️ The retention numbers of the server in words, one line each, in one language: the puts of the window and the share still stored (the number that exposes a cache that forgets), the drops by reason with the median age at drop, what the budget funds against the target, the blobs counted once because the unit cache holds them too, a warning when the retained share is below `warnBelowPercent` and a warning when the budget funds fewer hours than the minimum age (the store then evicts entries below the minimum age and still accepts writes). A server that reports no numbers yet says so. */
 export function remoteCacheStatusTextV1(language:RemoteCacheLanguageV1,server:RemoteCacheServerStatusV1|null,warnBelowPercent:number=readRemoteCachePolicyV1().server.retention.warnBelowPercent):readonly string[]{
  const row=server?.retained,t=(key:string,variables:Readonly<Record<string,string|number>>={})=>remoteCacheTextV1(language,key,variables);
- if(row===undefined)return [t("status.text.none")];
+ const lines:string[]=[],capacity=server?.casCapacity;
+ if(capacity){
+  const {freeBytes,reserveBytes}=capacity;
+  lines.push(t(freeBytes<reserveBytes?"status.text.cas-short":"status.text.cas-room",{free:formatRemoteCacheBytesV1(freeBytes),reserve:formatRemoteCacheBytesV1(reserveBytes),margin:formatRemoteCacheBytesV1(Math.abs(freeBytes-reserveBytes))}));
+ }
+ if(row===undefined)return [...lines,t("status.text.none")];
  const share=row.presentShare===null?null:Math.round(row.presentShare*1000)/10,reasons=Object.entries(row.drops).filter(([,count])=>count>0).map(([reason,count])=>`${reason} ${count}`).join(", ")||t("status.text.nothing"),hour=Math.round(row.windowSeconds/3600);
- const lines=[t("status.text.puts",{hours:hour,puts:row.puts,bytes:formatRemoteCacheBytesV1(row.putBytes),present:row.present,share:share===null?"-":share}),t("status.text.drops",{reasons,age:row.medianAgeMilliseconds===null?"-":`${Math.round(row.medianAgeMilliseconds/360000)/10} h`}),t("status.text.funded",{funded:row.fundedHours===null?"-":Math.round(row.fundedHours*10)/10,target:row.targetHours,rate:formatRemoteCacheBytesV1(row.bytesPerHour),need:formatRemoteCacheBytesV1(row.needBytes),bound:row.boundBytes===null?"-":formatRemoteCacheBytesV1(row.boundBytes)})];
+ lines.push(t("status.text.puts",{hours:hour,puts:row.puts,bytes:formatRemoteCacheBytesV1(row.putBytes),present:row.present,share:share===null?"-":share}),t("status.text.drops",{reasons,age:row.medianAgeMilliseconds===null?"-":`${Math.round(row.medianAgeMilliseconds/360000)/10} h`}),t("status.text.funded",{funded:row.fundedHours===null?"-":Math.round(row.fundedHours*10)/10,target:row.targetHours,rate:formatRemoteCacheBytesV1(row.bytesPerHour),need:formatRemoteCacheBytesV1(row.needBytes),bound:row.boundBytes===null?"-":formatRemoteCacheBytesV1(row.boundBytes)}));
  if(server?.blobs?.heldSharedBytes!==undefined)lines.push(t("status.text.shared",{bytes:formatRemoteCacheBytesV1(server.blobs.heldSharedBytes)}));
  if(share!==null&&share<warnBelowPercent)lines.push(t("status.text.warn",{share,threshold:warnBelowPercent}));
  if(row.fundedBelowMinimum)lines.push(t("status.text.unfunded",{funded:row.fundedHours===null?"-":Math.round(row.fundedHours*10)/10,minimum:Math.round(row.minimumAgeSeconds/360)/10}));

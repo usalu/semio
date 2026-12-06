@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {setTimeout as sleep} from "node:timers/promises";
 import {hostUpgradePathV1,newHostCapacityIdV1,readHostCapacityPolicyV1,readHostCapacityStatusV1,requestHostCapacityUpgradeV1,withHostCapacityV1,type HostCapacityHandleV1,type HostCapacityOptionsV1,type HostGrantV1,type HostRequestV1,type HostRunV1,type HostSampleV1} from "../../../🟦️.ts";
 import decisionFixture from "../../🧫️fixtures/🔣️.json";
+import laneWait from "../../🧾️blockers/🧫️fixtures/lane-wait.json";
 
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,load:{...decisionFixture.policy.load,overrideAfterMilliseconds:600000},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hu-"));roots.push(root);return root;};
@@ -192,4 +193,13 @@ test("A quiet grant whose process only waited in a queue is taken back from the 
   const row=(await grants(directory)).grants.find(row=>row.id===handle.id)!;
   expect(row.quiet).toBeUndefined();expect(row.reservedMegabytes).toBe(9000);expect(row.resumedAtMs).toBeGreaterThan(0);
  });
+},30000);
+
+
+test("Activating a quiet reservation of the same size describes activation in both languages",async()=>{
+ for(const [language,word] of [["en",laneWait.activation.en],["de",laneWait.activation.de]] as const){
+  const directory=fresh(),lines:string[]=[],full=sized(newHostCapacityIdV1(),500);
+  await withHostCapacityV1(options(directory,quietOf(full),{upgrade:full,environment:{SEMIO_LANGUAGE:language},write:line=>lines.push(line)}),async handle=>{expect(await requestHostCapacityUpgradeV1(environmentOf(directory,handle),control())).toBe("upgraded");});
+  expect(lines.some(line=>line.includes(word))).toBe(true);expect(lines.some(line=>line.includes(language==="en"?"grown from 500 MB to 500 MB":"von 500 MB auf 500 MB vergrößert"))).toBe(false);
+ }
 },30000);

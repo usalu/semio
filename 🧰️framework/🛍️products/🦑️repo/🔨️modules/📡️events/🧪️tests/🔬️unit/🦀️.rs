@@ -319,8 +319,27 @@ fn store_replay_cancellation_preserves_log() {
     let before = fs::read(&store.path).expect("read");
     let cancel = CancelAtReplay(Cell::new(false));
     assert_eq!(store.replay(&cancel), Err(StoreError::Cancelled));
+    let cancel = PhaseCancel::new("replayed");
+    let next = Input { id: "after-replay".into(), kind: "recorded".into(), data: Payload::of(&"remaining").unwrap() };
+    assert_eq!(store.append(&[next], &cancel), Err(StoreError::Cancelled));
     assert_eq!(before, fs::read(&store.path).expect("read"));
     assert_eq!(store.replay(&Uninterrupted).expect("replay").len(), vectors.inputs.len());
+}
+
+#[test]
+fn cancelling_after_the_first_write_rolls_back_a_partial_append() {
+    let dir = TempDir::new();
+    let store = Store::new(dir.join("events.jsonl"));
+    let vectors = store_vectors();
+    store.append(&vectors.inputs[..1], &Uninterrupted).unwrap();
+    let prior = fs::read(&store.path).unwrap();
+    let next = Input { id: "multi-chunk".into(), kind: "recorded".into(), data: Payload::of(&"x".repeat(256 * 1024)).unwrap() };
+    let cancel = PhaseCancel::new("writing");
+    assert_eq!(store.append(std::slice::from_ref(&next), &cancel), Err(StoreError::Cancelled));
+    assert_eq!(fs::read(&store.path).unwrap(), prior);
+    assert!(!store.stage_path().exists());
+    store.append(&[next], &Uninterrupted).unwrap();
+    assert_eq!(store.replay(&Uninterrupted).unwrap().len(), 2);
 }
 
 #[test]

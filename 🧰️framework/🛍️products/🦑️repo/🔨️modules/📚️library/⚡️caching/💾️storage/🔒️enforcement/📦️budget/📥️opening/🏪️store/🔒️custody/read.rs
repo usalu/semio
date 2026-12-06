@@ -198,16 +198,13 @@ impl GraphGenerationFiles<'_> {
     }
 
     fn visit_regular(&self,path:&str,maximum:u64,visitor:&mut dyn FnMut(&[u8])) -> Result<bool,GraphReservationError> {
-        use semio_framework_filesystem_workspace::IndexedRead;
-        let facts = || self.directory.entry_facts(path,self.cancelled).map_err(crate::observation_error);
-        let Some(entry) = facts()? else { return Ok(false); };
-        let maximum = maximum.min(self.ceiling);
-        if entry.directory || entry.link_count()!=1 || entry.physical_identity().0!=self.device || entry.byte_length()>maximum {
-            return Err(GraphReservationError::Invalid);
-        }
-        let state = self.directory.observe_entry_bytes(path,maximum,&entry,self.cancelled,visitor).map_err(crate::observation_error)?;
-        if state!=IndexedRead::Observed || facts()?.as_ref()!=Some(&entry) { return Err(GraphReservationError::Changed); }
-        Ok(true)
+        use semio_framework_filesystem_workspace::ErrorKind;
+        self.directory.observe_owned_file_bytes(path, maximum.min(self.ceiling), Some(self.device), self.cancelled, visitor)
+            .map(|facts| facts.is_some()).map_err(|error| match error.kind {
+                ErrorKind::Conflict => GraphReservationError::Changed,
+                ErrorKind::Boundary | ErrorKind::TooLarge => GraphReservationError::Invalid,
+                _ => crate::observation_error(error).into(),
+            })
     }
 }
 

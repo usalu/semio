@@ -17,5 +17,57 @@
    "name": "INFERENCE_LIMITS_V1",
    "definition": "Limits"
   }
+ ],
+ "allow": [
+  {
+   "source": "🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs",
+   "value": 1048576,
+   "reason": "Bytes per mebibyte: a unit conversion, not a limit; it merely shares the value of layerIndexMaximumRowBytes."
+  },
+  {
+   "source": "🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs",
+   "value": 1024,
+   "reason": "Kibibyte factor of the peak resident set size that the operating system reports in kibibytes; it merely shares the value of closureSidecarFactBytes."
+  },
+  {
+   "source": "🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs",
+   "value": 180000,
+   "reason": "The wait for the verdict of an owner of the project farm; its own bound, it merely shares the value of closureReaskMilliseconds."
+  },
+  {
+   "source": "🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs",
+   "value": 400,
+   "reason": "The most stale rows a run reports; it merely shares the value of closureMovedRowMilliseconds."
+  },
+  {
+   "source": "🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs",
+   "value": 5000,
+   "reason": "A report threshold and a bucket bound of the owner timing in milliseconds; it merely shares the value of runningTickMilliseconds."
+  },
+  {
+   "source": "🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs",
+   "value": 2000,
+   "reason": "The milliseconds of an expected slow second and a bucket of the owner timing; it merely shares the value of wasmTextRacyMilliseconds."
+  },
+  {
+   "source": "🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs",
+   "value": 60000,
+   "reason": "The milliseconds of one minute and the default expectation of an owner; it merely shares the value of unsettledImportMilliseconds."
+  },
+  {
+   "source": "🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs",
+   "value": 200,
+   "reason": "The most stale verdicts a run tells; it merely shares the value of advanceThrottleMilliseconds."
+  },
+  {
+   "source": "🏗️build/🕸️graph/📥️inference/🦀️native-manifests/🟨️.mjs",
+   "value": 400,
+   "reason": "A retry delay of the manifest read in milliseconds; it merely shares the value of closureMovedRowMilliseconds."
+  },
+  {
+   "source": "🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs",
+   "value": 384,
+   "reason": "The permission bits 0o600 of an exclusive file; octal, it merely shares the value of closureLayerRowBytes."
+  }
  ]
 }

@@ -73,10 +73,12 @@ def answer(registry, question):
     raise SystemExit("unknown question " + kind)
 
 
-def scope(selection):
+def scope(selection, source_root=None):
     value = {"kind": selection["kind"], "projects": sorted(selection["projects"]), "exclude": sorted(selection["exclude"])}
     if "targets" in selection:
         value["targets"] = sorted(selection["targets"])
+    if source_root is not None:
+        return hashlib.sha256((dumps(value) + "\u0000" + source_root).encode("utf8")).hexdigest()
     return sha(value)
 
 
@@ -109,7 +111,7 @@ def digests(registry):
 registry = fixture["registry"]
 base_rows, base_digest = digests(registry), registry_digest(registry)
 base_answers = [answer(registry, q) for q in fixture["questions"]]
-result = {"scope": scope(fixture["selection"]), "rows": base_rows, "digest": base_digest, "answers": base_answers, "edits": []}
+result = {"scope": scope(fixture["selection"]), "scopeAt": scope(fixture["selection"], "/w"), "rows": base_rows, "digest": base_digest, "answers": base_answers, "edits": []}
 for edit in fixture["edits"]:
     changed = apply(registry, edit)
     rows = digests(changed)

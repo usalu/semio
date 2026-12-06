@@ -1,0 +1,5 @@
+# WGPU Held-Cut Server — 2026-12-05
+
+The WGPU server has a separate received-cut entry point which checks the issued child control and execution root, derives the cut-qualified renderer and font artifact requests, and uses the digest-qualified WGPU module and activation roots. The original source workspace supplies assets and boot roots through the verified overlay. The authored Generation3d composition forwards its catalog and assets through this path. The default live entry point is retained.
+
+The focused server fixture tests passed with Bun: two tests and ten assertions. They check declared mount roots, validate the language-neutral fixture with AJV, and refuse an unissued cut and a mismatched execution root. They do not prove a real cut was compiled, activated, served, or accepted in a browser. The parent must ensure the overlay contains authenticated generated boots, the renderer and activation were produced for the same cut, and package resolution loads the overlay configuration. A full held-cut serve and browser acceptance remain outstanding.

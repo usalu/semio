@@ -72,27 +72,27 @@ pub trait StatuteCatalog {
 /// 🗂️ Supplies the already-loaded records the monorepo tree projects.
 pub trait TreeSource {
     /// 🧪️ The technologies with their bundles, in load order.
-    fn technologies(&self) -> Vec<TechnologyRecord>;
+    fn technologies(&self) -> &[TechnologyRecord];
     /// 📁️ Every folder of the repository.
-    fn folders(&self) -> Vec<FolderRecord>;
+    fn folders(&self) -> &[FolderRecord];
     /// 🗒️ Every file of the repository.
-    fn files(&self) -> Vec<FileRecord>;
+    fn files(&self) -> &[FileRecord];
     /// 🎯️ Every goal.
-    fn goals(&self) -> Vec<GoalRecord>;
+    fn goals(&self) -> &[GoalRecord];
     /// 🎫️ Every ticket.
-    fn tickets(&self) -> Vec<TicketRecord>;
+    fn tickets(&self) -> &[TicketRecord];
     /// ✍️ Every draft.
-    fn drafts(&self) -> Vec<DraftRecord>;
+    fn drafts(&self) -> &[DraftRecord];
     /// 🛡️ Every policy.
-    fn policies(&self) -> Vec<PolicyRecord>;
+    fn policies(&self) -> &[PolicyRecord];
     /// 🧑️ Every contributor.
-    fn contributors(&self) -> Vec<ContributorRecord>;
+    fn contributors(&self) -> &[ContributorRecord];
     /// 🔀️ Every checkpoint.
-    fn checkpoints(&self) -> Vec<CheckpointRecord>;
+    fn checkpoints(&self) -> &[CheckpointRecord];
     /// ⚪️ Every session.
-    fn sessions(&self) -> Vec<SessionRecord>;
-    /// 📑️ The parsed sections of one file, read only when sections are requested.
-    fn sections(&self, file_path: &str) -> Vec<SectionRecord>;
+    fn sessions(&self) -> &[SessionRecord];
+    /// 📑️ Reads the sections and unsectioned definitions of one requested file.
+    fn file_structure(&self, file: &FileRecord) -> FileStructure;
 }
 
 /// 🏗️ Mints artifact ids through `📐️model`'s own id builder, the repository's one grammar.
@@ -179,6 +179,13 @@ pub struct FileRecord {
     /// 🗃️ The identity of the folder this file sits in, empty at the repository root.
     #[serde(default)]
     pub parent_id: String,
+}
+
+/// 📑️ The immediate structural children of a file.
+#[derive(Default)]
+pub struct FileStructure {
+    pub sections: Vec<SectionRecord>,
+    pub definitions: Vec<DefinitionRecord>,
 }
 
 /// 📖️ One section of a file, with its definitions and nested sections.
@@ -368,6 +375,8 @@ pub struct MemoryTreeSource {
     pub sessions: Vec<SessionRecord>,
     #[serde(default)]
     pub sections: BTreeMap<String, Vec<SectionRecord>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub definitions: BTreeMap<String, Vec<DefinitionRecord>>,
 }
 
 impl MemoryTreeSource {
@@ -378,38 +387,38 @@ impl MemoryTreeSource {
 }
 
 impl TreeSource for MemoryTreeSource {
-    fn technologies(&self) -> Vec<TechnologyRecord> {
-        self.technologies.clone()
+    fn technologies(&self) -> &[TechnologyRecord] {
+        &self.technologies
     }
-    fn folders(&self) -> Vec<FolderRecord> {
-        self.folders.clone()
+    fn folders(&self) -> &[FolderRecord] {
+        &self.folders
     }
-    fn files(&self) -> Vec<FileRecord> {
-        self.files.clone()
+    fn files(&self) -> &[FileRecord] {
+        &self.files
     }
-    fn goals(&self) -> Vec<GoalRecord> {
-        self.goals.clone()
+    fn goals(&self) -> &[GoalRecord] {
+        &self.goals
     }
-    fn tickets(&self) -> Vec<TicketRecord> {
-        self.tickets.clone()
+    fn tickets(&self) -> &[TicketRecord] {
+        &self.tickets
     }
-    fn drafts(&self) -> Vec<DraftRecord> {
-        self.drafts.clone()
+    fn drafts(&self) -> &[DraftRecord] {
+        &self.drafts
     }
-    fn policies(&self) -> Vec<PolicyRecord> {
-        self.policies.clone()
+    fn policies(&self) -> &[PolicyRecord] {
+        &self.policies
     }
-    fn contributors(&self) -> Vec<ContributorRecord> {
-        self.contributors.clone()
+    fn contributors(&self) -> &[ContributorRecord] {
+        &self.contributors
     }
-    fn checkpoints(&self) -> Vec<CheckpointRecord> {
-        self.checkpoints.clone()
+    fn checkpoints(&self) -> &[CheckpointRecord] {
+        &self.checkpoints
     }
-    fn sessions(&self) -> Vec<SessionRecord> {
-        self.sessions.clone()
+    fn sessions(&self) -> &[SessionRecord] {
+        &self.sessions
     }
-    fn sections(&self, file_path: &str) -> Vec<SectionRecord> {
-        self.sections.get(file_path).cloned().unwrap_or_default()
+    fn file_structure(&self, file: &FileRecord) -> FileStructure {
+        FileStructure { sections: self.sections.get(&file.path).cloned().unwrap_or_default(), definitions: self.definitions.get(&file.path).cloned().unwrap_or_default() }
     }
 }
 

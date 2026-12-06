@@ -6,6 +6,8 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+#[path = "📋️coverage/🦀️.rs"]
+mod coverage;
 #[path = "🚢️fleet/🦀️.rs"]
 mod fleet;
 #[path = "📜️policy/🦀️.rs"]
@@ -233,10 +235,11 @@ fn derive(catalogue: &Catalogue, policy: &BuildPolicy, spec: &ToolSpec) -> Resul
         priority: spec.priority.clone(), remote: None,
     };
     for row in &spec.positional {
+        if row.allow_empty && !row.argv { return Err(invalid(format!("tool {name} allows an empty word for non-argv input {}", row.name))); }
         let mut schema = Schema::string(&row.description.bilingual());
         if row.argv {
             schema.kind = "array".into();
-            schema.items = Some(Box::new(Schema { kind: "string".into(), min_length: 1, ..Default::default() }));
+            schema.items = Some(Box::new(Schema { kind: "string".into(), min_length: u64::from(!row.allow_empty), ..Default::default() }));
             schema.min_items = 1;
             schema.max_items = policy.limits.max_arguments as u64;
         } else if row.enumeration.is_empty() {
@@ -300,14 +303,8 @@ fn check_coverage(catalogue: &Catalogue, policy: &BuildPolicy, tools: &[BuildToo
             return Err(invalid(format!("invalid exclusion of {} {}", excluded.operation, excluded.subcommand)));
         }
     }
-    let mut missing = Vec::new();
-    for operation in &catalogue.operations {
-        if rows.contains(&(operation.name.as_str(), "")) { continue; }
-        if operation.subcommands.is_empty() { missing.push(operation.name.clone()); }
-        for subcommand in &operation.subcommands {
-            if !rows.contains(&(operation.name.as_str(), subcommand.name.as_str())) { missing.push(format!("{} {}", operation.name, subcommand.name)); }
-        }
-    }
+    let operations = catalogue.operations.iter().map(|op| (op.name.as_str(), op.subcommands.iter().map(|sub| sub.name.as_str())));
+    let missing = coverage::missing(operations, &rows);
     if missing.is_empty() { Ok(()) } else { Err(invalid(format!("catalogue rows neither exposed nor excluded: {}", missing.join(", ")))) }
 }
 

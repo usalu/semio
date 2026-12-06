@@ -230,6 +230,3 @@ fn host_error_layout_matches_language_neutral_budget() {
     assert!(host_bytes <= oracle["maximumHostErrorInlineBytes"].as_u64().expect("host budget") as usize);
     assert!(turn_bytes <= oracle["maximumTurnFaultInlineBytes"].as_u64().expect("turn budget") as usize);
 }
-
-#[path = "../🔬️guest-cold-relay/🦀️.rs"]
-mod guest_cold_relay;

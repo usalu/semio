@@ -62,6 +62,7 @@ export function resolveDisplay(spec: InteractionSpec, state: string, context: Re
             cornerA: evalExpr(it.cornerA, env),
             cornerB: evalExpr(it.cornerB, env),
             height: evalExpr(it.height, env),
+            ...(it.yaw ? { yaw: evalExpr(it.yaw, env) } : {}),
           },
         });
         break;

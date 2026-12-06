@@ -36,3 +36,14 @@ fn artifact_refs_are_classified_by_prefix() {
     assert_eq!(parse_artifact_ref("🔖️a/b.go#Header").section_parts, vec!["Header"]);
     assert_eq!(parse_artifact_ref("a/b/").kind, "folder");
 }
+
+#[test]
+fn path_elements_match_the_normalized_path_fixture() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/path-elements.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let path = row["path"].as_str().unwrap();
+        assert_eq!(dir_of(path), row["directory"].as_str().unwrap(), "{path:?}");
+        assert_eq!(base_of(path), row["base"].as_str().unwrap(), "{path:?}");
+        assert_eq!(ext_of(path), row["extension"].as_str().unwrap(), "{path:?}");
+    }
+}

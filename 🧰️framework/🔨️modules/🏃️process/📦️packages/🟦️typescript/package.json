@@ -50,6 +50,7 @@
     "./artifacts/native-build/source": "./📦️artifacts/🏗️native-build/📥️source/🟦️.ts",
     "./artifacts/native-build/source/admission": "./📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts",
     "./artifacts/native-build/source/admission/read": "./📦️artifacts/🏗️native-build/📥️source/🎟️admission/📖️read/🟦️.ts",
+    "./artifacts/native-build/source/generated-owner/compiler": "./📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🦀️compiler/🟦️.ts",
     "./artifacts/native-build/storage": "./📦️artifacts/🏗️native-build/💾️storage/🟦️.ts",
     "./artifacts/native-build/storage/image": "./📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts",
     "./artifacts/native-build/storage/platform/contract": "./📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts",

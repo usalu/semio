@@ -1,6 +1,6 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {closeSync,mkdirSync,mkdtempSync,openSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {chmodSync,closeSync,mkdirSync,mkdtempSync,openSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import Ajv from "ajv";
@@ -30,6 +30,40 @@ print(json.dumps(sorted(x for x in v["files"] if x in v["rootInputs"])))`],{inpu
 });
 
 
+test("an executable Cargo input accepts the canonical held receipt and refuses mode drift",async()=>{
+ const parent=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"held-cargo-mode-")),root=join(parent,"root"),base=join(parent,"snapshot");
+ try{
+  const files={...fixture.files,[fixture.executableInput]:"#!/bin/sh\nexit 0\n"};
+  for(const [name,value] of Object.entries(files)){mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),value);}
+  if(process.platform!=="win32")chmodSync(join(root,fixture.executableInput),0o755);
+  const receipt=await snapshotCaptureV1({root,lane:"fixture"},{base,heavyMembers:[],link:async()=>{},sleep:async()=>{}});
+  const manifestPath=join(base,"fixture.manifest.json"),manifest=JSON.parse(readFileSync(manifestPath,"utf8"));
+  const oracle=spawnSync("python3",["-I","-c",`import hashlib,json,os,sys
+from pathlib import Path
+v=json.load(sys.stdin)
+root=Path(v["root"])
+paths=sorted(v["paths"],key=str.encode)
+rows={path:(hashlib.sha256((root/path).read_bytes()).hexdigest(),os.name!="nt" and bool((root/path).stat().st_mode&0o111)) for path in paths}
+receipt=hashlib.sha256(b"".join(path.encode()+b"\\0"+rows[path][0].encode()+(b"\\0x" if rows[path][1] else b"")+b"\\n" for path in paths)).hexdigest()
+portable=hashlib.sha256(json.dumps([[path,rows[path][0]] for path in paths],ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+print(json.dumps({"receipt":"sha256:"+receipt,"portable":portable,"paths":paths}))`],{input:JSON.stringify({root,paths:Object.keys(files).filter(name=>!fixture.excluded.includes(name))}),encoding:"utf8"});
+  expect(oracle.status,oracle.stderr).toBe(0);
+  const expected=JSON.parse(oracle.stdout);
+  expect(Object.keys(manifest.entries).sort()).toEqual(expected.paths);
+  expect(receipt.digest).toBe(expected.receipt);
+  const fd=openSync(manifestPath,"r");
+  try{
+   const identify=()=>cargoSourceIdentityV1({root:receipt.snapshotRoot,cwd:receipt.snapshotRoot,args:["cargo","--","test","-p","a"],receipt,manifest:fd,graph});
+   expect(identify().digest).toBe(expected.portable);
+   if(process.platform!=="win32"){
+    chmodSync(join(receipt.snapshotRoot,fixture.executableInput),0o644);
+    expect(identify).toThrow("Cargo source mode differs from held cut");
+   }
+  }finally{closeSync(fd);}
+ }finally{rmSync(parent,{recursive:true,force:true});}
+});
+
+
 test("Cargo configuration parent links are refused rather than followed",()=>{
  const parent=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"held-cargo-link-")),root=join(parent,"root"),target=join(parent,"outside"),lane=join(parent,"lane");
  try{mkdirSync(root);mkdirSync(target);mkdirSync(lane);writeFileSync(join(target,"config.toml"),"outside");try{symlinkSync(target,join(root,".cargo"),"dir");symlinkSync(target,join(lane,".cargo"),"dir");}catch(error){if(process.platform==="win32"&&["EPERM","EACCES"].includes((error as NodeJS.ErrnoException).code??""))return;throw error;}expect(()=>snapshotEnumerateV1(root,[])).toThrow();expect(()=>snapshotThawLinksV1(lane,[])).toThrow();expect(readFileSync(join(target,"config.toml"),"utf8")).toBe("outside");}finally{rmSync(parent,{recursive:true,force:true});}
@@ -37,9 +71,36 @@ test("Cargo configuration parent links are refused rather than followed",()=>{
 
 
 test("unsupported inventory protocols fall back without accepting stale helper output",async()=>{
- const protocol=inventory.definitions.Protocol.const;expect(protocol.argument).toBe("--inventory-source-snapshot-v2");expect(protocol.ready).toBe("source-snapshot-inventory-v2");expect(protocol.deltaArgument).toBe("--inventory-source-delta-v2");expect(protocol.deltaReady).toBe("source-snapshot-delta-v2");
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"inventory-v2-"));
- try{mkdirSync(join(root,".cargo"));writeFileSync(join(root,".cargo","config.toml"),"config");writeFileSync(join(root,".cargo","credentials.toml"),"secret");const request={root,roots:[],rustRoots:[],rootInputs:fixture.rootInputs,excludedSegments:[],heavyMembers:[]};const unsupported=Bun.which("python3")??Bun.which("python");expect(unsupported).not.toBeNull();expect(await snapshotNativeFingerprintsV1(request,undefined,undefined,unsupported!)).toBeUndefined();expect(await snapshotNativeDeltaV1(request,join(root,"absent"),undefined,undefined,unsupported!)).toBeUndefined();
-  const old=Bun.which("repo");if(old){const result=Bun.spawnSync([old,protocol.argument],{stdin:Buffer.from(JSON.stringify({version:1,...request}))});if(!result.stdout.toString().startsWith(protocol.ready+"\n"))expect(await snapshotNativeFingerprintsV1(request,undefined,undefined,old)).toBeUndefined();else{const rows=await snapshotNativeFingerprintsV1(request,undefined,undefined,old);expect(rows?.has(".cargo/config.toml")).toBe(true);expect(rows?.has(".cargo/credentials.toml")).toBe(false);}const delta=Bun.spawnSync([old,protocol.deltaArgument],{stdin:Buffer.from(JSON.stringify({version:1,...request,cut:join(root,"absent")}))});if(!delta.stdout.toString().startsWith(protocol.deltaReady+"\n"))expect(await snapshotNativeDeltaV1(request,join(root,"absent"),undefined,undefined,old)).toBeUndefined();}
- }finally{rmSync(root,{recursive:true,force:true});}
+ const protocol=inventory.definitions.Protocol.const;
+ expect(protocol.argument).toBe("--inventory-source-snapshot-v2");
+ expect(protocol.ready).toBe("source-snapshot-inventory-v3");
+ expect(protocol.deltaArgument).toBe("--inventory-source-delta-v2");
+ expect(protocol.deltaReady).toBe("source-snapshot-delta-v3");
+ const parent=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"inventory-wire-")),root=join(parent,"root"),base=join(parent,"snapshot");
+ try{
+  mkdirSync(join(root,".cargo"),{recursive:true});
+  const config=join(root,".cargo","config.toml"),cut=join(base,"fixture.manifest.json");
+  writeFileSync(config,"config");writeFileSync(join(root,".cargo","credentials.toml"),"secret");
+  await snapshotCaptureV1({root,lane:"fixture"},{base,heavyMembers:[],link:async()=>{},sleep:async()=>{}});
+  const request={root,roots:[],rustRoots:[],rootInputs:fixture.rootInputs,excludedSegments:[],heavyMembers:[]};
+  const wire={version:inventory.definitions.Request.properties.version.const,...request};
+  const unsupported=Bun.which("python3")??Bun.which("python");expect(unsupported).not.toBeNull();
+  expect(await snapshotNativeFingerprintsV1(request,undefined,undefined,unsupported!)).toBeUndefined();
+  expect(await snapshotNativeDeltaV1(request,cut,undefined,undefined,unsupported!)).toBeUndefined();
+  const candidate=process.env.SEMIO_TEST_INVENTORY_REPO??Bun.which("repo");
+  if(candidate){
+   const result=Bun.spawnSync([candidate,protocol.argument],{stdin:Buffer.from(JSON.stringify(wire))});
+   const rows=await snapshotNativeFingerprintsV1(request,undefined,undefined,candidate);
+   if(!result.stdout.toString().startsWith(protocol.ready+"\n"))expect(rows).toBeUndefined();
+   else{
+    expect(rows?.has(".cargo/config.toml")).toBe(true);
+    expect(rows?.has(".cargo/credentials.toml")).toBe(false);
+   }
+   writeFileSync(config,"updated configuration");
+   const delta=Bun.spawnSync([candidate,protocol.deltaArgument],{stdin:Buffer.from(JSON.stringify({...wire,cut}))});
+   const changes=await snapshotNativeDeltaV1(request,cut,undefined,undefined,candidate);
+   if(!delta.stdout.toString().startsWith(protocol.deltaReady+"\n"))expect(changes).toBeUndefined();
+   else expect(changes).toEqual({todo:[".cargo/config.toml"],gone:[]});
+  }
+ }finally{rmSync(parent,{recursive:true,force:true});}
 });

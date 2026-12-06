@@ -1,0 +1,10 @@
+{"cases":[
+ {"id":"layout","request":{"variant":"layout","renderer":"react","profile":"prototype","sourceCut":true},"args":["layout","react","prototype"],"mode":"prototype","valid":true},
+ {"id":"standard","request":{"variant":"s","renderer":"react","profile":"release","sourceCut":true},"args":["s","react","release","--host"],"mode":"release","valid":true},
+ {"id":"other-variant","request":{"variant":"layout","renderer":"react","profile":"prototype","sourceCut":true},"args":["s","react","prototype"],"mode":"prototype","valid":false},
+ {"id":"other-profile","request":{"variant":"layout","renderer":"react","profile":"prototype","sourceCut":true},"args":["layout","react","release"],"mode":"prototype","valid":false},
+ {"id":"other-renderer","request":{"variant":"layout","renderer":"react","profile":"prototype","sourceCut":true},"args":["layout","wgpu","prototype"],"mode":"prototype","valid":false},
+ {"id":"mode-mismatch","request":{"variant":"layout","renderer":"react","profile":"prototype","sourceCut":true},"args":["layout","react","prototype"],"mode":"release","valid":false},
+ {"id":"no-source-cut","request":{"variant":"layout","renderer":"react","profile":"prototype"},"args":["layout","react","prototype"],"mode":"prototype","valid":false},
+ {"id":"missing-request","request":null,"args":["layout","react","prototype"],"mode":"prototype","valid":false}
+]}

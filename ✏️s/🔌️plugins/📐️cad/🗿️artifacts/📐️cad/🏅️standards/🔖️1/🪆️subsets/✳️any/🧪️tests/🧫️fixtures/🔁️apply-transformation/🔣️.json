@@ -1,0 +1,24 @@
+{
+  "$comment": "Language-agnostic expectations of aec.building.energy.from_geometry; asserted by the Rust interpreter (apply-transformation unit tests) and the TypeScript applyTransformation (dev model-space-and-transformations tests).",
+  "transformation": "aec.building.energy.from_geometry",
+  "cases": [
+    {
+      "id": "single-box",
+      "solids": 1,
+      "expect": {
+        "counts": { "energy.energy.hull": 1, "energy.energy.roof": 1, "energy.energy.baseplate": 1, "energy.energy.externalwall": 4, "energy.energy.windows": 1 }
+      }
+    },
+    {
+      "id": "stacked-boxes",
+      "solids": 2,
+      "expect": {
+        "counts": { "energy.energy.hull": 1, "energy.energy.roof": 1, "energy.energy.baseplate": 1, "energy.energy.externalwall": 4, "energy.energy.windows": 1 }
+      }
+    }
+  ],
+  "keptTypologies": {
+    "transformation": "aec.building.structure.from_building",
+    "typologies": ["structure.structure.reinforcedconcretecolumn", "structure.structure.onewayreinforcedconcreteslab", "structure.structure.reinforcedconcreteinternalwall", "structure.structure.reinforcedconcreteexternalwall"]
+  }
+}

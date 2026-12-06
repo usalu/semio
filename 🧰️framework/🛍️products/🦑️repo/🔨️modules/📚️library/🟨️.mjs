@@ -71,8 +71,11 @@ export function nxBuildEngineClosureV1(policy=nxEnginePolicyV1()){
  const stamps=[],value=computeNxBuildEngineClosureV1(policy,path=>stamps.push([path,engineStampV1(path)]));
  engineClosureMemoV1.set(key,{value,stamps});return{files:[...value.files],packages:[...value.packages]};
 }
-function computeNxBuildEngineClosureV1(policy,stamp){
-  const root=fileURLToPath(new URL("../../../../../",import.meta.url)),pending=[import.meta.url,...["./📦️packages/🟦️typescript/📋️executors.json","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🏃️execution/🟨️.mjs","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/📜️script.ts","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧬️schema/🔣️command.json","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🟨️.mjs"].map(path=>new URL(path,import.meta.url).href)],files=new Set(),packages=new Set(["nx","typescript"]),memo=openNxEngineReferencesMemoV1(root);
+function computeNxBuildEngineClosureV1(policy,stamp){return nxBuildEngineClosureOfV1({root:fileURLToPath(new URL("../../../../../",import.meta.url)),entries:[import.meta.url,...["./📦️packages/🟦️typescript/📋️executors.json","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🏃️execution/🟨️.mjs","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/📜️script.ts","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧬️schema/🔣️command.json","./⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧮️engine-digest/🟨️.mjs"].map(path=>new URL(path,import.meta.url).href)],policy,stamp});}
+/** 🕸️ Walks the module closure of `entries` (file URLs or paths) below `root` through the one resolution law of {@link nxBuildEngineSourceFileV1}: relative modules, `import("…")` and type imports, JSON files and workspace packages; a missing relative import throws the refusal naming importer, specifier and target. The closure of the private executor and the early import gate of an invocation both walk through here.
+ * @see ./⚡️caching/🚧️import-gate/🟦️.ts */
+export function nxBuildEngineClosureOfV1({root,entries,policy=nxEnginePolicyV1(),stamp=()=>undefined,memoDirectory}){
+  const pending=[...entries],files=new Set(),packages=new Set(["nx","typescript"]),memo=openNxEngineReferencesMemoV1(root,memoDirectory);
   const admit=(owner,specifier)=>{
    if(specifier.startsWith(".")){
     const candidate=nxBuildEngineSourceFileV1(owner,specifier);if(relative(root,candidate).startsWith(".."))throw Error("Private Nx engine source outside workspace");pending.push(candidate);

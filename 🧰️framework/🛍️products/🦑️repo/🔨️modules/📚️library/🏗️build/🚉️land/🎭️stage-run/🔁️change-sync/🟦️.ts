@@ -1,3 +1,4 @@
+import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync,type Stats} from "node:fs";
 import {basename,dirname,join} from "node:path";
 import {mergeChangeRowsV1,type ChangeCursorV1,type ChangeRowV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🟦️.ts";
@@ -24,15 +25,15 @@ export function stageChangeActionV1(input:StageDecisionInputV1,rules:readonly Ru
 }
 
 /** 🧾️ What the sync leaves behind for the next run. */
-export type StageSyncManifestV1=Readonly<{version:1;epoch:string;seq:number;at:number;roots:readonly string[];staged:readonly string[]}>;
+export type StageSyncManifestV1=Readonly<{version:1;epoch:string;seq:number;at:number;roots:readonly string[];staged:readonly string[];excluded?:readonly string[];dirty?:readonly string[];open?:boolean}>;
 /** 🗺️ How a run brings its overlay up to date: from the rows of the journal, or by a full walk (with the reason as text key and the cursor taken before the walk). */
 export type StageSyncPlanV1=Readonly<{mode:"journal";rows:readonly ChangeRowV1[];cursor:ChangeCursorV1;linked:(relative:string)=>boolean;walk:readonly string[]}>|Readonly<{mode:"full";reason:string;cursor?:ChangeCursorV1;linked:(relative:string)=>boolean;walk:readonly string[]}>;
 
 /** 📥️ Reads the manifest of an overlay; undefined when missing, torn or foreign. */
 export function readStageSyncManifestV1(file:string):StageSyncManifestV1|undefined{
  try{
-  const value=JSON.parse(readFileSync(file,"utf8")) as Partial<StageSyncManifestV1>;
-  return value.version===1&&typeof value.epoch==="string"&&/^[0-9a-f]{16}$/u.test(value.epoch)&&Number.isSafeInteger(value.seq)&&Number.isSafeInteger(value.at)&&Array.isArray(value.roots)&&Array.isArray(value.staged)?value as StageSyncManifestV1:undefined;
+  const value:unknown=JSON.parse(readFileSync(file,"utf8"));
+  return validateJsonSchemaSubset(schema.definitions.Manifest,value,schema).length?undefined:value as StageSyncManifestV1;
  }catch{return undefined;}
 }
 
@@ -41,6 +42,12 @@ export function writeStageSyncManifestV1(file:string,manifest:StageSyncManifestV
  if(manifest===undefined){rmSync(file,{force:true});return;}
  const temporary=file+"."+process.pid;
  writeFileSync(temporary,JSON.stringify(manifest));renameSync(temporary,file);
+}
+
+/** 🧷️ The manifest an interrupted run leaves: while a journal sync runs the manifest keeps the cursor and the age of the last complete sync and gains the paths this run stages, so a run that dies is replayed from the journal instead of walking the tree; a full walk, or a run without a manifest, leaves none.
+ * @see ./🧪️tests/🐍️sync-retention.py the Python oracle of the rule */
+export function stageKeepSyncManifestV1(held:StageSyncManifestV1|undefined,plan:Pick<StageSyncPlanV1,"mode">,staged:readonly string[]):StageSyncManifestV1|undefined{
+ return held!==undefined&&plan.mode==="journal"?Object.freeze({...held,staged:[...new Set([...held.staged,...staged])]}):undefined;
 }
 
 const kindOf=(stat:Stats|undefined):StageStateV1=>stat===undefined?"absent":stat.isSymbolicLink()?"link":stat.isDirectory()?"dir":"file";

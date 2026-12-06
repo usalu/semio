@@ -150,10 +150,11 @@ fn public_helper_refusal_uses_the_declaring_table_in_both_languages() {
         .find(|path| path.join("MODULE.bazel").is_file()).unwrap();
     let args = ["test-file", "--dry-run", file].map(String::from);
     for language in ["en", "de"] {
-        let Some(Outcome::Refused(message)) = direct_plan(root, root, &args, language, &|| false) else {
+        let Some(Outcome::RefusedPlan { output, notices }) = direct_plan(root, root, &args, language, &|| false) else {
             panic!("native planner did not refuse the declared helper");
         };
-        assert_eq!(message, text(language, "file.helper", &[("file", file), ("table", table)]));
+        assert_eq!(output, "");
+        assert_eq!(notices, [text(language, "file.helper", &[("file", file), ("table", table)])]);
     }
 }
 
@@ -178,7 +179,7 @@ fn mixed_feature_and_go_routes_preserve_first_occurrence() {
     };
     let document: Value = serde_json::from_str(&output).unwrap();
     let rows = document["files"].as_array().unwrap();
-    for (field, expected) in [("file", "files"), ("mode", "modes")] {
+    for (field, expected) in [("file", "files"), ("mode", "modes"), ("preparationMs", "preparationMs")] {
         assert_eq!(rows.iter().map(|row| row[field].clone()).collect::<Vec<_>>(), *fixture[expected].as_array().unwrap());
     }
 }

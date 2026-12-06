@@ -495,10 +495,10 @@ async fn undo_restores_document_after_add_support() {
 async fn add_support_without_a_node_does_not_journal_a_phantom_edit() {
     let mut app = fem3d_app();
     let before = app.snapshot().expect("snapshot").supports.len();
-    let result = dispatch(&mut app, Fem3dCommand::AddSupport(add_support::AddSupport { node_id: String::new(), fixed: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::ALL.to_vec() })).await;
+    let refusal = crate::context::dispatch_refused(&mut app, Fem3dCommand::AddSupport(add_support::AddSupport { node_id: String::new(), fixed: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::ALL.to_vec() })).await;
     let after = app.snapshot().expect("snapshot").supports.len();
-    assert_eq!(after, before, "a support with no node must not reach the document: {result:?}");
-    assert!(result.history_patch.is_none(), "a verb that changes nothing must not deliver a history row the bar can read as a mutation: {:?}", result.history_patch);
+    assert!(refusal.contains("fem3d.reference.node-unknown"), "a support with no node is refused by name: {refusal}");
+    assert_eq!(after, before, "a support with no node must not reach the document: {refusal}");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -753,10 +753,10 @@ async fn mounted_camera_and_interaction_presence_reach_peers_without_document_ed
     let bytes = protocol::encode_presence_peer(&remote).await;
     let received = protocol::decode_presence_peer(&bytes).await.expect("shared peer wire");
     assert_eq!(received.views, [expected]);
-    assert!(publish_fixture_presence_roster(&mut *peer, 1, Some(9), &[received], 1_000, scope.cx(), policy.close).await.is_none());
+    assert!(publish_fixture_presence_roster(&mut *peer, 1, Some(9), &[received], 1_000, scope.cx(), policy.maintenance).await.is_none());
     assert!(peer.roster.peer_presence_root().iter().any(|(actor, presence)| actor == "fem3d-source" && presence.interaction.as_ref() == Some(&interaction)));
     assert_eq!(peer.document_pack().await.expect("peer document after delivery"), peer_before);
-    assert!(publish_fixture_presence_roster(&mut *peer, 2, Some(9), &[], 2_000, scope.cx(), policy.close).await.is_none());
+    assert!(publish_fixture_presence_roster(&mut *peer, 2, Some(9), &[], 2_000, scope.cx(), policy.maintenance).await.is_none());
     assert!(peer.roster.peer_presence_root().is_empty());
     assert_eq!(peer.document_pack().await.expect("peer document after departure"), peer_before);
     close_registered_fixture_app(&mut *source, policy, scope.cx()).expect("retire source");

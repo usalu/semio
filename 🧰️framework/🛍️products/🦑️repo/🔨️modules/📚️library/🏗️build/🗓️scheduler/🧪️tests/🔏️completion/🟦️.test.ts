@@ -27,3 +27,24 @@ test("completion retains custody of its running generation",async()=>{
   if(item.action==="replace"){expect(state.jobs.one?.status).toBe("running");expect(events.filter(event=>event.type==="completed")).toHaveLength(0);}
  }
 });
+
+test("completed work wakes a sleeping heartbeat before settling the ticket",async()=>{
+ using db=new Database(":memory:");
+ const oracle=db.query("select case when ? = 'resolve' then 'ok' else 'error' end as outcome");
+ for(const row of fixture.sleepingHeartbeat){
+  const policy={...SCHEDULER_POLICY_V1},state=emptySchedulerStateV1(),host={budgetMegabytes:10000};
+  const apply=(events:readonly SchedulerEventV1[])=>events.forEach(event=>applySchedulerEventV1(policy,state,event));
+  const store:SchedulerStoreV1={policy,now:()=>0,snapshot:async()=>{throw Error("unused");},async transact(body){
+   apply(decideTickV1(policy,state,0,host));const result=body(state,0);apply(result.events);apply(decideTickV1(policy,state,0,host));return result.result;
+  }};
+  let woke=false;
+  const sleep=(_ms:number,signal?:AbortSignal)=>new Promise<void>(resolve=>{
+   const delayed=setTimeout(resolve,100);
+   signal?.addEventListener("abort",()=>{clearTimeout(delayed);woke=true;resolve();},{once:true});
+  });
+  const request={id:"one",agent:"a",workspace:"w",class:"compile" as const,priority:"agent" as const,depth:0,key:"one",estimate:{class:"phase:compile",floorMegabytes:0,limitMegabytes:20}};
+  const outcome=await runScheduledV1(store,request,async()=>{if(row.work==="reject")throw Error("error");return{exit:"ok"};},{sleep})
+   .then(value=>value.exit,(error:Error)=>error.message);
+  expect(outcome).toBe(row.expected);expect((oracle.get(row.work) as {outcome:string}).outcome).toBe(row.expected);expect(woke).toBe(true);
+ }
+});

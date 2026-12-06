@@ -1,0 +1,21 @@
+[package]
+name = "semio-os-mcp-warm-ingress"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../../../../../../.."
+rust-version.workspace = true
+description = "Bounded OS MCP warm initialization ingress."
+
+[package.metadata.semio]
+role = "product"
+id = "os-mcp-warm-ingress"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[dependencies]
+serde_json = { workspace = true }

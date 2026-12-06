@@ -1,13 +1,13 @@
 //! 📥️ The tagged Raster wire moves its decoded fields through original operation turns.
 
 use super::COMPONENT_PROTOCOL_SEMIO;
-use crate::{RasterMutation, text::{RasterMutationDsl, RasterMutationImageDsl, RasterMutationOctets, raster_mutation_from_dsl}};
+use crate::{RasterMutation, text::{RasterMutationDsl, RasterMutationImageDsl, RasterMutationOctets, move_plain_mutation}};
 use dsl::original_receiving::converted::OriginalConvertedOperation;
 use semio_framework_value::{
     NativeDecodeControl, RetainedAllocationEffect, RetainedCloneProgress, RetireOwned,
     RetirementDemand, ValueError, ValueRefusalKind,
 };
-use semio_s_artifact_raster_raster_model::RasterImagePayload;
+use semio_s_artifact_raster_raster_model::{RasterImagePayload, RasterSelectionSpan};
 use semio_s_artifact_raster_raster_mutations_pixels::{
     add_layer_asset::AddLayerAsset as AddAsset, apply_filter::ApplyFilter as Filter, fill_region::{FillRegion as Fill, RasterSeed},
     fill_selection::FillSelection as SelectFill, paint_stroke::{PaintStroke as Stroke, RasterBrush, RasterStrokePoint},
@@ -24,7 +24,6 @@ use selection::Selection;
 
 dsl::original_tagged_operation_receiving!(RasterMutationDsl, COMPONENT_PROTOCOL_SEMIO);
 dsl::original_converted_operation_receiving!(RasterMutation);
-dsl::artifact_persisted_binary_operation!(RasterMutation);
 
 #[derive(Default, RetireOwned)]
 #[value(send_only)]
@@ -36,7 +35,6 @@ pub struct Conversion {
     image: Option<SemioImageSnapshot>,
     points: Vec<RasterStrokePoint>,
     samples: Vec<u8>,
-    sample_offset: usize,
     selection: Selection,
 }
 
@@ -101,12 +99,7 @@ fn stroke_count(xs: &[f64], ys: &[f64]) -> Result<usize,ValueError> {
     else { Err(ValueError::literal(ValueRefusalKind::InvalidValue,"Raster stroke needs one x and y per point")) }
 }
 
-fn sample_count(samples: &str) -> Result<usize,ValueError> {
-    if samples.len().is_multiple_of(2) { Ok(samples.len()/2) }
-    else { Err(ValueError::literal(ValueRefusalKind::InvalidValue,"Raster pixel sample hex has an incomplete byte")) }
-}
-
-fn selection_text(input: &RasterMutationDsl) -> Option<&str> {
+fn selection_rows(input: &RasterMutationDsl) -> Option<&[RasterSelectionSpan]> {
     match input {
         RasterMutationDsl::PaintStroke { selection, .. }
         | RasterMutationDsl::FillRegion { selection, .. }
@@ -164,8 +157,8 @@ impl OriginalConvertedOperation for RasterMutation {
     fn conversion_demand(state:&Conversion,input:&Option<RasterMutationDsl>,body:usize)->Result<RetirementDemand,ValueError>{
         use RasterMutationDsl::*;
         let input = input.as_ref().ok_or_else(failed)?;
-        if let Some(source) = selection_text(input).filter(|_|!state.selection.ready()) {
-            return state.selection.demand(source,body);
+        if let Some(source) = selection_rows(input).filter(|_|!state.selection.ready()) {
+            return state.selection.demand(source.len());
         }
         match input {
             AddLayerAsset { .. } if state.image.is_some() => {
@@ -190,8 +183,11 @@ impl OriginalConvertedOperation for RasterMutation {
                 if state.points.len()<count { vec_demand(&state.points,count) } else { Ok(output_demand()) }
             }
             WritePixelRegion { samples, .. } => {
-                let count=sample_count(samples)?;
-                if state.sample_offset<samples.len(){ vec_demand(&state.samples,count) } else { Ok(output_demand()) }
+                if state.samples.len() < samples.len() {
+                    octets_demand(&state.samples, samples, body)
+                } else {
+                    Ok(output_demand())
+                }
             }
             _=>Ok(output_demand()),
         }
@@ -199,8 +195,13 @@ impl OriginalConvertedOperation for RasterMutation {
 
     fn conversion_work_demand(state:&Conversion,input:&Option<RasterMutationDsl>,_:usize)->Result<u64,ValueError>{
         let input=input.as_ref().ok_or_else(failed)?;
-        if selection_text(input).is_some()&&!state.selection.ready(){
-            return state.selection.work();
+        if let Some(source) = selection_rows(input).filter(|_| !state.selection.ready()) {
+            return state.selection.work(source.len());
+        }
+        if let RasterMutationDsl::WritePixelRegion { samples, .. } = input {
+            if state.samples.len() < samples.len() && state.samples.capacity() >= samples.len() {
+                return samples.lookup_work(state.samples.len())?.checked_add(1).ok_or_else(failed);
+            }
         }
         if let RasterMutationDsl::AddLayerAsset { asset, .. } = input {
             if state.image.is_some() {
@@ -217,14 +218,14 @@ impl OriginalConvertedOperation for RasterMutation {
 
     fn convert_step(
         state:&mut Conversion,input:&mut Option<RasterMutationDsl>,output:&mut Option<Self>,body:usize,
-        native:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>,
+        _native:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>,
     )->Result<RetainedCloneProgress,ValueError>{
         use RasterMutationDsl::*;
         let demand=Self::conversion_demand(state,input,body)?;
         let work=Self::conversion_work_demand(state,input,body)?;
         let mutation=input.as_mut().ok_or_else(failed)?;
-        if let Some(source)=selection_text(mutation).filter(|_|!state.selection.ready()){
-            return state.selection.step(source,body,native,effect);
+        if let Some(source)=selection_rows(mutation).filter(|_|!state.selection.ready()){
+            return state.selection.step(source,effect);
         }
         if let AddLayerAsset { asset_id, .. } = mutation {
             if state.image.is_some() {
@@ -292,14 +293,8 @@ impl OriginalConvertedOperation for RasterMutation {
                 }));
             }
             WritePixelRegion { layer_id,target,x,y,width,height,samples } => {
-                if demand.capacity_bytes!=0 {
-                    progress.retained_capacity_bytes=reserve(&mut state.samples,sample_count(samples)?,effect)?;
-                } else if state.sample_offset<samples.len() {
-                    let at=state.sample_offset;
-                    let byte=samples.get(at..at+2).and_then(|pair|u8::from_str_radix(pair,16).ok())
-                        .ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"Raster pixel samples require hexadecimal bytes"))?;
-                    state.samples.push(byte);
-                    state.sample_offset+=2;
+                if state.samples.len() < samples.len() {
+                    progress.retained_capacity_bytes = append_octets(&mut state.samples, samples, body, effect)?;
                 } else {
                     *output=Some(Self::WritePixelRegion(PixelWrite {
                         layer_id:take(layer_id),target:take(target),x:*x,y:*y,width:*width,height:*height,
@@ -308,8 +303,7 @@ impl OriginalConvertedOperation for RasterMutation {
                 }
             }
             _=>{
-                *output=Some(raster_mutation_from_dsl(input.take().ok_or_else(failed)?)
-                    .map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue,"Raster operation conversion refused"))?);
+                *output=Some(move_plain_mutation(input.take().ok_or_else(failed)?));
             }
         }
         Ok(progress)

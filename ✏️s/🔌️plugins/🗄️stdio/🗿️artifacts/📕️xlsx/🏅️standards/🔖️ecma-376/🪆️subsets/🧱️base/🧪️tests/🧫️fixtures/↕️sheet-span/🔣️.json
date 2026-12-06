@@ -1,0 +1,142 @@
+{
+  "sheets": [
+    {
+      "name": "First",
+      "value": 2
+    },
+    {
+      "name": "Middle",
+      "value": 3
+    },
+    {
+      "name": "Last",
+      "value": 5
+    },
+    {
+      "name": "Outside",
+      "value": 19
+    }
+  ],
+  "cases": [
+    {
+      "id": "first-crosses-last",
+      "move": "First",
+      "index": 3,
+      "formula": "SUM(First:Last!A1)",
+      "expected": "SUM(Middle:Last!A1)",
+      "before": 10,
+      "after": 8,
+      "order": [
+        "Middle",
+        "Last",
+        "Outside",
+        "First"
+      ]
+    },
+    {
+      "id": "last-crosses-first",
+      "move": "Last",
+      "index": 0,
+      "formula": "SUM(First:Last!A1)",
+      "expected": "SUM(First:Middle!A1)",
+      "before": 10,
+      "after": 5,
+      "order": [
+        "Last",
+        "First",
+        "Middle",
+        "Outside"
+      ]
+    },
+    {
+      "id": "first-moves-inward",
+      "move": "First",
+      "index": 1,
+      "formula": "SUM(First:Last!A1)",
+      "expected": "SUM(First:Last!A1)",
+      "before": 10,
+      "after": 7,
+      "order": [
+        "Middle",
+        "First",
+        "Last",
+        "Outside"
+      ]
+    },
+    {
+      "id": "adjacent-span-collapses",
+      "move": "First",
+      "index": 2,
+      "formula": "SUM(First:Middle!A1)",
+      "expected": "SUM(Middle!A1)",
+      "before": 5,
+      "after": 3,
+      "order": [
+        "Middle",
+        "Last",
+        "First",
+        "Outside"
+      ]
+    },
+    {
+      "id": "reverse-spelling-preserved",
+      "move": "Last",
+      "index": 0,
+      "formula": "SUM(Last:First!A1)",
+      "expected": "SUM(Middle:First!A1)",
+      "before": 10,
+      "after": 5,
+      "order": [
+        "Last",
+        "First",
+        "Middle",
+        "Outside"
+      ]
+    },
+    {
+      "id": "interior-edit-keeps-span",
+      "move": "Middle",
+      "index": 3,
+      "formula": "SUM(First:Last!A1)",
+      "expected": "SUM(First:Last!A1)",
+      "before": 10,
+      "after": 7,
+      "order": [
+        "First",
+        "Last",
+        "Outside",
+        "Middle"
+      ]
+    },
+    {
+      "id": "string-and-single-sheet-reference",
+      "move": "First",
+      "index": 3,
+      "formula": "IF(\"First:Last!A1\"=\"\",0,SUM(First:Last!A1,First!A1))",
+      "expected": "IF(\"First:Last!A1\"=\"\",0,SUM(Middle:Last!A1,First!A1))",
+      "before": 12,
+      "after": 10,
+      "order": [
+        "Middle",
+        "Last",
+        "Outside",
+        "First"
+      ]
+    },
+    {
+      "id": "whole-column-span-collapses",
+      "move": "First",
+      "index": 2,
+      "formula": "SUM(First:Middle!A:A)",
+      "expected": "SUM(Middle!A:A)",
+      "before": 5,
+      "after": 3,
+      "order": [
+        "Middle",
+        "Last",
+        "First",
+        "Outside"
+      ]
+    }
+  ]
+}

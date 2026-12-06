@@ -20,10 +20,10 @@ pub fn dispatch_fixture_command<'a>(app: &'a mut CadApp, address: &'a semio_fram
     Box::pin(semio_plugin::artifact_app_laws::dispatch_fixture_command(app, address, args, active_mode, meta, identity, cx, close_loan))
 }
 
-/// 🤝️ [`semio_plugin::app::settle_framework_reserved_admission`] for the cad app, instantiated once here.
+/// 🤝️ [`semio_plugin::artifact_app_laws::settle_framework_reserved_admission`] for the cad app, instantiated once here.
 #[inline(never)]
 pub fn settle_framework_reserved_admission<'a>(app: &'a mut CadApp, admitted: semio_framework::kernel::InvocationResult, cx: &'a mut Cx<'_>) -> Turn<'a> {
-    Box::pin(semio_plugin::app::settle_framework_reserved_admission(app, admitted, cx))
+    Box::pin(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(app, admitted, cx))
 }
 
 /// 🏗️ A registered, owner-fixed cad app under `mounted_policy`, built from the test manifest and not yet bound to an instance.

@@ -1,16 +1,30 @@
 //! 📖️ Reads the selected tool inventory and verifies command ownership across its declarations.
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
-use serde_json::Value;
+pub use serde_json::Value;
+
+#[cfg(feature = "pins")]
+#[path = "../📌️pin/🦀️.rs"]
+pub mod pin;
+#[cfg(feature = "resolve")]
+#[path = "../🔎️resolve/package-roots.rs"]
+mod roots;
+#[cfg(feature = "resolve")]
+use roots::package_roots;
+#[cfg(feature = "resolve")]
+#[path = "../🔎️resolve/🦀️.rs"]
+pub mod resolve;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-pub(crate) const SOURCE: &str = include_str!("../🔣️.json");
+/// 📜 The tool inventory validated when building the CLI.
+pub const SOURCE: &str = include_str!("../🔣️.json");
 
 fn rows(value: &Value) -> &[Value] {
     value.as_array().map(Vec::as_slice).unwrap_or_default()
 }
 
-pub(crate) fn read(source: &str) -> Option<Value> {
+/// ✅ Reads the schema-checked registry and verifies command ownership.
+pub fn read(source: &str) -> Option<Value> {
     static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
         OwnedJsonSchemaValidator::compile(include_str!("../🧬️schema/🔣️.json")).expect("tool registry schema")
     });
@@ -48,6 +62,23 @@ pub(crate) fn read(source: &str) -> Option<Value> {
     Some(registry)
 }
 
+/// 📚 Returns the build-validated registry shared by all readers in this process.
+pub fn authored() -> &'static Value {
+    static DOCUMENT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SOURCE).expect("authored tool registry"));
+    &DOCUMENT
+}
+
+/// 🔐 Returns the authored execution policy if the workspace differs only in its tool summaries.
+pub fn execution(bytes: &[u8]) -> Option<&'static Value> {
+    let compiled = authored();
+    if bytes == SOURCE.as_bytes() { return Some(compiled); }
+    let mut live = read(std::str::from_utf8(bytes).ok()?)?;
+    for (entry, original) in live["tools"].as_array_mut()?.iter_mut().zip(rows(&compiled["tools"])) {
+        entry["summary"] = original["summary"].clone();
+    }
+    (live == *compiled).then_some(compiled)
+}
+
 #[cfg(test)]
 #[test]
 fn live_registry_mutations_agree_with_the_authored_contract() {
@@ -83,4 +114,30 @@ fn live_registry_mutations_agree_with_the_authored_contract() {
         if let Some(result) = result { assert_eq!(result, registry); }
     }
     assert!(read(r#"{"tools":[],"tools":[]}"#).is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn execution_registry_keeps_the_compiled_authority() {
+    let compiled = authored();
+    let cases: Vec<Value> = serde_json::from_str(include_str!("../🧪️tests/📖️registry/authority.json")).unwrap();
+    for case in cases {
+        let source = match case["edit"].as_str().unwrap_or_default() {
+            "original" => SOURCE.to_owned(),
+            "compact" => compiled.to_string(),
+            "duplicate" => SOURCE.replacen(case["needle"].as_str().unwrap(), case["replacement"].as_str().unwrap(), 1),
+            edit => {
+                let mut live = compiled.clone();
+                let entry = if let Some(id) = case["tool"].as_str() {
+                    live["tools"].as_array_mut().unwrap().iter_mut().find(|row| row["id"] == id).unwrap()
+                } else { &mut live };
+                let field = entry.pointer_mut(case["pointer"].as_str().unwrap()).unwrap();
+                if edit == "reverse" { field.as_array_mut().unwrap().reverse(); } else { *field = case["value"].clone(); }
+                live.to_string()
+            }
+        };
+        let actual = execution(source.as_bytes());
+        assert_eq!(actual, (case["allow"] == true).then_some(compiled), "{}", case["id"]);
+        if let Some(policy) = actual { assert!(std::ptr::eq(policy, compiled)); }
+    }
 }

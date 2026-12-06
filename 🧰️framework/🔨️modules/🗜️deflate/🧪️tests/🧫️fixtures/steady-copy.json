@@ -1,0 +1,8 @@
+{
+  "storedLength": 32,
+  "matchLength": 4096,
+  "byte": 120,
+  "minimumStoredSteady": 31,
+  "minimumMatchSteady": 3000,
+  "maximumSteadyCopyBytes": 96
+}

@@ -7,7 +7,7 @@ import {withProvisionedPythonV1} from "../../../../../../../../../🔨️modules
 import {applyServicePriorityV1,applyServiceUnitPriorityV1,launchdPriorityKeysV1,servicePriorityOfRoleV1,servicePriorityOfServiceV1,servicePriorityTextV1,servicePriorityV1,shellPriorityLinesV1,taskPriorityXmlV1,realServicePriorityPortsV1,type ServicePriorityPortsV1} from "../../🪜️priority/🟦️.ts";
 
 const schemaPath=fileURLToPath(new URL("../../🪜️priority/🧬️schema/🔣️.json",import.meta.url)),oracle=fileURLToPath(new URL("./🐍️.py",import.meta.url));
-const ROLES=["agent","scheduler","cache","graph","graph-read","pool","ready","spool"],SERVICES=["replica","cache","relay","compact"];
+const ROLES=["agent","scheduler","cache","graph","graph-read","pool","ready","spool","health"],SERVICES=["replica","cache","relay","compact"];
 const children:{kill():void}[]=[];
 afterAll(()=>{for(const child of children)child.kill();});
 
@@ -20,7 +20,7 @@ test("every sidecar role and every service declares a class, and the latency-cri
  expect(Object.keys(servicePriorityV1.roles).sort()).toEqual([...ROLES].sort());
  expect(Object.keys(servicePriorityV1.services).sort()).toEqual([...SERVICES].sort());
  for(const role of ["cache","scheduler","graph"])expect(servicePriorityOfRoleV1(role)).toBe("interactive");
- for(const role of ["pool","ready","graph-read"])expect(servicePriorityOfRoleV1(role)).toBe("background");
+ for(const role of ["pool","ready","graph-read","health"])expect(servicePriorityOfRoleV1(role)).toBe("background");
  expect(servicePriorityOfServiceV1("replica")).toBe("interactive");
  expect(servicePriorityOfServiceV1("compact")).toBe("background");
  expect(()=>servicePriorityOfRoleV1("unknown")).toThrow("Undeclared");

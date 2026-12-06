@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "roots": ["lib", "✏️s"],
+  "cases": [
+    {"name": "a rewritten file is published and the lane copy is put back", "path": "lib/golden/a.json", "capture": "old\n", "snapshot": "new\n", "live": "old\n", "expect": "publish"},
+    {"name": "a rewritten file below a Rust root with an emoji folder is published", "path": "✏️s/plugin ü/assets/b.dsl", "capture": "old", "snapshot": "new", "live": "old", "expect": "publish"},
+    {"name": "a file of the checkout root is published", "path": "README.golden", "capture": "old", "snapshot": "new", "live": "old", "expect": "publish"},
+    {"name": "a new file is published", "path": "lib/fresh/new.txt", "capture": null, "snapshot": "created", "live": null, "expect": "publish"},
+    {"name": "an unchanged file is skipped", "path": "lib/same.txt", "capture": "keep", "snapshot": "keep", "live": "keep", "expect": "same"},
+    {"name": "a live file that already holds the new content is skipped", "path": "lib/already.txt", "capture": "old", "snapshot": "new", "live": "new", "expect": "same"},
+    {"name": "a live file edited since the capture is refused as a conflict", "path": "lib/edited.txt", "capture": "old", "snapshot": "new", "live": "edited elsewhere", "expect": "conflict"},
+    {"name": "a live file deleted since the capture is a conflict", "path": "lib/deleted.txt", "capture": "old", "snapshot": "new", "live": null, "expect": "conflict"},
+    {"name": "a live file that appeared since the capture is a conflict", "path": "lib/appeared.txt", "capture": null, "snapshot": "created", "live": "someone else", "expect": "conflict"},
+    {"name": "a path outside the declared roots is refused", "path": "other/x.txt", "capture": "old", "snapshot": "new", "live": "old", "expect": "refused"},
+    {"name": "a dotdot path is refused", "path": "lib/../../escape.txt", "expect": "refused"},
+    {"name": "a leading dotdot path is refused", "path": "../escape.txt", "expect": "refused"},
+    {"name": "an absolute path is refused", "path": "/etc/semio-bless-escape", "expect": "refused"},
+    {"name": "a windows drive path is refused", "path": "C:/escape.txt", "expect": "refused"},
+    {"name": "a backslash path is refused", "path": "lib\\escape.txt", "expect": "refused"},
+    {"name": "an empty segment is refused", "path": "lib//escape.txt", "expect": "refused"}
+  ],
+  "switches": [
+    {"name": "no switch", "environment": {}, "expect": null},
+    {"name": "the golden switch", "environment": {"SEMIO_UPDATE_GOLDEN": "1"}, "expect": "SEMIO_UPDATE_GOLDEN"},
+    {"name": "an off spelling", "environment": {"SEMIO_UPDATE_GOLDEN": "0"}, "expect": null},
+    {"name": "an empty value", "environment": {"SEMIO_UPDATE_GOLDEN": ""}, "expect": null},
+    {"name": "false in capitals", "environment": {"SEMIO_UPDATE_GOLDEN": "FALSE"}, "expect": null},
+    {"name": "another declared switch", "environment": {"SEMIO_VDI_REGEN": "true"}, "expect": "SEMIO_VDI_REGEN"},
+    {"name": "an undeclared variable", "environment": {"UPDATE_GOLDEN": "1"}, "expect": null}
+  ]
+}

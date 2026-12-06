@@ -17,5 +17,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-framework-process-owned-child = { path = "../../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
 semio-framework-schema-validator = { workspace = true }
 serde_json = { workspace = true }

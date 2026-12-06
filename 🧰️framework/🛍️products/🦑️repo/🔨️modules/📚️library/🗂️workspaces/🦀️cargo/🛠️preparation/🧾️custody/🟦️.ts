@@ -1,4 +1,9 @@
-import{requireIssuedResourceControlV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {bindCapturedPhysicalSourceV1} from "../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
+import {readNativeCallerAuthorityV1} from "../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+import {requireRetainedPlaygroundPreparationOverlayV1,recheckRetainedPlaygroundPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+import type {ScriptInvocation} from "@semio-tech/process/routing";
+import type {ResourceLeaseControl} from "@semio-tech/process/leases";
+import{requireIssuedResourceControlV1,requireIssuedResourceControlRefinementV1,withRequestedIssuedResourceControlV1,readIssuedScriptProcessEnvelopeV1,scriptProcessEnvironment,scriptResourceProcessEnvironmentV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import {churnProtocolV1,concurrentEditOfV1,concurrentEditV1,staleImplementationV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import { type CargoPreparationControlV1 } from "../🎛️control/🟦️.ts";
@@ -12,6 +17,36 @@ import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️proce
 export type CargoPreparationInputV1 = Readonly<{path:string;kind:"file"|"directory"|"presence"|"discovery";sha256:string|null;suffix?:string}>;
 export type CargoPreparationResolutionV1 = Readonly<{source:string;specifier:string;selected:string}>;
 export type CargoPreparationObservationV1 = Readonly<{version:1;root:string;sourceRoot:string;script:string;command:readonly string[];sources:readonly CargoPreparationInputV1[];resolverInputs:readonly CargoPreparationInputV1[];inputs:readonly CargoPreparationInputV1[];outputs:readonly CargoPreparationInputV1[];resolutions:readonly CargoPreparationResolutionV1[]}>;
+declare const retainedBridgeBrand:unique symbol;
+export type RetainedCargoPreparationBridgeV1=Readonly<{readonly [retainedBridgeBrand]:true}>;
+const retainedBridges=new WeakMap<object,{invocation:ScriptInvocation;cut:PlaygroundSourceCutV1;overlay:PlaygroundSourceOverlayV1;control:ResourceLeaseControl}>();
+/** 🔏️ Issues a preparation bridge only for the actual live retained overlay. */
+export function createRetainedCargoPreparationBridgeV1(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl):RetainedCargoPreparationBridgeV1 {
+ requireRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);const value=Object.freeze({}) as RetainedCargoPreparationBridgeV1;retainedBridges.set(value,{invocation,cut,overlay,control});return value;
+}
+function requireRetainedBridgeOwnerV1(bridge:RetainedCargoPreparationBridgeV1,control?:ResourceLeaseControl){
+ const owner=retainedBridges.get(bridge);if(!owner)throw Error("Actual retained Cargo preparation bridge required");
+ if(control)requireIssuedResourceControlRefinementV1(owner.control,control);
+ const facts=requireRetainedPlaygroundPreparationOverlayV1(owner.invocation,owner.cut,owner.overlay,control??owner.control);
+ return {owner,facts};
+}
+function retainedRootV1(bridge:RetainedCargoPreparationBridgeV1,control?:CargoPreparationControlV1):string{return requireRetainedBridgeOwnerV1(bridge,control?.leaseControl).facts.overlayRoot;}
+
+/** 🪪️ Borrows the exact issued preparation bridge and its physical recheck through the held Cargo batch. */
+export function requireRetainedCargoPreparationBridgeV1(bridge:RetainedCargoPreparationBridgeV1,control:ResourceLeaseControl){
+ const {owner,facts}=requireRetainedBridgeOwnerV1(bridge,control);
+ return Object.freeze({...facts,
+  recheck:async()=>{await recheckRetainedPlaygroundPreparationOverlayV1(owner.invocation,owner.cut,owner.overlay,control);},
+  verifyRecipes:async(recipes:readonly CargoPreparationObservationV1[])=>{
+   const {verifyRetainedCargoRecipeReplayV1}=await import("./📸️replay/🟦️.ts");
+   await verifyRetainedCargoRecipeReplayV1(owner.invocation,owner.cut,owner.overlay,control,recipes);
+  }
+ });
+}
+/** 📨️ Projects the original finite native grant only into the authenticated recipe overlay. */
+export function retainedCargoPreparationEnvironmentV1(bridge:RetainedCargoPreparationBridgeV1,control:CargoPreparationControlV1,environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{
+ const owner=retainedBridges.get(bridge);if(!owner)throw Error("Actual retained Cargo preparation bridge required");const root=retainedRootV1(bridge,control),facts=requireRetainedPlaygroundPreparationOverlayV1(owner.invocation,owner.cut,owner.overlay,owner.control),original=readIssuedScriptProcessEnvelopeV1(owner.invocation),authority=readNativeCallerAuthorityV1(original.capabilities);if(authority.role!=="build-orchestration"||authority.repositoryRoot!==facts.workspace||authority.originalRoot!==facts.workspace)throw Error("Exact original native preparation authority required");const capabilities={...original.capabilities,workspaceRoot:root,codeRoot:root,sourceRoot:facts.sourceRoot,originalRoot:facts.workspace},projected=readNativeCallerAuthorityV1(capabilities);if(projected.repositoryRoot!==root||projected.originalRoot!==facts.workspace||projected.sourceRoot!==facts.sourceRoot)throw Error("Exact retained native child authority required");return scriptResourceProcessEnvironmentV1(control.leaseControl,scriptProcessEnvironment({...original,capabilities},environment));
+}
 const custodyControlProtocol=Object.freeze({...custodySchema.$defs.CargoPreparationControlProtocolV1.const});
 const digest=(value:string|Buffer):string=>createHash("sha256").update(value).digest("hex");
 const ordered=(a:string,b:string):number=>Buffer.compare(Buffer.from(a),Buffer.from(b));
@@ -88,21 +123,27 @@ function annotateCargoPreparationProgramFailureV1(error:unknown,program:string,o
  if(!(error instanceof Error)||error.name!=="ResourceLoanDeadlineExhausted"&&!readOwnedCommandEncodingContextV1(error.message))return;const policy=custodySchema.$defs.CargoPreparationDiagnosticProtocolV1.const,wire=policy.marker+JSON.stringify({version:1,kind:"cargo-preparation-program",program,operation}),context=readCargoPreparationProgramContextV1(wire);if(!context)return;Object.defineProperty(error,"preparationProgram",{value:context,configurable:true});error.message+="\n"+wire;
 }
 /** 📡️ Joins one bounded real resolver child under the actual nonrenewable caller phase. */
-async function captureCargoPreparationProgramV1(root:string,program:string,operation:"capture-program"|"resolve-program",args:readonly string[],control:CargoPreparationControlV1,input?:string):Promise<unknown> {
- const actual=cargoPreparationControlSnapshotV1(control),check=()=>{requireIssuedResourceControlV1(actual.leaseControl);actual.signal.throwIfAborted();},path=fileURLToPath(new URL("../📜️script.ts",import.meta.url));check();await actual.advance({operation:"recipe",path,completedOperations:0});check();const maximum=Math.floor(Math.min(custodyControlProtocol.maximumChildMilliseconds,actual.childBudget(custodyControlProtocol.maximumChildMilliseconds),actual.leaseControl.remainingMilliseconds()??Infinity));if(!Number.isFinite(maximum)||maximum<1)throw Error("Finite original Cargo custody child budget required");
+async function captureCargoPreparationProgramV1(root:string,program:string,operation:"capture-program"|"resolve-program",args:readonly string[],control:CargoPreparationControlV1,input?:string,bridge?:RetainedCargoPreparationBridgeV1):Promise<unknown> {
+ const actual=cargoPreparationControlSnapshotV1(control),check=()=>{requireIssuedResourceControlV1(actual.leaseControl);actual.signal.throwIfAborted();},path=bridge?resolve(retainedRootV1(bridge,control),relative(cargoPreparationSourceRootV1(),fileURLToPath(new URL("../📜️script.ts",import.meta.url)))):fileURLToPath(new URL("../📜️script.ts",import.meta.url));if(bridge&&root!==retainedRootV1(bridge,control))throw Error("Exact retained preparation root required");check();await actual.advance({operation:"recipe",path,completedOperations:0});check();const maximum=Math.floor(Math.min(custodyControlProtocol.maximumChildMilliseconds,actual.childBudget(custodyControlProtocol.maximumChildMilliseconds),actual.leaseControl.remainingMilliseconds()??Infinity));if(!Number.isFinite(maximum)||maximum<1)throw Error("Finite original Cargo custody child budget required");
  const result=await withRequestedIssuedResourceControlV1(actual.leaseControl,maximum,async phase=>{check();const options=actual.childOptions({...process.env,SEMIO_WORKSPACE_ROOT:root});check();if(options.signal!==actual.signal||!options.output||typeof options.onProgress!=="function")throw Error("Actual Cargo custody child transport required");return captureOwnedCommandResultV1(process.execPath,[path,operation,...args],root,{control:phase,output:{maximumBytes:Math.min(options.output.maximumBytes,custodyControlProtocol.maximumCaptureBytes),maximumLines:Math.min(options.output.maximumLines,custodyControlProtocol.maximumCaptureLines)},env:scriptResourceProcessEnvironmentV1(phase,options.env??{}),...(input===undefined?{}:{input:{version:1,text:input}})}).catch(error=>{annotateCargoPreparationProgramFailureV1(error,program,operation);throw error;});});check();await actual.advance({operation:"recipe",path,completedOperations:1});check();if(result.status!==0||result.signal!==null)throw Error(`Preparation program ${operation} failed: ${result.status} ${result.signal}: ${result.stderr}`);return JSON.parse(result.stdout);
 }
 /** 📚️ Binds selected program imports and resolver inputs through the actual controlled child. */
-export async function cargoPreparationProgramSourcesV1(root:string,entry:string,control:CargoPreparationControlV1):Promise<Readonly<{sourceRoot:string;sources:readonly CargoPreparationInputV1[];resolverInputs:readonly CargoPreparationInputV1[];inputs:readonly CargoPreparationInputV1[];resolutions:readonly CargoPreparationResolutionV1[]}>> {
- const actual=cargoPreparationControlSnapshotV1(control);physical(root,entry);const value=await captureCargoPreparationProgramV1(root,entry,"capture-program",[root,entry],actual),row=admitCargoPreparationObservationV1({...value as object,version:1,root,script:entry,command:["capture-program"],outputs:[]});return{sourceRoot:row.sourceRoot,sources:row.sources,resolverInputs:row.resolverInputs,inputs:row.inputs,resolutions:row.resolutions};
+export async function cargoPreparationProgramSourcesV1(root:string,entry:string,control:CargoPreparationControlV1,bridge?:RetainedCargoPreparationBridgeV1):Promise<Readonly<{sourceRoot:string;sources:readonly CargoPreparationInputV1[];resolverInputs:readonly CargoPreparationInputV1[];inputs:readonly CargoPreparationInputV1[];resolutions:readonly CargoPreparationResolutionV1[]}>> {
+ const actual=cargoPreparationControlSnapshotV1(control);physical(root,entry);const value=await captureCargoPreparationProgramV1(root,entry,"capture-program",[root,entry],actual,undefined,bridge),row=admitCargoPreparationObservationV1({...value as object,version:1,root,script:entry,command:["capture-program"],outputs:[]},bridge);return{sourceRoot:row.sourceRoot,sources:row.sources,resolverInputs:row.resolverInputs,inputs:row.inputs,resolutions:row.resolutions};
+}
+
+
+/** 🧾️ Proves the complete selected recipe program against the held cut before executing it. */
+export async function assertRetainedCargoPreparationProgramV1(bridge:RetainedCargoPreparationBridgeV1,root:string,entry:string,control:CargoPreparationControlV1,program:Awaited<ReturnType<typeof cargoPreparationProgramSourcesV1>>):Promise<void>{
+ const owner=retainedBridges.get(bridge);if(!owner||root!==retainedRootV1(bridge,control))throw Error("Actual retained Cargo preparation bridge required");const {verifyRetainedCargoRecipeReplayV1}=await import("./📸️replay/🟦️.ts");await verifyRetainedCargoRecipeReplayV1(owner.invocation,owner.cut,owner.overlay,owner.control,[{version:1,root,script:entry,command:["capture-program"],...program,outputs:[]}]);retainedRootV1(bridge,control);
 }
 
 /** 🧬️ Admits only complete current-format observations from the selected preparation producer. */
-export function admitCargoPreparationObservationV1(value:unknown):CargoPreparationObservationV1 {
+export function admitCargoPreparationObservationV1(value:unknown,bridge?:RetainedCargoPreparationBridgeV1):CargoPreparationObservationV1 {
  const row=value as CargoPreparationObservationV1;if(!row||typeof row!=="object"||Object.keys(row).sort().join(",")!=="command,inputs,outputs,resolutions,resolverInputs,root,script,sourceRoot,sources,version"||row.version!==1||![row.root,row.sourceRoot,row.script].every(path=>typeof path==="string"&&isAbsolute(path))||!Array.isArray(row.command)||!row.command.length||row.command.some(value=>typeof value!=="string"||!value))throw Error("Invalid preparation observation");
  for(const [key,inputs] of [["sources",row.sources],["resolverInputs",row.resolverInputs],["inputs",row.inputs],["outputs",row.outputs]] as const){if(!Array.isArray(inputs)||(key==="sources"&&!inputs.length)||inputs.some(input=>!input||Object.keys(input).sort().join(",")!==(input.kind==="discovery"?"kind,path,sha256,suffix":"kind,path,sha256")||(input.kind==="discovery"&&!validDiscoverySuffix(input.suffix))||typeof input.path!=="string"||!isAbsolute(input.path)||!custodySchema.$defs.CargoPreparationInputV1.properties.kind.enum.includes(input.kind)||!(input.sha256===null||typeof input.sha256==="string"&&/^[0-9a-f]{64}$/.test(input.sha256)))||new Set(inputs.map(input=>JSON.stringify([input.path,input.kind,input.suffix]))).size!==inputs.length)throw Error("Invalid preparation inputs");if((key==="sources"||key==="outputs")&&inputs.some(input=>input.kind!=="file"||input.sha256===null))throw Error("Preparation source/output lacks exact file bytes");}
  if(!Array.isArray(row.resolutions)||row.resolutions.some(edge=>!edge||Object.keys(edge).sort().join(",")!=="selected,source,specifier"||![edge.source,edge.selected].every(path=>typeof path==="string"&&isAbsolute(path))||typeof edge.specifier!=="string"||!edge.specifier))throw Error("Invalid preparation program resolutions");
- physical(row.root,row.script);physical(row.sourceRoot,row.sourceRoot);if(row.sourceRoot!==cargoPreparationSourceRootV1())throw Error("Preparation defining root differs from its owner");
+ physical(row.root,row.script);physical(row.sourceRoot,row.sourceRoot);if(row.sourceRoot!==(bridge?retainedRootV1(bridge):cargoPreparationSourceRootV1())||bridge&&row.root!==row.sourceRoot)throw Error("Preparation defining root differs from its owner");
  for(const input of row.sources)cargoPreparationProgramRootV1(row.root,row.sourceRoot,input.path);for(const input of row.resolverInputs)physical(row.sourceRoot,input.path);for(const input of [...row.inputs,...row.outputs])physical(row.root,input.path);
  return row;
 }
@@ -113,10 +154,10 @@ export function* cargoPreparationResolutionBatchesV1(edges:readonly CargoPrepara
  if(parts.length)yield"["+parts.join(",")+"]";
 }
 /** 🔒️ Refuses changed producer source, input presence/bytes/rosters, or published output bytes. */
-export async function assertCargoPreparationObservationCurrentV1(value:unknown,control:CargoPreparationControlV1):Promise<void> {
- const actual=cargoPreparationControlSnapshotV1(control),row=admitCargoPreparationObservationV1(structuredClone(value));
+export async function assertCargoPreparationObservationCurrentV1(value:unknown,control:CargoPreparationControlV1,bridge?:RetainedCargoPreparationBridgeV1):Promise<void> {
+ const actual=cargoPreparationControlSnapshotV1(control),row=admitCargoPreparationObservationV1(structuredClone(value),bridge);if(bridge)retainedRootV1(bridge,actual);
  for(const edge of row.resolutions){cargoPreparationProgramRootV1(row.root,row.sourceRoot,edge.source);cargoPreparationProgramRootV1(row.root,row.sourceRoot,edge.selected);}
- let resolved=0;for(const input of cargoPreparationResolutionBatchesV1(row.resolutions)){requireIssuedResourceControlV1(actual.leaseControl);actual.signal.throwIfAborted();const batch=JSON.parse(input)as CargoPreparationResolutionV1[],selected=await captureCargoPreparationProgramV1(row.root,row.script,"resolve-program",[],actual,input);if(!Array.isArray(selected)||selected.length!==batch.length)throw Error("Invalid current program resolution");for(const[index,edge]of batch.entries())if(selected[index]!==edge.selected)throw Error(`Preparation program resolution changed: ${edge.source} ${edge.specifier}`);resolved+=batch.length;}if(resolved!==row.resolutions.length)throw Error("Incomplete current program resolution");
+ let resolved=0;for(const input of cargoPreparationResolutionBatchesV1(row.resolutions)){requireIssuedResourceControlV1(actual.leaseControl);actual.signal.throwIfAborted();const batch=JSON.parse(input)as CargoPreparationResolutionV1[],selected=await captureCargoPreparationProgramV1(row.root,row.script,"resolve-program",[],actual,input,bridge);if(!Array.isArray(selected)||selected.length!==batch.length)throw Error("Invalid current program resolution");for(const[index,edge]of batch.entries())if(selected[index]!==edge.selected)throw Error(`Preparation program resolution changed: ${edge.source} ${edge.specifier}`);resolved+=batch.length;}if(resolved!==row.resolutions.length)throw Error("Incomplete current program resolution");
  let completed=0;for(const item of cargoPreparationCurrentInputsV1(row)){requireIssuedResourceControlV1(actual.leaseControl);await actual.advance({operation:"recipe",path:item.input.path,completedOperations:completed++});actual.signal.throwIfAborted();requireIssuedResourceControlV1(actual.leaseControl);assertCargoPreparationInputCurrentV1(row,item);}requireIssuedResourceControlV1(actual.leaseControl);
 }
 /** 📑️ Selects current byte observations with published outputs superseding prior reads. */
@@ -127,6 +168,7 @@ function assertCargoPreparationInputCurrentV1(row:CargoPreparationObservationV1,
  const current=cargoPreparationInputV1(item.root,item.input.path,item.input.kind,item.input.suffix).sha256;
  if(current===item.input.sha256)return;
  if(!row.outputs.includes(item.input)){
+  if(item.input.kind==="file"&&row.sources.includes(item.input)&&current!==null&&bindCapturedPhysicalSourceV1(row.sourceRoot)?.digest(item.input.path)===current)throw staleImplementationV1("Preparation implementation changed: "+item.input.path);
   const edit=concurrentEditV1(current===null?"vanished":"bytes",item.input.path,"Preparation custody changed","build");
   if(row.sources.includes(item.input))implementationEdits.add(edit);
   throw edit;

@@ -463,3 +463,8 @@ pub mod text;
 
 #[path = "../../🚪️io/💾️binary/🧬️mutations/🦀️.rs"]
 pub mod binary;
+
+//#region 🍃️FacetLeaves
+/// 🍃️ The five handcrafted leaves of the `mutations` schema facet.
+pub const MUTATION_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: semio_s_artifact_norm_en1990_mutations_typescript::LEAF, graphql: semio_s_artifact_norm_en1990_mutations_graphql::LEAF, json_schema: semio_s_artifact_norm_en1990_mutations_json_schema::LEAF, proto: semio_s_artifact_norm_en1990_mutations_proto::LEAF };
+//#endregion 🍃️FacetLeaves

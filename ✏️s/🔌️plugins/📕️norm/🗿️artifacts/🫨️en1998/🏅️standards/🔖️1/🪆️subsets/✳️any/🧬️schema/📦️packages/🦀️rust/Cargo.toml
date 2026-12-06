@@ -21,6 +21,7 @@ oracle-wiring = ["semio-s-plugin-norm-compliance/compliance-testing"]
 
 [dependencies]
 semio-s-artifact-norm-en1998-schema-formulas = { workspace = true }
+semio-s-artifact-norm-en1998-schema-formulas-catalogue = { workspace = true }
 serde = { workspace = true, optional = true }
 semio-framework-dsl-record = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-dsl-record-derive = { workspace = true }

@@ -1,0 +1,17 @@
+{
+ "head":{"version":1,"segment":3,"bytes":91,"events":5,"hlc":"1760000000000-000001-a"},
+ "cases":[
+  {"request":["b","a","missing"],"files":{"a":{"kind":"head"},"b":{"kind":"head"}},"observed":["a","b"]},
+  {"request":["a"],"files":{"a":{"kind":"head"},"other":{"kind":"extra"}},"observed":["a"]},
+  {"request":[],"files":{"a":{"kind":"extra"}},"observed":[]},
+  {"request":["absent"],"files":{},"observed":[]},
+  {"request":["a"],"files":{"a":{"kind":"extra"}},"declined":true},
+  {"request":["a"],"files":{"a":{"kind":"large"}},"declined":true},
+  {"request":["a"],"files":{"a":{"kind":"broken"}},"declined":true},
+  {"request":["a"],"files":{"a":{"kind":"symlink"}},"declined":true},
+  {"request":["a"],"files":{"a":{"kind":"fifo"}},"declined":true},
+  {"request":["a","a"],"files":{},"invalid":true},
+  {"request":[".."],"files":{},"invalid":true},
+  {"request":{"origins":["a"]},"files":{},"invalid":true}
+ ]
+}

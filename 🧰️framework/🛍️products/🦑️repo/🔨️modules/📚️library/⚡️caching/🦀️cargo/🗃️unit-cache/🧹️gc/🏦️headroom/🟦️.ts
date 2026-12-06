@@ -73,6 +73,13 @@ export function decideHeadroomV1(input:HeadroomInputV1,rules:Pick<typeof policy,
  return Object.freeze({verdict:"wait",reason:aheadBytes>0&&input.freeBytes-floorBytes-heldBytes>=input.request.reservedBytes?"queue":"space",...facts});
 }
 
+/** 🧮️ What one finished command is recorded as having written: the growth of its own lane, or the growth of the image's used bytes when that is larger, no other measured writer was admitted meanwhile and the command was short enough (`trustedImageDeltaMilliseconds`) that writers outside the ledger (cache restores, collectors, other tools) cannot have filled the image in its window; a longer command is learned by its lane alone. Pure and language-agnostic.
+ * @see ./🧪️tests/🐍️.py */
+export function headroomSampleBytesV1(facts:Readonly<{laneGrownBytes:number;usedBeforeBytes:number|null;usedAfterBytes:number|null;exclusive:boolean;wallMs:number}>,rules:Pick<typeof policy,"estimate">=policy):number{
+ const trusted=facts.exclusive&&facts.wallMs<=rules.estimate.trustedImageDeltaMilliseconds&&facts.usedBeforeBytes!==null&&facts.usedAfterBytes!==null;
+ return Math.max(0,facts.laneGrownBytes,trusted?facts.usedAfterBytes!-facts.usedBeforeBytes!:0);
+}
+
 const className=(name:string,temperature:string):string=>name.replace(/\s+/gu,"_").slice(0,policy.maximumClassLength)+"#"+temperature;
 const gib=(bytes:number):string=>(bytes/GIB).toFixed(1);
 
@@ -148,13 +155,22 @@ export function createEffectiveMeasureV1(base:typeof measureVolumeV1=measureVolu
  };
 }
 
-/** 🧭️ Wraps a volume measurement so that it never promises more than the host can give: the free bytes of a mounted image are capped by the free bytes of the host volume that holds its backing file, because the sparse image cannot grow past them. This is the honest available space the reclaim thresholds and the admission decide on; an image that is not mounted is measured as it is. */
-export function createHonestMeasureV1(base:typeof measureVolumeV1=createEffectiveMeasureV1(),ports:Readonly<{host?:(directory:string)=>number|undefined}>={}):typeof measureVolumeV1{
- const host=ports.host??((directory:string)=>nativeFreeSpaceSyncV1(directory)?.availableBytes);
+/** 💾️ The bytes a command can write into a mounted image: the image's own free bytes, capped by the host only where the backing file must still grow. The file already holds `hostAllocatedBytes`, of which the image uses `imageUsedBytes`; the remainder is written without taking a host byte, so only the rest draws on the host's free bytes. A fixed, preallocated image holds every block it will ever need (its remainder is its whole free space) and is never capped by the host; an unknown allocation is judged as a sparse file that holds nothing spare. Pure and language-agnostic.
+ * @see ./🧪️tests/🐍️.py */
+export function headroomWritableBytesV1(facts:Readonly<{imageFreeBytes:number;imageUsedBytes:number;hostFreeBytes:number;hostAllocatedBytes?:number}>):number{
+ const spare=facts.hostAllocatedBytes===undefined?0:Math.max(0,facts.hostAllocatedBytes-facts.imageUsedBytes);
+ return Math.min(facts.imageFreeBytes,facts.hostFreeBytes+spare);
+}
+
+/** 🧭️ Wraps a volume measurement so that it never promises more than the image can take: the writable bytes of {@link headroomWritableBytesV1} of the image that holds the cache root (its free bytes, capped by the host only for the growth of its sparse backing file). A fixed image keeps its whole free space whatever the host has left; an image that is not mounted is measured as it is. */
+export function createHonestMeasureV1(base:typeof measureVolumeV1=createEffectiveMeasureV1(),ports:Readonly<{host?:(directory:string)=>number|undefined;allocated?:(file:string)=>number|undefined}>={}):typeof measureVolumeV1{
+ const host=ports.host??((directory:string)=>nativeFreeSpaceSyncV1(directory)?.availableBytes),allocated=ports.allocated??((file:string)=>{try{return statSync(file).blocks*512;}catch{return undefined;}});
  return(root,capacityBytes)=>{
   const facts=base(root,capacityBytes);if(facts.unmeasured)return facts;
   const image=headroomImageMountV1(root),hostFree=image===undefined?undefined:host(image.directory);
-  return hostFree===undefined||hostFree>=facts.freeBytes?facts:Object.freeze({volumeBytes:facts.volumeBytes,freeBytes:hostFree});
+  if(image===undefined||hostFree===undefined)return facts;
+  const writable=headroomWritableBytesV1({imageFreeBytes:facts.freeBytes,imageUsedBytes:Math.max(0,facts.volumeBytes-facts.freeBytes),hostFreeBytes:hostFree,hostAllocatedBytes:allocated(join(image.directory,nativeImageBackingFilenameV1()))});
+  return writable>=facts.freeBytes?facts:Object.freeze({volumeBytes:facts.volumeBytes,freeBytes:writable});
  };
 }
 const honestMeasureV1=createHonestMeasureV1();

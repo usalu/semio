@@ -3,13 +3,15 @@ import serverInstructions from "../../🧭️protocol/🧬️schema/📜️instr
 import protocolVersions from "../../🧭️protocol/🧬️schema/🗓️versions.json" with {type:"json"};
 import { type MissingMcpModelV1, readMissingMcpModelV1 } from "../📦️component-models/🕳️missing/🟦️.ts";
 import { type ChildProcess, spawn } from "node:child_process";
+import { closeSync, fstatSync, readSync } from "node:fs";
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
+import { isDeepStrictEqual } from "node:util";
 
 export type WarmMcpFrame = { readonly jsonrpc?: "2.0"; readonly id?: number | string | null; readonly method?: string; readonly params?: unknown; readonly result?: unknown; readonly error?: unknown };
 
 /** 🪪️ The `serverInfo.name` the gateway answers with while the real server is still being staged. */
-export const WARM_MCP_SERVER_NAME = "semio";
+export const WARM_MCP_SERVER_NAME = policy.definitions.NativePrelude.const.server.name;
 
 /** 🪪️ The id the gateway handshakes with the real server under; it never collides with a client id. */
 export const WARM_MCP_HANDSHAKE_ID = "semio-gateway-initialize";
@@ -17,6 +19,7 @@ export const WARM_MCP_HANDSHAKE_ID = "semio-gateway-initialize";
 const LIST_CHANGED: readonly string[] = ["notifications/tools/list_changed", "notifications/resources/list_changed", "notifications/prompts/list_changed"];
 
 const WARM_DISCOVERY: Readonly<Record<string, unknown>> = policy.definitions.WarmDiscovery.const;
+const PRELUDE = policy.definitions.NativePrelude.const;
 
 /** 🌡️ Answers `initialize`, `ping` and discovery with empty lists during staging. Other requests wait for the native server. */
 export function warmMcpReply(frame: WarmMcpFrame): WarmMcpFrame | null {
@@ -28,8 +31,8 @@ export function warmMcpReply(frame: WarmMcpFrame): WarmMcpFrame | null {
     return reply({
       protocolVersion: typeof requested === "string" && protocolVersions.includes(requested) ? requested : protocolVersions[0],
       capabilities: { tools: listChanged, resources: { ...listChanged, subscribe: true }, prompts: listChanged },
-      serverInfo: { name: WARM_MCP_SERVER_NAME, version: "warming" },
-      instructions: `${serverInstructions}\nThe semio server is starting. Its tools, resources and prompts appear through list_changed notifications once it is ready; tool requests wait for it.`,
+      serverInfo: PRELUDE.server,
+      instructions: `${serverInstructions}\n${PRELUDE.instructionsSuffix}`,
     });
   }
   if (frame.method === "ping") return reply({});
@@ -129,7 +132,7 @@ export class WarmMcpGateway {
     return this.retiring.some(child => child.port === port) ? "retiring" : "unknown";
   }
 
-  fromClient(frame: WarmMcpFrame): void {
+  fromClient(frame: WarmMcpFrame, nativeReply?: WarmMcpFrame): void {
     if (this.closed) return;
     this.observe(frame);
     this.forgetCancelled(frame);
@@ -152,7 +155,8 @@ export class WarmMcpGateway {
     if (frame.method === "notifications/initialized") this.initialized = true;
     const held = !this.modern && this.holdsDiscovery(frame);
     const reply = this.modern || held ? null : warmMcpReply(frame);
-    if (reply !== null) this.ports.toClient(reply);
+    const prepared = (this.usable || this.staged) && frame.method === "initialize" ? nativeReply : undefined;
+    if (reply !== null) this.ports.toClient(prepared !== undefined && isDeepStrictEqual(prepared, reply) ? prepared : reply);
     else if (frame.method !== "notifications/initialized") this.queue.push(frame);
     if (held || this.modern) this.bound(frame);
     this.begin();
@@ -574,7 +578,7 @@ export class WarmMcpGateway {
 }
 
 /** 🛰️ How a launch brings the real server up. `stage` runs the refresh and reports the exit status; it may call `serving` as soon as a previously published usable server can already run (`command()` is then valid), so the gateway starts it without waiting. After a successful stage `changed` says whether the published binary, catalog or component model set differ from what is serving; absent means changed. `models` builds and publishes the component model of a plugin the serving server reported missing and says whether the model set changed. */
-export type WarmMcpLaunch = Readonly<{ expected?: Promise<boolean>; stage: (progress: (line: string) => void, signal: AbortSignal, serving: () => void) => Promise<number>; changed?: () => boolean; models?: (model: MissingMcpModelV1, progress: (line: string) => void, signal: AbortSignal) => Promise<boolean>; command: () => string; args: readonly string[]; cwd: string; env: NodeJS.ProcessEnv; input: Readable; output: Writable; onStop?: () => void }>;
+export type WarmMcpLaunch = Readonly<{ expected?: Promise<boolean>; stage: (progress: (line: string) => void, signal: AbortSignal, serving: () => void) => Promise<number>; changed?: () => boolean; models?: (model: MissingMcpModelV1, progress: (line: string) => void, signal: AbortSignal) => Promise<boolean>; command: () => string; args: readonly string[]; cwd: string; env: NodeJS.ProcessEnv; input: Readable; output: Writable; onStop?: () => void; nativeReply?: WarmMcpFrame }>;
 
 const parseFrame = (line: string): WarmMcpFrame | null => {
   try {
@@ -585,8 +589,34 @@ const parseFrame = (line: string): WarmMcpFrame | null => {
   }
 };
 
+/** 🔗️ Replays the already-consumed client bytes from the frontend's anonymous inherited stream. */
+export function takeWarmMcpPreludeV1(input: Readable): WarmMcpFrame | undefined {
+  const descriptor = process.env[PRELUDE.environment];
+  delete process.env[PRELUDE.environment];
+  if (descriptor === undefined || process.platform === "win32") return undefined;
+  if (descriptor.length > 32) throw Error("Invalid native OS MCP prelude");
+  const fields = /^(\d+):(\d+):(\d+)$/u.exec(descriptor);
+  if (!fields) throw Error("Invalid native OS MCP prelude");
+  const fd = Number(fields[1]), size = Number(fields[2]), replySize = Number(fields[3]);
+  if (!Number.isSafeInteger(fd) || fd < 3 || size < 1 || size > PRELUDE.maximumBytes || replySize > PRELUDE.maximumBytes || !fstatSync(fd).isSocket()) {
+    throw Error("Unowned native OS MCP prelude");
+  }
+  const bytes = Buffer.alloc(size + replySize);
+  try {
+    let offset = 0;
+    while (offset < bytes.length) {
+      const count = readSync(fd, bytes, offset, bytes.length - offset, null);
+      if (count === 0) throw Error("Incomplete native OS MCP prelude");
+      offset += count;
+    }
+  } finally { closeSync(fd); }
+  input.unshift(bytes.subarray(0,size));
+  return replySize===0 ? undefined : parseFrame(bytes.toString("utf8",size)) ?? undefined;
+}
+
 /** 🚀️ Serves MCP over `launch.input`/`launch.output` at once, stages the real server in the background through `launch.stage` and resolves with the exit status once the client or the real server ends the session. When `stage` reports a usable published server first, that server answers at once and the refresh swaps in behind it. stdout carries protocol frames only. */
 export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
+  let nativeReply = launch.nativeReply;
   return new Promise((resolve) => {
     const log = (line: string): void => void process.stderr.write(`${line}\n`);
     const live = new Set<ChildProcess>();
@@ -681,18 +711,25 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
         return port;
       },
     });
-    createInterface({ input: launch.input }).on("line", (line) => {
+    const client = createInterface({ input: launch.input }).on("line", (line) => {
+      const prepared = nativeReply;
+      nativeReply = undefined;
       const frame = parseFrame(line);
-      if (frame !== null) gateway.fromClient(frame);
+      if (frame !== null) gateway.fromClient(frame, prepared);
     }).on("close", () => {
       stop(0);
     });
-    void launch.expected?.then((expected) => { if (!expected) gateway.discoveryUnavailable(); });
+    const waitsForAdmission = nativeReply !== undefined && launch.expected !== undefined;
+    if (waitsForAdmission) client.pause();
+    void launch.expected?.then((expected) => {
+      if (!expected) gateway.discoveryUnavailable();
+      else if (waitsForAdmission && !stopping) client.resume();
+    });
     void launch.stage(log, staging.signal, () => gateway.markUsable()).then(
       (status) => { if (!finished) gateway.stagingFinished(status, status === 0 ? launch.changed?.() ?? true : true); },
       (error: unknown) => {
         if (!staging.signal.aborted) { log(`[semio-os-mcp] ${describeMcpFailureV1(error)}`); gateway.stagingFinished(1); }
       },
-    );
+    ).then(() => { if (waitsForAdmission && !stopping) client.resume(); });
   });
 }

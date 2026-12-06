@@ -17,6 +17,7 @@ pub(super) struct DirtyIntentBatch {
 pub struct DirtyPollOwners {
     pub surfaces: ui_contract::UiFixedList<(u32, ui_contract::SurfaceId), DIRTY_RENDER_CAPACITY>,
     pub intents: ui_contract::UiFixedList<DirtyIntentBatch, DIRTY_INTENT_INSTANCE_CAPACITY>,
+    pub(super) resumed_render: Option<(u32, ui_contract::SurfaceId)>,
 }
 
 /// 🕹️ Re-dirties EVERY deferred surface whose earlier reconcile the host has already acknowledged, and
@@ -67,9 +68,10 @@ pub(super) async fn dirty_document_surfaces<PA: semio_plugin_reactor_app::Plugin
 #[doc(hidden)]
 pub fn redirty_acknowledged_deferred_surfaces(patches: &patches::PatchTracker, dirty: &mut DirtyPollOwners,cx:&mut semio_framework_job::StepContext<'_>) -> Result<usize, semio_framework_job::OriginalTurnFailure> {
     let mut taken = 0usize;
-    while let Some(surface)=patches.take_pending_render_on_original(cx)?{
-        let Some(instance)=parse_surface_instance(surface.as_ref())else{continue};
-        dirty.try_surface(instance,surface).map_err(|_|reactor_close_fault("fixed dirty surface authority saturated"))?;taken+=1;
+    if let Some(surface)=patches.take_pending_render_on_original(cx)?{
+        if let Some(instance)=parse_surface_instance(surface.as_ref()){
+            dirty.resumed_render=Some((instance,surface));taken+=1;
+        }
     }
     while let Some(surface) = patches.take_deferred_ready() {
         let Some(instance) = parse_surface_instance(surface.as_ref()) else { continue };
@@ -179,13 +181,16 @@ mod arena_starved_tests {
 
 impl DirtyPollOwners {
     pub fn new() -> Self {
-        Self { surfaces: ui_contract::UiFixedList::default(), intents: ui_contract::UiFixedList::default() }
+        Self { surfaces: ui_contract::UiFixedList::default(), intents: ui_contract::UiFixedList::default(), resumed_render: None }
     }
 
     #[expect(clippy::result_large_err, reason = "Refusal returns the original fixed-capacity input so its caller can retry or retire that exact owner without an extra allocation.")]
     pub(super) fn try_surface(&mut self, instance: u32, surface: ui_contract::SurfaceId) -> Result<(), ui_contract::SurfaceId> {
         if self.surfaces.iter().any(|queued| queued.0 == instance && queued.1 == surface) {
             return Ok(());
+        }
+        if self.resumed_render.is_some() && self.surfaces.len() == DIRTY_RENDER_CAPACITY - 1 {
+            return Err(surface);
         }
         self.surfaces.try_push((instance, surface)).map_err(|(_, surface)| surface)
     }

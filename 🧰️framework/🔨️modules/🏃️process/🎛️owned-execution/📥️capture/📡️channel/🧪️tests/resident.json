@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "hello": "READY",
+  "reply": "go\n",
+  "stdout": "resident output\n",
+  "stderr": "resident diagnostic\n",
+  "handshakeMilliseconds": 400,
+  "residentMilliseconds": 800
+}

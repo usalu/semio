@@ -142,6 +142,11 @@ pub fn fixture_next_host_turn(cx:&mut semio_framework_job::StepContext<'_>)->Res
     Ok(())
 }
 
+/// 🧪 Settles one reserved admission of `app` with every job step and commit unit funded by its own [`fixture_next_host_turn`], the way the reactor issues one turn per unit.
+pub async fn settle_framework_reserved_admission<A:semio_plugin_decl_app::ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'static>(app:&mut semio_plugin_instance_app::VcsArtifactApp<A,M>,admitted:semio_framework::kernel::InvocationResult,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework::kernel::InvocationResult,semio_framework_job::OriginalTurnFailure>{
+    semio_plugin_instance_app::settle_framework_reserved_admission(app,admitted,cx,&mut fixture_next_host_turn).await
+}
+
 /// 🎟️ Drives the actual borrowed action endpoint and pays remaining original fixture sources under its authored close loan.
 /// 🎫️ Every dispatch is one initiating native event: it is issued [`OriginalFixtureCaller::event_stock`] afresh, as the host births one stock per event, and the previous event must have stayed within its own.
 pub async fn dispatch_fixture_action<P:PluginApp>(app:&mut P,action:&str,args:Option<semio_framework_value::DslValue>,meta:&ActionMeta,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>,close_loan:RetainedCloneGrant)->Result<semio_framework::kernel::InvocationResult,semio_framework_job::OriginalTurnFailure>{

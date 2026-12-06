@@ -151,3 +151,31 @@ func strconvQuote(value string) string {
 	raw, _ := json.Marshal(value)
 	return string(raw)
 }
+
+// 🛡️A checkout in a macOS-protected folder defaults to the unprotected state directory; every case of the shared fixture agrees with the TypeScript module.
+func TestDefaultMachineStateDirectory(t *testing.T) {
+	raw, err := os.ReadFile("../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🧫️fixtures/protection.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		Home  string
+		Cases []struct {
+			Platform  string
+			Path      string
+			Protected bool
+		}
+	}
+	if err := json.Unmarshal(raw, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range fixture.Cases {
+		goos := row.Platform
+		if goos == "win32" {
+			goos = "windows"
+		}
+		if got := machineStateProtected(goos, fixture.Home, row.Path); got != row.Protected {
+			t.Fatalf("%s %s: got %v", row.Platform, row.Path, got)
+		}
+	}
+}

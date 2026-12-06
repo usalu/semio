@@ -1,5 +1,5 @@
 /** 👷 One slice load in its own process (`🧵️process`): the body of the host service's `loadSlice` (the graph of one request's selection under the service's own birth) so that its synchronous phases never block the service's event loop. */
-import{endWithPoolV1,errorMessageV1,parentPort,workerData}from"./🧵️process/🟨️.mjs";
+import{endWithPoolV1,errorMessageV1,onSliceWorkerMessageV1,parentPort,workerData}from"./🧵️process/🟨️.mjs";
 import{exitIfStaleImplementationV1,isHalfEditedModuleLoadV1}from"../../../../🧷️format-stamps/🟨️.mjs";
 import{heapStats}from"bun:jsc";
 import{graphQueueYieldPolicyV1}from"../../../../🕸️graph/🕰️generations/🛌️yield/🟨️.mjs";
@@ -12,6 +12,11 @@ delete process.env[graphQueueYieldPolicyV1().environment.ticket];
 /** 🪢 A load whose pool is gone has nobody to answer: the worker ends with everything it started the moment its channel closes, before it imports the build.
  * @see ./🧵️process/🟨️.mjs `endWithPoolV1` */
 endWithPoolV1();
+if(process.env.SEMIO_SLICE_NATIVE_CHANNEL==="1"){
+ const{attachHostCapacityProcessV1}=await import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts");
+ if(!attachHostCapacityProcessV1(process.env,process.pid))throw Error("Graph worker attachment refused. / Zuordnung des Graph-Workers abgelehnt.");
+ parentPort.postMessage({type:"started",pid:process.pid});
+}
 /** 🫀 The heap statistics walk every object of the heap, which cost an eighth of the time of a load (21 s of 173 s) when taken every heartbeat at gigabytes of heap: the next sample waits for `SAMPLE_SHARE` times the time the last one took, never less than a heartbeat. The opt-in heap summary (declared environment or control file) is checked by its own cheap timer on `process.memoryUsage()`, not by this walk, whose pace stretches with the heap and would miss a fast growth.
  * @see ../../../../🧠️memory/📸️heap-snapshot/🟨️.mjs */
 const MiB=1048576,SAMPLE_SHARE=200,pace=workerData.heartbeatMilliseconds??2000,sample=():number=>{const started=performance.now(),heap=heapStats();parentPort!.postMessage({type:"memory",heapMb:Math.round(heap.heapSize/MiB*10)/10,extraMb:Math.round(heap.extraMemorySize/MiB*10)/10,objectCount:heap.objectCount,objectTypes:Object.entries(heap.objectTypeCounts).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([type,count])=>({type,count}))});return performance.now()-started;},schedule=(cost:number):void=>{setTimeout(()=>schedule(sample()),Math.max(pace,cost*SAMPLE_SHARE)).unref();};
@@ -28,7 +33,7 @@ try{
 const{useProcessWideImplementationPinV1,withImplementationPinV1}=await import("../../../../📥️inputs/🔏️revision/🟨️.mjs");
 useProcessWideImplementationPinV1();
 const report=await import("../../../../🧠️memory/📋️slice-report/🟨️.mjs"),leaveBoot=report.openSliceReadStepV1("worker-boot");
-report.startSliceProgressV1({emit:(event:{phase:string;done:number;total:number})=>{report.noteSliceReportPhaseV1(event);parentPort!.postMessage({type:"progress",...event});}});
+report.startSliceProgressV1({emit:(event:{phase:string;done:number;total:number})=>{report.noteSliceReportPhaseV1(event);parentPort!.postMessage({type:"progress",...event});},onInference:(inference:unknown)=>parentPort!.postMessage({type:"inference-status",inference})});
 const{finishOnLoadedImplementationV1}=await import("../../../../👁️observation/🟨️.mjs");
 finishOnLoadedImplementationV1();
 const routing=await import("../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
@@ -71,7 +76,7 @@ const{useSliceCeilingGateV1}=await import("../../../../🧠️memory/🦶️foot
 useSliceCeilingGateV1();
 const{storeGateV1}=await import("../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts");
 const{bindSliceWorkerModeV1,requireSliceWorkerDispatchV1,sliceWorkerReplyV1}=await import("./🛡️dispatch/🟦️.ts");
-process.on("message",(message:{type?:string})=>{
+onSliceWorkerMessageV1((message:{type?:string})=>{
  if(message?.type==="settle")void settleGraphMemoryV1({force:true,report:()=>undefined}).finally(()=>parentPort!.postMessage({type:"settled"}));
  if(message?.type==="slice-report"){const text=reporter.read();if(text!==undefined&&Buffer.byteLength(text)<=READY_SLICE_REPORT_POLICY_V1.fileBytes)parentPort!.postMessage({type:"slice-report",report:text});}
 });

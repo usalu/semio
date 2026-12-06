@@ -1,0 +1,7 @@
+# Native file lock release during concurrent process launch
+
+Three parallel Rust ledger tests observed contention immediately after the owning transaction released its lock. The same test executable passed all 21 cases with one test thread. Independent ticket tests reproduced the underlying Unix behavior. A second descriptor refers to the same open file description, so closing the original descriptor alone allows a forked child to retain the lock until exec. The staged fork test held the child before exec and demonstrated the effect even with close-on-exec enabled.
+
+The Rust physical lock now explicitly unlocks the descriptor when the acquiring process drops its owner object. It tracks the acquiring PID, handles a repeated acquisition by that owner and refuses an inherited object that belongs to another process. A failed contender cannot release the owner's lock. The existing lock file and verified path remain in place.
+
+Before the fix the deterministic descriptor test remained blocked after the owner dropped. After the fix it acquired immediately while the duplicate was still open. The same neutral two-state fixture passed the independent POSIX fcntl oracle. The physical ledger suite passed 21/21 and then passed 20 consecutive parallel repetitions. The test also passed in 1.15 seconds in an offline ARM64 Linux 6.18.60 guest. Its Windows AMD64 test executable cross-linked. Windows runtime execution is outstanding. See [parallel lock audit](ledger-parallel-lock-audit.md) for the staged fork witness.

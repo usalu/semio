@@ -66,6 +66,7 @@ semio-plugin-instance-typed-ops = { path = "../../🧾️typed-operations/📦�
 semio-plugin-instance-render = { path = "../../🖼️render/📦️packages/🦀️rust" }
 semio-plugin-instance-members = { path = "../../🪢️members/📦️packages/🦀️rust" }
 semio-plugin-instance-ladders = { path = "../../../🪜️maintenance-ladder/📦️packages/🦀️rust" }
+semio-plugin-instance-close-maintenance = { path = "../../🏁️close-maintenance/📦️packages/🦀️rust" }
 semio-plugin-time-travel-turns = { path = "../../../⏪️time-travel/🧵️instance/📦️packages/🦀️rust" }
 semio-plugin-tool-run-turns = { path = "../../../⏯️tool-run/🧵️instance/📦️packages/🦀️rust" }
 semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }

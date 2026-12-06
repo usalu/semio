@@ -1,0 +1,21 @@
+# Linux ARM64 Qualification for a0b74
+
+## Source and macOS witness
+
+The accepted macOS executable SHA-256 is `31151c26979fb4ee236bc09c130426ad75c81badf28fb3fe6942475347cc4474`; its release source receipt SHA-256 is `f61d71a6b76f22540c3420f9e1353af9e8079c20fca8ffb088b28fb68d38c06f`. Both targets use Source `a0b7488699659f102f9ec0be7f77defb6dd09eff2f4fb75b49b5131d32377c31`, the exact 94-material seal, and Cargo.lock SHA-256 `c6e6977f351c9d166adfecc5b04dd7ad9076de39db10f4b2a00a8a2aba40052e`. The held Source passed 380 first-party physical Linux compiler boundaries across its 435-unit locked graph. [macOS acceptance](macos-fixed-release-qualification.md) · [Held Source](🗑️generated/routes/macos-fixed-custody-renewed.log) · [Cross-target physical audit](🗑️generated/routes/macos-fixed-sealed-cross-envelope.log)
+
+## Linux build and byte verification
+
+One ordinary capacity request, `20261205T010457129Z-48793-nimyeg`, acquired 3,584 MiB over the 2,048 MiB host floor and ran one compiler job. The frozen target used the same pinned nightly, ARM64 musl sysroot and LLVM linker as previous qualification and the existing shared Cargo target. Cargo completed in 11m 52s. The log shows 253 compilation starts, compared with 280 on the previous source-cut run. The two cuts differ, so this is a build observation rather than an isolated cache speedup claim. [Admission](🗑️generated/routes/a0b748869965-linux-admission.log) · [Build](🗑️generated/routes/a0b748869965-linux-build.log)
+
+The immutable export is 48,500,624 bytes, SHA-256 `7003f6de5bbdaf817c71096ebf572e6aba2b69e4413f3c736fe9e9abae99663a`. An independent standard-library header and SHA check verified ELF64 little-endian AArch64 identity, a single physical link and read-only executable mode `0555`. The check independently tied the export and the exact macOS receipt to the same Source, lock, and retained seal SHA-256 `67314cac1cf6de713d8d6eb52a073a6dcf65de657793de327af8ac16d72cfe78`. [Linux build receipt](🗑️generated/routes/a0b748869965-linux-subject.json) · [Paired receipt](🗑️generated/routes/a0b748869965-linux-paired-subject.json) · [Independent ELF check](🗑️generated/routes/a0b748869965-linux-elf.log)
+
+## Linux and Ubuntu devcontainer runtime
+
+Guest run `20261205T012324232Z-23738-6a1euj` acquired the normal 3,584 MiB host reservation after approximately 54 minutes of competing demand. It then packaged and ran the exact source-matched executable in a disconnected ARM64 VM in 4,730 ms. The virtualizer and the admitted command exited 0. [Guest admission](🗑️generated/routes/a0b748869965-linux-guest.log)
+
+Linux `6.18.60-0-virt` verified public help, five concurrency workloads, German incremental output, MCP initialize and discovery with 64 tools on the first page, the native update plan, native fleet scheduler projection, and an independent Go rename oracle. Two OCI invocations through `runc` in Ubuntu 24.04.3 as `vscode` independently verified public help, exact localized release version, incremental output, and MCP discovery. The guest receipt binds both surfaces to SHA-256 `7003f6de5bbdaf817c71096ebf572e6aba2b69e4413f3c736fe9e9abae99663a`. The VM exercised the resulting Linux release and did not rebuild it. [Guest receipt](🗑️generated/linux-guest/release-linux-mkefu1ah/qualification.json) · [Serial evidence](🗑️generated/linux-guest/release-linux-mkefu1ah/serial.log)
+
+After terminal success, the ticket-owned transient boot capsule was digested and retired following an empty open-file check, reclaiming 313,204,736 allocated bytes. The exact ELF, retained Cargo target, serial evidence and receipts remain. Source holder PID 43638 retains `a0b748869965` under the normal owner contract. [Capsule retirement](🗑️generated/routes/a0b748869965-linux-boot-retired.json) · [Source custody](🗑️generated/routes/a0b748869965-linux-source-custody.log)
+
+The successor exposed that an unqualified Cargo target can retain prior absolute dep-info. As a retrospective check, the `a0b74` Linux Cargo log contains a literal compile start with the correct cut for every one of the 253 first-party package names in its locked unit graph. No package shows the whole-package stale skip observed in the failed successor. Later writes do not permit reconstructing every historical per-unit artifact. [Successor failure and source-keyed repair](release-b9a28-linux-qualification.md)

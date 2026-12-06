@@ -117,6 +117,22 @@
     "tools.selection-bounded": {
       "en": "Select at most {maximum} distinct tooling generations by their 64-digit identity",
       "de": "Wähle höchstens {maximum} verschiedene Werkzeuggenerationen über ihre 64-stellige Identität"
+    },
+    "nx.owner-task-failed": {
+      "en": "[nx] Task {task} failed: child exit status {status}{signal}",
+      "de": "[nx] Aufgabe {task} fehlgeschlagen: Exit-Status des Kindprozesses {status}{signal}"
+    },
+    "nx.owner-task-threw": {
+      "en": "[nx] Task {task} threw: {error}",
+      "de": "[nx] Aufgabe {task} hat einen Fehler geworfen: {error}"
+    },
+    "nx.owner-task-orphans": {
+      "en": "[nx] Task {task} ends while {count} descendant process(es) are alive ({pids}); cancelling them",
+      "de": "[nx] Aufgabe {task} endet, während {count} Nachkommenprozess(e) leben ({pids}); sie werden abgebrochen"
+    },
+    "nx.owner-task-orphans-left": {
+      "en": "[nx] Task {task} could not stop descendant process(es) {pids}",
+      "de": "[nx] Aufgabe {task} konnte Nachkommenprozess(e) {pids} nicht beenden"
     }
   }
 }

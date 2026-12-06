@@ -2,17 +2,8 @@
 //!
 //! 📨️ Dispatch of the mounted artifact instance: test snapshot helpers, command log, history view, patch and refresh, preview, `dispatch_emit` and transaction groups.
 use semio_plugin_decl_app::ArtifactApp;
-use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
-use pack::snapshot::ArtifactPack;
-use semio_plugin_decl_emission::Emit;
-use semio_framework::FaultFrom;
-use std::future::Future;
-use semio_plugin_instance_extension::InstanceExtension;
-use store::{MemberFactory, Mutation, ReferenceSpaceMember};
-use protocol::OpText;
-use semio_plugin_reactor_app::PluginApp;
+use store::{MemberFactory, ReferenceSpaceMember};
 use crate::VcsArtifactApp;
-use semio_ui_contract::*;
 
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> VcsArtifactApp<A, M> {
     /// 🧪️ Direct access to the wrapped app — used to assert on app-private test fixtures (e.g.

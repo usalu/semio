@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "owner": "123:456:abcdefghijklmnopqrstuv",
+      "valid": true,
+      "pid": 123,
+      "atMs": 456
+    },
+    {
+      "owner": "1:0:______________________",
+      "valid": true,
+      "pid": 1,
+      "atMs": 0
+    },
+    {
+      "owner": "0:1:abcdefghijklmnopqrstuv",
+      "valid": false
+    },
+    {
+      "owner": "9007199254740992:1:abcdefghijklmnopqrstuv",
+      "valid": false
+    },
+    {
+      "owner": "12:3",
+      "valid": false
+    },
+    {
+      "owner": "12:3:short",
+      "valid": false
+    },
+    {
+      "owner": "12:3:abcdefghijklmnopqrstu!",
+      "valid": false
+    }
+  ]
+}

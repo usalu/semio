@@ -190,15 +190,77 @@
         }
       }
     },
+    "Reach": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "directories"],
+      "properties": {
+        "files": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "directories": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "Scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "proof", "lanes"],
+      "properties": {
+        "version": { "const": 1 },
+        "proof": { "enum": ["named-tests", "cargo-packages", "cargo-workspace-lock"] },
+        "lanes": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "typescript": { "$ref": "#/definitions/Reach" },
+            "rust": { "$ref": "#/definitions/Reach" }
+          }
+        }
+      }
+    },
+    "Relevance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "scope", "broken", "kept"],
+      "properties": {
+        "id": { "type": "string" },
+        "scope": { "oneOf": [{ "$ref": "#/definitions/Scope" }, { "type": "null" }] },
+        "broken": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["lane", "files"],
+            "properties": {
+              "lane": { "enum": ["typescript", "rust"] },
+              "files": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "kept": { "type": "array", "items": { "enum": ["typescript", "rust"] } }
+      }
+    },
+    "Resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "files", "cwd", "operation", "scope"],
+      "properties": {
+        "id": { "type": "string" },
+        "files": { "type": "object", "additionalProperties": { "type": "string" } },
+        "cwd": { "type": "string" },
+        "operation": { "type": "array", "items": { "type": "string" } },
+        "scope": { "oneOf": [{ "$ref": "#/definitions/Scope" }, { "type": "null" }] }
+      }
+    },
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "routes", "folds", "deferrals"],
+      "required": ["version", "routes", "folds", "deferrals", "relevances", "resolutions"],
       "properties": {
         "version": { "const": 1 },
         "routes": { "type": "array", "items": { "$ref": "#/definitions/Route" } },
         "folds": { "type": "array", "items": { "$ref": "#/definitions/Fold" } },
-        "deferrals": { "type": "array", "items": { "$ref": "#/definitions/Deferral" } }
+        "deferrals": { "type": "array", "items": { "$ref": "#/definitions/Deferral" } },
+        "relevances": { "type": "array", "items": { "$ref": "#/definitions/Relevance" } },
+        "resolutions": { "type": "array", "items": { "$ref": "#/definitions/Resolution" } }
       }
     }
   }

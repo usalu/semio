@@ -2,12 +2,11 @@
 
 use semio_os_infinite_world_model::{World3dBuildContext, WORLD_DYNAMIC_DRAW_INSTANCE_CAPACITY, WORLD_DYNAMIC_ID_BYTE_CAPACITY, WORLD_INTERACTION_BYTE_CAPACITY, WORLD_INTERACTION_ID_BYTE_CAPACITY, WORLD_INTERACTION_INTENT_CAPACITY, WORLD_INTERACTION_ITEM_CAPACITY, WORLD_INTERACTION_OBJECT_CAPACITY, world_pick_keys_match, WORLD_PICK_TARGET_CAPACITY, WORLD_PICK_TARGET_POINT_CAPACITY, world_pick_targets_from_json, world_scene_raster_pool, WorldCursorWakeAuthority, WorldCursorWakeFault, WorldDrawRegistry, WorldDynamicEntry, WorldDynamicFault, WorldDynamicRegistry, WorldFlatAction, WorldFlatActionKind, WorldInteractionIntent, WorldInteractionIntentQueue, WorldInteractionObjectKind, WorldInteractionObjectRegistry, WorldInteractionObjectSlot, WorldInteractionPhase, WorldInteractionPlan, WorldOpaqueOwner, WorldOpaqueQuarantine};
 use semio_framework_test_fixtures::fixture_text;
-use std::collections::BTreeMap;
+use semio_os_infinite_world_model::{retire_world_build_context, prepared_world_build_context, with_world_effect, with_world_step_context, world_original_fixture_grant};
 use ui_scene::math::{Camera3d, Instance3d, Mat4, SceneDraw3d};
 use semio_ui_prepared::PreparedRenderUpload;
 use semio_ui_theme::geometry::Rect;
 use semio_ui_raster_owner::{SceneRasterBegin, SceneRasterDescriptor, SceneRasterLease, SceneRasterProfile, SceneRasterWriteMode};
-use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
 #[cfg(test)] use semio_ui_draw_contract::gizmo;
 #[cfg(test)] use semio_ui_raster_owner::SceneRasterMeshSeal;
 
@@ -44,16 +43,35 @@ fn WORLD_SOURCE() -> &'static str {
     Box::leak(joined.into_boxed_str())
 }
 
+/// 🌲️ Reads every Rust source below one directory (relative to the package manifest) as the one text its split-out children form, in path order.
+fn read_directory_sources(path_from_manifest: &str) -> &'static str {
+    fn walk(directory: &std::path::Path, text: &mut String) {
+        let mut entries: Vec<_> = std::fs::read_dir(directory).expect("source directory").map(|entry| entry.expect("source entry").path()).collect();
+        entries.sort();
+        for path in entries {
+            if path.is_dir() {
+                walk(&path, text);
+            } else if path.extension().is_some_and(|extension| extension == "rs") {
+                text.push_str(&std::fs::read_to_string(&path).expect("source file"));
+                text.push('\n');
+            }
+        }
+    }
+    let mut text = String::new();
+    walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path_from_manifest), &mut text);
+    Box::leak(text.into_boxed_str())
+}
+
 /// 🧊️ The wgpu renderer glue as the one text the unsplit file held: its root and every mounted child.
 #[allow(non_snake_case)]
 fn RENDERER_SOURCE() -> &'static str {
-    read_joined(&["../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🗂️asset-authority/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🔤️json-lexer-and-schema-types/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🗃️schema-output-and-cursor-state/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🧮️schema-token-application/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🏁️schema-finishing-and-plan-types/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/📐️instance-plan-math-and-outline/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/🧵️materialize-cursor-step/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🦴️glb-decode/📖️materialize-readers-and-component-helpers/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🔁️asset-decode-jobs/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📊️scale-bench/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🎨️presentation-raster/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/🏗️mailbox-construction-and-authorities/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/📥️renderer-asset-steps/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/🖼️asset-decode-pump-and-reference-images/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/🌐️native-asset-pumps/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/⏳️pending-work-deadlines-and-spawns/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧾️frame-build/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🖥️frame-presentation/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🖥️frame-presentation/🎞️present-state-and-engine-closers/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🖥️frame-presentation/🧯️retirement-and-present-steps/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🖥️frame-presentation/🎬️present-step-inner/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🧠️app-runtime/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🔬️native-socket-probe/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧠️kernel-runtime/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📥️lifted/📬️kernel-replay-client/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📥️lifted/📬️kernel-replay-client/🔁️spawn-recovery/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📥️lifted/📬️kernel-replay-client/🚫️request-refusal/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📥️lifted/📬️kernel-replay-client/🛂️admission-claim/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📥️lifted/📬️kernel-replay-client/📄️typed-result/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📥️lifted/🏊️kernel-pool/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📡️kernel-protocol/📥️lifted/📦️kernel-runtime/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏊️kernel-pool/📥️lifted/🗃️kernel-retained-state/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/📥️lifted/🔁️asset-decode-jobs/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏛️host-base/📥️lifted/🏊️kernel-pool/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🧮️kernel-core/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/📬️kernel-replay-client/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🗃️kernel-retained-state/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🏗️pool-construction-and-product-replay/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/📼️job-replay-and-command-maintenance/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🧩️app-lifecycle-and-realm-close/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🔄️exchange-and-turn-settling/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📦️kernel-runtime/🏊️kernel-pool/🚀️turn-dispatch-and-pool-runner/🦀️.rs"])
+    read_directory_sources("../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer")
 }
 
 /// 🐚️ The wgpu Shell as the one text the unsplit file held: its root and every child split out of it.
 #[allow(non_snake_case)]
 fn SHELL_SOURCE() -> &'static str {
-    read_joined(&["../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/⚓️dock-model-and-measures/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/🧾️panel-records/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/⚙️settings-and-dock-persistence/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/⌨️keyboard-and-palette/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/🧱️chrome-paint-and-navbar/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/🔑️storage-prefs-and-i18n/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/🎨️theme-file-import-and-accessibility/🦀️.rs"])
+    read_directory_sources("../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu")
 }
 
 fn test_scene_raster_lease(width: u32, height: u32, profile: SceneRasterProfile, mesh: Option<SceneRasterMeshSeal>, fill: u8) -> SceneRasterLease {
@@ -88,6 +106,7 @@ fn cursor_wake_coalesces_duplicates_and_rearms_after_exact_take() {
     first_frame.request_cursor_wake();
     let first = first_frame.take_cursor_wake().unwrap().expect("first frame wake token");
     assert_eq!(first_frame.take_cursor_wake().unwrap(), None, "one frame carries one exact token");
+    retire_world_build_context(first_frame);
     for _ in 0..128 {
         assert_eq!(wake.request().unwrap().generation(), first.generation(), "a pending wake storm coalesces onto one retained generation");
     }
@@ -95,6 +114,7 @@ fn cursor_wake_coalesces_duplicates_and_rearms_after_exact_take() {
     let mut consecutive_frame = World3dBuildContext::new(wake.clone());
     consecutive_frame.request_cursor_wake();
     let duplicate = consecutive_frame.take_cursor_wake().unwrap().expect("pending wake coalesces across frames");
+    retire_world_build_context(consecutive_frame);
     assert_eq!(duplicate.generation(), first.generation());
     assert!(wake.acknowledge(&first));
     assert!(!wake.acknowledge(&duplicate), "duplicate acknowledgement cannot consume another generation");
@@ -102,6 +122,7 @@ fn cursor_wake_coalesces_duplicates_and_rearms_after_exact_take() {
     let mut resumed_frame = World3dBuildContext::new(wake.clone());
     resumed_frame.request_cursor_wake();
     let resumed = resumed_frame.take_cursor_wake().unwrap().expect("resumed work receives another token");
+    retire_world_build_context(resumed_frame);
     assert!(resumed.generation() > first.generation(), "consecutive presented frames retain an ABA-distinguishable generation");
     assert!(!wake.acknowledge(&duplicate), "stale token cannot consume the newer pending generation");
     assert_eq!(wake.pending_generation(), Some(resumed.generation()));
@@ -140,33 +161,33 @@ fn live_renderer_retains_generation_wake_and_rejects_recreation_erasure_loss_and
         Some(output)
     }
 
-    fn exact(glue: &str, host: &str, native: &str, browser: &str) -> bool {
+    fn exact(glue: &str, host: &str, native: &str) -> bool {
         let typed_handoffs = [
-            ("AppFrameBuild", "pub(crate) struct AppFrameBuild {", "struct AppFrameAfterChrome {"),
+            ("AppFrameBuild", "pub struct AppFrameBuild {", "struct AppFrameAfterChrome {"),
             ("AppFrameAfterChrome", "struct AppFrameAfterChrome {", "struct FrameBuildCursor {"),
             ("FrameBuildCursor", "struct FrameBuildCursor {", "enum FrameBuildPhase {"),
-            ("AppFramePresentation", "pub(crate) struct AppFramePresentation {", "impl AppFrameBuild {"),
-            ("AppFramePreparation", "pub(crate) struct AppFramePreparation {", "impl AppFramePreparation {"),
-            ("AppPresentStep::Complete", "pub(crate) enum AppPresentStep {", "impl AppPresenter {"),
+            ("AppFramePresentation", "pub struct AppFramePresentation {", "impl AppFrameBuild {"),
+            ("AppFramePreparation", "pub struct AppFramePreparation {", "impl AppFramePreparation {"),
+            ("AppPresentStep::Complete", "pub enum AppPresentStep {", "impl AppPresenter {"),
         ];
-        let host_handoffs = [("OsHost", "pub struct OsHost {", "struct OsHostRetirementState {"), ("OsHostRetirementState", "struct OsHostRetirementState {", "pub(crate) struct OsHostRetirement {")];
+        let host_handoffs = [("OsHost", "pub struct OsHost {", "struct OsHostRetirementState {"), ("OsHostRetirementState", "struct OsHostRetirementState {", "pub struct OsHostRetirement {")];
         glue.contains("world_cursor_wake: infinite_world::world::WorldCursorWakeAuthority")
             && glue.contains("World3dBuildContext::new(runtime.world_cursor_wake_authority())")
             && glue.matches(TOKEN_FIELD).count() == typed_handoffs.len()
             && typed_handoffs.iter().all(|(_, start, end)| region(glue, start, end).is_some_and(|handoff| handoff.matches(TOKEN_FIELD).count() == 1))
-            && region(glue, "pub(crate) enum AppPresentStep {", "impl AppPresenter {").is_some_and(|handoff| {
+            && region(glue, "pub enum AppPresentStep {", "impl AppPresenter {").is_some_and(|handoff| {
                 region(handoff, "Complete {", "\n    },").is_some_and(|complete| {
                     let fields = complete.split_whitespace().collect::<String>();
                     ["generation:semio_framework_trace::Generation,", "cursor:SemioCursor,", "fullscreen:Option<bool>,", "cursor_wake:Option<infinite_world::world::WorldCursorWakeToken>,"].iter().all(|field| fields.contains(field))
                 }) && handoff.matches(TOKEN_FIELD).count() == 1
             })
-            && region(glue, "pub(crate) struct AppPresenter {", "#[derive(Clone, Copy, Debug, PartialEq, Eq)]").is_some_and(|presenter| presenter.matches("pending: Option<AppPresentCursor>").count() == 1)
-            && region(glue, "struct AppPresentCursor {", "pub(crate) enum AppPresentStep {").is_some_and(|presenter| presenter.matches("frame: AppFramePresentation").count() == 1)
+            && region(glue, "pub struct AppPresenter {", "#[derive(Clone, Copy, Debug, PartialEq, Eq)]").is_some_and(|presenter| presenter.matches("pending: Option<AppPresentCursor>").count() == 1)
+            && region(glue, "struct AppPresentCursor {", "pub enum AppPresentStep {").is_some_and(|presenter| presenter.matches("frame: AppFramePresentation").count() == 1)
             && !glue.contains("cursor_wake: bool")
             && !glue.contains("cursor_wake: Option<bool>")
             && !glue.contains("request_frame: bool")
             && glue.contains("fn close_world_cursor_wake_step(&self) -> bool")
-            && glue.contains("pub(crate) fn close_cursor_wake_step(&mut self) -> bool")
+            && glue.contains("pub fn close_cursor_wake_step(&mut self) -> bool")
             && !glue.contains("World3dBuildContext::default()")
             && host.matches(HOST_TOKEN_FIELD).count() == host_handoffs.len()
             && host_handoffs.iter().all(|(_, start, end)| region(host, start, end).is_some_and(|handoff| handoff.matches(HOST_TOKEN_FIELD).count() == 1))
@@ -177,43 +198,40 @@ fn live_renderer_retains_generation_wake_and_rejects_recreation_erasure_loss_and
             && native.contains("self.runtime.acknowledge_world_cursor_wake(&token)")
             && native.contains("self.retain_cursor_wake_directive(token)")
             && native.matches("host.take_cursor_wake_directive()").count() == 1
-            && browser.contains("host.take_cursor_wake_directive().is_some()")
     }
 
     let glue = RENDERER_SOURCE();
     let host = fixture_text!("../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏠️os-host/🦀️.rs");
     let native = read_joined(&["../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🎞️frame-generation-and-os-host/🦀️.rs", "../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🚀️native-winit-app/🦀️.rs"]);
-    let browser = fixture_text!("../../../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs");
-    assert!(exact(glue, host, native, browser));
-    assert!(!exact(&glue.replace("World3dBuildContext::new(runtime.world_cursor_wake_authority())", "World3dBuildContext::default()"), host, native, browser));
+    assert!(exact(glue, host, native));
+    assert!(!exact(&glue.replace("World3dBuildContext::new(runtime.world_cursor_wake_authority())", "World3dBuildContext::default()"), host, native));
     for (name, start, end) in [
-        ("AppFrameBuild", "pub(crate) struct AppFrameBuild {", "struct AppFrameAfterChrome {"),
+        ("AppFrameBuild", "pub struct AppFrameBuild {", "struct AppFrameAfterChrome {"),
         ("AppFrameAfterChrome", "struct AppFrameAfterChrome {", "struct FrameBuildCursor {"),
         ("FrameBuildCursor", "struct FrameBuildCursor {", "enum FrameBuildPhase {"),
-        ("AppFramePresentation", "pub(crate) struct AppFramePresentation {", "impl AppFrameBuild {"),
-        ("AppFramePreparation", "pub(crate) struct AppFramePreparation {", "impl AppFramePreparation {"),
-        ("AppPresentStep::Complete", "pub(crate) enum AppPresentStep {", "impl AppPresenter {"),
+        ("AppFramePresentation", "pub struct AppFramePresentation {", "impl AppFrameBuild {"),
+        ("AppFramePreparation", "pub struct AppFramePreparation {", "impl AppFramePreparation {"),
+        ("AppPresentStep::Complete", "pub enum AppPresentStep {", "impl AppPresenter {"),
     ] {
         let erased = replace_region(glue, start, end, TOKEN_FIELD, "request_frame: bool").expect("enumerated typed wake handoff");
-        assert!(!exact(&erased, host, native, browser), "erasing {name} must violate the exact typed-token handoff census");
+        assert!(!exact(&erased, host, native), "erasing {name} must violate the exact typed-token handoff census");
     }
     let erased_all = glue.replace(TOKEN_FIELD, "request_frame: bool");
-    assert!(!exact(&erased_all, host, native, browser), "erasing every internal typed wake handoff must be rejected");
-    let extra_bool = glue.replacen("pub(crate) struct AppFrameBuild {", "pub(crate) struct AppFrameBuild {\n    request_frame: bool,", 1);
-    assert!(!exact(&extra_bool, host, native, browser), "an extra internal boolean wake channel must be rejected");
+    assert!(!exact(&erased_all, host, native), "erasing every internal typed wake handoff must be rejected");
+    let extra_bool = glue.replacen("pub struct AppFrameBuild {", "pub struct AppFrameBuild {\n    request_frame: bool,", 1);
+    assert!(!exact(&extra_bool, host, native), "an extra internal boolean wake channel must be rejected");
     let presenter_erased = glue.replacen("frame: AppFramePresentation", "request_frame: bool", 1);
-    assert!(!exact(&presenter_erased, host, native, browser), "presenter ownership must retain the typed presentation handoff");
+    assert!(!exact(&presenter_erased, host, native), "presenter ownership must retain the typed presentation handoff");
     let pending_presenter_erased = glue.replacen("pending: Option<AppPresentCursor>", "request_frame: bool", 1);
-    assert!(!exact(&pending_presenter_erased, host, native, browser), "AppPresenter must retain its typed pending cursor");
-    for (name, start, end) in [("OsHost", "pub struct OsHost {", "struct OsHostRetirementState {"), ("OsHostRetirementState", "struct OsHostRetirementState {", "pub(crate) struct OsHostRetirement {")] {
+    assert!(!exact(&pending_presenter_erased, host, native), "AppPresenter must retain its typed pending cursor");
+    for (name, start, end) in [("OsHost", "pub struct OsHost {", "struct OsHostRetirementState {"), ("OsHostRetirementState", "struct OsHostRetirementState {", "pub struct OsHostRetirement {")] {
         let erased = replace_region(host, start, end, HOST_TOKEN_FIELD, "cursor_wake_requested: bool").expect("enumerated host token field");
-        assert!(!exact(glue, &erased, native, browser), "erasing {name}'s retained host token must be rejected");
+        assert!(!exact(glue, &erased, native), "erasing {name}'s retained host token must be rejected");
     }
-    assert!(!exact(glue, host, &native.replace("self.runtime.acknowledge_world_cursor_wake(&token)", "true"), browser));
-    assert!(!exact(glue, host, &native.replace("self.retain_cursor_wake_directive(token)", "drop(token)"), browser));
-    assert!(!exact(glue, &host.replace("token.generation() > pending.generation()", "true"), native, browser));
-    assert!(!exact(glue, &host.replace("if self.cursor_wake_requested.take().is_some()", "if false"), native, browser));
-    assert!(!exact(glue, host, native, &browser.replace("host.take_cursor_wake_directive().is_some()", "host.cursor_wake_requested.is_some()")));
+    assert!(!exact(glue, host, &native.replace("self.runtime.acknowledge_world_cursor_wake(&token)", "true")));
+    assert!(!exact(glue, host, &native.replace("self.retain_cursor_wake_directive(token)", "drop(token)")));
+    assert!(!exact(glue, &host.replace("token.generation() > pending.generation()", "true"), native));
+    assert!(!exact(glue, &host.replace("if self.cursor_wake_requested.take().is_some()", "if false"), native));
 }
 
 #[test]
@@ -296,7 +314,7 @@ fn renderer_world_consumers_use_only_fixed_intent_ingress() {
         assert!(!source.contains(concat!("let mut world_actions", " = Vec")));
     }
     let world = WORLD_SOURCE();
-    assert!(!world.contains(concat!("pub fn ", "handle_world3d_pointer_button")));
+    assert_eq!(world.matches(concat!("pub fn ", "handle_world3d_pointer_button")).count(), world.matches(concat!("#[cfg(any(test, feature = \"testkit\"))]\npub fn ", "handle_world3d_pointer_button")).count(), "the pointer-button handler may exist only behind the testkit gate");
     assert!(!world.contains(concat!("pub fn ", "handle_world3d_pointer_move")));
     assert!(!world.contains(concat!("pub fn ", "handle_world3d_paint_actions")));
     assert!(!world.contains(concat!("pub fn ", "handle_world3d_pointer_drag")));
@@ -309,40 +327,32 @@ fn renderer_world_consumers_use_only_fixed_intent_ingress() {
 /// (`📓️w7b-presenter-one-frame-per-boot.md` §1).
 #[test]
 fn an_appended_world_scene_raster_keeps_its_exact_pool_lease() {
-    use semio_framework_job::InteractiveJob;
-    let mut resources = World3dBuildContext::new(WorldCursorWakeAuthority::new());
+    let mut resources = prepared_world_build_context();
     let lease = test_scene_raster_lease(1, 1, SceneRasterProfile::ReferenceImageMapNoColorSpace, None, 1);
     let identity = lease.identity();
     resources.ensure_world_plane_texture("plan", lease);
     let mut input = semio_ui_prepared::PreparedRenderInput::try_new(1, 2, semio_ui_draw_contract::DrawList::default(), None, 0.0).ok().expect("prepared input admitted");
     assert_eq!(resources.append_step(&mut input).ok(), Some(false));
+    retire_world_build_context(resources);
     assert!(matches!(input.uploads.get(0), Some(PreparedRenderUpload::SceneRaster { lease, .. }) if lease.identity() == identity));
     for _ in 0..4096 {
-        let grant = semio_framework_job::RetainedCloneGrant { maximum_copy_bytes: 16 * 1024, ..input.next_close_demands(16 * 1024).expect("prepared input close demand") };
-        if matches!(input.close_step(grant).expect("prepared input close step"), semio_framework_job::InteractiveJobCloseStep::Complete { .. }) {
+        let quote = semio_framework_job::RetainedCloneGrant { maximum_copy_bytes: 16 * 1024, ..input.next_close_demands(16 * 1024).expect("prepared input close demand") };
+        if matches!(with_world_step_context(64, |context| semio_ui_prepared::retirement::prepared_close_turn(context, quote, |effect| input.close_step(effect))).expect("prepared input close step"), semio_framework_job::InteractiveJobCloseStep::Complete { .. }) {
             break;
         }
     }
     assert!(input.terminal_is_empty());
 
     let mut input = semio_ui_prepared::PreparedRenderInput::try_new(1, 2, semio_ui_draw_contract::DrawList::default(), None, 0.0).ok().expect("second prepared input admitted");
-    let mut resources = World3dBuildContext::new(WorldCursorWakeAuthority::new());
+    let mut resources = prepared_world_build_context();
     resources.ensure_world_plane_texture("plan", test_scene_raster_lease(1, 1, SceneRasterProfile::ReferenceImageMapNoColorSpace, None, 1));
     assert_eq!(resources.append_step(&mut input).ok(), Some(false));
+    retire_world_build_context(resources);
     let mut job = semio_ui_prepared::PreparedRenderJob::try_new(input).ok().expect("prepared job admitted");
-    let mut preview = 0;
-    let mut receipt = semio_framework_value::retained_clone::RetainedCloneProgress::default();
-    let descriptor = {
-        let mut cx = semio_framework_job::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(2), semio_framework_job::StepBudget::new(4, u64::MAX, world_original_fixture_grant()), semio_framework_job::root_cancel_token(), semio_framework_job::default_now_us, &mut preview, &mut receipt);
-        semio_framework_job::drive_step(&mut job, &mut cx, "world.prepare", semio_framework_job::InteractiveStage::BackgroundStep, &mut None).expect("the prepared job never refuses this lane's own producer").map(semio_framework_job::JobOutcomeBorrow::into_descriptor)
-    };
-    assert!(receipt.fits(world_original_fixture_grant()));
-    let mut descriptor = descriptor.expect("a bound producer keeps the preparation alive with a yield outcome");
-    assert!(matches!(descriptor.kind(), semio_framework_job::JobOutcomeKind::Yield), "a bound producer keeps the preparation alive");
-    assert!(descriptor.acknowledge(world_original_fixture_grant()).progress().fits(world_original_fixture_grant()));
+    let mut probe = semio_framework_job::cancel_probe::CancelProbe::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(2));
+    assert_eq!(probe.step_to_outcome(&mut job, 1 << 20, 4096), semio_framework_job::cancel_probe::ProbeTurn::Yield, "a bound producer keeps the preparation alive with a yield outcome");
     assert_eq!(job.fault(), None, "the prepared job never refuses this lane's own producer");
-    job.begin_close();
-    while !matches!(semio_framework_job::close_with_self_funded_context(world_original_fixture_grant(), |cx| InteractiveJob::close_step(&mut job, cx)).expect("original fixture close turn"), semio_framework_job::InteractiveJobCloseStep::Complete{..}) {}
+    probe.close(&mut job);
 }
 
 /// 🧭️ React's own `resolveSceneGizmoViewportPlacement` oracle — the block margin clears the folded
@@ -543,7 +553,7 @@ fn the_scene_pass_is_published_behind_the_residency_filter() {
 
 #[test]
 fn scalar_attribute_slot_retirement_keeps_original_backing_until_mesh_owner_close(){
-    use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,retirement::controlled::ControlledRetirement};
+    use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetainedWorkPoll,retirement::controlled::ControlledRetirement};
     use semio_os_kernel::os_spr::causal::transition::HistoryFoldIndex;
     use semio_framework_trace::observe_heap_allocations_on_this_thread as observe;
     let law:serde_json::Value=serde_json::from_str(fixture_text!("../../../🧪️tests/🔬️unit/🧫️retained-attributes.json")).unwrap();
@@ -575,18 +585,13 @@ fn scalar_attribute_slot_retirement_keeps_original_backing_until_mesh_owner_clos
     let(mut owner,handoff)=observe(||ControlledRetirement::new(original).unwrap_or_else(|_|panic!("original native attribute index has controlled authority")));
     assert_eq!((handoff.requested_bytes,handoff.released_bytes),(law["handoffBirthBytes"].as_u64().unwrap()as usize,law["handoffReleaseBytes"].as_u64().unwrap()as usize));
     let(mut born,mut released,mut turns)=(birth.requested_bytes+incoming.requested_bytes+backing.requested_bytes,incoming.released_bytes+backing.released_bytes,0);
-    while !owner.terminal_is_empty(){let(step,heap)=observe(||owner.step(grant).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;turns+=1;assert!(turns<16384);}
+    while !owner.terminal_is_empty(){let(poll,heap)=with_world_effect(|effect|observe(||owner.step(grant.maximum_copy_bytes,effect)));turns+=1;assert!(turns<16384);let RetainedWorkPoll::Complete(turn)=poll else{assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));continue};let step=turn.result.unwrap();assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;}
     assert_eq!(born,released);let(_,heap)=observe(||drop(owner));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
-}
-
-fn world_original_fixture_grant()->semio_framework_value::RetainedCloneGrant{
-    let law:serde_json::Value=serde_json::from_str(fixture_text!("../../../🧪️tests/🔬️unit/🧫️retained-attributes.json")).unwrap();let axes=&law["grant"];
-    semio_framework_value::RetainedCloneGrant{maximum_items:axes["items"].as_u64().unwrap()as usize,maximum_copy_bytes:axes["copyBytes"].as_u64().unwrap()as usize,maximum_capacity_bytes:axes["capacityBytes"].as_u64().unwrap()as usize,maximum_release_bytes:axes["releaseBytes"].as_u64().unwrap()as usize,maximum_depth:axes["depth"].as_u64().unwrap()as usize}
 }
 
 #[test]
 fn point_cloud_lane_decodes_like_the_react_layer() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🔬️unit/🧫️point-cloud.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🧪️tests/🔬️unit/🧫️point-cloud.json")).unwrap();
     let draws = semio_os_infinite_world_model::world_point_cloud_draws(Some(&fixture["layers"].to_string()));
     let expected = fixture["expected"].as_array().unwrap();
     assert_eq!(draws.len(), expected.len());

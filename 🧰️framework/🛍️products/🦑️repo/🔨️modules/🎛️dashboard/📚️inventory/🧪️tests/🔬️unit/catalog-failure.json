@@ -1,0 +1,8 @@
+{
+  "invalid": [
+    "{",
+    "{}"
+  ],
+  "independent": "workspace:verify",
+  "playground": "playground:shell"
+}

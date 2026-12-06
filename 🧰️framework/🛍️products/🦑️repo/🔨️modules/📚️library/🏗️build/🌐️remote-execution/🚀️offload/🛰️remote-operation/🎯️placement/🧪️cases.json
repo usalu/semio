@@ -1,0 +1,20 @@
+[
+  {"id":"macos-arm64","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[{"os":["macos"],"arch":["arm64"]}]}},"result":{"version":1,"platform":"darwin-arm64"}},
+  {"id":"macos-amd64","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[{"os":["macos"],"arch":["amd64"]}]}},"result":{"version":1,"platform":"darwin-x64"}},
+  {"id":"linux-arm64","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[{"os":["linux"],"arch":["arm64"]}]}},"result":{"version":1,"platform":"linux-arm64"}},
+  {"id":"linux-amd64","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[{"os":["linux"],"arch":["amd64"]}]}},"result":{"version":1,"platform":"linux-x64"}},
+  {"id":"windows-arm64","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[{"os":["windows"],"arch":["arm64"]}]}},"result":{"version":1,"platform":"win32-arm64"}},
+  {"id":"windows-amd64","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[{"os":["windows"],"arch":["amd64"]}]}},"result":{"version":1,"platform":"win32-x64"}},
+  {"id":"no observation","request":{"version":1,"kind":"platform","observation":{"state":"missing"}},"result":{"version":1,"fault":"worker-observation-missing"}},
+  {"id":"observation timeout","request":{"version":1,"kind":"platform","observation":{"state":"timeout"}},"result":{"version":1,"fault":"worker-observation-timeout"}},
+  {"id":"no registration","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[]}},"result":{"version":1,"fault":"worker-registration-missing"}},
+  {"id":"multiple registrations","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[{"os":["linux"],"arch":["arm64"]},{"os":["windows"],"arch":["arm64"]}]}},"result":{"version":1,"fault":"worker-registration-ambiguous"}},
+  {"id":"ambiguous arch","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[{"os":["linux"],"arch":["arm64","arm64"]}]}},"result":{"version":1,"fault":"worker-platform-invalid"}},
+  {"id":"missing arch","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[{"os":["macos"],"arch":[]}]}},"result":{"version":1,"fault":"worker-platform-invalid"}},
+  {"id":"scheduler token wins over frontend spelling","request":{"version":1,"kind":"platform","observation":{"state":"observed","registrations":[{"os":["darwin"],"arch":["x64"]}]}},"result":{"version":1,"fault":"worker-platform-invalid"}},
+  {"id":"available","request":{"version":1,"kind":"placement","ready":true,"claimed":false},"result":{"version":1,"selected":true}},
+  {"id":"claimed","request":{"version":1,"kind":"placement","ready":true,"claimed":true},"result":{"version":1,"fault":"worker-claimed"}},
+  {"id":"checkout missing first","request":{"version":1,"kind":"placement","ready":false,"claimed":true},"result":{"version":1,"fault":"worker-checkout-unavailable"}},
+  {"id":"hidden override refused","request":{"version":1,"kind":"placement","ready":true,"claimed":false,"origin":"other"},"result":null},
+  {"id":"invalid observation contents","request":{"version":1,"kind":"platform","observation":{"state":"missing","registrations":[]}},"result":null}
+]

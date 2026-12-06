@@ -123,14 +123,19 @@ fn startup_preferences<B: TerminalBackend>(term: &mut B, root: &Path, parsed: &d
     result
 }
 
-fn run_view<B:TerminalBackend>(term:&mut B,dash:&mut Dashboard,tui:&mut Tui)->Result<(),dashboard_feedback::TerminalFailure>{
+fn run_view<B: TerminalBackend>(
+    term: &mut B, dash: &mut Dashboard, tui: &mut Tui, after_first_frame: impl FnOnce(&mut Dashboard),
+) -> Result<(), dashboard_feedback::TerminalFailure> {
     let result:Result<(),dashboard_feedback::Failure>=(||{
     dash.frame(tui);
     let first = tui.render();
     present(term, tui, &first)?;
+    after_first_frame(dash);
+    let mut discovery_started = dash.inventory.is_some();
     let clock = std::time::Instant::now();
     let now = || clock.elapsed().as_millis() as u64;
     let mut events = Vec::new();
+    let mut task_tick = std::time::Instant::now();
     loop {
         let mut quit = false;
         for event in &events { if dash.handle(tui, event) == Flow::Quit { quit = true; break; } }
@@ -145,7 +150,8 @@ fn run_view<B:TerminalBackend>(term:&mut B,dash:&mut Dashboard,tui:&mut Tui)->Re
         let expired = dash.expire_prefix(std::time::Instant::now());
         let agent_activity = dash.tick_agent_jobs();
         let ticked = tui.tick(now());
-        if effect_changed || polled.changed || background || sources || documents || !events.is_empty() || ticked || expired || agent_activity { dash.frame(tui); }
+        let task_age = if task_tick.elapsed() >= std::time::Duration::from_secs(1) { task_tick = std::time::Instant::now(); dash.tick_task_elapsed(tui) } else { false };
+        if std::mem::take(&mut discovery_started) || task_age || effect_changed || polled.changed || background || sources || documents || !events.is_empty() || ticked || expired || agent_activity { dash.frame(tui); }
         if let Some(patch) = tui.render_due(now()) { present(term, tui, &patch)?; }
         let wait = tui.deadline_ms().map_or(IDLE_SLICE, |ms| IDLE_SLICE.min(std::time::Duration::from_millis(ms)));
         let wait = dash.prefix_wait(std::time::Instant::now()).map_or(wait, |left| wait.min(left));
@@ -191,8 +197,7 @@ pub fn run_with(root: &Path, parsed: &dashboard_core::args::ParsedArgs) -> i32 {
     dash.report_keymap_problems();
     if let Some(problem) = problems.first() { dash.notice = Some(dash.text().prefs_journal_problem.fill(&[("problem", problem)]).into_string()); }
     dash.apply_capabilities(&mut tui, term.capabilities().unicode == UnicodeLevel::Full);
-    dash.discover_inventory(false);
-    run_view(term,&mut dash,&mut tui)
+    run_view(term, &mut dash, &mut tui, |dashboard| dashboard.discover_inventory(false))
     });
     match result{Ok(())=>0,Err(error)=>{eprintln!("{}",error.display(preferences_locale));if preference_error {2} else {1}}}
 }
@@ -207,5 +212,14 @@ pub mod testing {
     pub use crate::windows::{stack_of, Body, Dashboard, Effect, Kind, LinkState, Place};
 
     /// 🏃️ Runs the view loop on a backend the law owns, so no real terminal is needed.
-    pub fn run_view<B: super::TerminalBackend>(term: &mut B, dash: &mut Dashboard, tui: &mut super::Tui) -> Result<(), dashboard_feedback::TerminalFailure> { super::run_view(term, dash, tui) }
+    pub fn run_view<B: super::TerminalBackend>(term: &mut B, dash: &mut Dashboard, tui: &mut super::Tui) -> Result<(), dashboard_feedback::TerminalFailure> {
+        run_view_after_first_frame(term, dash, tui, |_| {})
+    }
+
+    /// 🖼️ Observes exactly when the view has made the first frame available to the backend.
+    pub fn run_view_after_first_frame<B: super::TerminalBackend>(
+        term: &mut B, dash: &mut Dashboard, tui: &mut super::Tui, after_first_frame: impl FnOnce(&mut Dashboard),
+    ) -> Result<(), dashboard_feedback::TerminalFailure> {
+        super::run_view(term, dash, tui, after_first_frame)
+    }
 }

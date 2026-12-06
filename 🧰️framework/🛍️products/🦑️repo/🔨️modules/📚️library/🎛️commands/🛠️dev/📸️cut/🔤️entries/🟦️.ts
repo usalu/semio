@@ -5,3 +5,8 @@ export function encodedAdministrativeRootV1(name:string):boolean{
  if(!name.includes("%"))return false;
  try{return decodeURIComponent(name)===schema.definitions.Policy.const.administrativeRoot;}catch{return false;}
 }
+
+/** 📋️ Selects the same source membership from live and retained checkout roots. */
+export function playgroundSourceEntriesV1(names:readonly string[],excluded:ReadonlySet<string>,metadata:ReadonlySet<string>=new Set()):readonly string[]{
+ return Object.freeze(names.filter(name=>!excluded.has(name)&&!metadata.has(name)&&!encodedAdministrativeRootV1(name)).sort());
+}

@@ -323,7 +323,7 @@ fn armed_generic_saw_cut_commits_one_enabled_cut_step(cursor: Option<Option<u64>
         let args = semio_framework_pack_json::from_json_str::<DslValue>(&values.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view(utility))), ..artifact_app_laws::meta("local") };
         let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
-        let mut result = semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+        let mut result = semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
         let receipt = settle.then(|| context::settle(app));
         if let Some(receipt) = &receipt { result.requested_effects.extend(receipt.effects.iter().cloned()); }
         (result, receipt)
@@ -415,7 +415,7 @@ async fn a_commit_publishes_its_effect_page_before_its_window_transient_page() {
     let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"machineId":"saw","capabilityId":"cut"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view("select"))), ..artifact_app_laws::meta("local") };
     let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, "placeCapability", Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
-    semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+    semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
     let receipt = context::settle(&mut app);
     let position = |wanted| receipt.lanes.iter().position(|lane| *lane == wanted);
     let effect = position(semio_plugin::app::TypedOperationResultLane::Effect).expect("arming publishes its SetActiveUtility effect page");
@@ -430,7 +430,7 @@ fn utility_placement_returns_to_select(utility: &str) {
     let args = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"pane":"","position":[0.0,0.0,0.5],"shiftKey":false,"ctrlKey":false,"metaKey":false}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(browser_view(utility))), ..artifact_app_laws::meta("local") };
     let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, "worldPointerDown", Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
-    let mut result = semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+    let mut result = semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
     let receipt = context::settle(&mut app);
     result.requested_effects.extend(receipt.effects.iter().cloned());
     assert!(published_a_document_mutation(&receipt), "{utility}: the press commits a document mutation");
@@ -462,7 +462,7 @@ fn deferred_placement_returns_to_select(utility: &str, view: serde_json::Value) 
     let probe_window = view.window_id.clone().expect("browser view window");
     let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..artifact_app_laws::meta("local") };
     let admitted = semio_framework_async::poll::resolve_ready(artifact_app_laws::dispatch_fixture_action(&mut app.0, "worldPointerDown", Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch action");
-    let mut result = semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+    let mut result = semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
     let receipt = context::settle(&mut app);
     result.requested_effects.extend(receipt.effects.iter().cloned());
     assert!(published_a_document_mutation(&receipt), "{utility}: the deferred press still commits");
@@ -532,7 +532,7 @@ async fn editor_host_events_and_shell_note_settle_without_document_mutation() {
     assert_eq!(after, before);
     let note = &fixture["note"];
     let admitted = dispatch_fixture_action(&mut app.0, "noteShellCommand", Some(DslValue::from(note)), &actor, &mut identity, app.1.cx(), policy.maintenance).await.expect("shell note admission");
-    let settled = semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("shell note settlement");
+    let settled = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("shell note settlement");
     assert!(settled.mutations.is_empty());
     let patch = app.0.render_ctx().history_patch(true).await.expect("history patch");
     let row = patch.upserts.iter().find(|row| row.action_id == note["commandId"].as_str().unwrap()).expect("shell note in Editor history");
@@ -561,7 +561,7 @@ async fn public_cursor_actions_step_and_clamp_the_mounted_editor() {
         let args = DslValue::from(&case["args"]);
         let metadata = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(view.clone())), ..artifact_app_laws::meta("local") };
         let admitted = artifact_app_laws::dispatch_fixture_action(&mut app.0, action, Some(args), &metadata, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("cursor action");
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("cursor admission");
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("cursor admission");
         let receipt = context::settle(&mut app);
         assert!(!published_a_document_mutation(&receipt), "{action}");
         let engagements = app.window_engagements(&view).await;

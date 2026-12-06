@@ -12,7 +12,7 @@ import { parserTypescriptV1 } from "../../../🚀️bootstrap/📦️parsers/�
 import { dirname, isAbsolute, join, relative, resolve, posix } from "node:path";
 import { loadCatalogBuildProvidersV1, catalogBuildContributionForManifestV1 } from "../../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📣️publication/🏗️build/🟦️.ts";
 import { importObservedModuleV1, memoizedObservedAsyncComputationV1, observedSourceAnalysisPairV1, observedRequireResolve, observedTypeScriptHost, observedFs, recordRegistryOwnerV1, memoizedObservedComputationV1, observedFieldV1, registerFieldExtractorV1, withObservationRoundV1, observeGlobalFactV1, observeDetachedSyncV1, observedBoundedSourceTextV1, retainObservedRowsV1, observationScopeV1, registerGlobalFactV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
-import { generatorContractReadHoldsV1, selectGeneratorContractsV1, trackGeneratorContractsV1 } from "../📜️contract-reads/🟨️.mjs";
+import { generatorContractReadHoldsV1, selectIgnoredOutputContractsV1, trackGeneratorContractsV1 } from "../📜️contract-reads/🟨️.mjs";
 import { pathToFileURL } from "node:url";
 import * as loadedProjectInputs from "../../../../🏗️build/📥️inputs/🟨️.mjs";
 import ownerAdmissionSchema from "../../../🧬️schema/🚪️admission.json" with { type: "json" };
@@ -209,13 +209,13 @@ const UNSAFE_GENERATED_PATH_V1 = /[\\%*?#[\]{}]/u;
 
 /** 🗂️ Looks up the producers of ignored output roots path by path: the read of one owner records which contracts own an ignored output at each path it asked for, never the listing of every contract.
  * @see ../📜️contract-reads/🟨️.mjs */
-function generatedOutputIndexV1(contracts,safe){
- const seen=new Map();
+function generatedOutputIndexV1(contracts,safe,candidates){
+ const select=selectIgnoredOutputContractsV1(contracts,candidates),seen=new Map();
  const at=path=>{
   let producers=seen.get(path);
   if(producers===undefined){
    producers=[];
-   for(const contract of selectGeneratorContractsV1(contracts,"ignored-output-at",path))for(const output of contract.outputRoots??[]){
+   for(const contract of select(path))for(const output of contract.outputRoots??[]){
     if(output.inclusion!=="ignored"||output.path!==path)continue;
     if(!safe(path))throw Error("Canonical generated output root required");
     producers.push(output.producer??contract);
@@ -230,23 +230,27 @@ function generatedOutputIndexV1(contracts,safe){
 /** 🏭️ Resolves only one exact ignored output contract to its physical authored task owner. */
 export function readBuildGeneratedCompileOutputV1(path,workspaceRoot,contracts,registry,context){
  const local=buildPath(relative(workspaceRoot,path)),safe=value=>typeof value==="string"&&value!=="."&&value!==""&&!isAbsolute(value)&&posix.normalize(value)===value&&!value.startsWith("../")&&!UNSAFE_GENERATED_PATH_V1.test(value);const refusal=()=>Error("Canonical generated import path required: "+JSON.stringify({path:local.slice(0,256),...(typeof context?.importer==="string"?{importer:context.importer.slice(0,256)}:{}),...(typeof context?.specifier==="string"?{specifier:context.specifier.slice(0,256)}:{})}));if(local==="."||local===""||isAbsolute(local)||posix.normalize(local)!==local||local.startsWith("../")||local.includes("\0"))throw refusal();const matches=[];
- const resolution=ownerAdmissionSchema.$defs.generatedImportResolution.const,index=generatedOutputIndexV1(contracts,safe);
-  const collect=(output,inferred)=>{
-  const producers=index.get(output);
-  if(producers)for(const producer of producers)matches.push({output,producer,inferred});
- };
+ const resolution=ownerAdmissionSchema.$defs.generatedImportResolution.const,exact=[];
  for(let candidate=local;candidate;){
-  collect(candidate,false);
+  exact.push(candidate);
   const separator=candidate.lastIndexOf("/");
   candidate=separator<0?"":candidate.slice(0,separator);
  }
- if(posix.extname(local)==="")for(const suffix of resolution.files)collect(local+suffix,true);
- if(!matches.length)return undefined;if(!safe(local))throw refusal();if(matches.length!==1)throw Error("Ambiguous generated compile output producer");const {output,producer,inferred}=matches[0];if(inferred&&resolution.probes.some(suffix=>{const candidate=local+suffix;if(candidate===output)return false;const absolute=join(workspaceRoot,candidate);return index.has(candidate)||existsSync(absolute)&&!lstatSync(absolute).isDirectory();}))throw Error("Ambiguous generated compile output resolution");const separator=producer.target?.lastIndexOf(":"),project=producer.target?.slice(0,separator),target=producer.target?.slice(separator+1);if(!project||!target||!safe(producer.ownerPath)&&producer.ownerPath!==".")throw Error("Exact generated task owner required");const manifest=buildPath(join(producer.ownerPath,PROJECT_BASENAME)),owner=registry?.owners.find(owner=>owner.name===project);if(registry)recordRegistryOwnerV1(workspaceRoot,project,owner);if(registry&&(!owner||owner.root!==producer.ownerPath||owner.manifest!==manifest))throw Error("Canonical generated task owner absent");const declaration=JSON.parse(readPhysicalSource(join(workspaceRoot,manifest)).toString("utf8"));if(declaration.name!==project||!declaration.targets?.[target])throw Error("Authored generated producer task absent");return Object.freeze({project,target:producer.target,manifest,output});
+ const inferredPaths=posix.extname(local)===""?resolution.files.map(suffix=>local+suffix):[];
+ const probes=inferredPaths.length?resolution.probes.map(suffix=>local+suffix):[];
+ const index=generatedOutputIndexV1(contracts,safe,[...exact,...inferredPaths,...probes]);
+ const collect=(output,inferred)=>{
+  const producers=index.get(output);
+  if(producers)for(const producer of producers)matches.push({output,producer,inferred});
+ };
+ for(const candidate of exact)collect(candidate,false);
+ for(const candidate of inferredPaths)collect(candidate,true);
+ if(!matches.length)return undefined;if(!safe(local))throw refusal();if(matches.length!==1)throw Error("Ambiguous generated compile output producer");const {output,producer,inferred}=matches[0];if(inferred&&probes.some(candidate=>{if(candidate===output)return false;const absolute=join(workspaceRoot,candidate);return index.has(candidate)||existsSync(absolute)&&!lstatSync(absolute).isDirectory();}))throw Error("Ambiguous generated compile output resolution");const separator=producer.target?.lastIndexOf(":"),project=producer.target?.slice(0,separator),target=producer.target?.slice(separator+1);if(!project||!target||!safe(producer.ownerPath)&&producer.ownerPath!==".")throw Error("Exact generated task owner required");const manifest=buildPath(join(producer.ownerPath,PROJECT_BASENAME)),owner=registry?.owners.find(owner=>owner.name===project);if(registry)recordRegistryOwnerV1(workspaceRoot,project,owner);if(registry&&(!owner||owner.root!==producer.ownerPath||owner.manifest!==manifest))throw Error("Canonical generated task owner absent");const declaration=JSON.parse(readPhysicalSource(join(workspaceRoot,manifest)).toString("utf8"));if(declaration.name!==project||!declaration.targets?.[target])throw Error("Authored generated producer task absent");return Object.freeze({project,target:producer.target,manifest,output});
 }
 
 /** 🧵️ Shares observed DFS ranges and identical source questions while keeping each target's input classification and bounded scan checkpoints. */
 export async function readBuildSourceInputMatchesV1(scans,workspaceRoot,context){
- const matched=new Set(),compileMatched=new Set(),compileByTarget=new Map(),walked=new Map(),matchers=new Map();
+ const matched=new Set(),compileByTarget=new Map(),walked=new Map(),matchers=new Map();
  const globRoots=new Map(),recursiveByRoot=new Map(),ignored=new Set([...POLICY.generatedDirectories,".git",".🧬semio",".nx",".cache",".r","node_modules","dist","target","🗑️generated"]);
  let visited=0;
  for(const scan of scans)for(const pattern of scan.patterns){
@@ -324,7 +328,6 @@ export async function readBuildSourceInputMatchesV1(scans,workspaceRoot,context)
     remember?.push(path);
     matched.add(path);
     if(scan.compile){
-     compileMatched.add(path);
      if(targetMatches===undefined)compileByTarget.set(scan.target,targetMatches=new Set());
      targetMatches.add(path);
     }
@@ -332,7 +335,7 @@ export async function readBuildSourceInputMatchesV1(scans,workspaceRoot,context)
   }
  }
  await checkpoint();
- return {matched,compileMatched,compileByTarget};
+ return {matched,compileByTarget};
 }
 
 async function nativeAuthoredDiscoveryV1(owner,targets,text,declaration,context){

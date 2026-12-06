@@ -114,6 +114,8 @@ pub trait PluginApp: Send + 'static {
     fn maintenance_source_close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>;
     /// 🪹️ The original maintenance source and its final shell have fully returned.
     fn maintenance_source_terminal_is_empty(&self,cx:&semio_framework_job::StepContext<'_>)->bool;
+    /// 🔓️ Returns the command scope lease this original caller still holds or awaits once its command source has fully retired, so the next command is never queued behind a finished one; `true` when something was released.
+    fn release_command_lease(&mut self,_cx:&semio_framework_job::StepContext<'_>)->bool{false}
 
     /// 🪪️ Binds the host's live instance identity before any operation-scoped work starts.
     async fn bind_instance_id(&mut self, _instance_id: u32) {}

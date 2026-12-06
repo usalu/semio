@@ -79,8 +79,8 @@
       "de": "Kompilier-Gesundheit: Auftrag {id} nicht beendet: {reason}"
     },
     "usage": {
-      "en": "Usage: repo fleet schedule [--once|--watch] [--plan]",
-      "de": "Aufruf: repo fleet schedule [--once|--watch] [--plan]"
+      "en": "Usage: repo fleet schedule [--once|--watch|--now] [--plan] [--family=<family>]",
+      "de": "Aufruf: repo fleet schedule [--once|--watch|--now] [--plan] [--family=<Familie>]"
     },
     "plan.line": {
       "en": "  {family} {workspace}: {crates} crates, owner {owner}",
@@ -93,6 +93,66 @@
     "plan.head": {
       "en": "Compile health plan for revision {revision}: {jobs} jobs",
       "de": "Kompilier-Gesundheit, Plan für Revision {revision}: {jobs} Aufträge"
+    },
+    "family.unknown": {
+      "en": "Unknown family {family}; known: {families}",
+      "de": "Unbekannte Familie {family}; bekannt: {families}"
+    },
+    "round.demand": {
+      "en": "Compile health: round on demand for revision {revision}, {jobs} jobs planned, {mine} run here now{family}",
+      "de": "Kompilier-Gesundheit: Durchlauf auf Abruf für Revision {revision}, {jobs} Aufträge geplant, {mine} laufen jetzt hier{family}"
+    },
+    "round.family": {
+      "en": " (family {family})",
+      "de": " (Familie {family})"
+    },
+    "round.summary": {
+      "en": "Compile health: {broken} broken and {blocked} blocked crate checks at revision {revision}",
+      "de": "Kompilier-Gesundheit: {broken} kaputte und {blocked} blockierte Crate-Prüfungen bei Revision {revision}"
+    },
+    "ticket.done": {
+      "en": "Compile health: ticket {kind} {slug}{id}",
+      "de": "Kompilier-Gesundheit: Ticket {kind} {slug}{id}"
+    },
+    "ticket.failed": {
+      "en": "Compile health: ticket {kind} {slug} failed: {reason}",
+      "de": "Kompilier-Gesundheit: Ticket {kind} {slug} fehlgeschlagen: {reason}"
+    },
+    "ticket.prompt": {
+      "en": "`{crate}` ({workspace}) no longer compiles its {family} check at revision {revision}: {error}. Command: `repo {command}`. The first errors are in {report} of this ticket. Repair the crate until `repo fleet schedule --now --family={family}` reports it ok; the fleet job closes this ticket once it compiles again.",
+      "de": "`{crate}` ({workspace}) kompiliert seine {family}-Prüfung bei Revision {revision} nicht mehr: {error}. Befehl: `repo {command}`. Die ersten Fehler stehen in {report} dieses Tickets. Repariere das Crate, bis `repo fleet schedule --now --family={family}` es als in Ordnung meldet; der Flottenauftrag schließt dieses Ticket, sobald es wieder kompiliert."
+    },
+    "ticket.reopen": {
+      "en": "`{crate}` broke its {family} check again at revision {revision}: {error}. The first errors are in {report}.",
+      "de": "`{crate}` hat seine {family}-Prüfung bei Revision {revision} erneut gebrochen: {error}. Die ersten Fehler stehen in {report}."
+    },
+    "ticket.close": {
+      "en": "`{crate}` compiles its {family} check again at revision {revision} (fleet compile health).",
+      "de": "`{crate}` kompiliert seine {family}-Prüfung bei Revision {revision} wieder (Kompilier-Gesundheit der Flotte)."
+    },
+    "report.head": {
+      "en": "# 🩹 First Errors of `{crate}` ({family})",
+      "de": "# 🩹 Erste Fehler von `{crate}` ({family})"
+    },
+    "report.meta": {
+      "en": "Workspace `{workspace}`, revision `{revision}`, checked on {origin} at {at}.",
+      "de": "Arbeitsbereich `{workspace}`, Revision `{revision}`, geprüft auf {origin} um {at}."
+    },
+    "report.command": {
+      "en": "Reproduce: `repo {command}`",
+      "de": "Nachstellen: `repo {command}`"
+    },
+    "report.blame": {
+      "en": "## Landings That Probably Broke It",
+      "de": "## Landungen, die es wahrscheinlich brachen"
+    },
+    "report.error": {
+      "en": "## Error {number} ({where})",
+      "de": "## Fehler {number} ({where})"
+    },
+    "job.taken": {
+      "en": "Compile health: job {id} was finished by another machine for this revision meanwhile; skipped",
+      "de": "Kompilier-Gesundheit: Auftrag {id} wurde inzwischen von einem anderen Rechner für diese Revision erledigt; übersprungen"
     }
   }
 }

@@ -142,6 +142,26 @@
       "en": "The command rewrote {files}; it is written back to the live tree (which still held the snapshot's version) and never counts as an outside edit.",
       "de": "Der Befehl hat {files} neu geschrieben; es wurde in den lebenden Baum zurückgeschrieben (dort stand noch die Fassung der Momentaufnahme) und zählt nie als fremde Änderung."
     },
+    "bless.published": {
+      "en": "Bless run ({switch}): published {files} rewritten files to the live tree: {list}",
+      "de": "Bless-Lauf ({switch}): {files} neu geschriebene Dateien in den lebenden Baum veröffentlicht: {list}"
+    },
+    "bless.conflict": {
+      "en": "Bless run: the live file changed since the snapshot was taken, it stays as it is and the rewritten version is dropped: {list}",
+      "de": "Bless-Lauf: die lebende Datei hat sich seit der Momentaufnahme geändert, sie bleibt wie sie ist und die neu geschriebene Fassung wird verworfen: {list}"
+    },
+    "bless.refused": {
+      "en": "Bless run: refused, outside the declared source roots or not a plain file inside the checkout: {list}",
+      "de": "Bless-Lauf: abgelehnt, außerhalb der deklarierten Quellwurzeln oder keine einfache Datei im Arbeitsbaum: {list}"
+    },
+    "bless.none": {
+      "en": "Bless run ({switch}): the command rewrote no tracked source file.",
+      "de": "Bless-Lauf ({switch}): der Befehl hat keine verfolgte Quelldatei neu geschrieben."
+    },
+    "bless.failed": {
+      "en": "Bless run: could not write back to the live tree ({reason}).",
+      "de": "Bless-Lauf: Rückschreiben in den lebenden Baum fehlgeschlagen ({reason})."
+    },
     "own.conflict": {
       "en": "The command rewrote {files} but someone else changed the live file meanwhile; the live file stays as it is and the command's version is dropped.",
       "de": "Der Befehl hat {files} neu geschrieben, aber jemand anderes hat die lebende Datei inzwischen geändert; die lebende Datei bleibt wie sie ist, die Fassung des Befehls wird verworfen."

@@ -18,6 +18,51 @@ import (
 
 const statuteFixtureRoot = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📜️statutes/🧪️tests/🧫️fixtures"
 
+func TestOrderedInventory(t *testing.T) {
+	raw, err := os.ReadFile(sandbox.OriginPath("..", "..", "..", "🗂️codebase", "🧪️tests", "🧫️fixtures", "ordered-inventory.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct{ Ignore, Files, Visible []string }
+	if err := json.Unmarshal(raw, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	for _, name := range fixture.Files {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, nil, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte(strings.Join(fixture.Ignore, "\n")), 0644); err != nil {
+		t.Fatal(err)
+	}
+	files, err := workspace.GlobByExtension(root, "**/*", []string{"rs"}, nil, true)
+	if err != nil || !slices.Equal(files, fixture.Visible) {
+		t.Fatalf("extension inventory %v, %v", files, err)
+	}
+	files = nil
+	err = workspace.VisitConsideredPaths(root, "", "", false, func() bool { return true }, func(path string) bool {
+		files = append(files, path)
+		return true
+	})
+	if err != nil || !slices.Equal(files, fixture.Visible) {
+		t.Fatalf("considered inventory %v, %v", files, err)
+	}
+	for _, scope := range []string{"../other", "x/../other", "pkg/../pkg", "./pkg", "/pkg"} {
+		err := workspace.VisitConsideredPaths(root, scope, "", false, func() bool { return true }, func(path string) bool {
+			t.Errorf("invalid scope %q emitted %q", scope, path)
+			return false
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 // 🏗️TestGroupedBundleDiscovery reads the shared nested technology and bundle vectors.
 func TestGroupedBundleDiscovery(t *testing.T) {
 	raw, err := os.ReadFile(sandbox.OriginPath("..", "..", "..", "🗂️codebase", "🧪️tests", "🧫️fixtures", "grouped-bundles.json"))

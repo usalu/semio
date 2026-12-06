@@ -1,0 +1,17 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-physical-lock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Persistent whole-file lock with verified physical identity"
+
+[package.metadata.semio]
+role = "framework"
+id = "physical-lock"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"

@@ -1,6 +1,8 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import "./👶️child.ts";
 import {REPO_PROFILE_LEGEND_V1,REPO_PROFILE_PHASE_PATTERN_V1,createRepoProfileV1,readRepoProfileModeV1,profileCurrentPhaseV1,profileMarkV1,profileProgressV1,renderRepoProfileTableV1,repoProfileSpawnLabelV1,summarizeRepoProfileV1} from "../🟨️.mjs";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
@@ -62,14 +64,14 @@ test("The table output has one tab separated row per phase, a comment header and
 });
 
 test("A real process prints a schema valid JSON profile on exit and counts the child processes it starts",()=>{
- const module=new URL("../🟨️.mjs",import.meta.url).href,runtime=new URL("../../../../../../../🔨️modules/⚙️runtime/🟦️.ts",import.meta.url).href,program=`const m=await import(${JSON.stringify(module)}),r=await import(${JSON.stringify(runtime)});await m.profilePhaseV1("test.outer",async()=>{r.runtimeSpawnSyncV1([process.execPath,"-e","0"]);await r.runtimeSleepV1(5);});`;
- const run=spawnSync(process.execPath,["-e",program],{encoding:"utf8",env:{...process.env,SEMIO_REPO_PROFILE:"json"}});
+ const program=fileURLToPath(new URL("./👶️child.ts",import.meta.url));
+ const run=spawnSync(process.execPath,[program,"process"],{encoding:"utf8",env:{...process.env,SEMIO_REPO_PROFILE:"json"}});
  expect(run.status,run.stderr).toBe(0);
  const profile=JSON.parse(run.stderr.trim().split("\n").at(-1)!);
  expect(validate(profile),JSON.stringify(validate.errors)).toBe(true);
  expect(profile.rows.map((row:{phase:string})=>row.phase)).toEqual(["test.outer",expect.stringMatching(/^spawn\.bun/)]);
  expect(profile.rows[1].parent).toBe(profile.rows[0].id);expect(profile.rows[0].duration).toBeGreaterThanOrEqual(5);
- const off=spawnSync(process.execPath,["-e",program],{encoding:"utf8",env:{...process.env,SEMIO_REPO_PROFILE:"0"}});
+ const off=spawnSync(process.execPath,[program,"process"],{encoding:"utf8",env:{...process.env,SEMIO_REPO_PROFILE:"0"}});
  expect(off.status,off.stderr).toBe(0);expect(off.stderr).toBe("");
 });
 
@@ -82,9 +84,9 @@ test("Child process events are named after the program in a neutral spelling tha
 test("the profile names the phase started last also while it is off", async () => {
   const { profileCurrentPhaseV1, profilePhaseV1, profileMarkV1 } = await import("../🟨️.mjs");
   profilePhaseV1("lane.progress-first", () => 1);
-  expect(profileCurrentPhaseV1()).toBe("lane.progress-first");
-  await profilePhaseV1("lane.progress-second", async () => { await Bun.sleep(1); });
-  expect(profileCurrentPhaseV1()).toBe("lane.progress-second");
+  expect(profileCurrentPhaseV1()).toBe("lane.progress-first (done)");
+  await profilePhaseV1("lane.progress-second", async () => { expect(profileCurrentPhaseV1()).toBe("lane.progress-second"); await Bun.sleep(1); });
+  expect(profileCurrentPhaseV1()).toBe("lane.progress-second (done)");
   profileMarkV1("lane.progress-mark");
   expect(profileCurrentPhaseV1()).toBe("lane.progress-mark");
 });
@@ -111,12 +113,12 @@ test("a phase callback streams every finished phase, stays silent at flush and a
 });
 
 test("SEMIO_DIAGNOSTICS=timing prints each finished phase at once and a round trip leaves the current phase alone",()=>{
- const module=JSON.stringify(import.meta.dir+"/../🟨️.mjs"),program=`const m=await import(${module});m.profilePhaseV1("a.b",()=>{m.profileRoundTripV1("graph-service");});console.log(m.profileCurrentPhaseV1());`;
- const run=spawnSync(process.execPath,["-e",program],{encoding:"utf8",env:{...process.env,SEMIO_REPO_PROFILE:"off",SEMIO_DIAGNOSTICS:"timing"}});
- expect(run.status).toBe(0);expect(run.stdout.trim()).toBe("a.b");
+ const program=fileURLToPath(new URL("./👶️child.ts",import.meta.url));
+ const run=spawnSync(process.execPath,[program,"timing"],{encoding:"utf8",env:{...process.env,SEMIO_REPO_PROFILE:"off",SEMIO_DIAGNOSTICS:"timing"}});
+ expect(run.status).toBe(0);expect(run.stdout.trim()).toBe("a.b (done)");
  const lines=run.stderr.split("\n").filter(line=>line.startsWith("[diagnostic:timing] "));
  expect(lines.map(line=>JSON.parse(line.slice(20)).phase)).toEqual(["rt.graph-service","a.b"]);
- const quiet=spawnSync(process.execPath,["-e",program],{encoding:"utf8",env:{...process.env,SEMIO_REPO_PROFILE:"off",SEMIO_DIAGNOSTICS:""}});
+ const quiet=spawnSync(process.execPath,[program,"timing"],{encoding:"utf8",env:{...process.env,SEMIO_REPO_PROFILE:"off",SEMIO_DIAGNOSTICS:""}});
  expect(quiet.stderr).toBe("");
 });
 
@@ -145,4 +147,12 @@ test.skipIf(!process.env.SEMIO_TEST_NATIVE_HELP)("public profiles identify the s
   expect(profile.rows.filter((frame:{phase:string})=>frame.phase==="cli.native.handler").map((frame:{detail:string})=>frame.detail)).toEqual([row.handler]);
   expect(profile.rows.some((frame:{phase:string;detail:string})=>frame.phase==="cli.native.served"&&frame.detail===row.owner)).toBe(true);
  }
+});
+
+test("a finished phase says it is done and never keeps the progress it reported",async()=>{
+ const {profilePhaseV1}=await import("../🟨️.mjs");
+ profilePhaseV1("lane.done-outer",()=>{profilePhaseV1("lane.done-inner",()=>{profileProgressV1("3 of 4");expect(profileCurrentPhaseV1()).toBe("lane.done-inner (3 of 4)");});expect(profileCurrentPhaseV1()).toBe("lane.done-inner");});
+ expect(profileCurrentPhaseV1()).toBe("lane.done-inner (done)");
+ await expect(profilePhaseV1("lane.done-failing",async()=>{throw Error("x");})).rejects.toThrow();
+ expect(profileCurrentPhaseV1()).toBe("lane.done-failing (done)");
 });

@@ -25,7 +25,10 @@ mod backlog;
 #[path = "../../🏛️sealed/🌳️drift/🦀️.rs"]
 mod sealed_drift;
 
-pub use semio_framework_repo_dashboard_fleet::configure_reader;
+pub fn configure_reader(command: &mut std::process::Command, executable: &Path) {
+    semio_framework_repo_dashboard_fleet::configure_reader(command, executable);
+    command.env("SEMIO_FLEET_NATIVE_REPLICA_HEADS", "1");
+}
 
 fn worker_options(options: &[std::ffi::OsString]) -> Option<(bool, Option<String>, bool)> {
     let (details, options) = if let [flag, rest @ ..] = options { if flag == "--details" {(true,rest)} else {(false,options)} } else {(false,options)};
@@ -39,7 +42,10 @@ fn worker_options(options: &[std::ffi::OsString]) -> Option<(bool, Option<String
 
 /// 🔌️ Runs a private fleet observation task before CLI dispatch.
 pub fn run_reader(args: &[std::ffi::OsString]) -> Option<i32> {
+    if let Some(code) = semio_framework_repo_fleet_output::try_run(args) { return Some(code); }
     if let Some(code) = semio_framework_repo_dashboard_fleet::remote_arguments::try_run(args) { return Some(code); }
+    if let Some(code) = semio_framework_repo_dashboard_fleet::remote_placement::try_run(args) { return Some(code); }
+    if let Some(code) = semio_framework_repo_test_runner::direct_test_file::fleet_receipt::try_run(args) { return Some(code); }
     let [flag, section, store, now, options @ ..] = args else { return None };
     if flag != "--read-fleet" { return None; }
     let section = section.to_str()?;
@@ -55,12 +61,23 @@ pub fn run_reader(args: &[std::ffi::OsString]) -> Option<i32> {
     }
     let base = Path::new(store).join("v1").join("origins");
     if section == "workers" {
+        let (heads, options) = match options {
+            [flag, rest @ ..] if flag == "--published-heads" => (true, rest),
+            _ => (false, options),
+        };
         let Some((details, origin, origin_only)) = worker_options(options) else { return Some(2) };
+        if heads && origin_only { return Some(2); }
         let enrich = details.then(|| {
             let readers = &policy()["readers"];
             (PathBuf::from(store), workers::EnrichmentPolicy { maximum_bytes: readers["maximumMemoryRecordBytes"].as_u64().unwrap(), mapping_fresh_seconds: readers["mappingFreshSeconds"].as_u64().unwrap(), deadline: std::time::Instant::now() + std::time::Duration::from_millis(readers["timeoutMilliseconds"].as_u64().unwrap()) })
         });
-        return Some(stream_reader(move |send| workers::collect(base, now, origin, origin_only, enrich, send)));
+        let root = PathBuf::from(store);
+        return Some(stream_reader(move |send| {
+            if !heads { return workers::collect(base, now, origin, origin_only, enrich, send); }
+            stream_with_published_heads(root, io::stdin(), &send, move |frames| {
+                workers::collect(base, now, origin, origin_only, enrich, frames)
+            })
+        }));
     }
     if section == "backlog" {
         if !options.is_empty() { return Some(2); }
@@ -161,6 +178,29 @@ fn local_workspace() -> Option<PathBuf> {
     io::stdin().lock().take(1025).read_to_string(&mut workspace).ok()?;
     let path = PathBuf::from(&workspace);
     (path.is_absolute() && workspace.encode_utf16().count() <= 256).then_some(path)
+}
+
+fn stream_with_published_heads(
+    root: PathBuf,
+    input: impl Read + Send,
+    send: &std::sync::mpsc::Sender<Value>,
+    workers: impl FnOnce(std::sync::mpsc::Sender<Value>) -> io::Result<()> + Send,
+) -> io::Result<()> {
+    std::thread::scope(|scope| {
+        let heads = scope.spawn(|| send.send(backlog::lag::read_published_heads(root, input)?).map_err(io::Error::other));
+        let (frames, receive) = std::sync::mpsc::channel();
+        let readiness = scope.spawn(|| workers(frames));
+        let mut complete = false;
+        for frame in receive {
+            if frame["type"] == "complete" { complete = frame["complete"] == true; }
+            else { send.send(frame).map_err(io::Error::other)?; }
+        }
+        let readiness_result = readiness.join().map_err(|_| io::Error::other("native readiness failed"))?;
+        let heads_result = heads.join().map_err(|_| io::Error::other("native published head observation failed"))?;
+        readiness_result?;
+        heads_result?;
+        send.send(json!({"type":"complete","complete":complete})).map_err(io::Error::other)
+    })
 }
 
 fn stream_reader(collect: impl FnOnce(std::sync::mpsc::Sender<Value>) -> io::Result<()> + Send + 'static) -> i32 {

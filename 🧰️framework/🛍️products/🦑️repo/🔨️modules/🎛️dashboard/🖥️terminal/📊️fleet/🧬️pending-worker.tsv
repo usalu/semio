@@ -1,0 +1,9 @@
+focused	same	found	discovering	decision
+1	0	0	0	Discard
+1	0	1	1	Discard
+0	1	1	0	Discard
+0	1	0	1	Discard
+1	1	0	1	Wait
+1	1	1	1	Open
+1	1	1	0	Open
+1	1	0	0	Unavailable

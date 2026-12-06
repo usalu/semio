@@ -2,9 +2,7 @@
 
 Reads cases as JSON on stdin ({"lineage": [...], "jobs": [...], "caps": [...], "toolchains": [...]}) and answers every
 case once more: the class names a Cargo command line learns its memory under, the jobs it asks for, its explicit job
-flags capped at a grant, and the toolchain a rust-toolchain.toml pins (parsed by Python's own TOML parser, a third-party
-implementation of the format, not the regular expression of the TypeScript code). It shares no code with the
-TypeScript implementation.
+flags capped at a grant, and the toolchain a rust-toolchain.toml pins, parsed independently with Python's tomllib.
 """
 import argparse
 import json
@@ -88,9 +86,21 @@ def cap(arguments, granted):
     return result
 
 
+def toml_string(text, path):
+    try:
+        value = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return None
+    for key in path:
+        if not isinstance(value, dict):
+            return None
+        value = value.get(key)
+    return value if isinstance(value, str) else None
+
+
 def toolchain(text, triple):
-    channel = tomllib.loads(text).get("toolchain", {}).get("channel")
-    if channel is None:
+    channel = toml_string(text, ["toolchain", "channel"])
+    if not channel:
         return None
     if re.search(r"-(apple|pc|unknown)-", channel):
         return channel
@@ -125,4 +135,6 @@ print(json.dumps({
     "jobs": [jobs(c["arguments"], c["environment"], c["cores"]) for c in cases.get("jobs", [])],
     "caps": [cap(c["arguments"], c["granted"]) for c in cases.get("caps", [])],
     "toolchains": [toolchain(c["file"], c["triple"]) for c in cases.get("toolchains", [])],
+    "toolPins": [toml_string(c["source"], [*(c["table"].split(".") if c["table"] else []), c["key"]])
+                 for c in cases.get("toolPins", [])],
 }))

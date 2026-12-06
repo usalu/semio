@@ -15,7 +15,8 @@ export type Verdict = {step: string; status: "pass" | "fail"; detail: string};
 export async function session(locale: "en" | "de", serve: string, out: string, launch?: import("playwright").LaunchOptions) {
   mkdirSync(out, {recursive: true});
   const {awaitBeacon, dismissIntroduction, seatLocale, windowIds, readShell, unfoldActionsRail, clickUncovered} = matrix;
-  const browser = await chromium.launch({args: ["--js-flags=--experimental-wasm-jspi", "--use-angle=swiftshader", "--in-process-gpu", "--disable-accelerated-2d-canvas"], env: {...process.env}, ...launch});
+  const wasmFlags = process.env.SEMIO_XLSX_TEST_LOW_MEMORY === "1" ? "--experimental-wasm-jspi --liftoff-only --wasm-lazy-compilation" : "--experimental-wasm-jspi";
+  const browser = await chromium.launch({args: [`--js-flags=${wasmFlags}`, "--use-angle=swiftshader", "--in-process-gpu", "--disable-accelerated-2d-canvas"], env: {...process.env}, ...launch});
   const page: Page = await browser.newPage({viewport: {width: 1600, height: 1000}, acceptDownloads: true, locale: locale === "de" ? "de-DE" : "en-US"});
   await page.addInitScript(() => {
     const events: string[] = [];
@@ -29,6 +30,9 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
   page.on("download", d => downloads.push(d));
   page.on("console", async m => { if (m.type() === "error" && /\[os-shell\]/.test(m.text())) { const args = await Promise.all(m.args().map(a => a.evaluate((v: any) => (v instanceof Error ? v.name + ": " + v.message + " " + (v.stack ?? "").slice(0, 400) : String(v))).catch(() => "?"))); console.log(`[e2e ${locale}] shell-error ${m.text().slice(0, 200)} :: ${args.slice(1).join(" | ").slice(0, 700)}`); } });
   page.on("pageerror", e => faults.push("pageerror: " + e.message.slice(0, 300)));
+  page.on("console", message => {
+    if (/command stalled.*(?:ingress|stage|command)/iu.test(message.text())) console.log(`[e2e ${locale}] ${message.text().slice(0, 1200)}`);
+  });
   page.on("console", m => { const t = m.text(); if (/unreachable|trapped|panicked|Uncaught|dispatch-failed|refused:/i.test(t)) { if (/instance-(?:sealed|retired)\b/.test(t)) console.log(`[e2e ${locale}] tolerated ${new Date().toISOString()} ${t.slice(0, 260)}`); else faults.push(`${m.type()}: ${t.slice(0, 300)}`); } });
   page.on("filechooser", (c: FileChooser) => { const bytes = picker.next; picker.next = null; void c.setFiles(bytes === null ? [] : [{name: picker.name, mimeType: "application/octet-stream", buffer: Buffer.from(bytes)}]); });
   const record = (step: string, ok: boolean, detail: string) => { verdicts.push({step, status: ok ? "pass" : "fail", detail}); console.log(`[e2e ${locale}] ${ok ? "PASS" : "FAIL"} ${step}: ${detail}`); return ok; };
@@ -111,12 +115,12 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
       if (clicked) await waitFor(15_000, async () => !(await windowIds(page)).includes(id));
     }
   }
-  async function download(trigger: () => Promise<void>, path: string) {
+  async function download(trigger: () => Promise<void>, path: string, timeout = 90_000) {
     const cursor = downloads.length, seen = (await notices()).length;
     await trigger();
-    await waitFor(90_000, async () => downloads.length > cursor);
+    await waitFor(timeout, async () => downloads.length > cursor);
     const dl = downloads[cursor];
-    if (!dl) return {ok: false as const, notes: (await notices()).slice(seen)};
+    if (!dl) return {ok: false as const, notes: (await notices()).slice(seen), stalls: await page.locator("[data-semio-command-stall-id]").allTextContents()};
     await dl.saveAs(path);
     return {ok: true as const, name: dl.suggestedFilename(), path, notes: (await notices()).slice(seen)};
   }

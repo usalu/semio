@@ -40,6 +40,8 @@ import { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID,
 import { withLocalIoMatrixHubV1 } from "./🏠️local-hub.ts";
 import { localHubKindKeyV1, localIoMatrixRouteV1 } from "./🧭️route.ts";
 import { equivalentXlsxPackageV1 } from "./📦️xlsx-package.ts";
+import { readXlsx } from "./📗️xlsx-reader.ts";
+export { readXlsx } from "./📗️xlsx-reader.ts";
 
 //#region 🔖️Pins
 /** 🧾️ A file format a third-party parser must accept; `any` sniffs the format from the downloaded file's name. */
@@ -128,27 +130,6 @@ const utf8 = (bytes: Uint8Array): string | null => {
 };
 
 const arrayBufferOf = (bytes: Uint8Array): ArrayBuffer => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-
-/** 📗️ Reads the browser matrix's saved workbook with independent ZIP and XML readers. */
-export async function readXlsx(page: Page, bytes: Uint8Array, cellAddress?: string) {
-  const { unzipSync } = await import("fflate");
-  const entries = unzipSync(bytes);
-  const xml = (path: string | undefined) => path === undefined || entries[path] === undefined ? "" : utf8(entries[path]) ?? "";
-  const sheetPath = Object.keys(entries).find(path => /^xl\/worksheets\/[^/]+\.xml$/u.test(path));
-  const parsed = await page.evaluate(({ workbook, sheet, strings, cellAddress }) => {
-    const parser = new DOMParser();
-    const book = parser.parseFromString(workbook, "application/xml");
-    const worksheet = parser.parseFromString(sheet, "application/xml");
-    const cell = Array.from(worksheet.getElementsByTagNameNS("*", "c")).find(entry => entry.getAttribute("r") === cellAddress);
-    const value = cell?.getElementsByTagNameNS("*", "v")[0]?.textContent;
-    const stringText = (entry: Element | undefined) => Array.from(entry?.getElementsByTagNameNS("*", "t") ?? []).map(part => part.textContent).join("");
-    const shared = parser.parseFromString(strings, "application/xml").getElementsByTagNameNS("*", "si");
-    const text = cell?.getAttribute("t") === "inlineStr" ? stringText(cell) : cell?.getAttribute("t") === "s" ? stringText(shared[Number(value)]) : value ?? null;
-    const sheetNames = Array.from(book.getElementsByTagNameNS("*", "sheet"), element => element.getAttribute("name"));
-    return { sheets: sheetNames.length, sheetNames, valid: book.documentElement.localName === "workbook" && worksheet.documentElement.localName === "worksheet", text };
-  }, { workbook: xml("xl/workbook.xml"), sheet: xml(sheetPath), strings: xml("xl/sharedStrings.xml"), cellAddress });
-  return { ...parsed, valid: parsed.valid && parsed.sheets > 0 && entries["[Content_Types].xml"] !== undefined && entries["_rels/.rels"] !== undefined };
-}
 
 /** 🎞️ FFmpeg as the MP4 oracle: `ffprobe` must read an H.264 video stream with a size and at least one decoded frame, and
  * `ffmpeg` must decode the whole file without an error.

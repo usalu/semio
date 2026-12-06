@@ -44,7 +44,7 @@ def main():
     source = (checkout / tools).read_bytes()
     original = json.loads(source)
     launcher_document = json.loads((checkout / launcher).read_bytes())
-    fixture_path = product / "⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧪️tests/registry-authority.json"
+    fixture_path = tools.parent / "🧪️tests/📖️registry/authority.json"
     cases = json.loads((checkout / fixture_path).read_bytes())
     env = {key: value for key, value in os.environ.items() if not key.startswith("SEMIO_") and key != "REPO_ROOT"}
     env.update(SEMIO_TOOL_NODE=str(args.node.absolute()), SEMIO_RUNTIME_CACHE=str(args.runtime_cache.absolute()), NODE_OPTIONS="--no-warnings")

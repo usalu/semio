@@ -22,7 +22,7 @@ fn eval_result_seeds_the_node_cache_and_owes_the_run_one_hop() {
     let payload = evaluation_payload(window, node_hash, "flow-extension-brep",
         evaluation_response(true, "complete", (3, 3), output.clone()));
     receive_evaluation(&mut session, payload).expect("original evaluation reply folds");
-    let cached = cache.get(node_hash).expect("seeded Dictionary");
+    let cached = cache.get().get(node_hash).expect("seeded Dictionary");
     let observed: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&cached)).unwrap();
     assert_eq!(observed, output);
     cached.retire_cold();

@@ -10,6 +10,7 @@ import { ListRootsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { parse as parseYaml } from "yaml";
 
 const binary = resolve(process.argv[2]);
+const prefix = process.argv.slice(3);
 const generated = join(dirname(fileURLToPath(import.meta.url)), "🗑️generated");
 const scratch = mkdtempSync(join(generated, "roots-"));
 const outside = parse(scratch).root;
@@ -39,6 +40,7 @@ const uri = (root) => ({ uri: pathToFileURL(root).href });
 const one = seed("one space", "First");
 const two = seed("two", "Second");
 const explicit = seed("unpaired", "Explicit", false);
+if(process.env.SEMIO_PROOF_ROOT_FILES==="1")writeFileSync(join(one,"selected.rs"),"pub fn selected() {}\n");
 
 async function connected({ roots, cwd = outside, arguments_ = [], environment = {} }, test) {
     let advertised = roots;
@@ -51,7 +53,7 @@ async function connected({ roots, cwd = outside, arguments_ = [], environment = 
         await delay(50);
         return { roots: answer };
     });
-    const transport = new StdioClientTransport({ command: binary, args: ["mcp", "codex", ...arguments_], cwd, env: { ...env, ...environment } });
+    const transport = new StdioClientTransport({ command: binary, args: [...prefix, "mcp", "codex", ...arguments_], cwd, env: { ...env, ...environment } });
     try {
         await client.connect(transport);
         await test(client, () => queries, async (updated) => {
@@ -72,7 +74,10 @@ async function collection(client, name) {
 
 try {
     await connected({ roots: [uri(one), uri(one), uri(explicit)] }, async (client, count, update) => {
-        assert.deepEqual((await collection(client, "tickets")).map((row) => row.title), ["First ticket"]);
+        const observed = await collection(client, "tickets");
+        console.log(JSON.stringify({prefix,phase:"first-root",queries:count(),titles:Array.isArray(observed)?observed.map((row)=>row.title):null}));
+        if(process.env.SEMIO_PROOF_ROOT_FILES==="1"){const response=await client.readResource({uri:"repo://files"});console.log(JSON.stringify({phase:"files",data:JSON.parse(response.contents[0].text)}));}
+        assert.deepEqual(Array.isArray(observed)?observed.map((row)=>row.title):observed, ["First ticket"]);
         assert.deepEqual((await collection(client, "goals")).map((row) => row.title), ["First goal"]);
         assert.equal(count(), 1);
         await update([uri(two)]);
@@ -103,6 +108,7 @@ try {
         assert.deepEqual((await collection(client, "goals")).map((row) => row.title), ["First goal"]);
         assert.equal(count(), 0);
     });
+    console.log(JSON.stringify({ prefix, result: "passed" }));
     console.log("The official MCP SDK bound tickets and goals from an unrelated directory, enforced scope and refresh, and preserved explicit/env/local priority.");
 } finally {
     rmSync(scratch, { recursive: true, force: true });

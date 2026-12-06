@@ -2,7 +2,7 @@ import {elapsedOutsideWardenPauseV1,type WardenPauseTimingV1} from "../../../../
 import {readWindowsProcessCreationTicksNativeV1} from "../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {mkdirSync,readFileSync,readdirSync,renameSync,unlinkSync,writeFileSync} from "node:fs";
-import {join} from "node:path";
+import {join,sep} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {schedulerTextV1} from "../🟦️.ts";
 
@@ -138,22 +138,32 @@ export function joinLockQueueV1(directory:string,self:Readonly<{pid:number;token
  publishQueueRecord(path,temporary,self);return name;
 }
 export const leaveLockQueueV1=(directory:string,name:string):void=>removeQueueRecord(join(queueDirectory(directory),name));
-/** 📋️ The waiters in the queue directory with whether each owner is alive. */
-export function listLockQueueV1(directory:string):LockEntryV1[]{
- const entries:LockEntryV1[]=[];
- for(const name of readdirSync(queueDirectory(directory)).filter(file=>file.endsWith(".json"))){
-  try{
-   const row=JSON.parse(withQueueFileSharingRetry(()=>readFileSync(join(queueDirectory(directory),name),"utf8"))) as {pid?:number;token?:string}|null;
-   const pid=row?.pid,token=row?.token;
-   entries.push({name,alive:typeof pid==="number"&&Number.isSafeInteger(pid)&&pid>0&&typeof token==="string"&&(pid===process.pid&&token===ownTokenV1()||lockOwnerAliveV1(token,probeProcessV1(pid)))});
-  }catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")entries.push({name,alive:!(error instanceof SyntaxError)});}
+const queueRows=new Map<string,{pid:number;token:string}>();
+const pidExists=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return(error as NodeJS.ErrnoException).code!=="ESRCH";}};
+/** 📋️ The waiters in the queue directory with whether each owner is alive. A record is written once and never changes, so it is read once per name; only the first `verified` living waiters (the ones that may take the lock) are checked against their process start, the others by an existence check, so a long line costs no process spawn. */
+export function listLockQueueV1(directory:string,verified:number=1):LockEntryV1[]{
+ const folder=queueDirectory(directory),names=readdirSync(folder).filter(file=>file.endsWith(".json")).sort(),entries:LockEntryV1[]=[],present=new Set<string>();
+ let checked=0;
+ for(const name of names){
+  const key=join(folder,name);present.add(key);
+  let row=queueRows.get(key);
+  if(row===undefined)try{
+   const parsed=JSON.parse(withQueueFileSharingRetry(()=>readFileSync(key,"utf8"))) as {pid?:number;token?:string}|null,pid=parsed?.pid,token=parsed?.token;
+   if(typeof pid==="number"&&Number.isSafeInteger(pid)&&pid>0&&typeof token==="string")queueRows.set(key,row={pid,token});
+   else{entries.push({name,alive:false});continue;}
+  }catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")entries.push({name,alive:!(error instanceof SyntaxError)});continue;}
+  if(row.pid===process.pid&&row.token===ownTokenV1()){entries.push({name,alive:true});continue;}
+  if(!pidExists(row.pid)){entries.push({name,alive:false});continue;}
+  entries.push({name,alive:checked++<verified?lockOwnerAliveV1(row.token,probeProcessV1(row.pid)):true});
  }
+ const prefix=folder+sep;
+ for(const key of queueRows.keys())if(key.startsWith(prefix)&&!present.has(key))queueRows.delete(key);
  return entries;
 }
 
 /** 🧭️ What the scheduler lock knows about a process: its pid waits in the lock queue with a live owner (`queued`: it cannot heartbeat while it waits, and the line has its own liveness), or it does not. */
 export function lockQueuedPidsV1(directory:string):ReadonlySet<number>{
  const pids=new Set<number>();
- try{for(const entry of listLockQueueV1(directory)){if(!entry.alive)continue;const pid=Number(entry.name.split("-")[1]);if(Number.isSafeInteger(pid))pids.add(pid);}}catch{}
+ try{for(const entry of listLockQueueV1(directory,0)){if(!entry.alive)continue;const pid=Number(entry.name.split("-")[1]);if(Number.isSafeInteger(pid))pids.add(pid);}}catch{}
  return pids;
 }

@@ -1,0 +1,121 @@
+{
+  "title": "Fleet output session",
+  "argument": "--native-fleet-output-stream",
+  "framing": "json-lines",
+  "definitions": {
+    "open": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nonce"
+      ],
+      "properties": {
+        "nonce": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        }
+      }
+    },
+    "ready": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ready"
+      ],
+      "properties": {
+        "ready": {
+          "const": true
+        }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chunk"
+      ],
+      "properties": {
+        "chunk": {
+          "type": "string"
+        }
+      }
+    },
+    "accepted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted",
+        "index",
+        "offset",
+        "ended",
+        "text",
+        "origin",
+        "checkpoint"
+      ],
+      "properties": {
+        "accepted": {
+          "const": true
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ended": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "checkpoint": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pending",
+            "started"
+          ],
+          "properties": {
+            "pending": {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "description": "Bytes forming a valid unfinished UTF-8 scalar at the end of the acknowledged prefix."
+            },
+            "started": {
+              "type": "boolean",
+              "description": "True once the decoder consumes its first scalar, including an initial byte order mark omitted from visible text."
+            }
+          },
+          "description": "Decoder continuation at the acknowledged byte offset, including a terminal chunk whose last scalar may continue in final stderr."
+        }
+      }
+    },
+    "refused": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted",
+        "ended"
+      ],
+      "properties": {
+        "accepted": {
+          "const": false
+        },
+        "ended": {
+          "const": true
+        }
+      }
+    }
+  }
+}

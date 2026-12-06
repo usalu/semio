@@ -36,7 +36,7 @@ pub(super) fn check_building_base_shear(
         report.push(if !rayleigh {
             base.not_applicable(lc("The fundamental period does not use the Rayleigh method.", "Die Grundperiode verwendet nicht das Rayleigh-Verfahren.")).build()
         } else if t1_input_ok {
-            base.utilization(q_dim(0.0), q_dim(1.0)).explanation(lc("Method rayleigh has the positive storey stiffnesses it needs.", "Das Verfahren rayleigh hat die positiven Geschosssteifigkeiten, die es braucht.")).build()
+            base.utilization(q_dim(0.0), q_dim(1.0)).status(semio_s_plugin_norm_compliance::CheckStatus::Pass).explanation(lc("Method rayleigh has the positive storey stiffnesses it needs.", "Das Verfahren rayleigh hat die positiven Geschosssteifigkeiten, die es braucht.")).build()
         } else {
             base.status(semio_s_plugin_norm_compliance::CheckStatus::Fail)
                 .explanation(lc(

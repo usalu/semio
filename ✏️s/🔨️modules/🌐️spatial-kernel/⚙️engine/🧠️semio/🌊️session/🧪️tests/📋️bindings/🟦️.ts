@@ -21,7 +21,7 @@ test("neutral geometry binding admission requires every current method before us
     database.exec("create table methods(name text primary key)");
     const insert = database.query("insert into methods values(?)");
     const current = Object.fromEntries(corpus.methods.map((name) => [name, () => {}]));
-    expect(requireBrowserGeometrySessionV1(current)).toBe(current);
+    expect(requireBrowserGeometrySessionV1(current) as unknown).toBe(current);
     for (const name of corpus.methods) {
       insert.run(name);
       const incomplete = { ...current };

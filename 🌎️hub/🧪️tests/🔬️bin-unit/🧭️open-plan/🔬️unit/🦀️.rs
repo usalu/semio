@@ -58,4 +58,6 @@ include!("🔁️supersession-laws/🦀️.rs");
 
 include!("🔌️socket-grant-laws/🦀️.rs");
 
+include!("📐️cad-convergence-laws/🦀️.rs");
+
 include!("🗂️scoped-directory-socket-laws/🦀️.rs");

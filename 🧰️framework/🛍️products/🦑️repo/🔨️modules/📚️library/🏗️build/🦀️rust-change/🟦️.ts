@@ -5,6 +5,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {rustOwnerOfPathV1,rustOwnersV1,rustReadCratesV1,rustReadManifestV1,type RustCrateRowV1} from "./🧭️ownership/🟦️.ts";
 import {rustLockSelectionV1,rustWorkspaceSelectionV1} from "./🔒️lock/🟦️.ts";
+import {rustManifestObservableV1} from "./📜️manifest/🟦️.ts";
 import {rustFamilyArgumentsV1,rustFamilyGroupsV1,rustFamilyPassesV1,type RustFamilyPassV1} from "./🌗️families/🟦️.ts";
 import {rustChangedNamesV1,rustExposedNamesV1,rustMentionsV1,rustSurfaceV1,rustTaintedNamesV1,type RustItemV1} from "./🔭️surface/🟦️.ts";
 
@@ -157,6 +158,7 @@ export function rustClassifyV1(input:Readonly<{graph:RustGraphV1;paths:readonly 
   for(const path of [...paths].sort()){
    const relative=posix.relative(dir,path),name=posix.basename(path),was=input.before(path),now=input.after(path);
    if(same(was,now))continue;
+   if(name===limits.manifestName&&!indirect.has(crate+"\0"+path)&&!rustManifestObservableV1(was===null?null:decoder.decode(was),now===null?null:decoder.decode(now),limits.dependencyTables))continue;
    if(name===limits.manifestName||name===limits.buildScriptName||name==="Cargo.lock"||indirect.has(crate+"\0"+path)){resolved=false;observable=true;reasons.push(name+":"+relative);continue;}
    if(!path.endsWith(limits.rustExtension)||(limits.observableExclusions as readonly string[]).includes(relative.split("/")[0]!))continue;
    const text=(bytes:Uint8Array|null)=>bytes===null?"":decoder.decode(bytes),one=rustSurfaceV1(text(was)),two=rustSurfaceV1(text(now));

@@ -6,7 +6,7 @@ The repository limit is 256 characters for native Windows, macOS and Linux check
 
 Two independent walkers (`os.scandir` and `pathlib.rglob`) must agree on the path set, and entries that vanish mid-walk (concurrent writers) are tolerated: a disagreement is re-walked until both walkers see the same surviving paths, and only a disagreement about a path that still exists fails. The 240-byte rule is checked on that stable snapshot. Further, `git ls-files` must find every tracked path inside it, so a walker bug cannot hide a long path. Build outputs and dependency folders are not part of the tree.
 """
-import os, pathlib, subprocess, sys
+import contextlib, io, os, pathlib, subprocess, sys
 
 BUDGET = 240
 LIMIT = 256
@@ -148,6 +148,24 @@ def main():
     if over:
         print("segment bytes of the longest:", " ".join("%d:%s" % cost for cost in costs(over[0][1])))
     return 1 if over else 0
+
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(law):
+        def handle(ctx):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = law()
+            if code:
+                raise AssertionError(out.getvalue())
+            return Outcome({"law": ctx.scenario["id"], "violations": 0})
+
+        return handle
+
+    return Adapter("python").subject("path-budget-holds", serve(main))
 
 
 if __name__ == "__main__":

@@ -175,18 +175,20 @@ struct RingRows<'a> {
     file: &'a mut File,
     header: &'a Header,
     body: Option<Vec<u8>>,
+    cancelled: &'a dyn Fn() -> bool,
 }
 
 impl<'a> RingRows<'a> {
-    fn new(file: &'a mut File, header: &'a Header, from: u64, to: u64, bulk: bool) -> Self {
+    fn new(file: &'a mut File, header: &'a Header, from: u64, to: u64, bulk: bool, cancelled: &'a dyn Fn() -> bool) -> Self {
         let size = usize::try_from(header.buckets).ok().and_then(|buckets| buckets.checked_mul(header.row_bytes));
         let expected = header.head.min(to.saturating_sub(header.bucket_ms)).saturating_sub(from) / header.bucket_ms + 1;
         let body = size.filter(|size| bulk && header.head > 0 && *size <= 8 * 1024 * 1024 && expected >= header.buckets - header.buckets / 8)
             .and_then(|size| read_at(file, header.data_offset, size).ok());
-        Self { file, header, body }
+        Self { file, header, body, cancelled }
     }
 
     fn range(&mut self, first: usize, count: usize) -> io::Result<Cow<'_, [u8]>> {
+        check_cancelled(self.cancelled)?;
         let width = self.header.row_bytes;
         let start = first * width;
         let length = count * width;
@@ -194,6 +196,21 @@ impl<'a> RingRows<'a> {
             Some(body) => Ok(Cow::Borrowed(&body[start..start + length])),
             None => read_at(self.file, self.header.data_offset + start as u64, length).map(Cow::Owned),
         }
+    }
+
+    fn visit_rows_backwards(&mut self, first: usize, count: usize, mut visit: impl FnMut(usize, &[u8])) -> io::Result<()> {
+        let width = self.header.row_bytes;
+        let per_read = (1024 * 1024 / width).max(1);
+        let mut end = count;
+        while end > 0 {
+            let begin = end.saturating_sub(per_read);
+            let buffer = self.range(first + begin, end - begin)?;
+            for (index, row) in buffer.chunks_exact(width).enumerate().rev() {
+                visit(begin + index, row);
+            }
+            end = begin;
+        }
+        Ok(())
     }
 
     fn row(&mut self, start: u64) -> bool {
@@ -204,15 +221,14 @@ impl<'a> RingRows<'a> {
 
     fn scan_head(&mut self) -> u64 {
         let header = self.header;
-        let Ok(buffer) = self.range(0, header.buckets as usize) else { return 0 };
         let mut head = 0;
-        for index in 0..header.buckets as usize {
-            let start = row_start(&buffer, index * header.row_bytes, header, None);
+        let scanned = self.visit_rows_backwards(0, header.buckets as usize, |index, row| {
+            let start = row_start(row, 0, header, None);
             if start > head && (start / header.bucket_ms % header.buckets) as usize == index {
                 head = start;
             }
-        }
-        head
+        });
+        if scanned.is_ok() { head } else { 0 }
     }
 
     fn head(&mut self) -> u64 {
@@ -256,6 +272,30 @@ pub fn ring_tiers(directory: &Path) -> Option<Vec<u16>> {
     Some(tiers)
 }
 
+/// 📋️ The canonical tier names observed at one physical metrics directory.
+#[derive(PartialEq, Eq)]
+pub struct RingInventory {
+    directory: std::path::PathBuf,
+    tiers: Vec<u16>,
+}
+
+impl RingInventory {
+    /// 📂️ Captures a complete listing, including an empty one for an absent metrics directory.
+    pub fn observe(directory: &Path) -> Option<Self> {
+        Some(Self { directory: directory.to_owned(), tiers: ring_tiers(directory)? })
+    }
+
+    /// 🗂️ The observed tier numbers in resolution order.
+    pub fn tiers(&self) -> &[u16] { &self.tiers }
+
+    /// 📈️ Reads the current physical contents of the previously listed names.
+    pub fn read_available_series_until(&self, from_ms: u64, to_ms: u64, ids: &[String], cancelled: &dyn Fn() -> bool) -> Result<Series, MetricsError> {
+        read_series_with(Directory::Listed(self), from_ms, to_ms, Selection::Published(ids), false, cancelled, |path, _| File::open(path).map(RingInput::from))
+    }
+}
+
+enum Directory<'a> { Live(&'a Path), Listed(&'a RingInventory) }
+
 /// 📂️ A physical ring stream whose validated source length may precede local witness metadata.
 pub struct RingInput {
     file: File,
@@ -271,9 +311,14 @@ impl From<File> for RingInput {
     fn from(file: File) -> Self { Self { file, source_length: None } }
 }
 
-fn discover<'a>(directory: &'a Path, mut open: impl FnMut(&Path, u16) -> io::Result<RingInput> + 'a) -> impl Iterator<Item=Tier> + 'a {
+fn discover<'a>(source: Directory<'a>, mut open: impl FnMut(&Path, u16) -> io::Result<RingInput> + 'a) -> impl Iterator<Item=Tier> + 'a {
     let mut digest = None;
-    ring_tiers(directory).unwrap_or_else(|| (0..MAXIMUM_TIERS).collect()).into_iter().filter_map(move |index| {
+    let (directory, tiers): (&Path, Cow<'a, [u16]>) = match source {
+        Directory::Live(directory) => (directory, Cow::Owned(ring_tiers(directory).unwrap_or_else(|| (0..MAXIMUM_TIERS).collect()))),
+        Directory::Listed(listing) => (&listing.directory, Cow::Borrowed(&listing.tiers)),
+    };
+    (0..tiers.len()).filter_map(move |position| {
+        let index = tiers[position];
         let RingInput { mut file, source_length } = open(&directory.join(format!("t{index}.ring")), index).ok()?;
         let header = read_header(&mut file, source_length)?;
         if header.index != index || digest.is_some_and(|known| known != header.digest) { return None; }
@@ -282,44 +327,36 @@ fn discover<'a>(directory: &'a Path, mut open: impl FnMut(&Path, u16) -> io::Res
     })
 }
 
-struct Chunk {
-    tier: u16,
-    rows: Vec<(u64, u64, bool, Vec<[f64; 5]>)>,
-}
-
-fn slots_of(buffer: &[u8], at: usize, columns: &[usize]) -> Vec<[f64; 5]> {
-    columns.iter()
-        .map(|metric| {
-            let slot = at + STAMP_BYTES + metric * SLOT_BYTES;
-            let count = u32_at(buffer, slot);
-            if count == 0 {
-                [0.0; 5]
-            } else {
-                [f64::from(count), f64_at(buffer, slot + 4), f64_at(buffer, slot + 12), f64_at(buffer, slot + 20), f64_at(buffer, slot + 28)]
-            }
-        })
-        .collect()
-}
-
 /// 📖️ Reads `[from_ms, to_ms)` from the ring files of `directory` as one merged series: the finest tier answers the newest part, each coarser tier only the part older than the oldest row of the finer ones, so points never overlap and get coarser with age. `ids` narrows the metrics (all by default). Missing or foreign tier files are skipped, a directory without rings gives an empty series. It is the same reading as `readSeriesV1` of the TypeScript sampler and the Python oracle. @see https://doc.rust-lang.org/std/fs/struct.File.html
 pub fn read_series(directory: &Path, from_ms: u64, to_ms: u64, ids: Option<&[String]>) -> Result<Series, MetricsError> {
     let selection = ids.map_or(Selection::All, Selection::Required);
-    read_series_with(directory, from_ms, to_ms, selection, false, |path, _| File::open(path).map(RingInput::from))
+    read_series_with(Directory::Live(directory), from_ms, to_ms, selection, false, &|| false, |path, _| File::open(path).map(RingInput::from))
 }
 
 /// 🧺️ Projects the requested metrics published by this ring set in request order, omitting unavailable IDs.
 pub fn read_available_series(directory: &Path, from_ms: u64, to_ms: u64, ids: &[String]) -> Result<Series, MetricsError> {
-    read_series_with(directory, from_ms, to_ms, Selection::Published(ids), false, |path, _| File::open(path).map(RingInput::from))
+    read_available_series_until(directory, from_ms, to_ms, ids, &|| false)
+}
+
+/// 🛑️ Stops a published-series read between disk blocks or result columns when its observer leaves.
+pub fn read_available_series_until(directory: &Path, from_ms: u64, to_ms: u64, ids: &[String], cancelled: &dyn Fn() -> bool) -> Result<Series, MetricsError> {
+    read_series_with(Directory::Live(directory), from_ms, to_ms, Selection::Published(ids), false, cancelled, |path, _| File::open(path).map(RingInput::from))
+}
+
+fn check_cancelled(cancelled: &dyn Fn() -> bool) -> io::Result<()> {
+    if cancelled() { Err(io::ErrorKind::Interrupted.into()) } else { Ok(()) }
 }
 
 enum Selection<'a> { All, Required(&'a [String]), Published(&'a [String]) }
 
-fn read_series_with(directory: &Path, from_ms: u64, to_ms: u64, selection: Selection<'_>, contained_windows: bool, open: impl FnMut(&Path, u16) -> io::Result<RingInput>) -> Result<Series, MetricsError> {
+fn read_series_with(directory: Directory<'_>, from_ms: u64, to_ms: u64, selection: Selection<'_>, contained_windows: bool, cancelled: &dyn Fn() -> bool, mut open: impl FnMut(&Path, u16) -> io::Result<RingInput>) -> Result<Series, MetricsError> {
     if to_ms <= from_ms {
         return Err(MetricsError::Range { from_ms, to_ms });
     }
-    let mut tiers = discover(directory, open).peekable();
+    check_cancelled(cancelled)?;
+    let mut tiers = discover(directory, |path, index| { check_cancelled(cancelled)?; open(path, index) }).peekable();
     let known: Vec<String> = tiers.peek().map(|first| first.header.ids.clone()).unwrap_or_default();
+    check_cancelled(cancelled)?;
     let requested = match selection { Selection::All => &known, Selection::Required(ids) | Selection::Published(ids) => ids };
     let mut wanted = Vec::new();
     let mut columns = Vec::new();
@@ -336,14 +373,15 @@ fn read_series_with(directory: &Path, from_ms: u64, to_ms: u64, selection: Selec
     if wanted.is_empty() && matches!(selection, Selection::Published(_)) {
         return Ok(Series { from_ms, to_ms, metrics: Vec::new() });
     }
-    let mut chunks: Vec<Chunk> = Vec::new();
+    let mut metrics: Vec<(String, Vec<Point>)> = wanted.into_iter().map(|id| (id.clone(), Vec::new())).collect();
     let mut boundary = to_ms;
     let mut covered = false;
     while !contained_windows || !covered || boundary > from_ms {
         let Some(mut tier) = tiers.next() else { break };
         let width = tier.header.bucket_ms;
-        let mut source = RingRows::new(&mut tier.file, &tier.header, from_ms, boundary, contained_windows);
+        let mut source = RingRows::new(&mut tier.file, &tier.header, from_ms, boundary, contained_windows, cancelled);
         let head = source.head();
+        check_cancelled(cancelled)?;
         if head == 0 {
             continue;
         }
@@ -358,61 +396,105 @@ fn read_series_with(directory: &Path, from_ms: u64, to_ms: u64, selection: Selec
             continue;
         }
         let count = ((high - low) / width + 1) as usize;
-        let row_bytes = tier.header.row_bytes;
         let first = (low / width % tier.header.buckets) as usize;
         let run = count.min(tier.header.buckets as usize - first);
-        let mut rows = Vec::new();
-        for (physical, steps) in [(first, 0..run), (0, run..count)] {
-            if steps.is_empty() { continue; }
-            let buffer = source.range(physical, steps.len())?;
-            for (index, step) in steps.enumerate() {
-                let start = low + step as u64 * width;
-                let at = index * row_bytes;
-                if row_start(&buffer, at, &tier.header, Some(start)) != 0 {
-                    let clipped = straddle == Some(start);
-                    rows.push((start, if clipped { boundary - start } else { width }, clipped, slots_of(&buffer, at, &columns)));
+        let mut oldest = None;
+        for (physical, steps) in [(0, run..count), (first, 0..run)] {
+            source.visit_rows_backwards(physical, steps.len(), |index, row| {
+                let start = low + (steps.start + index) as u64 * width;
+                if row_start(row, 0, &tier.header, Some(start)) == 0 { return; }
+                oldest = Some(start);
+                let partial = straddle == Some(start);
+                let visible = if partial { boundary - start } else { width };
+                for ((_, points), &column) in metrics.iter_mut().zip(&columns) {
+                    let slot = STAMP_BYTES + column * SLOT_BYTES;
+                    let count = u32_at(row, slot);
+                    if count > 0 {
+                        points.push(Point {
+                            start, width: visible, tier: tier.header.index, count,
+                            min: f64_at(row, slot + 4), max: f64_at(row, slot + 12),
+                            sum: f64_at(row, slot + 20), last: f64_at(row, slot + 28), partial,
+                        });
+                    }
                 }
-            }
+            })?;
         }
-        if let Some((oldest, ..)) = rows.first() {
-            boundary = boundary.min(*oldest);
+        if let Some(start) = oldest {
+            boundary = boundary.min(start);
             covered = true;
-            chunks.push(Chunk { tier: tier.header.index, rows });
         }
     }
-    let metrics = wanted
-        .into_iter()
-        .enumerate()
-        .map(|(column, id)| {
-            let points = chunks
-                .iter()
-                .rev()
-                .flat_map(|chunk| {
-                    chunk.rows.iter().filter_map(move |(start, visible, partial, slots)| {
-                        let [count, min, max, sum, last] = slots[column];
-                        (count > 0.0).then_some(Point { start: *start, width: *visible, tier: chunk.tier, count: count as u32, min, max, sum, last, partial: *partial })
-                    })
-                })
-                .collect();
-            (id.clone(), points)
-        })
-        .collect();
+    for (_, points) in &mut metrics {
+        check_cancelled(cancelled)?;
+        points.reverse();
+    }
+    check_cancelled(cancelled)?;
     Ok(Series { from_ms, to_ms, metrics })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{path::PathBuf, sync::atomic::{AtomicUsize, Ordering}};
+
+    struct GoldenDirectory(PathBuf);
+
+    impl GoldenDirectory {
+        fn create() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
+            let directory = loop {
+                let serial = NEXT.fetch_add(1, Ordering::Relaxed);
+                let path = root.join(format!("metrics-{}-{serial}", std::process::id()));
+                match fs::create_dir(&path) {
+                    Ok(()) => break Self(path),
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => panic!("create metrics fixture: {error}"),
+                }
+            };
+            for (name, contents) in [
+                ("t0.ring", include_bytes!("🧪️tests/🧫️fixtures/🏅️golden/t0.ring").as_slice()),
+                ("t1.ring", include_bytes!("🧪️tests/🧫️fixtures/🏅️golden/t1.ring").as_slice()),
+                ("t2.ring", include_bytes!("🧪️tests/🧫️fixtures/🏅️golden/t2.ring").as_slice()),
+            ] {
+                fs::write(directory.0.join(name), contents).unwrap();
+            }
+            directory
+        }
+    }
+
+    impl Drop for GoldenDirectory {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn cancellation_before_or_during_discovery_discards_the_series() {
+        let golden = GoldenDirectory::create();
+        let directory = golden.0.as_path();
+        for pre_cancelled in [false, true] {
+            let opened = std::cell::Cell::new(0);
+            let result = read_series_with(Directory::Live(directory), 0, u64::MAX / 2, Selection::All, false,
+                &|| pre_cancelled || opened.get() > 0, |path, _| {
+                    opened.set(opened.get() + 1);
+                    File::open(path).map(RingInput::from)
+                });
+            assert!(matches!(result, Err(MetricsError::Io(error)) if error.kind() == io::ErrorKind::Interrupted));
+            assert_eq!(opened.get(), usize::from(!pre_cancelled));
+        }
+    }
 
     #[test]
     fn optional_columns_use_the_same_physical_ring_discovery() {
-        let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🧪️tests/🧫️fixtures/🏅️golden");
-        let cases = fs::read_to_string(directory.join("selection.tsv")).unwrap();
+        let golden = GoldenDirectory::create();
+        let directory = golden.0.as_path();
+        let cases = include_str!("🧪️tests/🧫️fixtures/🏅️golden/selection.tsv");
         let (raw, published) = cases.lines().next().unwrap().split_once('\t').unwrap();
         let ids = |source: &str| source.split(',').map(str::to_owned).collect::<Vec<_>>();
         let observe = |selection| {
             let mut opened = Vec::new();
-            let result = read_series_with(&directory, 0, u64::MAX / 2, selection, false, |path, tier| {
+            let result = read_series_with(Directory::Live(directory), 0, u64::MAX / 2, selection, false, &|| false, |path, tier| {
                 opened.push(tier);
                 File::open(path).map(RingInput::from)
             });
@@ -426,7 +508,7 @@ mod tests {
         assert!(matches!(strict_error, Err(MetricsError::Unknown(_))));
         assert_eq!(rejected_opened, [0]);
         assert_eq!(retried_opened, opened);
-        assert_eq!(opened, ring_tiers(&directory).unwrap());
+        assert_eq!(opened, ring_tiers(directory).unwrap());
         assert_eq!(projected.unwrap(), strict_retry.unwrap());
     }
 }

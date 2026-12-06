@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","additionalProperties":false,"required":["args","valid"],"properties":{"args":{"type":"array","items":{"type":"string"}},"valid":{"type":"boolean"},"cut":{"anyOf":[{"const":true},{"type":"string","pattern":"^[0-9a-f]{64}$"}]}}}}

@@ -14,6 +14,7 @@ import { actionSemanticsForKind, type ActionDefinition, type AppDefinition, type
 import { decodePackValue, encodePackValue, packUInt } from "@semio-tech/framework/packs";
 import { pasteArgumentsWithIntegerCarriers } from "../../🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
 import { buildActiveUtilityByWindowId, initialShellState, actionStageKey, actionRequiresStagedForm, resolveKeybindingIntent, WindowActionPane, type ResolvedActionArgDef, type ResolvedActionDefinition, shellReducer } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+import { inputActionWindowV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { windowActionPaneNode } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/🟦️.tsx";
 import {
   chordUsesCanonicalKeyTokens,
@@ -258,6 +259,22 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
       for (const id of utilityActionPolicy.actions) fireEvent.click(rowByText(container, id));
       expect(execute.mock.calls.slice(before).map(([action]) => action.action)).toEqual(policy.allowsActionsWhileActive ? utilityActionPolicy.actions : []);
     }
+    cleanup();
+  });
+
+  it("stamps a rail execution with its own window id, never the focused window's (language-agnostic: provenance.windowId === the rail's window)", () => {
+    const action = { id: "setSnapshotValue", label: { native: { en: "Set Value", de: "Wert setzen" }, reuse: { en: "Set Value", de: "Wert setzen" } }, iconId: "box", semantics: actionSemanticsForKind("mutation"), kind: "mutation", inPalette: true, args: [] };
+    const windowKind = { id: "s.stdio.window.snapshot-details", actions: [action] } as unknown as AppWindowKindDefinition;
+    const app = { controllerId: "c", windowKinds: [windowKind], utilities: [] } as unknown as AppDefinition;
+    const execute = vi.fn();
+    const node = windowActionPaneNode(app, windowKind, "space-1::s.stdio.window.snapshot-details", { expandedByWindowId: {}, stagedArgsByKey: {}, activeUtilityByWindowId: {} }, execute, vi.fn(), undefined, "native", "en");
+    const { container } = render(createElement("div", null, node));
+    fireEvent.click(rowByText(container, "Set Value"));
+    expect(execute).toHaveBeenCalledTimes(1);
+    const dispatched = execute.mock.calls[0]![0];
+    expect(dispatched.action).toBe("setSnapshotValue");
+    expect(dispatched.provenance).toMatchObject({ windowId: "space-1::s.stdio.window.snapshot-details", origin: "user", causedBy: null });
+    expect(inputActionWindowV1(dispatched, "pdf.thumbnails")).toBe("space-1::s.stdio.window.snapshot-details");
     cleanup();
   });
 

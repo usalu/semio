@@ -270,11 +270,11 @@ pub(crate) fn ticket_files_source(source: &Json, root_dir: &str) -> Json {
         if path == "." || !seen.insert(path.clone()) {
             continue;
         }
-        let name = base_of(&path);
+        let name = base_of(&path).to_owned();
         rows.push(file_source(&File {
             id: text("id").map_or_else(|| format!("file:{path}"), str::to_owned),
             uri: text("uri").map_or_else(|| file_uri(root_dir, &path), str::to_owned),
-            extension: ext_of(&name),
+            extension: ext_of(&name).to_owned(),
             kind: semio_framework_repo_model::derive_file_kind(&name).as_str().to_string(),
             path,
             name,

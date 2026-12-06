@@ -1,3 +1,4 @@
+import {tmpdir} from "node:os";
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {sha256} from "@noble/hashes/sha2.js";
@@ -17,6 +18,6 @@ test("checked chunks match independent SHA-256 and reject changed bytes before d
 });
 
 test("checked descriptor reopens the original file and refuses a changed later chunk",async()=>{
- const root=await mkdtemp(resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated/chunks-")),path=join(root,"payload"),bytes=Buffer.concat([Buffer.alloc(1048576,42),Buffer.from(fixture.tail)]);await writeFile(path,bytes);const signal=new AbortController().signal,digest=bytesToHex(sha256(bytes));
+ const root=await mkdtemp(tmpdir()),path=join(root,"payload"),bytes=Buffer.concat([Buffer.alloc(1048576,42),Buffer.from(fixture.tail)]);await writeFile(path,bytes);const signal=new AbortController().signal,digest=bytesToHex(sha256(bytes));
  try{await expect(withCheckedFileV1(path,digest,signal,()=>{},async file=>{expect(file.bytes).toBe(bytes.length);let seen=0;await expect(file.read(signal,async chunk=>{seen+=chunk.length;if(seen===1048576){const writable=await open(path,"r+");try{await writable.write(Buffer.from("!"),0,1,1048576);}finally{await writable.close();}}})).rejects.toThrow("changed");expect(seen).toBe(1048576);})).rejects.toThrow("changed");}finally{await rm(root,{recursive:true,force:true});}
 });

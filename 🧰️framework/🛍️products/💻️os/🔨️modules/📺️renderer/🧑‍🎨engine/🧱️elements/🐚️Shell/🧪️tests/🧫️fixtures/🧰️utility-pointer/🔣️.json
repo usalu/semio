@@ -1,0 +1,7 @@
+{
+  "windowId": "pane-top",
+  "otherWindowId": "pane-perspective",
+  "utilityId": "pane.brush",
+  "controlId": "framework.utility.toggle.pane.brush",
+  "action": "setActiveUtility"
+}

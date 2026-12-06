@@ -52,7 +52,7 @@ function normalKey(n: readonly [number, number, number]): string {
 }
 
 /** 📦️ Fixed face order every `boxModelDiff` call emits: bottom(-Z), top(+Z), y0(-Y), x1(+X), y1(+Y), x0(-X). */
-function boxFaceNormalMap(diff: ModelDiff): Map<string, FaceRef> {
+function boxFaceNormalMap(diff: ModelDiff, yaw = 0): Map<string, FaceRef> {
   const faces = diff.faces?.added ?? [];
   const normals: readonly [number, number, number][] = [
     [0, 0, -1],
@@ -65,7 +65,7 @@ function boxFaceNormalMap(diff: ModelDiff): Map<string, FaceRef> {
   const map = new Map<string, FaceRef>();
   faces.forEach((f, i) => {
     const n = normals[i];
-    if (n) map.set(normalKey(n), f.id);
+    if (n) map.set(normalKey([n[0] * Math.cos(yaw) - n[1] * Math.sin(yaw), n[0] * Math.sin(yaw) + n[1] * Math.cos(yaw), n[2]]), f.id);
   });
   return map;
 }
@@ -127,6 +127,16 @@ async function polylineWireHandle(invokeBrep: SemioGeometrySession["invoke"], mo
   if (points.length < 2) return null;
   const { handle } = await invokeBrep<{ readonly handle: string }>("polylineWire", { points });
   return handle;
+}
+
+/** 🔳️ Rust `GeometryHandle` of an axis-aligned box rotated `yaw` radians about Z around its minimum corner. */
+export async function boxHandle(invokeBrep: SemioGeometrySession["invoke"], input: { readonly cornerA: Vec3; readonly cornerB: Vec3; readonly height: number; readonly yaw?: number }): Promise<string> {
+  const yaw = input.yaw ?? 0;
+  if (Math.abs(yaw) <= 1e-12) return primitiveHandle(invokeBrep, { kind: "box", cornerA: input.cornerA, cornerB: input.cornerB, height: input.height });
+  const [ax, ay, minZ] = [Math.min(input.cornerA[0], input.cornerB[0]), Math.min(input.cornerA[1], input.cornerB[1]), Math.min(input.cornerA[2], input.cornerB[2])];
+  const { handle } = await invokeBrep<{ readonly handle: string }>("box", { width: Math.abs(input.cornerB[0] - input.cornerA[0]), depth: Math.abs(input.cornerB[1] - input.cornerA[1]), height: input.height });
+  const rotated = await invokeBrep<{ readonly handle: string }>("rotate", { shape: handle, axis: [0, 0, 1], angle: yaw });
+  return (await invokeBrep<{ readonly handle: string }>("translate", { shape: rotated.handle, offset: [ax, ay, minZ] })).handle;
 }
 
 /** 🏗️ Rust `GeometryHandle` for one Rust primitive matching a `SolidPrimitive` record, placed to match the record's world transform. */
@@ -233,19 +243,19 @@ class SemioBrepEngine {
     this.faceNormalMaps.delete(solid);
   }
 
-  async createBoxFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number }): Promise<SolidRef> {
-    const handle = await primitiveHandle(this.invokeBrep, { kind: "box", cornerA: input.cornerA, cornerB: input.cornerB, height: input.height });
+  async createBoxFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): Promise<SolidRef> {
+    const handle = await boxHandle(this.invokeBrep, input);
     const ref = this.nextRef("box");
     this.solids.set(ref, handle);
     return ref;
   }
 
-  async createBoxFromCornersDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }> {
+  async createBoxFromCornersDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }> {
     const solid = this.nextRef("box");
     const diff = boxModelDiff(input, solid);
-    const handle = await primitiveHandle(this.invokeBrep, { kind: "box", cornerA: input.cornerA, cornerB: input.cornerB, height: input.height });
+    const handle = await boxHandle(this.invokeBrep, input);
     this.solids.set(solid, handle);
-    this.faceNormalMaps.set(solid, boxFaceNormalMap(diff));
+    this.faceNormalMaps.set(solid, boxFaceNormalMap(diff, input.yaw ?? 0));
     return { diff, solid };
   }
 
@@ -661,7 +671,7 @@ export class SemioBrepKernel extends PreciseSpatialKernelMath implements Spatial
     this.engine.resetDerivedPipeline();
   }
 
-  async createBoxFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number }): Promise<SolidRef> {
+  async createBoxFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): Promise<SolidRef> {
     return this.engine.createBoxFromCorners(input);
   }
   async volume(solid: SolidRef): Promise<number> {
@@ -677,7 +687,7 @@ export class SemioBrepKernel extends PreciseSpatialKernelMath implements Spatial
     const command = spatialKernelCommandFor(commandId);
     return command ? command(this, params) : this.engine.executeCommandDiff(commandId, params);
   }
-  async createBoxFromCornersDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }> {
+  async createBoxFromCornersDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }> {
     return this.engine.createBoxFromCornersDiff(input);
   }
   async extrudeWireDiff(input: { wireId: string; distance: number; direction: Vec3; model: Model }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }> {

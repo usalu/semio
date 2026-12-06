@@ -161,6 +161,11 @@ pub async fn plugin_create_app_with_id<PA: PluginApp>(runtime: &PluginRuntime<PA
     }
 }
 pub(super) const RUNTIME_CLOSE_INNER_GRANT_US: u64 = 2_000;
+
+/// 🔭️ The wall budget of one nested cleanup step: the two-millisecond floor, or a sixteenth of what the host turn has left (`semio_framework_trace::scaled_step_budget_us`), so an interpreted guest whose fixed step prologue outlasts two milliseconds still reaches its first unit of work.
+pub(super) fn runtime_cleanup_step_budget_now_us(cx: &semio_framework_job::StepContext<'_>) -> u64 {
+    semio_framework_job::default_now_us().map_or(RUNTIME_CLOSE_INNER_GRANT_US, |now| semio_framework_trace::scaled_step_budget_us(RUNTIME_CLOSE_INNER_GRANT_US, cx.deadline_us().saturating_sub(now)))
+}
 #[doc(hidden)]
 /// 🧱️ Consecutive funded close turns without a progress receipt before the ladder is called stalled. The ONLY input of the zero-progress verdict: a progress witness, never a duration, so an expired wall-clock budget yields and retries on a later turn instead of faulting.
 ///

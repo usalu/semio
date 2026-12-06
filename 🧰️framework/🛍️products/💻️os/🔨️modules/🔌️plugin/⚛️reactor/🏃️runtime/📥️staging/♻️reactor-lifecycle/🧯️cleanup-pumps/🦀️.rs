@@ -152,11 +152,12 @@ impl<PA: PluginApp> RuntimeLiveCleanupJob<PA> {
         *outcome_progress = None;
         *contended = false;
         if cx.is_cancelled(){return CleanupTurn::Cancelled;}
-        if cx.deadline_exceeded() || cx.fuel_exhausted() { return CleanupTurn::Yield; }
+        if cx.deadline_exceeded() || cx.fuel_exhausted() { cx.note_silent_gate(if cx.fuel_exhausted(){"cleanup:fuel"}else{"cleanup:deadline"},None);return CleanupTurn::Yield; }
         let mut instance = match cell.background_instance() {
             Ok(instance) => instance,
             Err(RuntimeInstanceRefusal::Contended) => {
                 *contended = true;
+                cx.note_silent_gate("cleanup:contended",None);
                 return CleanupTurn::Yield;
             }
             Err(RuntimeInstanceRefusal::Poisoned) => {

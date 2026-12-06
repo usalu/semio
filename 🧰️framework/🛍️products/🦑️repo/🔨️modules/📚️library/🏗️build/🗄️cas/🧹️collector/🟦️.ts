@@ -178,7 +178,7 @@ async function acquireWithin(root:string,policy:CasPolicyV1,now:()=>number,pid:n
  }
 }
 
-/** 🧹️ Collects the host store and its declared areas: scans once (bounded memory, shard by shard), decides with the streaming least-recently-accessed planner (down to the low watermark of the cap and, when the caller measured the partition, down to the low used share of the partition), then evicts in a second pass that re-checks pins and fresh access right before every removal. Single-flight per root through a lock file with stale-owner takeover. Idempotent and stateless, so a crash or cancellation leaves a consistent store and the next run simply continues; objects are written by atomic rename, so no partial object is ever visible. It frees space before it needs any: stale temporary files go first, and when the disk is too full to create the lock the collection runs without it (every removal is idempotent and re-checked, so two collectors cannot do harm) and skips the ledger compaction and the usage hint, so a full disk never keeps it from deleting. */
+/** 🧹️ Collects the host store and its declared areas: scans once (bounded memory, shard by shard), decides with the streaming least-recently-accessed planner (down to the low watermark of the cap and, when the caller measured the partition, down to the low used share of the partition), then evicts in a second pass that re-checks pins and fresh access right before every removal. Single-flight per root through a lock file with stale-owner takeover. Idempotent and stateless, so a crash or cancellation leaves a consistent store and the next run simply continues; objects are written by atomic rename, so no partial object is ever visible. It frees space before it needs any: stale temporary files go first, and when the disk is too full to create the lock the collection runs without it (every removal is idempotent and re-checked, so two collectors cannot do harm) and skips the ledger compaction and the usage hint, so a full disk never keeps it from deleting. A sweep without a step bound (the pressure relief, no areas, not a dry run) frees shard by shard while it scans, because its plan takes every candidate anyway: a sweep that its caller cancels or its deadline stops keeps what it freed, where a sweep that planned first freed nothing for as long as the scan outlasted the deadline and left the store full. */
 export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasCollectionV1>{
  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,signal=options.signal;
  if(!options.dryRun)await sweepTemporary(options.root,policy,now());
@@ -203,18 +203,34 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
   const planner=createCasPlannerV1({policy,incremental:options.incremental===true,areas:bounds,externalBytes:options.externalBytes??0,nowMs:started,partitionNeedBytes:partitionNeed,unreferencedOnly:options.unreferencedOnly,unreferencedStepBytes:options.unreferencedStepBytes});
   let pins=await readCasPinsV1(options.root,started),transients=await readCasTransientsV1(options.root);
   const scannedEntries:CensusRowV1[]=[];resetCasHeldCacheV1();let held:CasHeldV1=await readCasHeldV1(options.root,started,signal);if(!options.dryRun&&!lock.lockless&&options.unreferencedOnly!==true&&!(started-(reconciledAt.get(options.root)??Number.NEGATIVE_INFINITY)<policy.holderRenewMs)){await reconcileCasKeepersV1(options.root,policy,held,signal).catch(()=>undefined);reconciledAt.set(options.root,started);}const heldBlobs=new Map<string,CasHolderPlanBlobV1&{access:number}>();
+  const streaming=options.unreferencedOnly===true&&options.dryRun!==true&&(options.unreferencedStepBytes??Number.POSITIVE_INFINITY)===Number.POSITIVE_INFINITY&&(options.areas??[]).length===0,streamed:Entry[]=[],removedHashes:string[]=[];let streamedShard:string|undefined;
+  const drain=async():Promise<void>=>{
+   if(streamed.length===0)return;
+   const batch=streamed.splice(0),pinsNow=await readCasPinsV1(options.root,now()),transientsNow=await readCasTransientsV1(options.root);
+   for(const shardView of new Set(batch.map(row=>row.shard===undefined?undefined:views.get(row.shard))))await shardView?.refresh();
+   for(const row of batch){
+    const hash=row.hash!,fresh=Math.max((await lstat(row.path).catch(()=>undefined))?.mtimeMs??-1,(row.shard===undefined?undefined:views.get(row.shard))?.latest(hash)??0);
+    if(fresh<0)continue;
+    if((transientsNow.get(hash)??0)>now()||fresh>row.access||fresh>=started||pinsNow.has(hash)){skipped++;continue;}
+    try{await unlink(row.path);evicted++;freed+=row.size;used-=row.size;byReason[row.expired===true?"age":"host"]++;removedHashes.push(hash);}
+    catch(error){const code=(error as NodeJS.ErrnoException).code;if(code==="ENOENT")continue;if(code==="EBUSY"||code==="EPERM"||code==="EACCES"){busy++;continue;}throw error;}
+   }
+   if(!signal?.aborted)await report("evict");
+  };
   try{
    for await(const entry of entries(options,policy,pins,started,views,transients,held.digests)){
     planner.add(entry.area,entry.access,entry.size,entry.protectedEntry,entry.expired);scanned++;used+=entry.size;if(entry.kind!==undefined&&entry.hash!==undefined)scannedEntries.push({hash:entry.hash,size:entry.size,kind:entry.kind});
     if(entry.held&&entry.hash!==undefined)heldBlobs.set(entry.hash,{size:entry.size,access:entry.access,freeable:entry.freeable===true});
     if(entry.area===CAS_GRAPH_CLOSURE_AREA_V1)graphClosureBytes+=entry.size;
+    if(streaming&&!entry.protectedEntry&&entry.hash!==undefined){if(entry.shard!==streamedShard){await drain();streamedShard=entry.shard;}streamed.push(entry);}
     if(scanned%policy.checkEvery===0)await report("scan");
    }
   }catch(error){if(signal?.aborted){partial=true;}else throw error;}
+  if(streaming)await drain();
   const plan=partial?undefined:planner.finish();
   if(!plan)return{status:"collected",partial:true,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals:zero,byReason,...lockless,...partition?{partition}:{}};
   const totals=plan.totals,graphClosures=graphClosureBytes>0?{graphClosureBytes}:{};
-  const census=partial||options.dryRun?undefined:censusOf(scannedEntries,pins,held,started),counted=new Map(census?scannedEntries.map(row=>[row.hash,row]):[]);
+  const census=partial||options.dryRun?undefined:censusOf(scannedEntries,pins,held,started),counted=new Map(census?scannedEntries.map(row=>[row.hash,row]):[]);if(census)for(const hash of removedHashes)forgetCensusV1(census,counted,hash);
   const heldNeed=options.unreferencedOnly!==true&&totals.capShortfallBytes>0&&heldBlobs.size>0;let holders:CasHolderEvictionV1|undefined=held.holders.length>0?holderSummary(held,heldBlobs):undefined;
   if(totals.plannedBytes<=0&&!heldNeed){
    await compactAll(options,policy,started,views,progress=>lock.beat(scanned+evicted+progress,now()));await finishUsage(totals.keptBytes-(options.externalBytes??0));if(census)await writeCasCensusV1(options.root,census);
@@ -238,7 +254,7 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
     }
     await report("evict");
    };
-   for await(const entry of totals.plannedBytes>0?entries(options,policy,pins,started,views,transients,held.digests):nothing()){
+   for await(const entry of totals.plannedBytes>0&&!streaming?entries(options,policy,pins,started,views,transients,held.digests):nothing()){
     if(entry.shard!==currentShard){await flush();currentShard=entry.shard;pins=await readCasPinsV1(options.root,now());{const next=await stampCasTransientsV1(options.root);if(next!==transientStamp){transientStamp=next;transients=await readCasTransientsV1(options.root);}}view=entry.shard?views.get(entry.shard):undefined;}
     const reason=entry.protectedEntry?null:evaluator.decide(entry.area,entry.access,entry.size,entry.expired);
     if(options.dryRun){

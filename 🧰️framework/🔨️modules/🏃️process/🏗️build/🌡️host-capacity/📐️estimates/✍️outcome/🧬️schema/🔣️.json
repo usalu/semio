@@ -1,0 +1,139 @@
+{
+  "type": "object",
+  "properties": {
+    "operation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "jobs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "defaultMegabytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "peakMegabytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "activeMilliseconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "peakAtMilliseconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "endedAtMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "pressured": {
+      "type": "boolean"
+    },
+    "limited": {
+      "type": "boolean"
+    },
+    "needMegabytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "ceilingMegabytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "rebuildCeilingMegabytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "enum": [
+              "assembly",
+              "plan",
+              "rebuild",
+              "execution"
+            ]
+          },
+          "startMilliseconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "activeMilliseconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "peakMegabytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "peakAtMilliseconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "phase",
+          "startMilliseconds",
+          "activeMilliseconds",
+          "peakMegabytes",
+          "peakAtMilliseconds"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 256
+    },
+    "lineage": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[^\\s]{1,200}$"
+      }
+    }
+  },
+  "required": [
+    "operation",
+    "jobs",
+    "defaultMegabytes",
+    "peakMegabytes",
+    "activeMilliseconds",
+    "peakAtMilliseconds",
+    "endedAtMs",
+    "status",
+    "pressured",
+    "limited",
+    "ceilingMegabytes",
+    "rebuildCeilingMegabytes"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

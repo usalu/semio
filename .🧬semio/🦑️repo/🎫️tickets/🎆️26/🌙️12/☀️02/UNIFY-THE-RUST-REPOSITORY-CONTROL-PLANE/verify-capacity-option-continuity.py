@@ -1,0 +1,7 @@
+from pathlib import Path
+import hashlib,json,subprocess,sys
+T=Path(__file__).resolve().parent;G=T/"🗑️generated";binary=Path(sys.argv[1]).resolve();actor=Path(sys.argv[2]).resolve();before=hashlib.sha256(binary.read_bytes()).hexdigest();results={}
+for script,reference in [("audit-capacity-rejection-route.py","capacity-rejection-route.json"),("audit-capacity-missing-values.py","capacity-missing-values.json")]:
+ old=json.loads((G/"routes"/reference).read_bytes());r=subprocess.run([sys.executable,str(T/script),str(binary),str(actor)],capture_output=True,text=True,timeout=140);assert r.returncode==0,(script,r.stderr[-2500:]);new=json.loads(r.stdout);keys=["mode","case","language","exit","ran","events","door","native"];stable={"help","unknown","missing-memory-value","missing-unit-value","missing-cpu-value"};project=lambda data:[{k:row[k] for k in keys} for row in data["cases"] if row["case"] in stable];assert project(new)==project(old),(project(new),project(old));assert [x["stdout"] for x in new["cases"] if x["case"]=="help"]==[x["stdout"] for x in old["cases"] if x["case"]=="help"];refused=[x for x in new["cases"] if x["case"] in {"no-command","bad-memory","bad-cpu","bad-unit","interactive"}];assert all(x["exit"]==1 and not x["ran"] and not x["events"] and not x["door"] for x in refused);results[script]={"count":len(project(new)),"cases":project(new),"nativeRefusals":len(refused)}
+assert hashlib.sha256(binary.read_bytes()).hexdigest()==before
+print(json.dumps({"sha256":before,"results":results}))

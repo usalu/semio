@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::UNIX_EPOCH;
 
-static PROTOCOL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🔣️.json")).expect("test sandbox policy"));
+pub static PROTOCOL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🔣️.json")).expect("test sandbox policy"));
 static AUTHORITY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🧬️schema/🔣️.json")).expect("native storage authority"));
 
 pub(super) fn protocol() -> &'static Value { &PROTOCOL }
@@ -19,7 +19,7 @@ fn age(metadata: &fs::Metadata, time: u64) -> u64 {
     time.saturating_sub(modified)
 }
 
-fn abandoned(pid: Option<u64>, directory_age: u64, heartbeat_age: u64, alive: impl Fn(u64) -> bool) -> bool {
+pub fn abandoned(pid: Option<u64>, directory_age: u64, heartbeat_age: u64, alive: impl Fn(u64) -> bool) -> bool {
     let layout = &PROTOCOL["layout"];
     match pid {
         Some(pid) => !alive(pid) || heartbeat_age > number(&layout["staleHeartbeatMilliseconds"]),
@@ -46,7 +46,7 @@ fn sandboxes(home: &Path) -> io::Result<Vec<(PathBuf, fs::Metadata)>> {
     Ok(found)
 }
 
-pub(crate) fn count(home: &Path) -> Option<usize> { Some(sandboxes(home).ok()?.len()) }
+pub fn count(home: &Path) -> Option<usize> { Some(sandboxes(home).ok()?.len()) }
 
 fn authorized(home: &Path, root: &Path, env: Environment<'_>) -> bool {
     if std::env::var("NODE_ENV").ok().as_deref() != Some(text(&AUTHORITY["runner"]["nodeEnvironment"]))
@@ -115,7 +115,7 @@ fn release(path: &Path) -> bool {
     }
 }
 
-pub(crate) fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>) -> (usize, usize) {
+pub fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>) -> (usize, usize) {
     let metadata = match fs::symlink_metadata(home) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return (0, 0),
@@ -144,43 +144,4 @@ pub(crate) fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>)
         if release(&real) { released += 1; } else { kept += 1; }
     }
     (released, kept)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn abandonment_follows_the_neutral_owner_and_heartbeat_vectors() {
-        let vectors: Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/♻️reclaim.json")).unwrap();
-        for row in rows(&vectors) {
-            let actual = abandoned(row["pid"].as_u64(), number(&row["directoryAgeMilliseconds"]), number(&row["heartbeatAgeMilliseconds"]), |_| row["alive"] == true);
-            assert_eq!(json!(actual), row["abandoned"]);
-        }
-    }
-
-    #[test]
-    fn a_dead_sandbox_releases_while_a_live_sandbox_keeps_the_session_home() {
-        let output = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-        let now = super::super::now();
-        let home = output.join(format!("sandbox-reclaim-{}-{now}", std::process::id()));
-        struct Cleanup(PathBuf);
-        impl Drop for Cleanup { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
-        let _cleanup = Cleanup(home.clone());
-        let owner = text(&PROTOCOL["layout"]["owner"]);
-        let dead = home.join("aaaaaaaa");
-        let live = home.join("bbbbbbbb");
-        fs::create_dir_all(&dead).unwrap();
-        fs::create_dir_all(&live).unwrap();
-        fs::write(dead.join(owner), json!({"pid":u32::MAX}).to_string()).unwrap();
-        fs::write(live.join(owner), json!({"pid":std::process::id()}).to_string()).unwrap();
-        let env = |name: &str| (name == "SEMIO_TEST_ARTIFACT_DIR").then(|| output.to_string_lossy().into_owned());
-        assert_eq!(count(&home), Some(2));
-        assert_eq!(reclaim(&std::env::current_dir().unwrap(), &home, now, &env), (1, 1));
-        assert!(!dead.exists());
-        assert!(live.exists());
-        assert_eq!(reclaim(&std::env::current_dir().unwrap(), &home, now + 4_000_000, &env), (2, 0));
-        assert!(!home.exists());
-    }
 }

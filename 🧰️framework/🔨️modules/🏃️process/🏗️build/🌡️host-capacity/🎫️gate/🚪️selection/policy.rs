@@ -1,0 +1,118 @@
+//! 📐️ Evaluates exact admission against the shared host queue, warden, and lanes.
+use super::{Error, GatePolicy, Pending, Wait};
+use semio_framework_capacity_decision as decision;
+use semio_framework_capacity_lanes as lanes;
+use semio_framework_capacity_ledger::{Roster, Value};
+use semio_framework_capacity_run_request::Priority;
+use std::sync::LazyLock;
+
+static WARDEN: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🛡️warden/🧬️schema/🔣️.json")).expect("warden policy"));
+static LANES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🛤️lanes/🧬️schema/🔣️.json")).expect("lane policy"));
+
+fn integer(row: &Value, name: &str) -> u64 { row[name].as_u64().unwrap_or_default() }
+
+pub(super) fn lanes_policy() -> lanes::Policy {
+    let rules = &LANES["definitions"]["Policy"]["const"];
+    lanes::Policy {
+        interactive_reserve_megabytes: integer(rules, "interactiveReserveMegabytes"),
+        high_memory_phases: rules["highMemoryPhases"].as_array().expect("high-memory phases").iter()
+            .map(|name| name.as_str().expect("phase name").to_owned()).collect(),
+        high_memory_concurrent: integer(rules, "highMemoryConcurrent"),
+        starve_milliseconds: integer(rules, "starveMilliseconds"),
+        alone_milliseconds: integer(rules, "aloneMilliseconds"),
+        poll_milliseconds: integer(rules, "pollMilliseconds"),
+    }
+}
+
+pub(super) fn warden_holds(state: Option<&Value>, memory: u64, operation: &str, now: u64) -> Result<bool, Error> {
+    let Some(state) = state else { return Ok(false); };
+    let rules = &WARDEN["definitions"]["Policy"]["const"];
+    let at = state["atMs"].as_u64().ok_or(Error::InvalidObservation("warden timestamp"))?;
+    let hold = state["hold"].as_bool().ok_or(Error::InvalidObservation("warden hold"))?;
+    if !hold || now.saturating_sub(at) > integer(rules, "staleMilliseconds") { return Ok(false); }
+    let suspended = state.get("suspended").map(|list| list.as_array().ok_or(Error::InvalidObservation("warden suspension list"))).transpose()?;
+    let fits = state["level"] == "guard"
+        && suspended.is_none_or(Vec::is_empty)
+        && state["host"]["availableMegabytes"].as_u64().zip(state["guardMegabytes"].as_u64())
+            .is_some_and(|(available, guard)| available.checked_sub(memory).is_some_and(|left| left >= guard));
+    let monitored = rules["holdOperations"].as_array().expect("warden operations").iter().any(|name| name == operation);
+    Ok(!fits && (monitored || memory >= integer(rules, "holdMinimumMegabytes")))
+}
+
+fn work(row: &Value) -> lanes::Work<'_> {
+    lanes::Work { id: row["id"].as_str().expect("closed roster id"), operation: row["operation"].as_str().expect("closed roster operation"),
+        label: row["label"].as_str(), interactive: row["priority"] == "interactive" }
+}
+
+fn lane(policy: &GatePolicy, pending: &Pending<'_>, roster: &Roster, now: u64, budget: u64, wanted: u64) -> Option<Wait> {
+    let holders = roster.grants.iter().map(|row| lanes::Holding {
+        work: work(row),
+        held_megabytes: decision::idle_report(policy.plan.document(), row, now).map_or_else(|| integer(row, "reservedMegabytes"), |idle| integer(&idle, "chargedMegabytes")),
+        lent: row.get("lentSinceMs").is_some(), foreign: row.get("foreign").is_some(),
+    });
+    let waiters = roster.waiters.iter().map(|row| lanes::Waiting { work: work(&row["request"]), arrived_at_ms: integer(row,"arrivedAtMs") });
+    let request = lanes::Request { work: work(&pending.waiter["request"]), need_megabytes: pending.prepared.request.minimum_megabytes.unwrap_or_default().max(integer(&policy.plan.document()["estimates"],"minimumMegabytes")), wanted_megabytes: wanted,
+        waited_milliseconds: now.saturating_sub(pending.arrived_at) };
+    let ask = request.ask(&policy.lanes, holders, waiters, now, budget);
+    if ask.running_total == 0 { return None; }
+    match lanes::decide(&policy.lanes, &ask).verdict {
+        lanes::Verdict::Wait | lanes::Verdict::Refuse => Some(Wait::Lane),
+        _ => None,
+    }
+}
+
+fn selection<'a>(evaluated: &'a Value, id: &str) -> Result<&'a Value, Error> {
+    evaluated["decisions"].as_array().and_then(|rows| rows.iter().find(|row| row["id"] == id))
+        .ok_or(Error::InvalidObservation("own capacity decision"))
+}
+
+pub(super) enum Choice { Wait(Wait), Admit { jobs: u64, memory: u64 } }
+
+pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, roster: &Roster, now: u64, cancelled: &dyn Fn() -> bool) -> Result<Choice, Error> {
+    let nonlocal = roster.grants.iter().any(|row| row.get("holder").is_some() || row.get("lentSinceMs").is_some()
+        || row.get("handover").is_some() || row["quiet"] == true
+        || (row.get("rebuildScope").is_some() || row.get("rebuildScopeMode").is_some())
+            && !semio_framework_capacity_ledger::fixed_rebuild_scope(row))
+        || roster.waiters.iter().any(|row| row["upgrade"] == true || row["grow"] == true || row.get("rebuild").is_some()
+            || row["request"].get("holder").is_some() || row["request"].get("inherit").is_some() || row["request"]["priority"] == "lent");
+    if nonlocal { return Err(Error::Unavailable("loan, inheritance, resize or external scheduler ownership")); }
+    let adjusted = decision::with_unmanaged(host, &roster.grants);
+    let at = now as f64;
+    let graph_plan=matches!(pending.ownership, super::Ownership::GraphPlan);
+    let evaluate=if graph_plan { decision::evaluate_paid_graph } else { decision::evaluate };
+    let full = evaluate(policy.plan.document(), &adjusted, &roster.grants, &roster.waiters, at, cancelled)
+        .ok_or_else(|| if cancelled() { Error::Cancelled } else { Error::InvalidObservation("capacity decision") })?;
+    let own = selection(&full, &pending.prepared.request.id)?;
+    let reason = own["reason"].as_str().ok_or(Error::InvalidObservation("capacity decision reason"))?;
+    if own["verdict"] != "admit" {
+        return match reason {
+            "never" | "starved" => Err(Error::Refused(reason.into())),
+            _ => Ok(Choice::Wait(Wait::Capacity(reason.into()))),
+        };
+    }
+    let jobs = integer(own, "jobs");
+    let memory = integer(own, "reservedMegabytes");
+    let request=&pending.prepared.request;
+    let wanted=request.booking(jobs).map_err(Error::Request)?;
+    let normal=matches!(reason,"fits" | "reduced" | "override") && memory==wanted;
+    let shrunk=(!pending.retained || graph_plan) && reason=="shrunk" && memory<wanted;
+    if !(request.minimum_jobs..=request.preferred_jobs).contains(&jobs) || memory<pending.minimum_memory || !(normal||shrunk) {
+        return Ok(Choice::Wait(Wait::ExactReservation));
+    }
+    if !graph_plan && pending.prepared.request.priority == Priority::Interactive && !roster.grants.is_empty() {
+        let without = decision::evaluate_unloaned(policy.plan.document(), &adjusted, &roster.grants, &roster.waiters, at, cancelled)
+            .ok_or_else(|| if cancelled() { Error::Cancelled } else { Error::InvalidObservation("unloaned capacity decision") })?;
+        let physical = selection(&without, &pending.prepared.request.id)?;
+        if physical["verdict"] != "admit" || integer(physical, "jobs") != jobs || integer(physical, "reservedMegabytes") != memory {
+            return Ok(Choice::Wait(Wait::Loan));
+        }
+    }
+    if matches!(reason,"fits" | "reduced") {
+        let total = host["totalMegabytes"].as_f64().ok_or(Error::InvalidObservation("host total"))?;
+        let floor = full["floorMegabytes"].as_f64().ok_or(Error::InvalidObservation("host floor"))?;
+        let share = policy.plan.document()["memory"]["budgetBasisPoints"].as_f64().ok_or(Error::InvalidObservation("host budget"))?;
+        let budget = ((total-floor).max(0.0)*share/10_000.0).floor() as u64;
+        if let Some(wait) = lane(policy,pending,roster,now,budget,memory) { return Ok(Choice::Wait(wait)); }
+    }
+    Ok(Choice::Admit { jobs, memory })
+}

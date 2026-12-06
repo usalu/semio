@@ -444,12 +444,16 @@
    "id": "move-vertical-edge-in-shape",
    "origin": "shape",
    "edit": {
-    "kind": "translatePrimitive",
-    "primitiveId": "ev1",
-    "delta": [
-     1,
-     0,
-     0
+    "kind": "translatePrimitives",
+    "moves": [
+     {
+      "primitiveId": "ev1",
+      "delta": [
+       1,
+       0,
+       0
+      ]
+     }
     ]
    },
    "expect": {
@@ -507,19 +511,80 @@
      "wall-north",
      "wall-west"
     ],
-    "warnings": []
+    "warnings": [],
+    "leaves": {
+     "shape": {
+      "moveVertex": {
+       "v100": [
+        5,
+        0,
+        0
+       ],
+       "v101": [
+        5,
+        0,
+        3
+       ]
+      },
+      "replaceCurve": [
+       "eb0",
+       "eb1",
+       "et0",
+       "et1",
+       "ev1"
+      ],
+      "replaceSurface": [
+       "face-bottom",
+       "face-east",
+       "face-south",
+       "face-top"
+      ]
+     },
+     "energy": {
+      "moveVertex": {
+       "energy:v100": [
+        5,
+        0,
+        0
+       ],
+       "energy:v101": [
+        5,
+        0,
+        3
+       ]
+      },
+      "replaceCurve": [
+       "energy:eb0",
+       "energy:eb1",
+       "energy:et0",
+       "energy:et1",
+       "energy:ev1"
+      ],
+      "replaceSurface": [
+       "energy:face-bottom",
+       "energy:face-east",
+       "energy:face-south",
+       "energy:face-top"
+      ]
+     }
+    },
+    "notices": []
    }
   },
   {
    "id": "move-vertical-edge-in-energy",
    "origin": "energy",
    "edit": {
-    "kind": "translatePrimitive",
-    "primitiveId": "energy:ev3",
-    "delta": [
-     0,
-     1,
-     0
+    "kind": "translatePrimitives",
+    "moves": [
+     {
+      "primitiveId": "energy:ev3",
+      "delta": [
+       0,
+       1,
+       0
+      ]
+     }
     ]
    },
    "expect": {
@@ -577,7 +642,64 @@
      "wall-south",
      "wall-east"
     ],
-    "warnings": []
+    "warnings": [],
+    "leaves": {
+     "shape": {
+      "moveVertex": {
+       "v010": [
+        0,
+        3,
+        0
+       ],
+       "v011": [
+        0,
+        3,
+        3
+       ]
+      },
+      "replaceCurve": [
+       "eb2",
+       "eb3",
+       "et2",
+       "et3",
+       "ev3"
+      ],
+      "replaceSurface": [
+       "face-bottom",
+       "face-north",
+       "face-top",
+       "face-west"
+      ]
+     },
+     "energy": {
+      "moveVertex": {
+       "energy:v010": [
+        0,
+        3,
+        0
+       ],
+       "energy:v011": [
+        0,
+        3,
+        3
+       ]
+      },
+      "replaceCurve": [
+       "energy:eb2",
+       "energy:eb3",
+       "energy:et2",
+       "energy:et3",
+       "energy:ev3"
+      ],
+      "replaceSurface": [
+       "energy:face-bottom",
+       "energy:face-north",
+       "energy:face-top",
+       "energy:face-west"
+      ]
+     }
+    },
+    "notices": []
    }
   },
   {
@@ -698,12 +820,16 @@
     }
    },
    "edit": {
-    "kind": "translatePrimitive",
-    "primitiveId": "energy:we0",
-    "delta": [
-     0,
-     0,
-     0.5
+    "kind": "translatePrimitives",
+    "moves": [
+     {
+      "primitiveId": "energy:we0",
+      "delta": [
+       0,
+       0,
+       0.5
+      ]
+     }
     ]
    },
    "expect": {
@@ -741,6 +867,40 @@
       "origin": "energy",
       "code": "cad.link.models-unlinked",
       "primitiveIds": []
+     }
+    ],
+    "leaves": {
+     "energy": {
+      "moveVertex": {
+       "energy:wv0": [
+        1,
+        0,
+        1.5
+       ],
+       "energy:wv1": [
+        2,
+        0,
+        1.5
+       ]
+      },
+      "replaceCurve": [
+       "energy:we0",
+       "energy:we1",
+       "energy:we3"
+      ],
+      "replaceSurface": [
+       "energy:window-face"
+      ]
+     }
+    },
+    "notices": [
+     {
+      "code": "cad.link.models-unlinked",
+      "severity": "warning",
+      "params": {
+       "origin": "energy",
+       "model": "shape"
+      }
      }
     ]
    }
@@ -828,12 +988,16 @@
     }
    },
    "edit": {
-    "kind": "translatePrimitive",
-    "primitiveId": "ev1",
-    "delta": [
-     1,
-     0,
-     0
+    "kind": "translatePrimitives",
+    "moves": [
+     {
+      "primitiveId": "ev1",
+      "delta": [
+       1,
+       0,
+       0
+      ]
+     }
     ]
    },
    "expect": {
@@ -880,7 +1044,207 @@
        "energy:foreign-face"
       ]
      }
+    ],
+    "leaves": {
+     "shape": {
+      "moveVertex": {
+       "v100": [
+        5,
+        0,
+        0
+       ],
+       "v101": [
+        5,
+        0,
+        3
+       ]
+      },
+      "replaceCurve": [
+       "eb0",
+       "eb1",
+       "et0",
+       "et1",
+       "ev1"
+      ],
+      "replaceSurface": [
+       "face-bottom",
+       "face-east",
+       "face-south",
+       "face-top"
+      ]
+     },
+     "energy": {
+      "moveVertex": {
+       "energy:v100": [
+        5,
+        0,
+        0
+       ],
+       "energy:v101": [
+        5,
+        0,
+        3
+       ]
+      },
+      "replaceCurve": [
+       "energy:eb0",
+       "energy:eb1",
+       "energy:et0",
+       "energy:et1",
+       "energy:ev1",
+       "energy:fe0",
+       "energy:fe2"
+      ],
+      "replaceSurface": [
+       "energy:face-bottom",
+       "energy:face-east",
+       "energy:face-south",
+       "energy:face-top",
+       "energy:foreign-face"
+      ]
+     }
+    },
+    "notices": [
+     {
+      "code": "cad.link.models-unlinked",
+      "severity": "warning",
+      "params": {
+       "origin": "shape",
+       "model": "energy"
+      }
+     }
     ]
+   }
+  },
+  {
+   "id": "move-vertical-edge-as-two-vertex-moves",
+   "origin": "shape",
+   "edit": {
+    "kind": "translatePrimitives",
+    "moves": [
+     {
+      "primitiveId": "v100",
+      "delta": [
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "primitiveId": "v101",
+      "delta": [
+       1,
+       0,
+       0
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "edited": {
+     "shape": [
+      "v100",
+      "v101"
+     ],
+     "energy": [
+      "energy:v100",
+      "energy:v101"
+     ]
+    },
+    "positions": {
+     "shape": {
+      "v100": [
+       5,
+       0,
+       0
+      ],
+      "v101": [
+       5,
+       0,
+       3
+      ]
+     },
+     "energy": {
+      "energy:v100": [
+       5,
+       0,
+       0
+      ],
+      "energy:v101": [
+       5,
+       0,
+       3
+      ]
+     }
+    },
+    "changedWalls": [
+     "wall-south",
+     "wall-east",
+     "roof",
+     "base-plate"
+    ],
+    "unchangedWalls": [
+     "wall-north",
+     "wall-west"
+    ],
+    "warnings": [],
+    "leaves": {
+     "shape": {
+      "moveVertex": {
+       "v100": [
+        5,
+        0,
+        0
+       ],
+       "v101": [
+        5,
+        0,
+        3
+       ]
+      },
+      "replaceCurve": [
+       "eb0",
+       "eb1",
+       "et0",
+       "et1",
+       "ev1"
+      ],
+      "replaceSurface": [
+       "face-bottom",
+       "face-east",
+       "face-south",
+       "face-top"
+      ]
+     },
+     "energy": {
+      "moveVertex": {
+       "energy:v100": [
+        5,
+        0,
+        0
+       ],
+       "energy:v101": [
+        5,
+        0,
+        3
+       ]
+      },
+      "replaceCurve": [
+       "energy:eb0",
+       "energy:eb1",
+       "energy:et0",
+       "energy:et1",
+       "energy:ev1"
+      ],
+      "replaceSurface": [
+       "energy:face-bottom",
+       "energy:face-east",
+       "energy:face-south",
+       "energy:face-top"
+      ]
+     }
+    },
+    "notices": []
    }
   }
  ],

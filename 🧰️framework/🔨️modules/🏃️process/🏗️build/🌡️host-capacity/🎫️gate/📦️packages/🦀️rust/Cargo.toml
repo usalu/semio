@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-capacity-ledger"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Physical transactions for the host capacity ledger"
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-ledger"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-capacity-run-child = { path = "../../🧒️child/📦️packages/🦀️rust" }
+semio-framework-filesystem-workspace = { path = "../../../../../../📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
+semio-framework-physical-lock = { path = "../../../../../🔒️leases/📁️physical/📦️packages/🦀️rust" }
+semio-framework-process-identity = { path = "../../../../../🔖️identity/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

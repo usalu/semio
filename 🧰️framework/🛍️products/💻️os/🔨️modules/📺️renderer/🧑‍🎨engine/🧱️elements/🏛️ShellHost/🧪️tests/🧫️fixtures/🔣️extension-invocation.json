@@ -12,6 +12,13 @@
     { "capability": "manifest", "request": {} }
   ],
   "response": { "text": "HI" },
+  "answerJsonValidation": [
+    {"text": " { \"text\": \"HI\" } ", "accepted": true},
+    {"text": "{\"text\":\"old\",\"text\":\"HI\"}", "accepted": true},
+    {"text": "null", "accepted": true},
+    {"text": "{\"text\":}", "accepted": false},
+    {"text": "null true", "accepted": false}
+  ],
   "completion": {
     "surface": "preview",
     "revision": 1,

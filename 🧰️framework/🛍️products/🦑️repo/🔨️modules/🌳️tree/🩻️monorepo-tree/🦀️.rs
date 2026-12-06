@@ -41,7 +41,11 @@ fn build_file_node(source: &dyn TreeSource, file: &FileRecord, options: TreeBuil
     node.sub_kind = file.kind.clone();
     node.data = Some(data_of(vec![("path", text(&file.path)), ("name", text(&file.name)), ("kind", text(&file.kind)), ("parentId", text(&file.parent_id))]));
     if options.include_sections {
-        for section in source.sections(&file.path) {
+        let structure = source.file_structure(file);
+        for definition in &structure.definitions {
+            push_child(&mut node, build_definition_node(definition));
+        }
+        for section in structure.sections {
             push_child(&mut node, build_section_tree_node(&section));
         }
     }
@@ -56,6 +60,20 @@ fn build_folder_node(folder: &FolderRecord) -> TreeNode {
     node
 }
 
+/// 🧩️ Projects a definition owned by a file or section.
+fn build_definition_node(definition: &DefinitionRecord) -> TreeNode {
+    let mut definition_node = tree_node(TreeNodeKind::Definition, &definition.id, &definition.name, &definition.uri);
+    definition_node.sub_kind = definition.kind.clone();
+    definition_node.data = Some(data_of(vec![
+        ("path", text(&definition.file_path)),
+        ("name", text(&definition.name)),
+        ("kind", text(&definition.kind)),
+        ("startLine", number(definition.start_line)),
+        ("endLine", number(definition.end_line)),
+    ]));
+    definition_node
+}
+
 /// 📖️ Projects one section record with its definitions and nested sections.
 pub fn build_section_tree_node(section: &SectionRecord) -> TreeNode {
     let mut node = tree_node(TreeNodeKind::Section, &section.id, &section.name, &section.uri);
@@ -66,16 +84,7 @@ pub fn build_section_tree_node(section: &SectionRecord) -> TreeNode {
         ("endLine", number(section.end_line)),
     ]));
     for definition in &section.definitions {
-        let mut definition_node = tree_node(TreeNodeKind::Definition, &definition.id, &definition.name, &definition.uri);
-        definition_node.sub_kind = definition.kind.clone();
-        definition_node.data = Some(data_of(vec![
-            ("path", text(&definition.file_path)),
-            ("name", text(&definition.name)),
-            ("kind", text(&definition.kind)),
-            ("startLine", number(definition.start_line)),
-            ("endLine", number(definition.end_line)),
-        ]));
-        push_child(&mut node, definition_node);
+        push_child(&mut node, build_definition_node(definition));
     }
     for child in &section.children {
         push_child(&mut node, build_section_tree_node(child));
@@ -91,36 +100,33 @@ pub fn build_folder_roots(folders: &[FolderRecord]) -> Vec<TreeNode> {
 
 /// 📎️ Attaches every file node under the folder node of its directory, or under `root`.
 pub fn attach_files_to_folders(root: &mut TreeNode, files: &[FileRecord], file_nodes: &BTreeMap<String, TreeNode>) {
-    for file in files {
-        let Some(node) = file_nodes.get(&file.path) else { continue };
-        let folder_path = parent_path(&file.path);
-        if !attach_into_folder(root, &folder_path, node.clone()) {
-            push_child(root, node.clone());
+    let mut by_parent = BTreeMap::<String, Vec<usize>>::new();
+    for (index, file) in files.iter().enumerate() {
+        let parent = parent_path(&file.path);
+        by_parent.entry(parent).or_default().push(index);
+    }
+    let mut attached = vec![false; files.len()];
+    fn visit(node: &mut TreeNode, by_parent: &mut BTreeMap<String, Vec<usize>>, attached: &mut [bool], files: &[FileRecord], file_nodes: &BTreeMap<String, TreeNode>) {
+        let indices = if node.kind == TreeNodeKind::Folder {
+            node.data.as_ref().and_then(|data| data.get("path")).and_then(Value::as_str)
+                .filter(|path| !path.is_empty()).and_then(|path| by_parent.remove(path))
+        } else { None };
+        for child in node.children.iter_mut().flatten() {
+            visit(child, by_parent, attached, files, file_nodes);
+        }
+        for index in indices.into_iter().flatten() {
+            if let Some(file) = file_nodes.get(&files[index].path) {
+                push_child(node, file.clone());
+                attached[index] = true;
+            }
         }
     }
-}
-
-/// 🔎️ Attaches a node under the folder node carrying `folder_path`, reporting whether it landed.
-fn attach_into_folder(node: &mut TreeNode, folder_path: &str, file_node: TreeNode) -> bool {
-    if node.kind == TreeNodeKind::Folder {
-        let matches = node
-            .data
-            .as_ref()
-            .and_then(|data| data.get("path"))
-            .and_then(Value::as_str)
-            .is_some_and(|path| !path.is_empty() && path == folder_path);
-        if matches {
-            push_child(node, file_node);
-            return true;
+    visit(root, &mut by_parent, &mut attached, files, file_nodes);
+    for (index, file) in files.iter().enumerate() {
+        if !attached[index] {
+            if let Some(node) = file_nodes.get(&file.path) { push_child(root, node.clone()); }
         }
     }
-    let Some(children) = node.children.as_mut() else { return false };
-    for child in children.iter_mut() {
-        if attach_into_folder(child, folder_path, file_node.clone()) {
-            return true;
-        }
-    }
-    false
 }
 
 /// 🗂️ Projects the codebase category: the folder/file hierarchy plus the technology/bundle view.
@@ -131,20 +137,20 @@ fn build_codebase_node(source: &dyn TreeSource, options: TreeBuildOptions) -> Tr
     let file_nodes: BTreeMap<String, TreeNode> = files.iter().map(|file| (file.path.clone(), build_file_node(source, file, options))).collect();
     let folder_nodes: BTreeMap<String, TreeNode> = folders.iter().map(|folder| (folder.path.clone(), build_folder_node(folder))).collect();
 
-    for folder_root in build_folder_roots(&folders) {
+    for folder_root in build_folder_roots(folders) {
         push_child(&mut node, folder_root);
     }
-    attach_files_to_folders(&mut node, &files, &file_nodes);
+    attach_files_to_folders(&mut node, files, &file_nodes);
 
-    let mut technologies = source.technologies();
+    let mut technologies: Vec<_> = source.technologies().iter().collect();
     technologies.sort_by(|left, right| left.name.cmp(&right.name));
     for technology in &technologies {
         let mut technology_node = tree_node(TreeNodeKind::Technology, &technology.id, &technology.name, &technology.uri);
         technology_node.sub_kind = technology.kind.clone();
         technology_node.data = Some(data_of(vec![("name", text(&technology.name)), ("kind", text(&technology.kind)), ("emoji", text(&technology.emoji))]));
-        let mut bundles = technology.bundles.clone();
+        let mut bundles: Vec<_> = technology.bundles.iter().collect();
         bundles.sort_by(|left, right| left.name.cmp(&right.name));
-        for bundle in &bundles {
+        for bundle in bundles {
             push_child(&mut technology_node, build_bundle_node(bundle, &folder_nodes, &file_nodes));
         }
         push_child(&mut node, technology_node);
@@ -163,16 +169,11 @@ fn build_bundle_node(bundle: &BundleRecord, folder_nodes: &BTreeMap<String, Tree
         ("kind", text(&bundle.kind)),
         ("emoji", text(&bundle.emoji)),
     ]));
-    let bundle_root = if bundle.source_root.is_empty() { bundle.root.clone() } else { bundle.source_root.clone() };
-    let mut owned: BTreeMap<String, TreeNode> = folder_nodes
-        .iter()
-        .filter(|(path, _)| is_under(path, &bundle_root))
+    let bundle_root = if bundle.source_root.is_empty() { &bundle.root } else { &bundle.source_root };
+    let mut owned: BTreeMap<String, TreeNode> = subtree(folder_nodes, bundle_root)
         .map(|(path, folder_node)| (path.clone(), folder_node.clone()))
         .collect();
-    for (path, file_node) in file_nodes {
-        if !is_under(path, &bundle_root) {
-            continue;
-        }
+    for (path, file_node) in subtree(file_nodes, bundle_root) {
         match owned.get_mut(&parent_path(path)) {
             Some(folder_node) => push_child(folder_node, file_node.clone()),
             None => push_child(&mut node, file_node.clone()),
@@ -186,15 +187,16 @@ fn build_bundle_node(bundle: &BundleRecord, folder_nodes: &BTreeMap<String, Tree
     node
 }
 
-/// 📏️ Whether a path is the given root or lies below it.
-fn is_under(path: &str, root: &str) -> bool {
-    path == root || path.starts_with(&format!("{root}/"))
+/// 📏️ Visits an exact path and the contiguous ordered range of its descendants.
+fn subtree<'a>(nodes: &'a BTreeMap<String, TreeNode>, root: &str) -> impl Iterator<Item = (&'a String, &'a TreeNode)> {
+    let prefix = format!("{root}/");
+    nodes.get_key_value(root).into_iter().chain(nodes.range(prefix.clone()..).take_while(move |(path, _)| path.starts_with(&prefix)))
 }
 
 /// 🎯️ Projects the goals category, nesting subgoals and attaching tickets to their goal.
 fn build_goals_node(source: &dyn TreeSource) -> TreeNode {
     let mut node = tree_node(TreeNodeKind::Category, "goals", "🎯️Goals", "repo://goals");
-    let mut goals = source.goals();
+    let mut goals: Vec<_> = source.goals().iter().collect();
     goals.sort_by(|left, right| left.id.cmp(&right.id));
     let mut goal_nodes: BTreeMap<String, TreeNode> = BTreeMap::new();
     for goal in &goals {
@@ -216,7 +218,7 @@ fn build_goals_node(source: &dyn TreeSource) -> TreeNode {
     let mut goal_tickets: BTreeMap<String, Vec<TreeNode>> = BTreeMap::new();
     let mut loose_tickets: Vec<TreeNode> = Vec::new();
     for ticket in source.tickets() {
-        let ticket_node = build_ticket_tree_node(&ticket);
+        let ticket_node = build_ticket_tree_node(ticket);
         if !ticket.goal.is_empty() && goal_nodes.contains_key(&ticket.goal) {
             goal_tickets.entry(ticket.goal.clone()).or_default().push(ticket_node);
         } else {
@@ -330,7 +332,7 @@ fn build_drafts_node(source: &dyn TreeSource) -> TreeNode {
 /// 🛡️ Projects the policies category with the entity-kind statute tree of every policy.
 fn build_policies_node(source: &dyn TreeSource) -> TreeNode {
     let mut node = tree_node(TreeNodeKind::Category, "policies", "🛡️Policies", "repo://policies");
-    let mut policies = source.policies();
+    let mut policies: Vec<_> = source.policies().iter().collect();
     policies.sort_by(|left, right| left.id.cmp(&right.id));
     let policy_emoji = semio_framework_repo_identity::emoji_text(semio_framework_repo_identity::entity("policy"));
     for policy in &policies {
@@ -351,7 +353,7 @@ fn build_policies_node(source: &dyn TreeSource) -> TreeNode {
 /// 🧑️ Projects the contributors category.
 fn build_contributors_node(source: &dyn TreeSource) -> TreeNode {
     let mut node = tree_node(TreeNodeKind::Category, "contributors", "🧑️‍💻️Contributors", "repo://contributors");
-    let mut contributors = source.contributors();
+    let mut contributors: Vec<_> = source.contributors().iter().collect();
     contributors.sort_by(|left, right| left.alias.cmp(&right.alias));
     for contributor in &contributors {
         let label = if contributor.name.is_empty() {
@@ -398,7 +400,7 @@ fn build_checkpoints_node(source: &dyn TreeSource) -> TreeNode {
 /// ⚪️ Projects the sessions category, newest first.
 fn build_sessions_node(source: &dyn TreeSource) -> TreeNode {
     let mut node = tree_node(TreeNodeKind::Category, "sessions", "⚪️Sessions", "repo://sessions");
-    let mut sessions = source.sessions();
+    let mut sessions: Vec<_> = source.sessions().iter().collect();
     sessions.sort_by(|left, right| right.started_at.cmp(&left.started_at));
     for session in &sessions {
         let mut label = format!("{} {}", session.kind_emoji, session.uuid);

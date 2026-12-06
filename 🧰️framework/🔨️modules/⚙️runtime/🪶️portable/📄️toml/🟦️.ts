@@ -5,6 +5,7 @@ const DATE_TIME = /^(\d{4}-\d{2}-\d{2})(?:[Tt ](\d{2}:\d{2}:\d{2}(?:\.\d+)?)([Zz
 const LOCAL_TIME = /^\d{2}:\d{2}:\d{2}(?:\.\d+)?$/u;
 
 type TableV1 = Record<string, unknown>;
+const LOCAL_TEMPORAL = Symbol("TOML local temporal value");
 
 class TomlParserV1 {
   private index = 0;
@@ -12,7 +13,11 @@ class TomlParserV1 {
   private readonly closed = new WeakSet<object>();
   private readonly dotted = new WeakSet<object>();
   private readonly text: string;
-  constructor(text: string) { this.text = text; }
+  private readonly distinguishLocalTemporal: boolean;
+  constructor(text: string, distinguishLocalTemporal = false) {
+    this.text = text;
+    this.distinguishLocalTemporal = distinguishLocalTemporal;
+  }
 
   private fail(id: string, parameters: Readonly<Record<string, string | number>> = {}): never {
     let line = 1, column = 1;
@@ -275,13 +280,12 @@ class TomlParserV1 {
     }
     const date = DATE_TIME.exec(token);
     if (date !== null) {
-      if (date[2] === undefined) return token;
-      if (date[3] === undefined) return token;
+      if (date[2] === undefined || date[3] === undefined) return this.distinguishLocalTemporal ? LOCAL_TEMPORAL : token;
       const parsed = new Date(`${date[1]}T${date[2]}${date[3].toUpperCase()}`);
       if (Number.isNaN(parsed.getTime())) this.fail("toml.invalidDateTime");
       return parsed;
     }
-    if (LOCAL_TIME.test(token)) return token;
+    if (LOCAL_TIME.test(token)) return this.distinguishLocalTemporal ? LOCAL_TEMPORAL : token;
     if (/^[+-]?(?:inf|nan)$/u.test(token)) return token.endsWith("nan") ? Number.NaN : token.startsWith("-") ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
     const radix = /^0([xob])([0-9A-Fa-f](?:_?[0-9A-Fa-f])*)$/u.exec(token);
     if (radix !== null) {
@@ -302,4 +306,16 @@ class TomlParserV1 {
 /** 📄️ Parses TOML 1.0 text into plain objects, arrays, numbers (bigint beyond 53 bits), booleans, strings and dates; the portable counterpart of a runtime's native parser, with `@iarna/toml` as test oracle. */
 export function parseTomlV1(text: string): any {
   return new TomlParserV1(text).parse();
+}
+
+
+/** 🔤️ Reads exactly one TOML string at the given table and key path, or null for missing, mistyped or malformed input. */
+export function readTomlStringV1(text: string, path: readonly string[]): string | null {
+  let value: unknown;
+  try { value = new TomlParserV1(text, true).parse(); } catch { return null; }
+  for (const part of path) {
+    if (typeof value !== "object" || value === null || Array.isArray(value) || !Object.hasOwn(value, part)) return null;
+    value = (value as TableV1)[part];
+  }
+  return typeof value === "string" ? value : null;
 }

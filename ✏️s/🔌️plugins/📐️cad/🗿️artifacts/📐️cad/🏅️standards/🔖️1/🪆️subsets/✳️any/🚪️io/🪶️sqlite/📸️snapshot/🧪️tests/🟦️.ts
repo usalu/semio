@@ -102,7 +102,7 @@ test("CAD actual parent preserves numeric-looking NUL astral and prototype liter
 
 test("CAD intrinsic geometry media preserves the declared file payload through independent OBJ parsing",async()=>{
  const policy=(fixture as unknown as {intrinsicGeometry?:unknown}).intrinsicGeometry;
- expect(policy).toEqual({accepted:["structuredText","intrinsicText","intrinsicBytes"],refused:["intrinsicNull","addressedBinary"],childPublication:"insertElement",childSlot:"shapeModel",geometryOwner:"persistedArtifact",geometrySlot:"breps",geometrySubset:"brep",parentOperation:"createBrep",atomicChildren:2,positionCount:6,analyticVertexCount:6,triangleCount:2,bounds:[[0,0,0],[3,3,2]]});
+ expect(policy).toEqual({accepted:["structuredText","intrinsicText","intrinsicBytes"],refused:["intrinsicNull","addressedBinary"],childPublication:"insertElement",childSlot:"shapeModel",geometryOwner:"persistedArtifact",geometrySlot:"breps",geometrySubset:"brep",parentOperation:"createBrep",atomicChildren:2,positionCount:6,analyticVertexCount:6,triangleCount:2,bounds:[[0,0,0],[3,3,2]],translation:[5,-2,7],translatedBounds:[[5,-2,7],[8,1,9]]});
  const {OBJLoader}=await import("three/examples/jsm/loaders/OBJLoader.js");
  const text=await Bun.file(new URL("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🧪️tests/🧫️fixtures/📦️set-object-applied/⬅️before.obj",import.meta.url)).text();
  const bytes=Buffer.from(text,"utf8");

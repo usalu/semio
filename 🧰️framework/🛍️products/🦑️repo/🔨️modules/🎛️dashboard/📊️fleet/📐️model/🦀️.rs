@@ -329,14 +329,22 @@ impl Snapshot {
     }
 }
 
-/// 🧱️ The group table of the schema: id, English and German label, metric ids.
-pub fn group_table() -> Vec<(String, std::collections::BTreeMap<String, String>, Vec<String>)> {
-    #[derive(Deserialize)]
-    struct GroupRow { id: String, label: std::collections::BTreeMap<String, String>, metrics: Vec<String> }
-    serde_json::from_value::<Vec<GroupRow>>(definition("Groups")).expect("the fleet groups are closed").into_iter().map(|row| (row.id, row.label, row.metrics)).collect()
+/// 🧱️ A metric group's identifier, localized labels and metric identifiers in display order.
+#[derive(Deserialize)]
+pub struct MetricGroup {
+    pub id: String,
+    pub label: std::collections::BTreeMap<String, String>,
+    pub metrics: Vec<String>,
+}
+
+/// 📊️ The group table in dashboard display order.
+pub fn group_table() -> &'static [MetricGroup] {
+    static GROUPS: OnceLock<Vec<MetricGroup>> = OnceLock::new();
+    GROUPS.get_or_init(|| serde_json::from_value(definition("Groups")).expect("the fleet groups are closed"))
 }
 
 /// 🧮️ The metric ids the overview reads, by role.
-pub fn overview_ids() -> std::collections::BTreeMap<String, String> {
-    serde_json::from_value(definition("Overview")).expect("the fleet overview is closed")
+pub fn overview_ids() -> &'static std::collections::BTreeMap<String, String> {
+    static IDS: OnceLock<std::collections::BTreeMap<String, String>> = OnceLock::new();
+    IDS.get_or_init(|| serde_json::from_value(definition("Overview")).expect("the fleet overview is closed"))
 }

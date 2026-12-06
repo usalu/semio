@@ -2,7 +2,8 @@ import {expect,test} from "bun:test";
 import {testPythonV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
-import {cgroupMemoryFilesV1,effectiveCgroupMemoryV1,observeTreeMegabytesV1,parseCpuQuotaCoresV1,parseLinuxCountersV1,parseProcStatusV1,readHostCoresV1,readHostCountersV1,readLinuxProcessTableV1,treeMegabytesV1,type HostProbeV1} from "../../../📡️sampling/🟦️.ts";
+import {createHostAvailableBytesV1,cgroupMemoryFilesV1,effectiveCgroupMemoryV1,observeTreeMegabytesV1,parseCpuQuotaCoresV1,parseLinuxCountersV1,parseProcStatusV1,readHostCoresV1,readHostCountersV1,readLinuxProcessTableV1,treeMegabytesV1,type HostProbeV1} from "../../../📡️sampling/🟦️.ts";
+import cpuControllers from "./🧫️fixtures/cpu-controller.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import {hostCapacityDirectoryV1} from "../../../🎫️gate/🟦️.ts";
 
@@ -25,15 +26,18 @@ test("the cgroup chain is named innermost first for v2, v1 and hybrid hosts, as 
  }
 });
 
-test("the effective memory limit is the level with the least room, as a SQLite minimum says",()=>{
- const db=new Database(":memory:");try{
+test("cgroup capacity and remaining room independently match recursive limits computed by SQLite",()=>{
+ const db=new Database(":memory:");
+ const bounds=db.query(`with levels as (select trim(json_extract(value,'$.maximum')) as cap,trim(json_extract(value,'$.current')) as used from json_each(?)),
+   finite as (select cast(cap as integer) as cap,case when used<>'' and used not glob '*[^0-9]*' then cast(used as integer) end as used
+     from levels where cap<>'' and cap not glob '*[^0-9]*' and cast(cap as integer)<4611686018427387904)
+   select min(cap) as "limit",min(case when used is null then 0 else max(0,cap-used) end) as room from finite`);
+ try {
   for(const row of fixture.effective){
+   expect(bounds.get(JSON.stringify(row.levels)),row.name).toEqual(row.expect);
    expect(effectiveCgroupMemoryV1(row.levels),row.name).toEqual(row.expect);
-   const rows=row.levels.filter(level=>/^[0-9]+$/u.test(level.maximum?.trim()??"")&&Number(level.maximum!.trim())<2**62).map(level=>({maximum:level.maximum!.trim(),room:Number(level.maximum!.trim())-(/^[0-9]+$/u.test(level.current?.trim()??"")?Number(level.current!.trim()):0)}));
-   const minimum=rows.length?db.query("select min(json_extract(value,'$.room')) as room from json_each(?)").get(JSON.stringify(rows))as{room:number}:undefined;
-   expect(row.expect.maximum===null?undefined:Number(row.expect.maximum)-(row.expect.current===null?0:Number(row.expect.current.trim())),row.name).toBe(minimum?.room);
   }
- }finally{db.close();}
+ } finally { db.close(); }
 });
 
 test("a container limit lowers the available memory through the whole read path and the Linux image count stays unknown",async()=>{
@@ -43,7 +47,7 @@ test("a container limit lowers the available memory through the whole read path 
   "/sys/fs/cgroup/user.slice/memory.max":"4294967296\n","/sys/fs/cgroup/user.slice/memory.current":"1073741824\n","/sys/fs/cgroup/memory.max":null,"/proc/mounts":"/dev/loop1 /snap/a/1 squashfs ro 0 0\n"
  }));
  expect(counters.constrainedBytes).toBe(4294967296);expect(counters.availableBytes).toBe(3221225472);expect(counters.attachedImages).toBeNull();
- expect(parseLinuxCountersV1("MemAvailable: 33 kB\n","","",null,null,null).attachedImages).toBeNull();
+ expect(parseLinuxCountersV1("MemAvailable: 33 kB\n","","",{limit:null,room:null},null).attachedImages).toBeNull();
 });
 
 test("the usable cores follow the tightest cgroup CPU quota, and other platforms report the logical cores",async()=>{
@@ -80,4 +84,32 @@ test("the machine-wide gate directory follows each platform's per-user cache and
  expect(hostCapacityDirectoryV1({XDG_CACHE_HOME:"relative/cache"},"linux","/home/u")).toBe(["/home/u/.cache",...tail].join("/"));
  expect(hostCapacityDirectoryV1({XDG_CACHE_HOME:""},"linux","/home/u")).toBe(["/home/u/.cache",...tail].join("/"));
  expect(hostCapacityDirectoryV1({},"darwin","/Users/u")).toBe(["/Users/u/Library/Caches",...tail].join("/"));
+});
+
+test("synchronous and asynchronous admission readers obey both nested memory bounds",async()=>{
+ const files:Record<string,string>={
+  "/proc/meminfo":"MemTotal: 32768 kB\nMemAvailable: 8192 kB\n","/proc/vmstat":"pswpout 0\n",
+  "/proc/self/cgroup":"0::/parent/child\n","/sys/fs/cgroup/parent/child/memory.max":"4096",
+  "/sys/fs/cgroup/parent/child/memory.current":"100","/sys/fs/cgroup/parent/memory.max":"16384",
+  "/sys/fs/cgroup/parent/memory.current":"16000"
+ };
+ const read=(path:string)=>{if(!(path in files))throw Error(path);return files[path]!;};
+ const observed=await readHostCountersV1(probe(files));
+ expect(observed.constrainedBytes).toBe(4096);
+ expect(observed.availableBytes).toBe(384);
+ expect(createHostAvailableBytesV1({platform:"linux",read,environment:{}})()).toBe(384);
+});
+
+test("hybrid hosts use the hierarchy that owns the CPU controller independently of memory",async()=>{
+ const db=new Database(":memory:");
+ try {
+  for(const row of cpuControllers){
+   const files:Record<string,string|null>={"/proc/self/cgroup":row.membership};
+   const dir=row.base+row.path;
+   if(row.base==="/sys/fs/cgroup"){files[dir+"/cpu.max"]=row.quota+" "+row.period;}
+   else{files[dir+"/cpu.cfs_quota_us"]=String(row.quota);files[dir+"/cpu.cfs_period_us"]=String(row.period);}
+   expect(db.query("select min(?,(?+?-1)/?) as cores").get(row.logical,row.quota,row.period,row.period)).toEqual({cores:row.cores});
+   expect(await readHostCoresV1(probe(files),row.logical)).toBe(row.cores);
+  }
+ } finally { db.close(); }
 });

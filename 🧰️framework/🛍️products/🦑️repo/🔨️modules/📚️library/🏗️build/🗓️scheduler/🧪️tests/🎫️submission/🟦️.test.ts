@@ -1,3 +1,4 @@
+import {tmpdir} from "node:os";
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import Ajv from "ajv";
@@ -14,7 +15,7 @@ test("submission and first observation wait for one real writer handoff without 
   expect(new Ajv({ strict: true }).validate(schema, fixture)).toBe(true);
   using db = new Database(":memory:");
   const oracle = db.query("SELECT ? = 'release' AS admitted");
-  const base = resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️31/GET-CAD-WORKING-END-TO-END/🗑️generated");
+  const base = tmpdir();
   mkdirSync(base, { recursive: true });
   for (const row of fixture.cases) {
     const directory = mkdtempSync(join(base, "sched-submit-"));
@@ -56,7 +57,7 @@ test("submission and first observation wait for one real writer handoff without 
 
 
 test("attaching fences restart before a publication failure",async()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️31/GET-CAD-WORKING-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});
+ const base=tmpdir();mkdirSync(base,{recursive:true});
  const directory=mkdtempSync(join(base,"sched-attach-")),inner=createFileSchedulerStoreV1(directory,{...SCHEDULER_POLICY_V1,pollMs:2},{host:()=>({budgetMegabytes:1024})});
  const request={id:"first",agent:"agent",workspace:"workspace",class:"compile",priority:"agent" as const,depth:0,key:"capacity shared child",estimate:{class:"phase:compile",floorMegabytes:0,learnedPeakMegabytes:20,limitMegabytes:20}};
  let ready:()=>void=()=>undefined,release:()=>void=()=>undefined,attached=false,runs=0;

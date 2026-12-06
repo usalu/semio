@@ -3,9 +3,10 @@ import {spawn} from "node:child_process";
 import {mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {collectReadyWorkersV1,READY_OFFLINE_SECONDS_V1,readReadyWorkersV1,readyRecentRunsV1,type ReadyWorkerRowV1} from "../🟦️.ts";
+import {collectReadyWorkersV1,readNamedReadyWorkerV1,namedWorkerReceiptV1,READY_OFFLINE_SECONDS_V1,readReadyWorkersV1,readyRecentRunsV1,type ReadyWorkerRowV1} from "../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import workerVectors from "./🔣️.json" with {type:"json"};
+import namedSequence from "./named-sequence.json" with {type:"json"};
 import fleetSchema from "../../../../../🚢️fleet-status/🧬️schema/🔣️.json" with {type:"json"};
 import {storeGateV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import Ajv from "ajv";
@@ -70,7 +71,7 @@ test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("a named native readiness obse
  const store=mkdtempSync(join(artifacts,"worker-exact-readiness-"));
  try {
   for(let i=0;i<=maximumOrigins;i++)mkdirSync(join(store,"v1","origins",`worker-${String(i).padStart(3,"0")}`),{recursive:true});
-  origin(store,workerVectors.namedReadiness.ready,{"ready.json":record("ready",1000,{ready:true})});
+  origin(store,workerVectors.namedReadiness.ready,{"ready.json":record("ready",1000,{ready:true,origin:workerVectors.namedReadiness.ready})});
   await storeGateV1.settle(store);
   for(const [liveness,onlyOrigin] of Object.entries(workerVectors.namedReadiness)){
    const observations:unknown[]=[];
@@ -78,6 +79,8 @@ test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("a named native readiness obse
    expect(observations).toEqual([{origins:[onlyOrigin],complete:true}]);
    expect(rows).toHaveLength(1);
    expect(rows?.[0]).toMatchObject({origin:onlyOrigin,liveness});
+   const signal=new AbortController().signal;
+   expect(await readNamedReadyWorkerV1({store,nowMs:now,executable,origin:onlyOrigin,signal})).toMatchObject({origin:onlyOrigin,liveness});
   }
  } finally {rmSync(store,{recursive:true,force:true});}
 });
@@ -162,4 +165,21 @@ test("the recent runs of a stage count how they ended inside the window, per cau
   expect(by("g1-m02").recent).toBeNull();
   expect(by("g1-m03").recent).toBeNull();
  }finally{rmSync(store,{recursive:true,force:true});}
+});
+
+test("a named peer requires one closed terminal receipt for its own origin",()=>{
+ const valid=new Ajv({strict:false}).compile({definitions:fleetSchema.definitions,$ref:"#/definitions/WorkerReadMessage"});
+ const row={origin:"selected",platform:"windows",liveness:"ready" as const,recorded:"ready",stage:null,stageIndex:0,stageCount:0,
+  attempts:0,recordAgeSeconds:0,heartbeatAgeSeconds:0,refusal:null,recent:null};
+ const frames={
+  row:{type:"row",row},decoy:{type:"row",row:{...row,origin:"other"}},
+  readiness:{type:"readiness",complete:true},incomplete:{type:"readiness",complete:false},complete:{type:"complete",complete:true},
+  recent:{type:"recent",origin:"selected",recent:null},decoyRecent:{type:"recent",origin:"other",recent:null},
+ } as const;
+ for(const test of namedSequence.cases){
+  const receipt=namedWorkerReceiptV1(row.origin);
+  const items=test.frames.map(frame=>frames[frame as keyof typeof frames]);
+  expect(items.every(frame=>valid(frame)),test.name).toBe(true);
+  expect(items.every(frame=>receipt.accept(frame))&&receipt.held(test.exit===0)!==undefined,test.name).toBe(test.accepted);
+ }
 });

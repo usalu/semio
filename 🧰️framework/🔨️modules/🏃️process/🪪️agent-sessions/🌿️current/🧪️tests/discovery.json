@@ -1,0 +1,46 @@
+[
+  {
+    "cwd": "work/nested/app",
+    "markers": [
+      ".🧬semio",
+      "work/.git",
+      "work/.🧬semio",
+      "work/nested/.git",
+      "work/nested/.🧬semio"
+    ],
+    "expected": "work"
+  },
+  {
+    "cwd": "work/nested/app",
+    "markers": [
+      ".🧬semio",
+      "work/.git",
+      "work/nested/.git",
+      "work/nested/app/.🧬semio"
+    ],
+    "expected": "work/nested"
+  },
+  {
+    "cwd": "work/nested/app",
+    "markers": [
+      ".🧬semio",
+      "work/.🧬semio",
+      "work/nested/.🧬semio"
+    ],
+    "expected": "work/nested"
+  },
+  {
+    "cwd": "work/nested/app",
+    "markers": [],
+    "expected": null
+  },
+  {
+    "cwd": "work/nested/../app",
+    "markers": [
+      "work/.git",
+      "work/nested/.git",
+      "work/nested/.🧬semio"
+    ],
+    "expected": "work"
+  }
+]

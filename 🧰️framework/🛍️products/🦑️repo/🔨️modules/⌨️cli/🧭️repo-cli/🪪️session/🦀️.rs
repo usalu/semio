@@ -160,7 +160,8 @@ fn named_session(registry: &Path, worktree: &str, time: u64, options: &Options<'
     let client = find("client");
     if agent.is_none() && client.is_none() {
         let address = env(store::text(&store::policy()["environment"]["session"]));
-        if let Some(record) = address.as_deref().and_then(|address| store::attach(registry, address, time)) { return Ok(record); }
+        let named = env(store::text(&store::policy()["identity"]["agentEnvironment"]));
+        if let Some(record) = address.as_deref().and_then(|address| store::attach(registry, address, time, named.as_deref())) { return Ok(record); }
     }
     let ancestry = if agent.is_some() || client.is_some() || store::has_client_environment(env) { Vec::new() } else { store::system_ancestry() };
     let mut seed = json!({"agent":agent,"client":client,"ownerPid":owner,"weight":weight,"environment":store::client_environment(env),"ancestry":ancestry});

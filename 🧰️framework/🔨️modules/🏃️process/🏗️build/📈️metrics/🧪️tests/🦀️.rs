@@ -60,6 +60,89 @@ fn copy_golden(name: &str) -> PathBuf {
     target
 }
 
+fn write_sparse_ring(folder: &Path, ids: &[String], width: u64, buckets: u64, head: u64, points: &[(u64, usize, f64)]) {
+    fs::create_dir_all(folder).unwrap();
+    let mut file = fs::File::create(folder.join("t0.ring")).unwrap();
+    let ids_text = ids.join("\n");
+    let offset = 64 + ids_text.len() as u64;
+    let stride = 16 + 36 * ids.len() as u64;
+    let mut header = [0u8; 64];
+    header[..4].copy_from_slice(b"SMRG");
+    header[4..6].copy_from_slice(&1u16.to_le_bytes());
+    for (field, number) in [(8, width), (12, buckets), (16, ids.len() as u64), (20, ids_text.len() as u64), (24, stride), (28, offset)] {
+        header[field..field+4].copy_from_slice(&(number as u32).to_le_bytes());
+    }
+    header[40..48].copy_from_slice(&head.to_le_bytes());
+    file.write_all(&header).unwrap();
+    file.write_all(ids_text.as_bytes()).unwrap();
+    file.set_len(offset + stride * buckets).unwrap();
+    for &(timestamp, column, value) in points {
+        let start = offset + timestamp / width % buckets * stride;
+        file.seek(SeekFrom::Start(start)).unwrap();
+        file.write_all(&timestamp.to_le_bytes()).unwrap();
+        file.seek(SeekFrom::Current(36 * column as i64)).unwrap();
+        file.write_all(&1u32.to_le_bytes()).unwrap();
+        for _ in 0..4 { file.write_all(&value.to_le_bytes()).unwrap(); }
+        file.seek(SeekFrom::Start(start + stride - 8)).unwrap();
+        file.write_all(&timestamp.to_le_bytes()).unwrap();
+    }
+}
+
+fn sparse_case(name: &str) -> Vec<u64> {
+    fs::read_to_string(golden().join(name)).unwrap().lines().nth(1).unwrap()
+        .split('\t').map(|word| word.parse().unwrap()).collect()
+}
+
+#[test]
+fn an_observed_tier_listing_opens_exactly_the_names_in_that_census() {
+    use semio_framework_process_metrics::RingInventory;
+    let folder = copy_golden("listing");
+    let coarse = folder.join("t2.ring");
+    let hidden = folder.join("pending");
+    fs::rename(&coarse, &hidden).unwrap();
+    let listed = RingInventory::observe(&folder).unwrap();
+    let ids = read_series(&folder, 0, u64::MAX / 2, None).unwrap().metrics.into_iter().map(|(name, _)| name).collect::<Vec<_>>();
+    let before = read_available_series(&folder, 0, u64::MAX / 2, &ids).unwrap();
+    fs::rename(hidden, coarse).unwrap();
+    assert_eq!(listed.tiers(), &[0, 1]);
+    assert_eq!(listed.read_available_series_until(0, u64::MAX / 2, &ids, &|| false).unwrap(), before);
+    let next = RingInventory::observe(&folder).unwrap();
+    let after = read_available_series(&folder, 0, u64::MAX / 2, &ids).unwrap();
+    assert_eq!(next.tiers(), &[0, 1, 2]);
+    assert_ne!(before, after);
+    assert_eq!(next.read_available_series_until(0, u64::MAX / 2, &ids, &|| false).unwrap(), after);
+    fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn a_sparse_ring_without_a_head_yields_the_committed_rows_across_read_blocks() {
+    let fields = sparse_case("sparse-window.tsv");
+    let [buckets, width, first, last, _] = fields[..] else { panic!("sparse window fixture") };
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("metrics-sparse-{}", std::process::id()));
+    write_sparse_ring(&folder, &["m".into()], width, buckets, 0, &[(first, 0, 1.0), (last, 0, 2.0)]);
+    let series = read_series(&folder, 0, last + width, None).unwrap();
+    assert_eq!(series.metrics[0].1.iter().map(|point| (point.start, point.sum)).collect::<Vec<_>>(), [(first, 1.0), (last, 2.0)]);
+    fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn sparse_columns_keep_their_own_committed_rows_in_time_order() {
+    let fields = sparse_case("sparse-columns.tsv");
+    let [columns, rows, width, _] = fields[..] else { panic!("sparse columns fixture") };
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("metrics-columns-{}", std::process::id()));
+    let ids = (0..columns).map(|column| format!("m{column:02}")).collect::<Vec<_>>();
+    let points = (1..=rows).map(|step| (step * width, (step % columns) as usize, step as f64)).collect::<Vec<_>>();
+    write_sparse_ring(&folder, &ids, width, rows, rows * width, &points);
+    let series = read_series(&folder, 0, (rows + 1) * width, None).unwrap();
+    assert_eq!(series.metrics.len(), ids.len());
+    for (column, (name, observed)) in series.metrics.iter().enumerate() {
+        assert_eq!(name, &ids[column]);
+        let expected = points.iter().filter(|point| point.1 == column).map(|point| (point.0, point.2)).collect::<Vec<_>>();
+        assert_eq!(observed.iter().map(|point| (point.start, point.sum)).collect::<Vec<_>>(), expected);
+    }
+    fs::remove_dir_all(folder).unwrap();
+}
+
 #[test]
 fn every_golden_query_equals_the_checked_in_series() {
     let expected = expected();

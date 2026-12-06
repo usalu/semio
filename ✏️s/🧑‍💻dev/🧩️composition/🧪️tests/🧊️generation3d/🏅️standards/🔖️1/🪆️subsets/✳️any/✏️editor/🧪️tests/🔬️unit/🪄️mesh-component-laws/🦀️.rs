@@ -298,7 +298,7 @@ async fn mesh_quick_actions_execute_through_the_registered_preview_app() {
         context::drain_flow_eval_ticks(&mut app).await;
         let args: semio_framework_value::DslValue = serde_json::json!({"domainId":selection::DOMAIN,"granularityId":granularity}).into();
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "setInteractionGranularity", Some(args.clone()), &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap();
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap();
         let ids: Vec<String> = serde_json::from_value(case["ids"].clone()).unwrap();
         let before = context::snapshot(&app).host_snapshot.widgets.len();
         for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
@@ -374,7 +374,7 @@ async fn mesh_component_gumball_rejects_changed_selection_before_and_during_drag
         let view = context::preview_views("procedural-preview-test", "procedural-preview-test-other").0;
         let args: semio_framework_value::DslValue = serde_json::json!({"domainId":selection::DOMAIN,"granularityId":"face"}).into();
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "setInteractionGranularity", Some(args.clone()), &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap();
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap();
         context::select_domain(&mut app, selection::DOMAIN, "face", &["extrude@meshOut#0.face.1"]).await;
         let before = semio_framework_pack_json::to_json_string(&context::snapshot(&app).host_snapshot);
         assert!(context::dispatch_with_view(&mut app, command(), view.clone()).await.is_err());
@@ -401,7 +401,7 @@ async fn mesh_component_gumball_retains_selection_coalesces_drags_and_round_trip
         context::drain_flow_eval_ticks(&mut app).await;
         let args: semio_framework_value::DslValue = serde_json::json!({"domainId":selection::DOMAIN,"granularityId":"face"}).into();
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "setInteractionGranularity", Some(args.clone()), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap();
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap();
         context::select_domain(&mut app, selection::DOMAIN, "face", &["extrude@meshOut#0.face.0"]).await;
         let probe = |app: &context::Generation3dApp| {
             let snapshot = context::snapshot(app);

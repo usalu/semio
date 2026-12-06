@@ -1,6 +1,7 @@
 //! 🧵 Relays a child stream and drains the bytes queued when its owner exits.
 
 use std::io::{self, Read, Write};
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -14,7 +15,8 @@ const POLL: Duration = Duration::from_millis(100);
 #[cfg(windows)]
 const POLL: Duration = Duration::from_millis(10);
 
-pub(crate) fn relay(mut pipe: impl Pipe + Read, mut sink: impl Write, exited: &AtomicBool, mut record: impl FnMut(&[u8])) -> io::Result<()> {
+/// 🧵️ Relays a child stream and records the exact forwarded bytes.
+pub fn relay(mut pipe: impl Pipe + Read, mut sink: impl Write, exited: &AtomicBool, mut record: impl FnMut(&[u8])) -> io::Result<()> {
     let mut buffer = [0; 8192];
     let mut final_bytes = None;
     loop {
@@ -37,6 +39,22 @@ pub(crate) fn relay(mut pipe: impl Pipe + Read, mut sink: impl Write, exited: &A
         sink.flush()?;
         if let Some(left) = &mut final_bytes { *left -= count; }
     }
+}
+
+/// 📡️ Installs and drains both output pipes around an already-owned command lifecycle.
+pub fn drive(mut command:Command, run:impl FnOnce(Command)->i32, record:impl Fn(&[u8])+Sync)->io::Result<i32>{
+    let (stdout,write_stdout)=io::pipe()?;
+    let (stderr,write_stderr)=io::pipe()?;
+    command.stdout(write_stdout).stderr(write_stderr);
+    let exited=AtomicBool::new(false);
+    let status=std::thread::scope(|scope|{
+        scope.spawn(||relay(stdout,io::stdout(),&exited,&record));
+        scope.spawn(||relay(stderr,io::stderr(),&exited,&record));
+        let code=run(command);
+        exited.store(true,Ordering::Release);
+        code
+    });
+    Ok(status)
 }
 
 #[cfg(unix)]

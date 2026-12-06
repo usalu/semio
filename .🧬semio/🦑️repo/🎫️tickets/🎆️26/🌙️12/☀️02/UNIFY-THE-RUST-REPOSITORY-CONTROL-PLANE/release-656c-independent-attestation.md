@@ -1,0 +1,3 @@
+# Independent release roster attestation
+
+The selected release-indexed-snapshot-656c6a0c1cd2.json has SHA-256 656c6a0c1cd2592c4f00a665004246b89251fa40383dffaa0e0093ad36aa6511. All 708 listed physical live paths matched the expected SHA-256; none was missing. The file set includes 25 Cargo manifest/lock paths, 86 non-test JSON paths, 296 test paths and 301 remaining paths. The detailed receipt is 🗑️generated/routes/656c-live-independent-attestation.json. This directly verifies the listed set, not completeness of the independently undiscovered compiler closure. No new Source capture was started.

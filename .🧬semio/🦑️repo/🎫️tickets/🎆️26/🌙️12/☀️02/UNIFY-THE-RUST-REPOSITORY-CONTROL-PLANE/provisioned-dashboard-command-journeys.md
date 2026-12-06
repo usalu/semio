@@ -1,0 +1,17 @@
+# Keyboard submission against the provisioned checkout
+
+The exact 5d38 macOS candidate was started by a real private dashboard daemon through its command catalog. The initial empty task list was traced to an ENOENT reported before the task was registered. The private dashboard lacked its authored build policy. Dry-run only resolved the command. Headless daemon submission and an independent VT100 keyboard journey both reproduced the refusal. Supplying the actual policy at its schema-declared path allowed the daemon to register the task. The invalid English test option was removed and the private caller now supplies the full path to its real tracked Go test.
+
+A German keyboard journey ran the public workers query, displayed a worker-memory field in the terminal and showed the completed task on the home screen. The daemon recorded exit 0. The independent JSON decoder found 18 worker rows from the checkout, including 15 ready, one working, one offline and one absent. The journey took 3.04 seconds. Its private catalog declares the real command. The dedicated dashboard Fleet panel is covered separately. An English keyboard journey launched the public Go file test, captured a 184,558-file source snapshot and reached capacity admission.
+
+The selected source roster now includes 499 paths for the accepted baseline, fleet batch and disk fixes. Live Cargo workspace manifests, lockfile and Rust script-runtime dispatcher still differ. The successor needs an integrated source cut and new qualification.
+
+[German keyboard result](🗑️generated/routes/dashboard-tracked-de-visible.log) · [Daemon receipt](🗑️generated/routes/dashboard-tracked-de-receipt.json) · [Fleet result](🗑️generated/routes/dashboard-tracked-de-task.log) · [Fleet-panel coverage](dashboard-fleet-real-routing-acceptance.md)
+
+The first English task finished successfully. The Go package passed, the JSON listed one passing Go file and the independently read daemon receipt recorded exit 0. The total reported test time was 168.4 seconds, including 136.136 seconds queued. A screen assertion on the long wrapped filename did not pass. A second keyboard run uses a short visible timing field and still checks the exact file and status in the structured task result.
+
+The dashboard-authored remote command was also issued directly to enrolled worker g1-m02. It returned before acceptance with HTTP 503 on the shared cache health endpoint. The exact candidate and independent retained presenter both reported all three probes at 503 and unknown authorization. The independently schema-validated server status reported effective free space 10,639,958,016 bytes and a 10,641,746,165-byte reserve. A signed remote task result remains outstanding. [Candidate cache observation](🗑️generated/routes/5d38-live-enrolled-cache-status.json) · [Independent cache observation](🗑️generated/routes/live-remote-cache-server-contract.log)
+
+The daemon now preserves the policy-read error kind and names the exact policy path in both languages. The original Rust library reproduced bare ENOENT. The changed Rust test target passed its focused regression and Ajv independently validated the neutral fixture. [Diagnostic regression](dashboard-build-policy-error.md)
+
+An unreserved successor capture ended by signal after copying 49,152 files. The registered release producer then queued under the host capacity scheduler. The proposed material roster names 512 inputs. A concurrent Go route change affects the captured subject, so the exact release receipt must be checked before promotion.

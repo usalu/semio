@@ -6,6 +6,8 @@ export function ownerRowDigestV1(owner: Readonly<{ name: string; root: string; m
 export function ownerRegistryDigestV1(registry: Readonly<{ owners: readonly { name: string; root: string; manifest: string; packages: readonly string[]; nativeRoots?: readonly string[] }[]; catalogProviders: readonly { ownerRoot: string; sourcePath: string; consumerRoots: readonly string[] }[] }>): string;
 /** 🗝️ The digest of `registry` computed once per registry object; null for no registry. */
 export function ownerRegistryDigestOnceV1(registry: any): string | null;
+/** 🧲️ The digest and, while a held snapshot settled its registry, the settled text every child process of a read is asked under. */
+export function registryAskV1(workspaceRoot: string, registry: any): { registryDigest?: string; registrySource?: string };
 /** 📖️ The admitted registry of the checkout as it is now. */
 export function currentOwnerRegistryV1(workspaceRoot: string): any;
 /** 🧩️ Registers the answer of one more question kind. */

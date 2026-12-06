@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "id": "positive",
+      "source": [
+        10,
+        20
+      ],
+      "destination": [
+        100,
+        200
+      ],
+      "sentinel": 7,
+      "sum": 30
+    },
+    {
+      "id": "signed",
+      "source": [
+        -4,
+        9
+      ],
+      "destination": [
+        42,
+        -8
+      ],
+      "sentinel": 13,
+      "sum": 5
+    }
+  ]
+}

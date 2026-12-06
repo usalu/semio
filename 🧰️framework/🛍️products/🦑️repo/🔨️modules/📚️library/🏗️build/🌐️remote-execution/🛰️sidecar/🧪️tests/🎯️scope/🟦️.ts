@@ -64,6 +64,9 @@ test("every role but the cache restarts for its whole closure by its own 15 minu
  expect(own.handoverRetryAfterMilliseconds).toBe(120_000);
  expect(own.handoverMilliseconds!+own.handoverRetryAfterMilliseconds!,"a failed hand-over is tried again well inside the 15 minute reload rule").toBeLessThanOrEqual(sidecarRestartPolicyV1.reloadWithinMilliseconds);
  expect(sidecarRestartPolicyV1.shutdownMilliseconds,"a stop ends in declared seconds").toBeLessThanOrEqual(60_000);
+ const health=sidecarRestartScopeV1("health");
+ expect(health.own,"the compile health schedule restarts by its own rule only for its own code").toEqual(["/🏥️compile-health/","/🛰️sidecar/🏥️health/","/🛰️sidecar/🟦️.ts"]);
+ expect(health.foreign,"an hour-long compile round is not cut by every landing in the libraries it imports").toEqual({quietMilliseconds:21_600_000,maximumDeferralMilliseconds:86_400_000,minimumIntervalMilliseconds:21_600_000});
 });
 
 const root="/build/",edits:readonly Readonly<{path:string;own:boolean}>[]=[

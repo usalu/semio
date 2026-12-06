@@ -1,0 +1,11 @@
+import {cpSync,mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {SCHEDULER_POLICY_V1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🟦️.ts";
+import {createFileSchedulerStoreV1,defaultSchedulerHostV1,schedulerDirectoryV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/💾️store/🟦️.ts";
+const copy=mkdtempSync(join(tmpdir(),"sched-live-"));cpSync(schedulerDirectoryV1(),copy,{recursive:true});rmSync(join(copy,"queue"),{recursive:true,force:true});rmSync(join(copy,"holder.json"),{force:true});
+const h=defaultSchedulerHostV1();console.log("host",JSON.stringify({budget:h.budgetMegabytes,available:h.availableMegabytes,load:h.loadPerCore?.()}));
+const store=createFileSchedulerStoreV1(copy,SCHEDULER_POLICY_V1,{onEvents:e=>console.log("events",JSON.stringify(e).slice(0,600)),onMeasure:r=>console.log(JSON.stringify(r))});
+await store.transact(()=>({events:[],result:0}),undefined,"probe");
+console.log("headroom",SCHEDULER_POLICY_V1.availableHeadroomMegabytes);
+rmSync(copy,{recursive:true,force:true});

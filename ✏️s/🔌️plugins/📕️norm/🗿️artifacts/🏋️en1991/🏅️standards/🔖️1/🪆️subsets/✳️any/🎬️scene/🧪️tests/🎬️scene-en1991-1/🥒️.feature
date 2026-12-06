@@ -1,6 +1,6 @@
-@capability-en1991-1-evaluate
-@oracle-en1991-1-compliance-independent
-@comparison-numerical-v1
+@capability-en1991-1-scene
+@no-oracle-en1991-scene-projection-laws
+@comparison-ordered-json-v1
 Feature: EN 1991 structural scene
   The actions snapshot and its check report project to a deterministic, locale-free 3D scene, a set of 2D diagrams and drag handles.
 
@@ -21,3 +21,18 @@ Feature: EN 1991 structural scene
   - every check outcome has a 3D owner: Given the demo documents and the full showcase When their checks are evaluated Then each check routes to the entity that draws its row, to the bridge deck, building, crane, silo, fire or thermal entity of its family, or to the global badge when it is a document-level family without a row, And the entity of a route stands in the scene, is the one the outcome focus selects and shows at least the severity of the worst check it owns
   - every numeric field has a viewport grip: Given the snapshot schema and the documents that populate every collection When the handles of all entities are collected Then each numeric row field and each numeric document scalar is written by a geometric grip or a gauge grip, except the placement height and rotation, And a gauge writes the current value at zero drag, moves it by twenty schema steps per metre, stays inside its physical range and its step equals the schema step
   - every check family is drawn: Given the check families of EN 1991 When a check is looked up by the longest prefix of its id Then its family has a dedicated diagram or is an outcome family, never both, And an entity owning checks of outcome families gets one diagram with a utilisation bar per check against the limit line at 1 and a table twin
+
+  The rows below are specification vectors of the production projection: each names one entity of the committed default document and the kind, drag handle count and diagram count its scene projection, handle set and focused diagrams must give. The remaining assertions above stay with the Rust unit tests of the scene crate.
+
+  @id-scene-law
+  @level-quick
+  @mode-conformance
+  Scenario Outline: the entity <entity> of the default document projects to its kind, handles and diagrams
+    Given the committed document shared://📄️documents/📍️default/🔣️.json
+    When the scene is projected
+    Then entity "<entity>" is of kind "<kind>" with <handles> handles and <diagrams> diagrams
+    Examples:
+      | id | entity | kind | handles | diagrams |
+      | office-l1 | office-l1 | surface | 4 | 3 |
+      | roof-main-body | roof-main:body | solid | 0 | 0 |
+      | slab-rc | slab-rc | solid | 0 | 0 |

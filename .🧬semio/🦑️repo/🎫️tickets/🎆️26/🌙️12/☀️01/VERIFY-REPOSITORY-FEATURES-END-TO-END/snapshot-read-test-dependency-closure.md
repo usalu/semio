@@ -7,3 +7,7 @@ An audit followed 26 Rust files from the snapshot-read library and the three int
 Removed the three unused entries from the snapshot-read manifest and only its affected entry in the framework lockfile. The manifest's normal dependencies are identical. The scoped limits check reported no lockfile mismatch. It still reports the pre-existing oversized library-test host at 308,663 bytes and 37 files. The dedicated handback target passed source admission earlier on its original seal.
 
 A fresh target plan and native run are required to measure the reduced closure and verify the edited manifest. No speedup is claimed from the source audit alone.
+
+The managed retest source-admission plan on seal `8bc0cba26c0a` counted 115 units, a reduction of 290 from the earlier 405-unit plan. This measures planned compiler units. The cache-reusing test run is still in progress, so elapsed-time speedup and runtime outcome remain open.
+
+The managed retest finished with two passes and zero failures on `8bc0cba26c0a`. It covered exact registered SnapshotRead lease handback and factory-owned source authority with controlled retirement. Cargo reported 13 compiled units for this run and 4 minutes 39 seconds from Cargo start to completion. The four live source and target files in the feature comparison match the seal. The build reported unrelated post-seal worktree changes, so its native verdict remains bound to that snapshot.

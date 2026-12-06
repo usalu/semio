@@ -217,7 +217,7 @@ pub fn plan_checks(report: &CheckReport, state: &ChecksViewState, locale: Locale
         let (key, label, entity_id) = match state.grouping {
             ChecksGrouping::Entity => (check.subject.entity_id.clone(), check.subject.label.resolve(&protocol).to_string(), Some(check.subject.entity_id.clone()).filter(|id| !id.is_empty())),
             ChecksGrouping::Clause => (format!("{} {}", check.clause.family, check.clause.part), format!("{} {}", check.clause.family, check.clause.part), None),
-            ChecksGrouping::Part => (check.part.clone(), check.part.clone(), None),
+            ChecksGrouping::Part => (check.part.clone(), part_text(&check.part, locale), None),
         };
         let position = match groups.iter().position(|group| group.key == key) {
             Some(position) => position,
@@ -312,6 +312,14 @@ pub fn check_accessible_name(check: &CheckResult, locale: Locale) -> String {
     }
 }
 
+/// 🌐️ The part name of a check family in the language of the window: the English words of a part designation (`Annex`, `national annex`) are German in the German window, the designation itself (`EN 1992`, `§ 16`) stays.
+fn part_text(part: &str, locale: Locale) -> String {
+    if locale != Locale::De {
+        return part.to_string();
+    }
+    part.replace("national annex", "Nationaler Anhang").replace("National annex", "Nationaler Anhang").replace("Annex", "Anhang").replace("annex", "Anhang")
+}
+
 fn check_row_label(check: &CheckResult, locale: Locale) -> String {
     let protocol = protocol_locale(locale);
     let band = UtilisationBand::from_status(check.status);
@@ -374,8 +382,8 @@ fn check_row(check: &CheckResult, index: usize, state: &ChecksViewState, locale:
     if selection_only {
         builder = builder.granularity(ui_text(crate::viewport3d::picking::GRANULARITY_CHECK)?);
     } else if let Some(controller_id) = spec.controller_id {
-        let args = action_args_map(vec![("index", UiValue::Number(index as f64))])?;
-        builder = builder.target(semio_plugin::activation_target(norm_action(controller_id, "setSelectedCheckIndex", Some(args))?)?);
+        let args = action_args_map(vec![("id", ui_value_text(&check.id)?)])?;
+        builder = builder.target(semio_plugin::activation_target(norm_action(controller_id, "setSelectedCheckId", Some(args))?)?);
     }
     if matches!(check.status, CheckStatus::Fail | CheckStatus::Warning) {
         let mut children: UiFixedList<_> = UiFixedList::default();
@@ -467,7 +475,7 @@ fn summary_row(report: &CheckReport, row: &ChecksSummaryRow, locale: Locale) -> 
             let state_glyph = match (part.fail, part.unverified) { (0, 0) => '✓', (0, _) => '?', _ => '✗' };
             tree_item_desc(
                 format!("norm-checks.summary.part-{index}"),
-                norm_ui_label(format!("{state_glyph} {}", part.part))?,
+                norm_ui_label(format!("{state_glyph} {}", part_text(&part.part, locale)))?,
                 Some(format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", part.pass, part.warning, part.fail, part.unverified, part.not_applicable, utilisation_percent_text(part.worst_utilization, locale))),
             )
         }

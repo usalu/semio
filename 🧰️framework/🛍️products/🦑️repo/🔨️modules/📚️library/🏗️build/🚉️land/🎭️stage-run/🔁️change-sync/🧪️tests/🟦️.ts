@@ -1,9 +1,13 @@
+import Ajv from "ajv";
+import manifestSchema from "../🧬️schema/🔣️.json" with {type:"json"};
+import manifests from "./sync-manifests.json" with {type:"json"};
+import retention from "./sync-retention.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readlinkSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {stageChangeActionV1,stagePlanSyncV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,STAGE_SYNC_POLICY_V1,type StageSyncJournalV1} from "../🟦️.ts";
+import {stageChangeActionV1,stageKeepSyncManifestV1,stagePlanSyncV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,STAGE_SYNC_POLICY_V1,type StageSyncJournalV1} from "../🟦️.ts";
 import fixture from "./🔣️change-decisions.json" with {type:"json"};
 
 const oracle=join(import.meta.dir,"🐍️change-decision.py");
@@ -72,6 +76,19 @@ const journal=(over:Partial<Record<keyof StageSyncJournalV1,unknown>>={}):StageS
 }) as StageSyncJournalV1;
 const plan=(directory:string,journalPort:StageSyncJournalV1|null,extra:Partial<Parameters<typeof stagePlanSyncV1>[0]>={})=>stagePlanSyncV1({manifest:join(directory,"m.json"),journal:journalPort,warm:true,resync:false,names:["node_modules"],walked:[],now:()=>1000,render:reason=>reason,...extra});
 
+test("only complete cursor manifests can authorize journal replay",scratch(async directory=>{
+ const validate=new Ajv().compile(manifestSchema.definitions.Manifest);
+ const stamp={version:1,epoch:"0123456789abcdef",seq:5,at:900,roots:["✏️s"],staged:[]};
+ for(const row of manifests){
+  const value={...stamp,...row.patch};
+  expect(validate(value)).toBe(row.valid);
+  writeFileSync(join(directory,"m.json"),JSON.stringify(value));
+  const result=await plan(directory,journal());
+  if(row.valid)expect(result.mode).toBe("journal");
+  else expect(result).toMatchObject({mode:"full",reason:"manifest"});
+ }
+}));
+
 test("the plan: journal rows when the journal vouches (the paths the stage wrote last time are judged again), a full walk with the cursor taken first otherwise, always with the reason",scratch(async directory=>{
  const stamp={version:1 as const,epoch:"0123456789abcdef",seq:5,at:900,roots:["✏️s"],staged:["✏️s/staged.rs"]};
  writeStageSyncManifestV1(join(directory,"m.json"),stamp);
@@ -97,3 +114,10 @@ test("a path below a walked root is not linked even when the journal excludes it
  const walked=await plan(directory,journal({excluder:()=>(path:string)=>path.includes("🎫️tickets")}),{walked:["a/🎫️tickets"],warm:false});
  expect(walked.linked("a/🎫️tickets")).toBe(false);expect(walked.linked("a/🎫️tickets/x/node_modules")).toBe(true);expect(walked.linked("b/🎫️tickets")).toBe(true);
 }));
+
+test("an interrupted run keeps the cursor and the age of a journal sync and adds the staged paths; a full walk keeps nothing (fixture and python oracle)",()=>{
+ const rows=JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️sync-retention.py"),join(import.meta.dir,"sync-retention.json")],{encoding:"utf8",maxBuffer:1<<26}).stdout);
+ expect(rows).toEqual(retention.cases);
+ expect(retention.cases.length).toBeGreaterThan(3);
+ for(const row of retention.cases)expect(stageKeepSyncManifestV1((row.held??undefined) as never,{mode:row.mode as "journal"|"full"},row.staged)??null,row.name).toEqual(row.keep as never);
+});

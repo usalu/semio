@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Stage overlay run / Lauf in einem Stage-Overlay",
-  "$comment": "EN: `repo stage test|typecheck <stage>` runs a staged changeset against live plus stage in a scratch overlay at a short path below the overlay base of the checkout (`~/.l/<4 hex>/st-<lane>-<6 hex of the sha256 of the absolute stage folder>`), so the same stage always maps to the same warm overlay, which is refreshed incrementally. The overlay is built exactly as the land check builds its own (checkout record, dependency links, mirrors, root files, staged writes and deletes) and the tests and the type check are the land gates, so a result here is a result of the land check. The live tree is only read. DE: `repo stage test|typecheck <Stage>` führt einen vorbereiteten Änderungssatz gegen Live plus Stage in einem Scratch-Overlay auf einem kurzen Pfad unter der Overlay-Basis des Checkouts aus (`~/.l/<4 Hex>/st-<Spur>-<6 Hex des SHA-256 des absoluten Stage-Ordners>`); dieselbe Stage landet daher immer im selben warmen Overlay, das inkrementell aufgefrischt wird. Das Overlay wird genau wie das der Landungsprüfung gebaut (Checkout-Vermerk, Abhängigkeitslinks, Spiegel, Wurzeldateien, vorbereitete Schreibvorgänge und Löschungen), Tests und Typprüfung sind die Gates der Landung, ein Ergebnis hier ist also ein Ergebnis der Landungsprüfung. Der Live-Baum wird nur gelesen.",
+  "$comment": "EN: `repo stage test|typecheck|lock|cargo <stage>` runs a staged changeset against live plus stage in a scratch overlay at a short path below the overlay base of the checkout (`~/.l/<4 hex>/st-<lane>-<6 hex of the sha256 of the absolute stage folder>`), so the same stage always maps to the same warm overlay, which is refreshed incrementally. The overlay is built exactly as the land check builds its own (checkout record, dependency links, mirrors, root files, staged writes and deletes) and the tests and the type check are the land gates, so a result here is a result of the land check. The live tree is only read. `cargo` runs a Cargo command through the Cargo ingress (`repo cargo`) with the overlay as working folder and writes neither the stage nor the live tree. `lock` regenerates, in the overlay, the Cargo.lock of every workspace whose manifests the stage changes, adds or deletes (the path-dependency closure) with the offline Cargo ingress command of `Lock` and stages the lock files (new bases, or a staged deletion) so that `repo land` applies manifests and locks atomically. DE: `repo stage test|typecheck|lock|cargo <Stage>` führt einen vorbereiteten Änderungssatz gegen Live plus Stage in einem Scratch-Overlay auf einem kurzen Pfad unter der Overlay-Basis des Checkouts aus (`~/.l/<4 Hex>/st-<Spur>-<6 Hex des SHA-256 des absoluten Stage-Ordners>`); dieselbe Stage landet daher immer im selben warmen Overlay, das inkrementell aufgefrischt wird. Das Overlay wird genau wie das der Landungsprüfung gebaut (Checkout-Vermerk, Abhängigkeitslinks, Spiegel, Wurzeldateien, vorbereitete Schreibvorgänge und Löschungen), Tests und Typprüfung sind die Gates der Landung, ein Ergebnis hier ist also ein Ergebnis der Landungsprüfung. Der Live-Baum wird nur gelesen. `cargo` führt einen Cargo-Befehl über das Cargo-Eingangstor (`repo cargo`) mit dem Overlay als Arbeitsordner aus und schreibt weder die Stage noch den Live-Baum. `lock` erzeugt im Overlay die Cargo.lock jedes Workspaces neu, dessen Manifeste die Stage ändert, hinzufügt oder löscht (der Abschluss der Pfadabhängigkeiten), mit dem Offline-Befehl des Cargo-Eingangstors aus `Lock`, und bereitet die Lock-Dateien vor (neue Basen oder eine vorbereitete Löschung), damit `repo land` Manifeste und Locks atomar anwendet.",
   "definitions": {
     "Protocol": {
       "const": {
@@ -12,10 +12,30 @@
         "hashCharacters": 6,
         "maximumOverlayCharacters": 64,
         "fallbackLabel": "stage",
-        "commands": ["test", "typecheck"],
+        "commands": ["test", "typecheck", "lock", "cargo"],
         "niceness": 10,
         "realFolders": ["✏️s", ".🧬semio", "🌎️hub"],
         "mirrorSkip": ["node_modules", "target", ".git", "🗑️generated"]
+      }
+    },
+    "Cargo": {
+      "const": {
+        "version": 1,
+        "program": "cargo",
+        "stores": ["shared", "isolated"],
+        "configurations": ["prototype", "release"],
+        "defaultStore": "shared",
+        "defaultConfiguration": "prototype",
+        "tailLines": 40
+      }
+    },
+    "Lock": {
+      "const": {
+        "version": 1,
+        "store": "isolated",
+        "manifest": "Cargo.toml",
+        "lock": "Cargo.lock",
+        "arguments": ["update", "--workspace", "--offline", "--manifest-path", "{manifest}"]
       }
     },
     "Case": {
@@ -36,7 +56,7 @@
       "required": ["version", "command", "stage", "overlay", "status", "seconds", "lines"],
       "properties": {
         "version": {"const": 1},
-        "command": {"enum": ["test", "typecheck"]},
+        "command": {"enum": ["test", "typecheck", "lock", "cargo"]},
         "stage": {"type": "string"},
         "overlay": {"type": "string"},
         "status": {"enum": ["passed", "failed", "unverified", "cancelled"]},

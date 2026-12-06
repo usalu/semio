@@ -26,7 +26,7 @@ impl<Op> protocol::ColdMutationKind<En1998Snapshot, Op> for InsertCase where Op:
 pub mod diff {
     use crate::insert_case::InsertCase;
     use semio_s_artifact_norm_en1998_diff::En1998Diff;
-    use semio_s_artifact_norm_en1998_schema_formulas::case_catalogue::En1998Cases;
+    use semio_s_artifact_norm_en1998_schema_formulas_catalogue::En1998Cases;
     use semio_s_artifact_norm_en1998_model::En1998Snapshot;
     pub fn diff(payload: &InsertCase, base: &En1998Snapshot) -> protocol::MutationOutcome<En1998Diff> {
         match semio_s_artifact_norm_en1998_model::design_case::add_case::<En1998Cases>(&base.cases, payload.index, &payload.case) {

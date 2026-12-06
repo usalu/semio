@@ -86,16 +86,14 @@ fn drive(job: &mut MountedFixture) -> bool {
 }
 async fn source(row:&Value)->store::ArtifactStore<DrawingSnapshot,semio_s_artifact_draw_drawing_mutations::DrawingMutation>{let document:DrawingSnapshot=serde_json::from_value(row["document"].clone()).unwrap();let mut source=store::ArtifactStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(store::os_store::document_materialize::create_document_envelope::<DrawingSnapshot,semio_s_artifact_draw_drawing_mutations::DrawingMutation>("drawing.drawing","mounted-vector",document,None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.unwrap();source.install_document_store_owners_exact(::semio_os_kernel::os_store::document_store_owners::funded_bounded_artifact_store_owners().expect("funded bounded document owners"));source}
 fn return_reads(source: &mut store::ArtifactStore<DrawingSnapshot, semio_s_artifact_draw_drawing_mutations::DrawingMutation>) {
-    let (returned, _) = effect_turn(TEST_GRANT, |effect| source.take_returned_snapshot_read_retirement(effect)).unwrap();
-    if let Some(mut returned) = returned {
-        for _ in 0..100_000 {
-            if returned.terminal_is_empty() {
-                return;
-            }
-            physical_turn(TEST_GRANT, |effect| returned.close_step(TEST_GRANT.maximum_copy_bytes, effect));
+    let (mut returned, _) = effect_turn(TEST_GRANT, |effect| source.take_returned_snapshot_read_retirement(effect)).unwrap();
+    for _ in 0..100_000 {
+        if returned.is_none() {
+            return;
         }
-        panic!("source return did not settle");
+        physical_turn(TEST_GRANT, |effect| store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut returned, TEST_GRANT.maximum_copy_bytes, effect));
     }
+    panic!("source return did not settle");
 }
 
 fn maintenance_exact(instance: u32) {

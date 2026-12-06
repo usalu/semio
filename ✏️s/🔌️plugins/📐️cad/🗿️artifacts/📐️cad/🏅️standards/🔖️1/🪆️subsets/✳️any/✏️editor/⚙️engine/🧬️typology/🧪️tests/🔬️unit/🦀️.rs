@@ -56,8 +56,8 @@ fn asset_names_derive_from_the_native_english_wording_in_every_language() {
 #[test]
 fn every_attribute_definition_asset_parses() {
     let building = list_attribute_definitions_for_model_definition("aec.building");
-    assert_eq!(building.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), vec!["spatial.shape.material", "spatial.shape.opening"]);
-    let material = building.iter().find(|row| row.id == "spatial.shape.material").expect("material attribute");
+    assert_eq!(building.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), vec!["aec.building.material", "aec.building.opening"]);
+    let material = building.iter().find(|row| row.id == "aec.building.material").expect("material attribute");
     assert_eq!(material.targets, vec!["edge", "wire", "face", "solid"]);
     assert_eq!(material.geometry_selector.as_ref().map(|selector| selector.kinds.clone()), Some(vec!["edge".to_string(), "wire".to_string(), "face".to_string(), "solid".to_string()]));
 }
@@ -110,7 +110,8 @@ fn typologies_are_scoped_to_the_model_definition_that_ships_them() {
     assert!(building.contains(&"building.building.wall"));
     assert!(building.contains(&"building.building.beam"));
     assert!(!building.contains(&"energy.energy.hull"));
-    assert!(list_typologies_for_model_definition("aec.building.concrete").is_empty());
+    let concrete: Vec<&str> = list_typologies_for_model_definition("aec.building.concrete").into_iter().map(|row| row.id.as_str()).collect();
+    assert_eq!(concrete, vec!["building.mushroomcolumn", "building.wall"]);
 }
 
 /// 🧪️ React parity: `modelDefinitionTypologyIds` sorts and defaults to the shape definition.

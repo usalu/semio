@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "id": "one-replacement",
+      "versions": [
+        "old",
+        "new"
+      ],
+      "deniedCuts": 5,
+      "expected": "new",
+      "expectedIndex": 1
+    },
+    {
+      "id": "coalesced-replacements",
+      "versions": [
+        "old",
+        "middle",
+        "latest"
+      ],
+      "deniedCuts": 5,
+      "expected": "latest",
+      "expectedIndex": 2
+    },
+    {
+      "id": "equal-value-distinct-original",
+      "versions": [
+        "same",
+        "same"
+      ],
+      "deniedCuts": 5,
+      "expected": "same",
+      "expectedIndex": 1
+    }
+  ]
+}

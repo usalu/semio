@@ -1,0 +1,1 @@
+{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","base64","bytes","sha256"],"properties":{"path":{"type":"string"},"base64":{"type":"string"},"bytes":{"type":"integer","minimum":0},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}}

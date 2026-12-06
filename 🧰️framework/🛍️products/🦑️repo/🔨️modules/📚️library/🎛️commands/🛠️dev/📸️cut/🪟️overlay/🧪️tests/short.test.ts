@@ -1,3 +1,4 @@
+import {tmpdir} from "node:os";
 import {test,expect} from "bun:test";
 import {Database} from "bun:sqlite";
 import fixture from "./short.json" with {type:"json"};
@@ -16,7 +17,7 @@ test("source overlay space policy agrees with independent SQLite arithmetic",()=
 });
 
 test("real land workspace is retained and cleaned on failure and cancellation",async()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});
+ const base=tmpdir();mkdirSync(base,{recursive:true});
  const directory=mkdtempSync(join(base,"short-")),live=join(directory,"live"),old=process.env.SEMIO_LAND_CACHE,argv=["dev","playground","s","react","prototype"];
  process.env.SEMIO_LAND_CACHE=join(directory,"cache");
  try{

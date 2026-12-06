@@ -1,7 +1,8 @@
 /** 🧱️ Proves physical product law ownership without changing retained witnesses. */
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import Ajv from "ajv";
@@ -37,10 +38,12 @@ function registrations(source: ts.SourceFile): string[] {
   return result;
 }
 
+const isolatedRoots: string[] = [];
+afterAll(() => { for (const path of isolatedRoots) rmSync(path, { recursive: true, force: true }); });
+
 test("the actual copied general owner executes with every product directory absent", () => {
-  const isolated = join(root, ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️11/CLEAN-ARCHITECTURE-LAYERING-ENFORCEMENT/🗑️generated/goal-strict-boundary/fixture-general-absent");
-  rmSync(isolated, { recursive: true, force: true });
-  mkdirSync(isolated, { recursive: true });
+  const isolated = mkdtempSync(join(tmpdir(), "general-absent-"));
+  isolatedRoots.push(isolated);
   for (const path of [corpus.generalOwner, ...corpus.generalInputs.map(row => row.path)]) {
     mkdirSync(dirname(join(isolated, path)), { recursive: true });
     cpSync(join(root, path), join(isolated, path));

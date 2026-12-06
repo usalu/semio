@@ -441,6 +441,12 @@
                 "sites": [
                   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts"
                 ]
+              },
+              {
+                "text": "Required component ",
+                "sites": [
+                  "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔁️host-stale/🟦️.ts"
+                ]
               }
             ],
             "describe": {
@@ -469,7 +475,7 @@
                 ]
               },
               {
-                "text": "The captured source snapshot held a Cargo lockfile that did not match its manifests; the live lockfile was refreshed",
+                "text": "The captured source snapshot held a Cargo lockfile that did not match its manifests; the next capture settles it inside the snapshot and the live lockfile is not written",
                 "sites": [
                   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟦️.ts"
                 ]
@@ -565,6 +571,12 @@
                 "sites": [
                   "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts"
                 ]
+              },
+              {
+                "text": "Admitted source digests disagree",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts"
+                ]
               }
             ],
             "describe": {
@@ -577,7 +589,8 @@
             "disposition": "reobserve",
             "layer": "snapshot",
             "markers": [
-              "concurrentEditV1("
+              "concurrentEditV1(",
+              "liveCargoOriginDriftV1("
             ],
             "messages": [
               {
@@ -671,9 +684,10 @@
                 ]
               },
               {
-                "text": "Live compiler source differs from retained snapshot: ",
+                "text": "Live compiler source differs from retained snapshot",
                 "sites": [
-                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts"
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts",
+                  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/👁️drift/🟦️.ts"
                 ]
               }
             ],
@@ -700,6 +714,12 @@
                 "text": "source.unresolved-module",
                 "sites": [
                   "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Scoped checkout generation changed before custody",
+                "sites": [
+                  "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts"
                 ]
               }
             ],
@@ -786,6 +806,24 @@
               },
               {
                 "text": "Preparation bytes differ from captured cut: ",
+                "sites": [
+                  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Observed Cargo path disappeared during preparation",
+                "sites": [
+                  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/👁️witness/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Held Cargo preparation input differs from captured cut",
+                "sites": [
+                  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts"
+                ]
+              },
+              {
+                "text": "Held Cargo workspace discovery differs from captured cut",
                 "sites": [
                   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts"
                 ]
@@ -957,7 +995,7 @@
             "markers": [],
             "messages": [
               {
-                "text": "then starting the command again with a new snapshot",
+                "text": "then restarting with a fresh snapshot",
                 "sites": [
                   "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧷️format-stamps/🧬️schema/🔣️.json"
                 ]

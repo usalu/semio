@@ -1,10 +1,12 @@
 import {expect,test} from "bun:test";
-import {mkdtempSync,mkdirSync,readFileSync,readdirSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {mkdtempSync,mkdirSync,rmSync,readFileSync,readdirSync,statSync,utimesSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import schema from "../../../🧬️schema/🔣️.json" with {type:"json"};
 import build from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import {readHostCapacityPolicyV1} from "../../../📏️decision/🟦️.ts";
-import {readHostCapacityStatusV1} from "../🟦️.ts";
+import {readHostCapacityStatusV1,writeJson} from "../🟦️.ts";
+import bytesFixture from "./record-bytes.json" with {type:"json"};
 import fixture from "./roster.json" with {type:"json"};
 
 const executable=process.env.SEMIO_NATIVE_CAPACITY_CLI,output=process.env.SEMIO_NATIVE_CAPACITY_FIXTURES;
@@ -63,4 +65,22 @@ test.skipIf(!executable||!output)("physical host facts are sampled without estab
  expect(actual.host.availableMegabytes).toBeLessThanOrEqual(actual.host.totalMegabytes);
  expect(actual.grants).toEqual([]);expect(actual.waiters).toEqual([]);
  expect(readdirSync(base)).toEqual([]);
+});
+
+test("gate publications enforce the encoded byte limit and preserve the last complete row",()=>{
+ const dir=mkdtempSync(join(tmpdir(),"capacity-bytes-")),target=join(dir,"row.json");
+ const maximum=schema.definitions.Protocol.const.maximumFileBytes;
+ try{
+  for(const character of bytesFixture.characters){
+   const width=new TextEncoder().encode(character).length;
+   for(const boundary of bytesFixture.sizes){
+    const size=maximum+Number(boundary==="limit+1"),payload=size-2;
+    const value=character.repeat(Math.floor(payload/width))+"a".repeat(payload%width);
+    expect(new TextEncoder().encode(JSON.stringify(value)).length).toBe(size);
+    if(size===maximum){writeJson(target,value);expect(statSync(target).size).toBe(maximum);}
+    else{const before=readFileSync(target);expect(()=>writeJson(target,value)).toThrow();expect(readFileSync(target).equals(before)).toBe(true);}
+    expect(readdirSync(dir)).toEqual(["row.json"]);
+   }
+  }
+ }finally{rmSync(dir,{recursive:true,force:true});}
 });

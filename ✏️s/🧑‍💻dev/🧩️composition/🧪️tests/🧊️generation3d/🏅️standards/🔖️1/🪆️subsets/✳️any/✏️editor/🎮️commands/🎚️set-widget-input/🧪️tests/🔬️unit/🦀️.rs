@@ -117,7 +117,7 @@ async fn widget_input_publication_supports_scalar_events_and_undo_redo() {
     let _serial = crate::editor_domain::editor_laws::serial_execution::lock();
     let _unlinked = crate::flow_operators::UnlinkedFlowExtensions::contributed();
     let mut app = context::app().await;
-    context::dispatch(&mut app, Generation3dCommand::AddWidget(semio_s_artifact_procedural_3d_add_widget::AddWidget { kind: "neuron".into(), neuron_kind: Some("brep.mesh.box".into()), format: None, action: None, x: None, y: None })).await;
+    context::dispatch(&mut app, Generation3dCommand::AddWidget(semio_s_artifact_procedural_3d_add_widget::AddWidget { kind: "neuron".into(), neuron_kind: Some("brep.mesh.box".into()), format: None, action: None, x: None, y: None, source_widget: None, source_port: None, target_port: None, source_revision: None })).await;
     let before = context::snapshot(&app);
     let id = semio_s_artifact_procedural_3d_model::widget_id(before.host_snapshot.widgets.last().unwrap()).to_string();
     let args: semio_framework_value::DslValue = serde_json::json!({"widgetId":id,"channel":"width","value":2.5}).into();
@@ -224,7 +224,7 @@ async fn widget_input_metadata_actions_preserve_live_connections_and_history() {
     assert_eq!(context::snapshot(&app), before);
     settle_history_verb(&mut app.0, "redo", meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     assert_eq!(context::snapshot(&app), after);
-    context::dispatch(&mut app, Generation3dCommand::AddWidget(semio_s_artifact_procedural_3d_add_widget::AddWidget { kind:"outputExport".into(), neuron_kind:None, format:None, action:None, x:None, y:None })).await;
+    context::dispatch(&mut app, Generation3dCommand::AddWidget(semio_s_artifact_procedural_3d_add_widget::AddWidget { kind:"outputExport".into(), neuron_kind:None, format:None, action:None, x:None, y: None, source_widget: None, source_port: None, target_port: None, source_revision: None })).await;
     let before_export = context::snapshot(&app);
     let id = before_export.host_snapshot.widgets.iter().find_map(|widget| match widget { Widget::OutputExport { id, format } => { assert_eq!(format,"gltf"); Some(id.clone()) }, _ => None }).unwrap();
     context::act_with_view(&mut app, "setWidgetInput", serde_json::json!({"widgetId":id,"facet":"exportFormat","channel":"format","value":"obj"}), view.clone()).await.unwrap();

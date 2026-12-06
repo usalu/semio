@@ -1,8 +1,38 @@
 {
   "cases": [
-    { "suffix": "🔣️.json", "expected": ["🔣️.json"] },
-    { "suffix": ".json", "expected": ["📁️discovery.json", "🔣️.json"] },
-    { "suffix": "manifest.json", "expected": [] }
+    {
+      "suffix": "🔣️.json",
+      "expected": [
+        "🔣️.json"
+      ]
+    },
+    {
+      "suffix": ".json",
+      "expected": [
+        "📁️discovery.json",
+        "🔣️.json"
+      ]
+    },
+    {
+      "suffix": "manifest.json",
+      "expected": []
+    }
   ],
-  "invalidSuffixes": ["", "../manifest.json", "dir\\manifest.json"]
+  "invalidSuffixes": [
+    "",
+    "../manifest.json",
+    "dir\\manifest.json"
+  ],
+  "membershipCases": [
+    {
+      "original": "initial",
+      "observed": "initial",
+      "attempts": 1
+    },
+    {
+      "original": "initial",
+      "observed": "changed",
+      "attempts": 2
+    }
+  ]
 }

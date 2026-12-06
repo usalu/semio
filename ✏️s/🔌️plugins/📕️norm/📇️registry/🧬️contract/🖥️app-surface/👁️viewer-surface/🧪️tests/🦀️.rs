@@ -152,7 +152,7 @@ fn readonly_windows_render_the_same_picked_owner_without_edit_actions() {
     assert!(!viewport.to_string().contains("setFields"));
     let checks = projected("checks", frame.render_checks(&semio_plugin::TreeWindows::unhosted(), "norm.en1993", "s.norm-eurocode-structural.en1993@1/*#viewer", semio_ui_locale::Locale::En).expect("viewer checks"));
     assert!(contains_selected(&checks, "check b"), "{checks}");
-    assert!(!checks.to_string().contains("setSelectedCheckIndex") && !checks.to_string().contains("applyRemedy"));
+    assert!(!checks.to_string().contains("setSelectedCheckId") && !checks.to_string().contains("applyRemedy"));
     assert!(checks.to_string().contains(&crate::check_address("b").unwrap()));
     let focus = frame.diagram_focus().unwrap();
     let diagram = Diagram2d {

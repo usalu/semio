@@ -15,6 +15,13 @@ use store::os_store::{
     store_schema::HistoryLane,
 };
 
+#[path = "../../shared-route.rs"]
+mod shared_route;
+#[path = "../../selection-native.rs"]
+mod selection_native;
+#[path = "../../request-custody.rs"]
+mod request_custody;
+
 store::os_store::concrete_mutation_apply_preparation_factory!(RetainedXlsxPreparation, XlsxSnapshot, XlsxMutation);
 
 type PublicationRequest = ArtifactStoreOneItemPreparationRequest<XlsxSnapshot, XlsxMutation, XlsxMutation>;

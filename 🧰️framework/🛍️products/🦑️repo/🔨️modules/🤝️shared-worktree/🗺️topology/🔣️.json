@@ -13,6 +13,7 @@
  "sidecars": {"enabled": true, "startAfterSeconds": 30, "graceSeconds": 10, "restart": {"initialMilliseconds": 1000, "maximumMilliseconds": 60000, "stableMilliseconds": 60000}, "children": [
   {"name": "build-agent", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["agent"], "roles": ["member", "server"], "requires": "none", "enabled": true},
   {"name": "build-scheduler", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["scheduler"], "roles": ["server"], "requires": "none", "enabled": true},
-  {"name": "build-cache", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["cache"], "roles": ["server"], "requires": "none", "enabled": true}
+  {"name": "build-cache", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["cache"], "roles": ["server"], "requires": "none", "enabled": true},
+  {"name": "compile-health", "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts", "arguments": ["health"], "roles": ["member", "server"], "requires": "none", "enabled": true}
  ]}
 }

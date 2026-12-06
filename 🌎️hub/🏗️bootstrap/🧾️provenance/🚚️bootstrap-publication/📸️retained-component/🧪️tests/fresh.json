@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"id":"success","failure":"none","accept":true},{"id":"claim","failure":"claim","accept":false},{"id":"emitter","failure":"emitter","accept":false},{"id":"producer","failure":"producer","accept":false},{"id":"consumer","failure":"consumer","accept":false},{"id":"outside-stage","failure":"stage","accept":false}]}

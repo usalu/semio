@@ -12,4 +12,8 @@ The worker-specific doctor returned exit 2 before a request could be queued. The
 
 At 21:47 CET, the declared remote `graph` operation reached the worker selection path. Four workers declined the request. The final result reported no compatible worker with sufficient headroom for the requested graph. Layout’s canonical local graph remained queued for its saved-checkpoint continuation.
 
-The later declared remote History `test-file` request also exited 2 before producing a Rust result. Two workers declined, then the content store returned HTTP 413 with a zero effective CAS bound, despite the request entry declaring 328 bytes and the nominal entry limit being 1,288,437,760 bytes. The local History Rust test remains pending.
+The later declared remote History `test-file` request also exited 2 before producing a Rust result. Two workers declined, then the content store returned HTTP 413 with a zero effective CAS bound, despite the request entry declaring 328 bytes and the nominal entry limit being 1,288,437,760 bytes. The local managed test passed all 57 History tests. The dedicated local decoder companion also passed the staged-birth regression.
+
+At 01:42 CET on December 5, the worker inventory reported 16 ready, one silent, and one absent. This machine, `g1-m17`, had a two-second heartbeat age and no refusal. The bounded remote doctor exited 2 because the cache health endpoint returned HTTP 503. The local React activation remained active.
+
+At 05:21 CET the declared remote doctor reached worker selection. Four workers declined, and the invocation exited 2 with `no worker could take the operation: upload`. The held-source Layout build continued locally.

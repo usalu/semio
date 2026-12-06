@@ -4,12 +4,10 @@ use crate::repo_cli::{lease_status::snapshot,session_store};
 use serde_json::{Value,json};
 use std::{collections::{HashMap,HashSet},fs,path::{Path,PathBuf},sync::LazyLock,time::UNIX_EPOCH};
 
-#[path="../../📏️decision/🦀️.rs"]
-mod decision;
-#[path="../../📡️sampling/🦀️.rs"]
-mod sampling;
+use semio_framework_capacity_decision as decision;
+use semio_framework_capacity_sampling as sampling;
 
-pub(crate) static SCHEMA:LazyLock<Value>=LazyLock::new(||serde_json::from_str(include_str!("../../🧬️schema/🔣️.json")).unwrap());
+pub(crate) use sampling::{SCHEMA,SCHEMA_SOURCE};
 pub(crate) static WARDEN:LazyLock<Value>=LazyLock::new(||serde_json::from_str(include_str!("../../🛡️warden/🧬️schema/🔣️.json")).unwrap());
 
 fn integer(row:&Value,key:&str)->u64{row[key].as_u64().unwrap_or_default()}
@@ -35,41 +33,21 @@ pub(crate) fn directory(env:&dyn Fn(&str)->Option<String>)->Option<PathBuf>{
     Some(root)
 }
 
-fn declared(env:&dyn Fn(&str)->Option<String>,key:&str,min:usize)->Option<u64>{
+pub(crate) fn declared(env:&dyn Fn(&str)->Option<String>,key:&str,min:usize)->Option<u64>{
     let value=env(text(protocol(),key))?;
     let bytes=value.as_bytes();
     ((min..=9).contains(&bytes.len())&&bytes[0]!=b'0'&&bytes.iter().all(u8::is_ascii_digit)).then(||value.parse().ok()).flatten()
 }
 
-#[cfg(target_os="linux")]
-fn uptime()->Option<u64>{
-    let text=fs::read_to_string("/proc/uptime").ok()?;
-    Some((text.split_whitespace().next()?.parse::<f64>().ok()?*1000.).floor() as u64)
-}
-#[cfg(target_os="macos")]
-fn uptime()->Option<u64>{
-    #[repr(C)]
-    struct Timebase { numerator:u32, denominator:u32 }
-    unsafe extern "C"{fn mach_continuous_time()->u64;fn mach_timebase_info(info:*mut Timebase)->i32;}
-    let mut time=Timebase{numerator:0,denominator:0};
-    if unsafe{mach_timebase_info(&mut time)}!=0||time.denominator==0{return None;}
-    let ns=u128::from(unsafe{mach_continuous_time()})*u128::from(time.numerator)/u128::from(time.denominator);
-    u64::try_from(ns/1_000_000).ok()
-}
-#[cfg(windows)]
-fn uptime()->Option<u64>{
-    #[link(name="kernel32")]
-    unsafe extern "system"{fn GetTickCount64()->u64;}
-    Some(unsafe{GetTickCount64()})
-}
+use semio_framework_process_identity::uptime;
 
-fn boot(directory:&Path,now:u64)->Option<u64>{
+fn boot(directory:&Path)->Option<u64>{
     let uptime=uptime()?;
     let cached=snapshot::document(&directory.join(text(protocol(),"bootFile")));
-    Some(cached.and_then(|row|{
+    cached.and_then(|row|{
         let last=whole(&row["uptimeMs"])?;
         whole(&row["bootAtMs"]).filter(|_|last<=uptime)
-    }).unwrap_or_else(||now.saturating_sub(uptime).saturating_add(500)/1000*1000))
+    }).or_else(semio_framework_process_identity::boot_epoch)
 }
 
 /// 📎️ Verifies the spawning process's actual live retained test-file reservation.
@@ -98,7 +76,7 @@ pub(crate) fn parent_test_file_grant(policy:&Value,env:&dyn Fn(&str)->Option<Str
         ||grant["quiet"]==true||!grant["lentSinceMs"].is_null()||grant["retainReservation"]!=true
         ||minimum==0||integer(&grant,"reservedMegabytes")<minimum
         ||now.saturating_sub(touched)>integer(&policy["wait"],"staleMilliseconds")
-        ||boot(&directory,now)?.abs_diff(integer(&grant,"bootAtMs"))>integer(protocol(),"bootToleranceMilliseconds"){
+        ||boot(&directory)?.abs_diff(integer(&grant,"bootAtMs"))>integer(protocol(),"bootToleranceMilliseconds"){
         return None;
     }
     let observed=session_store::usage::process_start(pid)?;
@@ -146,7 +124,7 @@ fn grants(directory:&Path,policy:&Value,now:u64,starts:&mut HashMap<u64,Option<u
     let directory_grants=directory.join("grants");
     let paths=roster(&directory_grants,cancelled)?;
     if paths.is_empty(){return Some(Vec::new());}
-    let boot=boot(directory,now)?;
+    let boot=boot(directory)?;
     let wait=&policy["wait"];
     let mut grants=Vec::new();
     for (name,path,modified) in paths{
@@ -155,6 +133,16 @@ fn grants(directory:&Path,policy:&Value,now:u64,starts:&mut HashMap<u64,Option<u
         let mut row=snapshot::document(&path).unwrap_or(Value::Null);
         let format=snapshot::document(&directory_grants.join(format!("{id}{}",text(protocol(),"formatSuffix"))))
             .filter(|value|shape(&SCHEMA,"GrantFormat",value)).and_then(|value|whole(&value["format"]));
+        let mut format=format;
+        if format==integer(protocol(),"grantFormat").checked_sub(1)&&shape(&SCHEMA,"Grant",&row){format=Some(integer(protocol(),"grantFormat"));}
+        else if format==integer(protocol(),"grantFormat").checked_sub(1)&&row.is_object()&&row.get("startMs").is_none(){
+            let (pid,admitted)=(integer(&row,"pid"),integer(&row,"admittedAtMs"));
+            let start=if pid>0{*starts.entry(pid).or_insert_with(||session_store::usage::process_start(pid))}else{None};
+            let Some(start)=start.filter(|&start|start>0&&start<=admitted.saturating_add(5000)) else{continue};
+            let mut lifted=row.clone();
+            lifted["startMs"]=json!(start);
+            if shape(&SCHEMA,"Grant",&lifted){row=lifted;format=Some(integer(protocol(),"grantFormat"));}
+        }
         let heartbeat=now as f64-modified;
         let recent=heartbeat<=integer(wait,"staleMilliseconds") as f64;
         let same_owner=|row:&Value,starts:&mut HashMap<u64,Option<u64>>|{
@@ -166,7 +154,14 @@ fn grants(directory:&Path,policy:&Value,now:u64,starts:&mut HashMap<u64,Option<u
         if format==Some(integer(protocol(),"grantFormat"))&&shape(&SCHEMA,"Grant",&row){
             if recent&&text(&row,"id")==id&&same_owner(&row,starts){
                 if let Some(stats)=snapshot::document(&directory_grants.join(format!("{id}.stats"))).filter(|value|shape(&SCHEMA,"GrantStats",value)){
-                    row.as_object_mut()?.extend(stats.as_object()?.clone());
+                    let mut fields=stats.as_object()?.clone();
+                    if let Some(tree)=fields.remove("observedTree") {
+                        if ["pid","startMs","bootAtMs"].iter().all(|key|row[*key]==tree[*key]) {
+                            row["observedMegabytes"]=tree["megabytes"].clone();
+                            fields.insert("observedTree".into(),tree);
+                        }
+                    }
+                    row.as_object_mut()?.extend(fields);
                 }
                 grants.push(row);
             }
@@ -212,7 +207,8 @@ pub(crate) fn read(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<Strin
     let at=now();
     let known=!prior.is_null()&&text(&prior,"declared")==declaration;
     let fresh=known&&at.checked_sub(integer(&prior["host"],"atMs")).is_some_and(|age|age<=integer(&policy["wait"],"sampleMaximumAgeMilliseconds"));
-    let host=if fresh{prior["host"].take()}else if let Some(host)=sampling::sample(policy,&prior,total,cores,now,query,cancelled){
+    let host=if fresh{prior["host"].take()}else if let Some(sample)=sampling::sample(policy,&prior,total,cores,now,query,cancelled){
+        let host=sample.host;
         if !shape(&SCHEMA,"Host",&host){return None;}
         host
     }else if known&&!cancelled(){
@@ -228,8 +224,7 @@ pub(crate) fn read(directory:&Path,policy:&Value,env:&dyn Fn(&str)->Option<Strin
     let waiters=waiters(directory,policy,now(),&mut starts,cancelled)?;
     let at=now();
     let warden=warden_state(directory,at);
-    let foreign=warden.as_ref().and_then(|row|row["foreign"]["megabytes"].as_f64()).unwrap_or_default();
-    let host_for_decision=decision::with_unmanaged(&host,&grants,foreign);
+    let host_for_decision=decision::with_unmanaged(&host,&grants);
     let evaluation=decision::evaluate(policy,&host_for_decision,&grants,&waiters,at as f64,cancelled)?;
     Some(Observation{snapshot:json!({"host":host,"grants":grants,"waiters":waiters,"evaluation":evaluation}),warden})
 }
@@ -247,3 +242,4 @@ pub(crate) fn warden_state(directory:&Path,now:u64)->Option<Value> {
 }
 
 pub(crate) use decision::idle_report;
+

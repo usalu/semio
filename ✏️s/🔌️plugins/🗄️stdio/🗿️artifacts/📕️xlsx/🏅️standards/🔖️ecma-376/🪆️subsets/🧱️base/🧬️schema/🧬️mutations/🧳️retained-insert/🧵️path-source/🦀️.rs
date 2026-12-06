@@ -4,7 +4,7 @@ use super::xlsx_inferences::cell_address::XlsxCellVacancyAddress;
 use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetainedWorkOutcome, retained_clone::RetainedCloneRef};
 
 /// 🧵️ Framework-owned resumable clone, publication, recovery and retirement of the exact path.
-pub type ScalarPathStage = semio_os_kernel::RetainedFieldPreparation<String>;
+pub type ScalarPathStage = semio_framework_replication_retained_field_prep::RetainedFieldPreparation<String>;
 
 /// 📏️ Quotes the fixed source projection before the framework issues the path clone.
 pub fn scalar_path_projection_demand() -> semio_framework_value::RetirementDemand { RetainedCloneRef::<XlsxCellVacancyAddress>::projection_demand::<String>() }

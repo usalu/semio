@@ -202,7 +202,7 @@ impl PdfWriteJob{
         if matches!(demand, Ok(false)) { return Ok(idle); }
         let before = cx.fuel_remaining();
         advance_original_scene(cx, idle, |work, effect| {
-            if let Err(error) = demand { return SceneUnit { result: Err(DocumentSceneError::Refused(error)), cpu: 0, semantic: 0, stop: true }; }
+            if let Err(error) = &demand { return SceneUnit { result: Err(DocumentSceneError::Refused(error.clone())), cpu: 0, semantic: 0, stop: true }; }
             if let Err(error) = status { return SceneUnit { result: Err(DocumentSceneError::literal(error)), cpu: 0, semantic: 0, stop: true }; }
             let result = self.advance_step(&mut Storage::Original(work, effect)).map_err(DocumentSceneError::literal);
             work.note_source(true);

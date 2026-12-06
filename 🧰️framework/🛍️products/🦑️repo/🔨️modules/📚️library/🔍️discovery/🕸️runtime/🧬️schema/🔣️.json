@@ -1488,6 +1488,15 @@
         "transformations"
       ],
       "properties": {
+        "sourceCut": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["root", "digest"],
+          "properties": {
+            "root": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+          }
+        },
         "version": {
           "const": 1
         },

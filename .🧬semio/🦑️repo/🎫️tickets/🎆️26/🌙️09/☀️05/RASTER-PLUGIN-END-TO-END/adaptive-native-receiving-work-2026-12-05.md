@@ -1,0 +1,11 @@
+# Adaptive Native Receiving Work
+
+The typed publication caller needs a Work soft maximum, not the full maximum as an indivisible claim. The new adaptive receiving API derives an offer from real unheld Source stock, the genuine held scope remainder, the caller turn and the existing scope control/setup costs. It uses exact scope admission for the resulting offer and supplies that actual amount to the callback. A turn without headroom yields; a Source with no spendable Work returns a typed WorkLimit. Existing exact and non-exact APIs remain unchanged.
+
+The genuine Job Work recipient now records a capacity-only rejected quote when readiness is true and observed plus requested Work exceeds the issued amount. A later accepted quote clears the advisory witness. The adaptive API returns the rejected scope-total quote and whether it exceeds the full genuine source-available Work, independently of the configured soft maximum. The publication caller must use this witness only when its final owner result is Blocked; cancellation, deadline and ordinary turn shortage must not be reclassified as permanent exhaustion.
+
+Language-neutral adaptive stock cases and an actual decoder/Work-recipient witness law were authored with independent SQLite oracles; both oracles passed. Governed rustfmt parsed the edited core Rust files. The Rust laws and mounted runtime remain uncompiled and must pass before this is considered validated.
+
+The Source scope control Work is now an exported constant from the return-budget owner, used by the scope plan, the native receiving headroom and adaptive selection, rather than deriving it backwards from aggregate headroom. The isolated framework laws await exclusive access to the warm `/private/tmp/rx18/f`, `g` and `j` target.
+
+The isolated native framework run subsequently passed: `original-receiving-source` 6/6, `scope-quote` 8/8, the genuine decoder Work-refusal witness 1/1 and the adaptive selector 1/1. Six pre-existing retirement fixture closures were updated to accept their current third Work argument. The mixed scope mode keeps Work exact while preserving the previous soft physical behavior. The controlled f/g/j scratch was released after the tests; mounted Raster validation remains pending.

@@ -72,7 +72,7 @@ impl<'a> CodebaseContext<'a> {
                 let mut folders = Vec::new();
                 let mut files = Vec::new();
                 if !file_path.is_empty() {
-                    let folder = normalize_path(&dir_of(&file_path));
+                    let folder = dir_of(&file_path).into_owned();
                     if folder != "." {
                         let folder_id = if bundle_name.is_empty() { folder.clone() } else { format!("{bundle_name}/{folder}") };
                         folders.push(BreachFolder { id: folder_id, path: folder.clone(), uri: self.codebase.folder_uri(&folder) });
@@ -108,7 +108,7 @@ impl<'a> CodebaseContext<'a> {
         let mut folder_paths: BTreeSet<String> = BTreeSet::new();
         for file in files {
             let bundle_name = self.bundle_for_file(&file.path);
-            let folder = normalize_path(&dir_of(&file.path));
+            let folder = dir_of(&file.path).into_owned();
             if folder == "." {
                 let parent = if root.children.contains_key(&bundle_name) { root.children.get_mut(&bundle_name).expect("bundle node") } else { &mut root };
                 parent.children.insert(file.id.clone(), CbTreeNode { kind: CbTreeNodeKind::File, children: BTreeMap::new() });

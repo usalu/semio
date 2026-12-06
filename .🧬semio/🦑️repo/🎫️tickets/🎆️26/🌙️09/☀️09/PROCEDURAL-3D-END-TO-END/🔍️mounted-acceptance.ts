@@ -7,11 +7,13 @@ import { currentAgentSessionV1, agentSessionEnvironmentV1, systemAncestryV1 } fr
 import { processIdentityOfV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import { loadFrameworkOsPlaygroundCatalog } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎮️playground/📚️catalog/🟦️.ts";
 import { listenerPids } from "./🔍️wgpu-listener.mjs";
-import { launchEnvironment, ownedListener, mountedOptions, holdMountedServer } from "./🔍️mounted-launch-policy.mjs";
+import { launchEnvironment, ownedListener, mountedOptions, mountedDeadlinesV1, mountedWgpuCutArguments, holdMountedServer, scanMountedReadyLog } from "./🔍️mounted-launch-policy.mjs";
+import { parsePreparedWgpuRecord } from "./🔍️canonical-wgpu-identity.mjs";
 import { monitorMountedServer, stopMountedChild, waitMountedCheck } from "./🔍️mounted-cleanup.ts";
 
 const workspace = resolve(process.cwd());
-const {seconds,wgpuOnly,keepServing} = mountedOptions(process.argv.slice(2));
+const {seconds,wgpuOnly,keepServing,wgpuSourceCut,wgpuBuildSeconds} = mountedOptions(process.argv.slice(2));
+const preparedWgpu = wgpuSourceCut !== undefined;
 const session = currentAgentSessionV1();
 const base = { ...launchEnvironment(process.env), ...agentSessionEnvironmentV1(session), SEMIO_WORKSPACE_ROOT: workspace, SEMIO_BUILD_MODE: "prototype", S_LOCAL_ONLY: "1" };
 const generated = join(import.meta.dir, "🗑️generated");
@@ -44,9 +46,10 @@ async function check(args: string[], env: NodeJS.ProcessEnv, deadline: number, o
 const bun = (file: string) => ["tools", "exec", "--light", "bun", "--", join(import.meta.dir, file)];
 async function phase(renderer: "react" | "wgpu") {
   const phaseId = id + "-" + renderer;
-  const after = Date.now(), deadline = after + seconds * 1000, log = join(run, renderer + ".log");
+  const after = Date.now(), buildSeconds = renderer === "wgpu" ? wgpuBuildSeconds : undefined, readinessDeadline = mountedDeadlinesV1(after, seconds, buildSeconds).readiness, log = join(run, renderer + ".log");
+  let deadline = mountedDeadlinesV1(after, seconds, buildSeconds).checks;
   const common = { ...base, SEMIO_PROBE_RUN_ID: phaseId, SEMIO_PROBE_SERVE_AFTER: String(after), SEMIO_PROBE_SERVE_LOG: log, SEMIO_PROBE_DEADLINE: String(seconds) };
-  server = launch(["./📜️script.ts", "dev", "playground", "generation3d", renderer, "prototype"], base, log);
+  server = launch(["./📜️script.ts", "dev", "playground", "generation3d", renderer, "prototype", ...renderer === "wgpu" ? mountedWgpuCutArguments(wgpuSourceCut) : []], base, log);
   const child = server;
   const owned = monitorMountedServer(child);
   try {
@@ -65,17 +68,23 @@ async function phase(renderer: "react" | "wgpu") {
         return ownedListener(pids, systemAncestryV1(process.platform, pids[0], 64), root, processIdentityOfV1(root.pid), listener, after);
       };
       let pid: number | undefined, last: unknown;
-      while (!pid && !interrupted && Date.now() < deadline) {
-        if (owned.failure() || child.exitCode !== null || child.signalCode !== null) throw Error("Fresh WGPU launch exited: " + String(owned.failure() ?? child.exitCode));
-        try {
-          const text = readFileSync(log, "utf8");
-          if (text.includes("WGPU browser ready:")) pid = select();
-        } catch (error) { last = error; }
-        if (!pid) await Bun.sleep(Math.min(1000, Math.max(1, deadline - Date.now())));
-      }
-      if (!pid) throw Error("Owned WGPU listener unavailable: " + String(last));
-      const env = { ...common, SEMIO_PROBE_PID: String(pid), SEMIO_PROBE_PORT: String(port), SEMIO_PROBE_LAUNCH_PID: String(root.pid), SEMIO_PROBE_LAUNCH_START: String(root.startMs) };
-      await check([...bun("native-launch.ts"), ".", "repo", ...bun("wgpu-current-witness.ts")], env, deadline, owned);
+      let cut: string;
+      const logFile = openSync(log, "r");
+      try {
+        const ready = scanMountedReadyLog(logFile);
+        while (!pid && !interrupted && Date.now() < readinessDeadline) {
+          if (owned.failure() || child.exitCode !== null || child.signalCode !== null) throw Error("Fresh WGPU launch exited: " + String(owned.failure() ?? child.exitCode));
+          if (ready()) try { pid = select(); } catch (error) { last = error; }
+          if (!pid) await Bun.sleep(Math.min(1000, Math.max(1, readinessDeadline - Date.now())));
+        }
+        if (!pid) throw Error("Owned WGPU listener unavailable: " + String(last));
+        const readyAt = Date.now();
+        if (buildSeconds !== undefined && readyAt > readinessDeadline) throw Error("Owned WGPU listener readiness deadline expired");
+        deadline = mountedDeadlinesV1(after, seconds, buildSeconds, readyAt).checks;
+        cut = preparedWgpu ? parsePreparedWgpuRecord(readFileSync(logFile, "utf8"), typeof wgpuSourceCut === "string" ? wgpuSourceCut : undefined).sourceDigest : "live";
+      } finally { closeSync(logFile); }
+      const env = { ...common, SEMIO_PROBE_PID: String(pid), SEMIO_PROBE_PORT: String(port), SEMIO_PROBE_LAUNCH_PID: String(root.pid), SEMIO_PROBE_LAUNCH_START: String(root.startMs), SEMIO_PROBE_SOURCE_CUT: cut };
+      if (!preparedWgpu) await check([...bun("native-launch.ts"), ".", "repo", ...bun("wgpu-current-witness.ts")], env, deadline, owned);
       if (select() !== pid) throw Error("WGPU listener changed after source witness");
       await check(bun("🔍️canonical-wgpu-watch.ts"), env, deadline, owned);
       if (select() !== pid) throw Error("WGPU listener changed during acceptance");

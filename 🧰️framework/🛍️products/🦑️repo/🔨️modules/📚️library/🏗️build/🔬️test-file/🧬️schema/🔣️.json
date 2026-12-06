@@ -488,7 +488,7 @@
               ],
               "properties": {
                 "maximumFundedMs": {
-                  "description": "Maximum funding for a Cargo test execution and the separate ceiling for its compile-only preparation.",
+                  "description": "Maximum funding for a Cargo test execution and the idle window of its compile-only preparation: every Cargo compiler-artifact event renews it, up to four times this value in total.",
                   "type": "integer",
                   "minimum": 1800000,
                   "maximum": 7200000

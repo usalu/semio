@@ -3,7 +3,7 @@ import {spawnSync} from "node:child_process";
 import {Database} from "bun:sqlite";
 import {freemem,totalmem} from "node:os";
 import {formatHostCapacityErrorV1,readHostCapacityPolicyV1,resolveHostCapacityLanguageV1,type HostCommandRunnerV1} from "../../🟦️.ts";
-import {observeTreeMegabytesV1,windowsCountersV1,parseDarwinCountersV1,parseLinuxCountersV1,parseProcessTableV1,readHostCountersV1,readHostSampleV1,reduceHostSampleV1,simulatedHostTotalV1,treeMegabytesV1,wholeHostProbeV1} from "../../📡️sampling/🟦️.ts";
+import {effectiveCgroupMemoryV1,observeTreeMegabytesV1,windowsCountersV1,parseDarwinCountersV1,parseLinuxCountersV1,parseProcessTableV1,readHostCountersV1,readHostSampleV1,reduceHostSampleV1,simulatedHostTotalV1,treeMegabytesV1,wholeHostProbeV1} from "../../📡️sampling/🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
@@ -19,7 +19,7 @@ test("Windows counters are the native machine facts: free physical memory bounde
 });
 
 test("Linux counters parse from meminfo, vmstat, PSI and the cgroup v2 limit files exactly",()=>{
- for(const item of fixture.linux)expect(parseLinuxCountersV1(item.meminfo,item.vmstat,item.pressure,item.cgroupMaximum,item.cgroupCurrent,item.fileNr),item.name).toEqual(item.expect as never);
+ for(const item of fixture.linux)expect(parseLinuxCountersV1(item.meminfo,item.vmstat,item.pressure,effectiveCgroupMemoryV1([{maximum:item.cgroupMaximum,current:item.cgroupCurrent}]),item.fileNr),item.name).toEqual(item.expect as never);
 });
 
 test("Counters reduce to one host sample: the worst of the platform level and the free share wins, the container limit caps the host and the swap rate needs a predecessor",()=>{

@@ -1,0 +1,3 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔎️query-verbs/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/🧹️sort-filter-search/🦀️.rs

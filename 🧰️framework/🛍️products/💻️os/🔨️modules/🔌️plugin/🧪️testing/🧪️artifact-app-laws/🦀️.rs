@@ -16,7 +16,6 @@ use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_decl_app::tool_contract::{ArtifactToolFactoryRegistry, TypedOperationResultLane};
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_instance_app::VcsArtifactApp;
-pub use semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission;
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress};
 use store::os_store::backbone::{Backbone, BackboneMessage, MemoryBackbone};
 pub use super::{FixtureUiArena, OriginalFixtureCaller, OriginalFixtureScope, OriginalWorkFixture, receive_persistent_fixture, receive_view_fixture, typing_run, TypingRun};
@@ -131,7 +130,7 @@ pub use super::{FixtureUiArena, OriginalFixtureCaller, OriginalFixtureScope, Ori
 mod fixture_dispatch_steps_and_document_loading;
 pub use fixture_dispatch_steps_and_document_loading::{
     assert_editor_genesis_children_declared, assert_viewer_genesis_children_declared,
-    admit_document_archive_load, admit_document_archive_merge, arm_host_lifetime, arm_host_turn_fuel, arm_host_turn_grant, fixture_end_turn, fixture_next_host_turn, fixture_renew_turn, fixture_succeed_event_stock, HostLifetimeGuard, HostLifetimeStock, HostTurnFuelGuard, HostTurnGrantGuard,
+    admit_document_archive_load, admit_document_archive_merge, arm_host_lifetime, arm_host_turn_fuel, arm_host_turn_grant, fixture_end_turn, fixture_next_host_turn, fixture_renew_turn, settle_framework_reserved_admission, fixture_succeed_event_stock, HostLifetimeGuard, HostLifetimeStock, HostTurnFuelGuard, HostTurnGrantGuard,
     dispatch_fixture_action, dispatch_original_fixture_command, ensure_fixture_cancellation_issuer, FixtureOriginalJob, dispatch_fixture_command, dispatch_fixture_response_action, poll_fixture_media_export, produce_fixture_media, retain_fixture_media_export_result, submit_fixture_media_export, take_fixture_media_export_chunk, drain_maintenance_pressure, export_fixture_media,
     fixture_identity, CallerIdentityWork, fixture_job_outcome, fixture_mounted_policy, fixture_payload_bytes, fixture_pending_effects,
     fixture_progress, fixture_retained_turn, fixture_step, fixture_step_context,

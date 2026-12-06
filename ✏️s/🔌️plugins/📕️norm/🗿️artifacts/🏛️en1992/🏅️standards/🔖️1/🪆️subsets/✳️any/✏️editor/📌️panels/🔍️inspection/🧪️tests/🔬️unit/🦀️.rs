@@ -12,14 +12,12 @@ async fn definition_binds_the_framework_inspection_tab_to_this_body_key() {
     assert!(matches!(definition().group, PanelGroup::Details));
 }
 
-/// 👁️ The config-driven pointer: an out-of-range index falls back to the first check, so both
-/// renders agree for a document whose report has fewer rows than the index.
+/// 👁️ An unknown selected check id renders the unavailable row instead of silently showing the first check.
 #[semio_framework_async_macros::async_test]
-async fn an_out_of_range_selected_index_falls_back_to_the_first_check() {
+async fn an_unknown_selected_check_id_renders_the_unavailable_row_not_the_first_check() {
     let host = NormHost::<En1992Family>::live(semio_s_artifact_norm_en1992_model::En1992Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
-    let first = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, None, semio_ui_locale::Locale::En, None).expect("node assembly"))).expect("json");
-    let clamped = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, Some(9_999), semio_ui_locale::Locale::En, None).expect("node assembly"))).expect("json");
-    assert_eq!(first, clamped);
+    let project = |selected: Option<&str>| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, selected, semio_ui_locale::Locale::En, None).expect("node assembly"))).expect("json");
+    assert_ne!(project(None), project(Some("no-such-check")));
 }
 
 #[semio_framework_async_macros::async_test]

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/norm/results/window-config/mutation/change-selected-check-id/schema.json",
+  "title": "ChangeSelectedCheckId",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [],
+  "properties": {
+    "id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Selected check",
+          "de": "Ausgewählter Nachweis"
+        },
+        "description": {
+          "en": "Stable id of the check shown in the inspection; empty selects the first check.",
+          "de": "Stabile Kennung des in der Prüfansicht gezeigten Nachweises; leer wählt den ersten Nachweis."
+        },
+        "group": "results",
+        "order": 10
+      }
+    }
+  }
+}

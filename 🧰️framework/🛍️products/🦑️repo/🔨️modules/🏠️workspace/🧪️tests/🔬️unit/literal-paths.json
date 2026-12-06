@@ -1,0 +1,31 @@
+{
+  "patterns": [
+    "a/b",
+    "**/🦀️.rs",
+    "**/*.feature",
+    "**/*",
+    "**/",
+    "**/a/b",
+    "**/a?",
+    "**/{a,b}",
+    "**/*/x"
+  ],
+  "paths": [
+    "",
+    "a",
+    "b",
+    "a/b",
+    "a/c/b",
+    "🦀️.rs",
+    "x🦀️.rs",
+    "a/🦀️.rs",
+    "a/x🦀️.rs",
+    ".feature",
+    "a/.feature",
+    "a/deep/x.feature",
+    "z/",
+    "z/x",
+    "z/a/b",
+    "a/b/x"
+  ]
+}

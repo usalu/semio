@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "missing-workspace-build-policy",
+      "errorKind": "NotFound",
+      "english": "Cannot read workspace build policy",
+      "german": "Arbeitsbereich-Baurichtlinie kann nicht gelesen werden"
+    }
+  ]
+}

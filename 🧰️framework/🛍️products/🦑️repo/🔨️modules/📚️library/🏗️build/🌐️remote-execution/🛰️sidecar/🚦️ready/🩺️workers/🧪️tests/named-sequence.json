@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {"name":"verified peer","frames":["row","readiness","complete"],"exit":0,"accepted":true},
+    {"name":"optional selected timings","frames":["row","readiness","recent","complete"],"exit":0,"accepted":true},
+    {"name":"only a ready preview","frames":["row","readiness"],"exit":0,"accepted":false},
+    {"name":"failed process after complete data","frames":["row","readiness","complete"],"exit":2,"accepted":false},
+    {"name":"decoy instead of selected worker","frames":["decoy","readiness","complete"],"exit":0,"accepted":false},
+    {"name":"duplicate selected worker","frames":["row","row","readiness","complete"],"exit":0,"accepted":false},
+    {"name":"another worker's timings","frames":["row","readiness","decoyRecent","complete"],"exit":0,"accepted":false},
+    {"name":"partial readiness","frames":["row","incomplete","complete"],"exit":0,"accepted":false},
+    {"name":"trailing data after terminal","frames":["row","readiness","complete","row"],"exit":0,"accepted":false},
+    {"name":"out of order readiness","frames":["readiness","row","complete"],"exit":0,"accepted":false}
+  ]
+}

@@ -46,13 +46,13 @@
     },
     {
       "id": "nx-exhausted-en",
-      "text": "\n> nx run @teaching/architecture-course:deps-javascript  [local cache]\n\n> nx run @teaching/architecture-course:typecheck\n\n@teaching/architecture-course:typecheck: building\n@teaching/architecture-course:typecheck: /w/a.txt kept changing in all 6 attempts (its bytes changed): another process edits it continuously. Run the command again once the edits have stopped.\n\n NX   Running target typecheck for project @teaching/architecture-course and 3 task(s) they depend on failed\n\nFailed tasks:\n\n- @teaching/architecture-course:typecheck\n\nHint: run the command with --verbose for more details.\n",
+      "text": "\n> nx run @teaching/architecture-course:deps-javascript  [local cache]\n\n> nx run @teaching/architecture-course:typecheck\n\n@teaching/architecture-course:typecheck: building\n@teaching/architecture-course:typecheck: Input observation anchored at @teaching/architecture-course:typecheck reported a change in 6 attempts (one of its inputs changed). Run the command again with fresh inputs.\n\n NX   Running target typecheck for project @teaching/architecture-course and 3 task(s) they depend on failed\n\nFailed tasks:\n\n- @teaching/architecture-course:typecheck\n\nHint: run the command with --verbose for more details.\n",
       "class": "retries-exhausted",
       "disposition": "reobserve"
     },
     {
       "id": "nx-exhausted-de",
-      "text": "\n> nx run @teaching/architecture-course:deps-javascript  [local cache]\n\n> nx run @teaching/architecture-course:typecheck\n\n@teaching/architecture-course:typecheck: building\n@teaching/architecture-course:typecheck: /w/a.txt änderte sich in allen 4 Versuchen (seine Bytes änderten sich): ein anderer Prozess bearbeitet es laufend. Den Befehl erneut ausführen, sobald die Änderungen aufgehört haben.\n\n NX   Running target typecheck for project @teaching/architecture-course and 3 task(s) they depend on failed\n\nFailed tasks:\n\n- @teaching/architecture-course:typecheck\n\nHint: run the command with --verbose for more details.\n",
+      "text": "\n> nx run @teaching/architecture-course:deps-javascript  [local cache]\n\n> nx run @teaching/architecture-course:typecheck\n\n@teaching/architecture-course:typecheck: building\n@teaching/architecture-course:typecheck: Die Eingabeprüfung mit Bezugspunkt @teaching/architecture-course:typecheck meldete in 4 Versuchen eine Änderung (eine ihrer Eingaben änderte sich). Den Befehl mit frischen Eingaben erneut ausführen.\n\n NX   Running target typecheck for project @teaching/architecture-course and 3 task(s) they depend on failed\n\nFailed tasks:\n\n- @teaching/architecture-course:typecheck\n\nHint: run the command with --verbose for more details.\n",
       "class": "retries-exhausted",
       "disposition": "reobserve"
     },
@@ -94,7 +94,7 @@
     },
     {
       "id": "nx-edit-restart-en",
-      "text": "\n> nx run @teaching/architecture-course:typecheck\n\n@teaching/architecture-course:typecheck: building\n@teaching/architecture-course:typecheck: Another process kept editing /w/a.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n@teaching/architecture-course:typecheck: error: script \"repo\" exited with code 75\n\n NX   Running target typecheck for project @teaching/architecture-course and 3 task(s) they depend on failed\n\nFailed tasks:\n\n- @teaching/architecture-course:typecheck\n\nHint: run the command with --verbose for more details.\n",
+      "text": "\n> nx run @teaching/architecture-course:typecheck\n\n@teaching/architecture-course:typecheck: building\n@teaching/architecture-course:typecheck: Another process kept editing /w/a.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n@teaching/architecture-course:typecheck: error: script \"repo\" exited with code 75\n\n NX   Running target typecheck for project @teaching/architecture-course and 3 task(s) they depend on failed\n\nFailed tasks:\n\n- @teaching/architecture-course:typecheck\n\nHint: run the command with --verbose for more details.\n",
       "class": "escaped-concurrent-edit",
       "disposition": "reexec"
     },
@@ -124,7 +124,7 @@
       "expect": "stale",
       "chunks": [
         {
-          "text": "@semio-tech/print:build-report: Another process kept editing /w/a.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "@semio-tech/print:build-report: Another process kept editing /w/a.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
           "text": "[script] {\"owner\":\"repository:build\",\"command\":\"nx:daemon-startup\",\"stage\":\"running\"}\n",
@@ -166,7 +166,7 @@
           "text": "unrelated warning\n"
         },
         {
-          "text": "ile this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "ile this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
           "text": "[script] {\"owner\":\"repository:build\",\"command\":\"nx:daemon-startup\",\"stage\":\"running\"}\n",
@@ -184,7 +184,7 @@
           "repeat": 3
         },
         {
-          "text": "Another process kept editing /w/a.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6)."
+          "text": "Another process kept editing /w/a.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6)."
         }
       ]
     },
@@ -194,7 +194,7 @@
       "expect": "stale",
       "chunks": [
         {
-          "text": "Another process kept editing /w/a.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n",
+          "text": "Another process kept editing /w/a.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n",
           "repeat": 5
         },
         {
@@ -209,214 +209,214 @@
       "expect": "stale",
       "chunks": [
         {
-          "text": "Another process kept editing /w/f0.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f0.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f1.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f1.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f2.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f2.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f3.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f3.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f4.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f4.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f5.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f5.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f6.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f6.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f7.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f7.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f8.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f8.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f9.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f9.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f10.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f10.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f11.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f11.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f12.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f12.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f13.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f13.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f14.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f14.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f15.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f15.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f16.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f16.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f17.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f17.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f18.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f18.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f19.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f19.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f20.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f20.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f21.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f21.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f22.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f22.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f23.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f23.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f24.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f24.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f25.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f25.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f26.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f26.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f27.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f27.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f28.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f28.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f29.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f29.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f30.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f30.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f31.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f31.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f32.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f32.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f33.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f33.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f34.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f34.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f35.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f35.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f36.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f36.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f37.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f37.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f38.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f38.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f39.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f39.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f40.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f40.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f41.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f41.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f42.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f42.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f43.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f43.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f44.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f44.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f45.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f45.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f46.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f46.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f47.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f47.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f48.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f48.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f49.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f49.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f50.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f50.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f51.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f51.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f52.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f52.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f53.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f53.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f54.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f54.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f55.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f55.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f56.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f56.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f57.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f57.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f58.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f58.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f59.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f59.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f60.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f60.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f61.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f61.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f62.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f62.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f63.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f63.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f64.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f64.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f65.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f65.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f66.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f66.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f67.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f67.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f68.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f68.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
-          "text": "Another process kept editing /w/f69.tex while this command read it (its bytes changed). Waiting 250 ms, then starting the command again with a new snapshot (1 of 6).\n"
+          "text": "Another process kept editing /w/f69.tex while this command read it (its bytes changed). Waiting 250 ms, then restarting with a fresh snapshot (1 of 6).\n"
         },
         {
           "text": "[script] {\"owner\":\"repository:build\",\"command\":\"nx:daemon-startup\",\"stage\":\"running\"}\n",

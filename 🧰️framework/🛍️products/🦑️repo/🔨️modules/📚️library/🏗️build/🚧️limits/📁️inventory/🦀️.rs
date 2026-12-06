@@ -18,16 +18,16 @@ fn bound(name: &str) -> usize { PORT[name].as_u64().unwrap() as usize }
 fn unsupported() -> io::Error { io::ErrorKind::Unsupported.into() }
 
 #[derive(Clone)]
-pub(crate) struct Input { pub path: String, pub directory: bool }
+pub struct Input { pub path: String, pub directory: bool }
 
 #[derive(Default)]
-pub(crate) struct Inventory { pub files: Vec<String>, pub manifests: Vec<String>, pub inputs: Vec<Input>, pub truncated: bool }
+pub struct Inventory { pub files: Vec<String>, pub manifests: Vec<String>, pub inputs: Vec<Input>, pub truncated: bool }
 
 fn names(value: &Value) -> impl Iterator<Item = &str> {
     value.as_array().unwrap().iter().map(|one| one.as_str().unwrap())
 }
 
-pub(crate) fn relative(value: &str) -> Option<String> {
+pub fn relative(value: &str) -> Option<String> {
     #[cfg(windows)]
     let path = value.replace('\\', "/");
     #[cfg(windows)]
@@ -79,7 +79,7 @@ fn admitted(root: &Path, path: &str) -> io::Result<Option<Metadata>> {
 }
 
 /// 📖️ Opens a bounded physical publication without following its final path component.
-pub(crate) fn open_file(path:&Path,maximum:u64)->Option<fs::File> {
+pub fn open_file(path:&Path,maximum:u64)->Option<fs::File> {
     let before=path.symlink_metadata().ok()?;
     if !physical(&before)||!before.is_file()||before.len()>maximum{return None;}
     let mut options=OpenOptions::new();
@@ -92,7 +92,7 @@ pub(crate) fn open_file(path:&Path,maximum:u64)->Option<fs::File> {
 }
 
 /// 🔒️ Reads an admitted source within the file size bound.
-pub(crate) fn read_file(root:&Path,path:&str,maximum:u64)->Option<Vec<u8>> {
+pub fn read_file(root:&Path,path:&str,maximum:u64)->Option<Vec<u8>> {
     if !admitted(root,path).ok()??.is_file(){return None;}
     let mut bytes=Vec::new();
     open_file(&root.join(path),maximum)?.take(maximum+1).read_to_end(&mut bytes).ok()?;
@@ -100,7 +100,7 @@ pub(crate) fn read_file(root:&Path,path:&str,maximum:u64)->Option<Vec<u8>> {
 }
 
 /// 📁️ Checks directory custody without traversing links or escaping the checkout.
-pub(crate) fn physical_directory(root:&Path,path:&str)->bool {
+pub fn physical_directory(root:&Path,path:&str)->bool {
     relative(path).and_then(|path|admitted(root,&path).ok().flatten()).is_some_and(|metadata|metadata.is_dir())
 }
 
@@ -109,12 +109,12 @@ fn compare(a: &Input, b: &Input) -> std::cmp::Ordering {
         .cmp(b.path.encode_utf16().chain(b.directory.then_some(b'/' as u16)))
 }
 
-pub(crate) fn collect(root: &Path, paths: &[&str], maximum: usize, cancelled: &dyn Fn() -> bool) -> io::Result<Inventory> {
+pub fn collect(root: &Path, paths: &[&str], maximum: usize, cancelled: &dyn Fn() -> bool) -> io::Result<Inventory> {
     collect_progress(root,paths,maximum,cancelled,&mut |_|{})
 }
 
 /// 🚶️ Reports each bounded interval of physical inventory traversal to its caller.
-pub(crate) fn collect_progress(root:&Path,paths:&[&str],maximum:usize,cancelled:&dyn Fn()->bool,progress:&mut dyn FnMut(usize))->io::Result<Inventory>{
+pub fn collect_progress(root:&Path,paths:&[&str],maximum:usize,cancelled:&dyn Fn()->bool,progress:&mut dyn FnMut(usize))->io::Result<Inventory>{
     let exclusions: HashSet<_> = names(&POLICY["excludedSegments"]).collect();
     let extensions: Vec<_> = names(&POLICY["lines"]["extensions"]).collect();
     let manifest = POLICY["lock"]["manifest"].as_str().unwrap();

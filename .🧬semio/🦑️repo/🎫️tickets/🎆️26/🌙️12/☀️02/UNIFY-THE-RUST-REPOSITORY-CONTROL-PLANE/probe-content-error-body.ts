@@ -1,0 +1,5 @@
+import {httpRemoteExecutionContentV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗄️content/🟦️.ts";
+let pulls=0,cancels=0;const max=64,chunk=new Uint8Array(65536).fill(65);
+const transport=async()=>new Response(new ReadableStream({pull(controller){pulls++;if(pulls<=max)controller.enqueue(chunk);else controller.close();},cancel(){cancels++;}}),{status:507});
+const client=httpRemoteExecutionContentV1({endpoint:"http://fixture",retries:0,fetch:Object.assign(transport,{preconnect:fetch.preconnect})});
+try{await client.write("main",{hash:"a".repeat(64),size:1},new Uint8Array([0]));throw Error("expected refusal");}catch(error){const e=error as {status:number;refusal:{reason:string}};if(e.status!==507||e.refusal.reason!=="A".repeat(512)||(process.argv.includes('--bounded')?(pulls>2||cancels!==1):pulls!==65))throw error;console.log(JSON.stringify({status:e.status,reasonCharacters:e.refusal.reason.length,pulls,deliveredBytes:Math.min(pulls,max)*chunk.length,cancels}));}

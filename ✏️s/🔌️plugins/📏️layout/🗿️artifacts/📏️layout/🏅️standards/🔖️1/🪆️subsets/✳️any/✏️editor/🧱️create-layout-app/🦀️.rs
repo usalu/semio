@@ -138,7 +138,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_describe("rotateSelection", LocalizedLabel::native("Rotates the selected frames by an angle in radians about the centroid of their centres.", "Dreht die ausgewählten Rahmen um einen Winkel im Bogenmaß um den Schwerpunkt ihrer Mittelpunkte."))
             .action_describe("scaleSelection", LocalizedLabel::native("Scales the selected frames by a factor per axis about the centroid of their centres.", "Skaliert die ausgewählten Rahmen um einen Faktor je Achse um den Schwerpunkt ihrer Mittelpunkte."))
             .window_kind_action_refs(LAYOUT_PLAY_WINDOW_BLUEPRINT, vec![
-                "addPage".into(), "patchPage".into(), "patchFrame".into(), "patchDocument".into(), "translateSelection".into(), "rotateSelection".into(), "scaleSelection".into(),
+                "addPage".into(), "patchPage".into(), "patchFrame".into(), "translateSelection".into(), "rotateSelection".into(), "scaleSelection".into(),
             ])
             .interaction(InteractionDefinition {
                 id: LAYOUT_INTERACTION_ELEMENTS.into(),

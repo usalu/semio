@@ -1,0 +1,19 @@
+{
+  "beforeBytes": 0,
+  "requiredBytes": 1048576,
+  "afterBytes": 2097152,
+  "events": [
+    "read-acquired",
+    "low",
+    "read-released",
+    "reclaim",
+    "read-acquired",
+    "compile",
+    "read-released"
+  ],
+  "cancelledEvents": [
+    "read-acquired",
+    "read-released",
+    "reclaim"
+  ]
+}

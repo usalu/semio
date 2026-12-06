@@ -87,6 +87,7 @@
     "gc.imageAbsent": { "en": "Leaving {id}: its compiler image is not mounted", "de": "Überlasse {id}: das Compiler-Image ist nicht eingehängt" },
     "gc.quiet": { "en": "Keeping {path}: touched within the last {minutes} minutes", "de": "Behalte {path}: in den letzten {minutes} Minuten benutzt" },
     "gc.changed": { "en": "Keeping {path}: it changed while collecting", "de": "Behalte {path}: es hat sich während des Einsammelns geändert" },
+    "gc.lanesRetired": { "en": "Retired idle source snapshot lanes to free inodes: {lanes}", "de": "Ruhende Quell-Snapshot-Lanes zur Inode-Freigabe abgezogen: {lanes}" },
     "gc.managed": { "en": "Leaving {id} to {owner}", "de": "Überlasse {id} dem Verwalter {owner}" },
     "gc.owner": { "en": "{owner} reports: {text}", "de": "{owner} meldet: {text}" },
     "gc.summary.apply": { "en": "Removed {count} entries, {bytes} freed, {kept} kept", "de": "{count} Einträge entfernt, {bytes} frei, {kept} behalten" },
@@ -99,6 +100,7 @@
       "en": "The graph image does not exist yet; the collector never creates an image, so there is nothing to collect",
       "de": "Das Graph-Image existiert noch nicht; der Sammler legt nie ein Image an, daher gibt es nichts einzusammeln"
     },
+    "gc.graph.optional.unready": { "en": "The scoped optional recovery of the graph image is not run by the collector: it needs the retained image exclusively and failed the whole run with a receiver that is not ready; the other graph phases reclaim the optional caches", "de": "Die begrenzte optionale Rückgewinnung des Graph-Images läuft nicht im Sammler: sie braucht das gehaltene Image exklusiv und ließ den ganzen Lauf mit einem nicht bereiten Empfänger scheitern; die übrigen Graph-Phasen räumen die optionalen Caches" },
     "gc.graph.running": { "en": "Another graph cache collector is running", "de": "Ein anderer Graph-Cache-Sammler läuft bereits" },
     "gc.graph.enough": { "en": "The graph image has {free} free, at least the target of {target}; nothing to reclaim", "de": "Das Graph-Image hat {free} frei, mindestens das Ziel von {target}; nichts zurückzugewinnen" },
     "gc.graph.plan": { "en": "The graph image has {free} free against a target of {target}; would reclaim optional caches", "de": "Das Graph-Image hat {free} frei bei einem Ziel von {target}; würde optionale Caches zurückgewinnen" },

@@ -70,7 +70,7 @@ export function register(): void {
   core.registerSpatialKernelCommand("energy.energy.constructHullFromCurveAndHeight", core.constructPrismFromCurve);
   core.registerSpatialKernelCommand("energy.energy.constructRoofFrom2PointsAndHeight", core.constructBoxFromPoints);
   core.registerSpatialKernelCommand("energy.energy.constructRoofFromCurveAndHeight", core.constructPrismFromCurve);
-  core.registerSpatialKernelCommand("energy.energy.constructWindowsFrom2PointsAndHeight", core.constructBoxFromPoints);
+  core.registerSpatialKernelCommand("energy.energy.constructWindowsFrom2PointsAndHeight", core.linearPrismOfThickness(0.05));
   core.registerSpatialKernelCommand("energy.energy.constructWindowsFromCurveAndHeight", core.constructPrismFromCurve);
 
   registerStatComputer(ENERGY_DEMAND_STAT_ID, computeEnergyDemandStat);

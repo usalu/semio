@@ -1,0 +1,9 @@
+# Native learned scheduler estimates
+
+An ordinary supported public policy-sized capacity command now validates the original arguments before native supervisor effects and uses the same scheduler forecast as the retained path. The estimate reads a bounded copy of the authored host-capacity history, decays each absolute observation, computes the weighted quantile and margin, and honors the least matching class ceiling when measured. The job limit applies the authored headroom after the host bound. Missing, invalid, foreign-measure and unmeasured history fall back to the requested or minimum floor. The actual capacity owner still books the policy-sized child’s resources independently. Explicit commands retain their exact one-to-one scheduler estimate.
+
+The integrated CLI SHA 98f059b7ab598719ecf096181e6ccc5e50da94c167caf95a20cf44466898495a passed four real public cases against the predecessor and the same exact fixture. The English missing and malformed histories each scheduled at 512 MiB. The German measured history selected a 1,280 MiB learned peak and scheduled at 1,600 MiB. All three native policy children physically booked 512 MiB and exited 7. The German explicit case kept a 64 MiB booking and 64 MiB scheduler estimate. The new supervisor handled all four without a script door in the owner process. Two invalid requests declined native entry before child launch.
+
+The standalone Rust and independent retained TypeScript matched twelve physical histories. This includes overlapping ceilings, class sample minimums, half-life weighting, future timestamps, ratio-only rows and authored headroom. The fixture schemas passed Ajv. The ticket and host-schema test sources compiled for ARM64 Linux musl and AMD64 Windows GNU. Actual public process results were measured on macOS.
+
+The actor paths, physical receipts and exact source material witness are retained under the ticket’s generated directory.

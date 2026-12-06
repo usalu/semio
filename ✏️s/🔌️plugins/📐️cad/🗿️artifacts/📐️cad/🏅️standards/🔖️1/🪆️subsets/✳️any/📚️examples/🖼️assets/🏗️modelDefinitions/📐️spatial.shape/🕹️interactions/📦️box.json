@@ -1857,6 +1857,11 @@
             "height": {
               "kind": "const",
               "value": 0.01
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           }
         ]
@@ -1939,6 +1944,11 @@
             "height": {
               "kind": "const",
               "value": 0.01
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           }
         ]
@@ -1988,6 +1998,11 @@
             "height": {
               "kind": "const",
               "value": 0.01
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           }
         ]
@@ -2050,7 +2065,7 @@
               "segments": [
                 {
                   "kind": "field",
-                  "name": "previewA"
+                  "name": "origin"
                 }
               ]
             },
@@ -2060,13 +2075,18 @@
               "segments": [
                 {
                   "kind": "field",
-                  "name": "previewB"
+                  "name": "corner"
                 }
               ]
             },
             "height": {
               "kind": "const",
               "value": 0.01
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           }
         ]
@@ -2161,6 +2181,11 @@
             "height": {
               "kind": "const",
               "value": 0.01
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           }
         ]
@@ -2210,6 +2235,11 @@
             "height": {
               "kind": "const",
               "value": 0.01
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           }
         ]
@@ -2259,6 +2289,11 @@
             "height": {
               "kind": "const",
               "value": 0.01
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           }
         ]
@@ -2308,6 +2343,11 @@
             "height": {
               "kind": "const",
               "value": 0.01
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           }
         ]
@@ -2361,6 +2401,11 @@
                   "name": "height"
                 }
               ]
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           },
           {
@@ -2417,6 +2462,11 @@
                   "name": "height"
                 }
               ]
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           }
         ]
@@ -2457,6 +2507,11 @@
                   "name": "height"
                 }
               ]
+            },
+            "yaw": {
+              "kind": "path",
+              "root": "context",
+              "segments": [{ "kind": "field", "name": "yaw" }]
             }
           }
         ]
@@ -2497,6 +2552,16 @@
             {
               "kind": "field",
               "name": "height"
+            }
+          ]
+        },
+        "yaw": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "yaw"
             }
           ]
         }

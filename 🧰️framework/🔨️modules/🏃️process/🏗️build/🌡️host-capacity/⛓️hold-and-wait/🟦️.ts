@@ -1,3 +1,4 @@
+import {observedTreeTotalsV1} from "../📏️decision/👁️observation/🟦️.ts";
 import {chargedHostMegabytesV1,hostFloorMegabytesV1,hostGrowthOfV1,hostGrowthParentV1,type HostCapacityPolicyV1,type HostDecisionV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../📏️decision/🟦️.ts";
 
 /** ⛓️ What one resolution of a hold-and-wait looks at: the live grants, the queue, what the decision of this very round said about every request, the memory that is spare right now (the headroom of the evaluation) and the clock. */
@@ -40,7 +41,7 @@ export function resolveHostHoldAndWaitV1(policy:HostCapacityPolicyV1,facts:HostH
 
 /** 🧮️ What this host could give out even if every grant of ours ended right now: the memory above the floor that the host holds free or that our grants hold, within the authored budget share of the machine, and the part of the machine that other applications hold. */
 export function hostPossibleMegabytesV1(policy:HostCapacityPolicyV1,host:Pick<HostSampleV1,"totalMegabytes"|"availableMegabytes">,ledger:readonly Pick<HostGrantV1,"observedMegabytes"|"reservedMegabytes"|"lentSinceMs">[]):Readonly<{floorMegabytes:number;possibleMegabytes:number;foreignMegabytes:number}>{
- const floor=hostFloorMegabytesV1(policy,host),ours=ledger.reduce((sum,grant)=>sum+(grant.lentSinceMs===undefined?grant.observedMegabytes??grant.reservedMegabytes:0),0),drained=Math.min(host.availableMegabytes+ours,host.totalMegabytes);
+ const floor=hostFloorMegabytesV1(policy,host),ours=observedTreeTotalsV1(ledger.filter(grant=>grant.lentSinceMs===undefined),grant=>grant.reservedMegabytes),drained=Math.min(host.availableMegabytes+ours,host.totalMegabytes);
  return Object.freeze({floorMegabytes:floor,possibleMegabytes:Math.max(0,Math.min(drained-floor,Math.floor(Math.max(0,host.totalMegabytes-floor)*policy.memory.budgetBasisPoints/10000))),foreignMegabytes:Math.max(0,host.totalMegabytes-drained)});
 }
 

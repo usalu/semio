@@ -1,0 +1,14 @@
+{
+  "schema": "semio.capacity-retry-position-test/v1",
+  "now": 1800000000000,
+  "rows": [
+    {"name": "absent keeps the arrival time", "head": ["--memory=4096", "--cpu=1"], "queuedSinceMs": null},
+    {"name": "inline value", "head": ["--memory=4096", "--queued-since=1799999000000"], "queuedSinceMs": 1799999000000},
+    {"name": "separate value", "head": ["--queued-since", "1799990000000", "--memory=1024"], "queuedSinceMs": 1799990000000},
+    {"name": "exactly now", "head": ["--memory=1024", "--queued-since=1800000000000"], "queuedSinceMs": 1800000000000},
+    {"name": "the future is refused", "head": ["--memory=1024", "--queued-since=1800000000001"], "queuedSinceMs": "refused"},
+    {"name": "text is refused", "head": ["--memory=1024", "--queued-since=yesterday"], "queuedSinceMs": "refused"},
+    {"name": "negative is refused", "head": ["--memory=1024", "--queued-since=-5"], "queuedSinceMs": "refused"},
+    {"name": "fraction is refused", "head": ["--memory=1024", "--queued-since=1.5"], "queuedSinceMs": "refused"}
+  ]
+}

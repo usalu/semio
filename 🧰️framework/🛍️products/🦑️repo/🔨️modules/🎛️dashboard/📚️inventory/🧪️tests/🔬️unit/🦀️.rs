@@ -23,6 +23,55 @@ fn ids(registry: &Registry) -> Vec<String> { registry.entries().iter().map(|entr
 fn never() -> AtomicBool { AtomicBool::new(false) }
 
 #[test]
+fn known_projection_rechecks_the_configured_catalog() {
+    let root = materialise("catalog-known");
+    let isolated = root.join("catalog");
+    let snapshot = cache_path(&root);
+    let vector: serde_json::Value = serde_json::from_str(include_str!("catalog-failure.json")).unwrap();
+    let file = isolated.join("🚀️playgrounds.json");
+    let variant = format!("removed-playground-{}", std::process::id());
+    let mut rows: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    rows[0]["variant"] = serde_json::json!(variant);
+    std::fs::write(&file, rows.to_string()).unwrap();
+    let command = format!("playground:{variant}");
+    assert!(registry_at_with_catalog(&root, &snapshot, Some(&isolated)).find(&command).is_some());
+    std::fs::remove_file(file).unwrap();
+    let job = start_projected_at(root.clone(), snapshot, false, |registry, _| Some(registry));
+    let Update::Ready(first, phase) = job.receiver.recv_timeout(Duration::from_secs(8)).unwrap() else { panic!("missing known projection") };
+    assert_eq!(phase, Phase::Known.key());
+    assert!(first.find(vector["independent"].as_str().unwrap()).is_some());
+    assert!(first.find(&command).is_none());
+    while !matches!(job.receiver.recv_timeout(Duration::from_secs(8)).unwrap(), Update::Finished) {}
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn damaged_catalog_reports_a_problem_and_recovers_independently() {
+    let root = materialise("catalog-recovery");
+    let publication = root.join("catalog");
+    let catalog = publication.join("🚀️playgrounds.json");
+    let healthy = std::fs::read(&catalog).unwrap();
+    let vector: serde_json::Value = serde_json::from_str(include_str!("catalog-failure.json")).unwrap();
+    let snapshot = cache_path(&root);
+    let check = |registry: Registry| {
+        assert!(registry.find(vector["independent"].as_str().unwrap()).is_some());
+        assert!(registry.find(vector["playground"].as_str().unwrap()).is_none());
+        assert!(registry.problems().iter().any(|problem| problem.file.ends_with("🚀️playgrounds.json")));
+    };
+    std::fs::remove_file(&catalog).unwrap();
+    check(seed_with_catalog(&root, Some(&publication)));
+    for invalid in vector["invalid"].as_array().unwrap() {
+        std::fs::write(&catalog, invalid.as_str().unwrap()).unwrap();
+        check(registry_at_with_catalog(&root, &snapshot, Some(&publication)));
+    }
+    std::fs::write(&catalog, healthy).unwrap();
+    let recovered = registry_at_with_catalog(&root, &snapshot, Some(&publication));
+    assert!(recovered.find(vector["playground"].as_str().unwrap()).is_some());
+    assert!(recovered.problems().is_empty());
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn discovery_reads_manifests_the_graph_the_catalog_and_the_open_tickets_and_nothing_else() {
     let root = materialise("sources");
     let registry = discover_with_catalog(&root,&never(),Some(&root.join("catalog")));
@@ -43,7 +92,7 @@ fn fs_remove(root: &Path) { std::fs::remove_dir_all(root).ok(); }
 #[test]
 fn the_catalog_facts_of_a_playground_are_read_with_the_row() {
     let root = materialise("catalog");
-    let facts = read_playgrounds(Some(&root.join("catalog"))).value;
+    let facts = read_playgrounds(Some(&root.join("catalog"))).unwrap();
     let shell = facts.iter().find(|row| row.variant == "shell").unwrap();
     assert_eq!((shell.hub.as_deref(), shell.data_dir.as_deref(), shell.user_data_dir.as_deref(), shell.local_only, shell.user_react.clone()), (Some("http://127.0.0.1:8787"), Some(".data/shell-base"), Some(".data/shell-user{N}"), true, vec![6072, 6073]));
     assert_eq!(facts.iter().find(|row| row.variant == "cad").unwrap().viewer_path.as_deref(), Some("/?plugin=cad&role=viewer"));
@@ -131,6 +180,25 @@ fn the_walk_enters_neither_hidden_folders_build_output_nor_fixtures() {
 }
 
 #[test]
+fn graph_aliases_follow_manifest_ownership() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🎮️registry/project-aliases.json")).unwrap();
+    let project = |row: &serde_json::Value| ProjectFacts {
+        name: row[0].as_str().unwrap().to_string(), root: row[1].as_str().unwrap().to_string(), ..Default::default()
+    };
+    for case in contract["cases"].as_array().unwrap() {
+        let mut snapshot = Snapshot::default();
+        snapshot.graph.value = contract["graph"].as_array().unwrap().iter().map(project).collect();
+        for (index, row) in case["manifests"].as_array().unwrap().iter().enumerate() {
+            snapshot.manifests.insert(index.to_string(), Manifest { project: Some(project(row)), ..Default::default() });
+        }
+        let facts = snapshot.facts();
+        let actual: Vec<_> = facts.projects.into_iter().map(|project| [project.name, project.root]).collect();
+        assert_eq!(serde_json::json!(actual), case["expected"]);
+        assert_eq!(serde_json::json!(facts.problems.len()), case["conflicts"]);
+    }
+}
+
+#[test]
 fn a_second_project_with_a_taken_name_is_reported_and_never_replaces_the_first() {
     let root = materialise("duplicate");
     write(&root, "🧰️tools/impostor/📋️project.json", &serde_json::json!({ "name": "workspace", "targets": { "alien": {} }, "metadata": { "semio": { "dashboard": { "tools": [{ "id": "alien-tool", "command": ["x"] }] } } } }).to_string());
@@ -154,6 +222,42 @@ fn a_broken_manifest_is_a_problem_naming_its_file_and_costs_nothing_else() {
     assert!(problems.iter().any(|problem| problem.starts_with("🧰️tools/odd/📋️project.json: targets.dev.metadata.semio.dashboard.ready: `port` must be between 1 and 65535")), "{problems:?}");
     assert!(ids(&registry).contains(&"hub:dev".to_string()));
     fs_remove(&root);
+}
+
+#[test]
+fn unchanged_catalogue_keeps_the_projection_across_discovery() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🎮️registry/catalogue-publication.json")).unwrap();
+    for case in contract["cases"].as_array().unwrap() {
+        let root = materialise(case["name"].as_str().unwrap());
+        let snapshot = root.join(".snapshot/commands.json");
+        if case["warm"] == true { registry_at(&root,&snapshot); }
+        if let Some(addition) = case["addition"].as_object() {
+            write(&root,addition["path"].as_str().unwrap(),&addition["manifest"].to_string());
+        }
+        let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let observed = count.clone();
+        let job = start_projected_at(root.clone(),snapshot,false,move |registry,_| {
+            observed.fetch_add(1,Ordering::Relaxed);
+            Some(registry)
+        });
+        let mut phases = Vec::new();
+        loop {
+            match job.receiver.recv_timeout(Duration::from_secs(30)).unwrap() {
+                Update::Ready(registry,phase) => phases.push((phase,registry)),
+                Update::Failed(error) => panic!("{error}"),
+                Update::Finished => break,
+            }
+        }
+        let (first,last) = (phases.first().unwrap(),phases.last().unwrap());
+        let names: Vec<_> = phases.iter().map(|(phase,_)| phase).collect();
+        assert_eq!(serde_json::json!(names),case["phases"],"{}",case["name"]);
+        for (index,pair) in phases.windows(2).enumerate() {
+            assert_eq!(Arc::ptr_eq(&pair[0].1,&pair[1].1),case["generation"][index]==case["generation"][index+1]);
+        }
+        assert_eq!(Arc::ptr_eq(&first.1,&last.1),case["shared"].as_bool().unwrap());
+        assert_eq!(count.load(Ordering::Relaxed) as u64,case["projections"].as_u64().unwrap());
+        fs_remove(&root);
+    }
 }
 
 #[test]
@@ -211,7 +315,7 @@ fn a_partially_published_graph_is_a_problem_per_recorded_plugin_error() {
 fn a_cancelled_discovery_returns_nothing_and_leaves_no_snapshot() {
     let root = materialise("cancel");
     let cancelled = AtomicBool::new(true);
-    assert!(gather(&root, None, &cancelled, &Progress::default(), &mut |_, _| {},Some(&root.join("catalog"))).is_none());
+    assert!(gather(&root, None, &cancelled, &Progress::default(), &mut |_, _, _| {},Some(&root.join("catalog"))).is_none());
     let seeded = discover_with_catalog(&root,&cancelled,Some(&root.join("catalog")));
     assert!(seeded.find("workspace:build").is_some(), "a cancelled discovery falls back to the seed");
     assert!(seeded.find("hub:dev").is_none(), "the seed only knows the root manifest and the playgrounds");

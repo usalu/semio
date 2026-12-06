@@ -155,7 +155,7 @@ fn fem3d_window_config_runtime_isolates_same_kind_instances_and_restores_packs()
                     }
                     let before_example = window_pack_bytes(&packs)?;
                     let reset = dispatch(&mut app, &model_left, Fem3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_fem_3d_io::examples::demo::ID.into() }), 0, scope.cx()).await?;
-                    let [semio_framework::kernel::Effect::LoadDocument { pack, spr }] = reset.effects.as_slice() else {
+                    let [semio_framework::kernel::Effect::LoadDocument { pack, spr } | semio_framework::kernel::Effect::LoadOperationDocument { pack, spr, .. }] = reset.effects.as_slice() else {
                         return Err("FEM example command did not emit one host-owned document load".into());
                     };
                     semio_plugin::artifact_app_laws::load_document(&mut app, &store::os_store::serialization::ArtifactPackFiles { pack: pack.clone(), spr: spr.clone(), ops: String::new() }, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;

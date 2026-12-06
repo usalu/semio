@@ -15,7 +15,7 @@ impl SharedCellRoute{
  /// 📥 Admits the exact original snapshot and address under one Source issuer.
  pub fn receive(snapshot:RetainedCloneRef<'_,XlsxSnapshot>,address:RetainedCloneRef<'_,XlsxCellAddress>,out:&mut Option<Self>,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>>{let before=effect.performed_work();let result=(||{
   if out.is_some(){return Err(fault());}let issuer=effect.work_source_turn().ok_or_else(fault)?.issuer();let(d,w)=Self::receive_quote();if !funded(effect,d,w)?{return Ok(None);}
-  if !effect.performed(1)?{return Err(fault());}let mut mark=progress(size_of::<Option<Self>>());let mut source=None;
+  if !effect.performed(1)?{return Err(fault());}let mut mark=progress(size_of::<Option<Self>>());mark.copied_items=0;let mut source=None;
   let step=StoreCellSource::receive(snapshot,address,&mut source,effect).map_err(|e|carry(e,mark))?;mark=mark.checked_add(step.progress())?;
   if source.is_none(){return Err(fault().with_retained_progress(mark));}*out=Some(Self{snapshot:snapshot.reference_identity(),address:address.reference_identity(),issuer,source,result:None});Ok(Some(mark))
  })();RetainedWorkOutcome{result,work:effect.performed_work()-before}}
@@ -24,7 +24,7 @@ impl SharedCellRoute{
  pub fn advance_quote(&self,maximum:usize)->Result<(RetirementDemand,u64),ValueError>{if self.source.is_none()||self.result.is_some(){return Err(fault());}let budget=maximum.saturating_sub(3).min(128);if budget==0{return Ok((RetirementDemand::default(),0));}let mut d=StoreCellSource::advance_demand(budget)?;d.copy_bytes=d.copy_bytes.checked_add(size_of::<Option<bool>>()).ok_or_else(fault)?;Ok((d,(budget+3) as u64))}
  /// ⏭ Classifies only the same issued location; a shared result is still provisional.
  pub fn advance(&mut self,snapshot:RetainedCloneRef<'_,XlsxSnapshot>,address:RetainedCloneRef<'_,XlsxCellAddress>,maximum:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<SharedCellRouteStep>{let before=effect.performed_work();let result=(||{
-  self.check(snapshot,address,effect)?;let(d,w)=self.advance_quote(maximum)?;if w==0{return Ok(SharedCellRouteStep::NeedWork(Default::default(),4));}if !funded(effect,d,w)?{return Ok(SharedCellRouteStep::Progress(Default::default()));}if !effect.performed(1)?{return Err(fault());}let mark=progress(size_of::<Option<bool>>());
+  self.check(snapshot,address,effect)?;let(d,w)=self.advance_quote(maximum)?;if w==0{return Ok(SharedCellRouteStep::NeedWork(Default::default(),4));}if !funded(effect,d,w)?{return Ok(SharedCellRouteStep::Progress(Default::default()));}if !effect.performed(1)?{return Err(fault());}let mut mark=progress(size_of::<Option<bool>>());mark.copied_items=0;
   let turn=self.source.as_mut().ok_or_else(fault)?.advance(snapshot,address,maximum-1,effect).result.map_err(|e|carry(e,mark))?;let p=mark.checked_add(turn.progress)?;
   Ok(match turn.status{StoreCellSourceStatus::Progress=>SharedCellRouteStep::Progress(p),StoreCellSourceStatus::NeedWork(n)=>SharedCellRouteStep::NeedWork(p,n.saturating_add(1)),StoreCellSourceStatus::UnsupportedSharedString=>{self.result=Some(true);SharedCellRouteStep::Shared(p)},StoreCellSourceStatus::Accepted=>{self.result=Some(false);SharedCellRouteStep::Other(p)},StoreCellSourceStatus::Stale=>{self.result=Some(false);SharedCellRouteStep::Stale(p)},StoreCellSourceStatus::UnsupportedDepth=>{self.result=Some(false);SharedCellRouteStep::UnsupportedDepth(p)}})
  })();RetainedWorkOutcome{result,work:effect.performed_work()-before}}

@@ -131,3 +131,35 @@ fn launcher_pointer_focus_is_synchronized_before_the_next_character() {
         assert_eq!(screen.input, row["expectedText"].as_str().unwrap());
     }
 }
+
+#[test]
+fn task_overview_end_respects_the_current_snapshot() {
+    let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧫️fixtures/⌨️batch/🔣️.json")).unwrap();
+    for case in fixture["pageCases"].as_array().unwrap() {
+        for language in ["en", "de"] {
+            let (mut dashboard, mut tui) = small_view(language);
+            for (position, step) in case["steps"].as_array().unwrap().iter().enumerate() {
+                let sessions = step["page"].as_array().unwrap().iter().map(|id| {
+                    let id = id.as_str().unwrap();
+                    session(id, label("test", id, ""), SessionStatus::Exited, Some(0))
+                }).collect();
+                dashboard.apply(&mut tui, Message::Control(ServerMsg::Sessions { sessions, more: step["more"].as_bool().unwrap() }));
+                if position == 0 {
+                    for action in case["keys"].as_array().unwrap() {
+                        match action.as_str().unwrap() {
+                            "filter" => { press(&mut dashboard, &mut tui, &[ctrl('b'), key('i'), Event::Paste("archive-".into()), named(Key::Enter)]); }
+                            "end" => { press(&mut dashboard, &mut tui, &[named(Key::End)]); }
+                            "escape" => { press(&mut dashboard, &mut tui, &[named(Key::Esc)]); }
+                            "up" => { press(&mut dashboard, &mut tui, &[named(Key::Up)]); }
+                            "disconnect" => { dashboard.apply(&mut tui, Message::Disconnected("fixture".into())); }
+                            _ => panic!("unknown cursor action"),
+                        }
+                    }
+                }
+                dashboard.frame(&mut tui);
+                let focused = dashboard.focused_index(&tui);
+                assert_eq!(dashboard.selected_session_id(focused), step["end"].as_str(), "{} at page {position} in {language}", case["name"]);
+            }
+        }
+    }
+}

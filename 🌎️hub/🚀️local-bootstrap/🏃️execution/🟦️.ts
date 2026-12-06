@@ -6,16 +6,16 @@ import {lstat,mkdir,rm} from "node:fs/promises";
 import {acquireQueuedResourceLease,withResourceLeases,checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
 import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,withContainedIssuedResourceControlV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1,scriptInvocationEnvironment,type ScriptInvocation} from "@semio-tech/process/routing";
 import {recheckCargoLiveOriginV1,withCapturedCargoArtifactsTaskV1,type CapturedCargoArtifactsV1,type CargoLiveOriginProofV1} from "@semio-tech/process/native-build";
-import {captureCheckoutSnapshotV1,checkoutSnapshotBaseV1,checkoutSnapshotPathV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1} from "../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {withCheckoutSnapshotV1,withExistingCheckoutSnapshotV1,checkoutSnapshotPathV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1} from "../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {concurrentEditErrorOfV1,concurrentEditV1,retryOnConcurrentEditV1} from "../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import { withRepositoryPublishedCargoExecutableV1 } from "@semio-tech/repo-lib/cargo";
 import { buildAdmittedCargoArtifactsV1 } from "@semio-tech/process/cargo-test";
 import { readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1 } from "@semio-tech/repo-lib/artifacts";
-import {advanceLocalHubReadinessProgressV1,type LocalHubReadinessProgressV1,captureLocalHubStartV1,localHubHostPolicyV1,advanceLocalHubHostStateV1,LocalHubHostLedgerV1,type LocalHubHostStateV1,type LocalHubStartDataV1} from "../🎛️host/🟦️.ts";
+import {advanceLocalHubReadinessProgressV1,type LocalHubReadinessProgressV1,captureLocalHubStartV1,captureLocalHubRetainedSourceV1,type LocalHubRetainedSourceV1,localHubHostPolicyV1,advanceLocalHubHostStateV1,LocalHubHostLedgerV1,type LocalHubHostStateV1,type LocalHubStartDataV1} from "../🎛️host/🟦️.ts";
 import { terminateOwnedChildTree } from "@semio-tech/process/execution";
 import { randomBytes } from "node:crypto";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -50,7 +50,7 @@ export type LocalHubHostV1=Readonly<{readonly[localHubHostBrand]:true}>;
 export type LocalHubStartOptions=LocalHubStartDataV1;
 /** 📋️ Exposes actual retained Host facts only inside its enrolled consumer. */
 export type LocalHubHostContextV1=Readonly<{invocation:ScriptInvocation;control:ResourceLeaseControl;workspace:string;root:string;dataRoot:string;diagnosticsRoot:string;binaryPath:string;environment:Readonly<Record<string,string|undefined>>}>;
-type HostScopeV1={readonly facts:LocalHubHostContextV1;readonly ledger:LocalHubHostLedgerV1;readonly runs:Set<LocalHubRun>;readonly closing:Map<LocalHubRun,Promise<void>>;readonly runParent:string;readonly maximumOutputBytes:number;readonly maximumOutputLines:number;bodySettled:boolean;live:boolean;state:LocalHubHostStateV1};
+type HostScopeV1={readonly facts:LocalHubHostContextV1;readonly retainedSource?:LocalHubRetainedSourceV1;readonly ledger:LocalHubHostLedgerV1;readonly runs:Set<LocalHubRun>;readonly closing:Map<LocalHubRun,Promise<void>>;readonly runParent:string;readonly maximumOutputBytes:number;readonly maximumOutputLines:number;bodySettled:boolean;live:boolean;state:LocalHubHostStateV1};
 type RunScopeV1={readonly host:HostScopeV1;readonly control:ResourceLeaseControl;readonly child:ChildProcess;readonly runRoot:string;readonly ledger:LocalHubHostLedgerV1;readonly terminal:Promise<void>;terminalFacts?:Promise<Readonly<{status:number|null;signal:NodeJS.Signals|null}>>;readonly identity:Readonly<{dev:bigint;ino:bigint}>;readonly output:Set<Promise<void>>;readonly cleanup:unknown[];terminationRequested:boolean;closed:boolean;finishing:boolean;failurePresent:boolean;failure:unknown;finish?:Promise<void>;timer?:ReturnType<typeof setInterval>;abort:()=>void;expectedTermination?:"graceful"|"crash"};
 const hostSlotsV1=new WeakMap<ScriptInvocation,Set<number>>();
 const localHubHostsV1=new WeakMap<LocalHubHostV1,HostScopeV1>(),localHubRunsV1=new WeakMap<LocalHubRun,RunScopeV1>(),hostFramesV1=new AsyncLocalStorage<Readonly<{host:LocalHubHostV1;control:ResourceLeaseControl}>>();
@@ -401,14 +401,17 @@ export function requireLocalHubHostHandleV1(host:LocalHubHostV1):void{requireLoc
 /** 🧵️ Accepts bounded Host work under its actual carried restriction before effects. */
 export function withLocalHubHostTaskV1<T>(host:LocalHubHostV1,phaseControl:ResourceLeaseControl,body:(context:LocalHubHostContextV1)=>Promise<T>):Promise<T>{const scope=requireLocalHubHostV1(host),current=hostControlV1(host,scope);const actual=narrowerHostControlV1(scope.facts.invocation,current,phaseControl);return scope.ledger.run(()=>withIssuedResourceOperationV1(actual,async()=>{checkResourceLeaseControl(actual);const result=await hostFramesV1.run({host,control:actual},()=>body(Object.freeze({...scope.facts,control:actual})));checkResourceLeaseControl(actual);return result;}));}
 
+/** 🧊️ Borrows only the actual retained Host's source receipt while its Host task is enrolled. */
+export function withRetainedLocalHubSourceV1<T>(host:LocalHubHostV1,phaseControl:ResourceLeaseControl,body:(source:LocalHubRetainedSourceV1)=>Promise<T>):Promise<T>{const scope=requireLocalHubHostV1(host);return withLocalHubHostTaskV1(host,phaseControl,async context=>{const source=scope.retainedSource;if(!source||context.invocation!==scope.facts.invocation||typeof body!=="function")throw Error("Actual retained source Hub Host required");const recheck=async()=>{checkResourceLeaseControl(context.control);if((await requireCheckoutSnapshotRootV1(source.root,context.workspace)).digest!==source.digest)throw Error("Retained Hub source receipt changed");checkResourceLeaseControl(context.control);};await recheck();const result=await body(source);await recheck();return result;});}
+
 function beginLocalHubHostCloseV1(scope:HostScopeV1):void{if(scope.state.phase==="open")scope.state=advanceLocalHubHostStateV1(scope.state,"stop");scope.ledger.stop();for(const run of scope.runs)if(!scope.closing.has(run)){let work:Promise<void>;try{work=finishLocalHub(run);}catch(error){work=Promise.reject(error);}scope.closing.set(run,work);void work.catch(()=>{});}}
 
-async function withLocalHubHostStorageV1<T>(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,binaryPath:string,environment:Readonly<Record<string,string|undefined>>,retainedData:Readonly<{directory:string;environment:Readonly<Record<string,string|undefined>>}>|undefined,body:(host:LocalHubHostV1,context:LocalHubHostContextV1)=>Promise<T>):Promise<T>{
+async function withLocalHubHostStorageV1<T>(invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,binaryPath:string,environment:Readonly<Record<string,string|undefined>>,retainedData:Readonly<{directory:string;environment:Readonly<Record<string,string|undefined>>}>|undefined,body:(host:LocalHubHostV1,context:LocalHubHostContextV1)=>Promise<T>,retainedSource?:LocalHubRetainedSourceV1):Promise<T>{
  requireIssuedResourceControlInvocationV1(phaseControl,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),workspace=authority.repositoryRoot,mode=authority.original.buildMode,root=join(workspace,"🌎️hub"),slots=hostSlotsV1.get(invocation)??new Set<number>();hostSlotsV1.set(invocation,slots);let slot=0;while(slots.has(slot)&&slot<localHubHostPolicyV1().maximumActiveRuns)slot++;if(slot>=localHubHostPolicyV1().maximumActiveRuns)throw Error("Finite retained Hub Host capacity exhausted");slots.add(slot);
  try{return await withRepositoryCacheStoreV1(workspace,"diagnostics",invocation,phaseControl,(store,control)=>withArtifactScratchV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:control,request:{version:1,mode,owner:"hub/host/"+slot}},destination=>withArtifactDestinationTaskV1(destination,invocation,async sink=>{
   const dataRoot=retainedData?.directory??join(sink.directory,"data");if(dataRoot.length>localHubHostPolicyV1().maximumPathUnits)throw Error("Finite local Hub data path required");if(!retainedData)await mkdir(dataRoot);const identity=await lstat(dataRoot,{bigint:true});if(!identity.isDirectory()||identity.isSymbolicLink())throw Error("Actual local Hub data root required");let held:HostScopeV1|undefined,value:T|undefined;const failures:unknown[]=[];
   try{value=await withRequestedIssuedResourceControlV1(sink.control,0,async control=>{
-   const host=Object.freeze({})as LocalHubHostV1,facts=Object.freeze({invocation,control,workspace,root,dataRoot,diagnosticsRoot:sink.directory,binaryPath,environment:Object.freeze({...environment,...retainedData?.environment,...sink.environment})}),scope:HostScopeV1={facts,ledger:new LocalHubHostLedgerV1(),runs:new Set(),closing:new Map(),runParent:sink.directory,maximumOutputBytes:Math.min(localHubHostPolicyV1().maximumOutputBytes,authority.transport.maximumBytes),maximumOutputLines:Math.min(localHubHostPolicyV1().maximumOutputLines,authority.transport.maximumLines),bodySettled:false,live:true,state:Object.freeze({phase:"open",runs:0,pending:0,births:0})};held=scope;localHubHostsV1.set(host,scope);let result:T|undefined;const errors:unknown[]=[];
+   const host=Object.freeze({})as LocalHubHostV1,facts=Object.freeze({invocation,control,workspace,root,dataRoot,diagnosticsRoot:sink.directory,binaryPath,environment:Object.freeze({...environment,...retainedData?.environment,...sink.environment})}),scope:HostScopeV1={facts,...retainedSource?{retainedSource}:{},ledger:new LocalHubHostLedgerV1(),runs:new Set(),closing:new Map(),runParent:sink.directory,maximumOutputBytes:Math.min(localHubHostPolicyV1().maximumOutputBytes,authority.transport.maximumBytes),maximumOutputLines:Math.min(localHubHostPolicyV1().maximumOutputLines,authority.transport.maximumLines),bodySettled:false,live:true,state:Object.freeze({phase:"open",runs:0,pending:0,births:0})};held=scope;localHubHostsV1.set(host,scope);let result:T|undefined;const errors:unknown[]=[];
    try{result=await withLocalHubHostTaskV1(host,control,async context=>{try{return await body(host,context);}finally{beginLocalHubHostCloseV1(scope);}});}catch(error){errors.push(error);}beginLocalHubHostCloseV1(scope);try{await scope.ledger.drain();}catch(error){if(!errors.includes(error))errors.push(error);}const settled=await Promise.allSettled([...scope.closing.values()]);for(const row of settled)if(row.status==="rejected"&&!errors.includes(row.reason))errors.push(row.reason);scope.ledger.close();if(errors.length)throwHubFailuresV1(errors);return result as T;
   });}catch(error){failures.push(error);}
   if(held){held.bodySettled=true;beginLocalHubHostCloseV1(held);const settled=await Promise.allSettled([...held.closing.values()]);for(const row of settled)if(row.status==="rejected"&&!failures.includes(row.reason))failures.push(row.reason);held.live=false;try{held.state=advanceLocalHubHostStateV1(held.state,"close");}catch(error){failures.push(error);}}
@@ -439,12 +442,12 @@ export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,pha
  const authority=readNativeCallerAuthorityV1(invocation.capabilities),workspace=authority.repositoryRoot,owner="🌎️hub/📦️packages/🦀️rust/Cargo.toml",manifest=join(workspace,owner),name=process.platform==="win32"?"os-hub.exe":"os-hub";
  const snapshotOnly=options.snapshotSourceRoot!==undefined;
  if(snapshotOnly&&(options.snapshotSources||options.developmentState||authority.original.buildMode!=="release"))throw Error("Exclusive release snapshot Hub source required");
- let serving=false;
+ let serving=false,retainedSource:LocalHubRetainedSourceV1|undefined;
  const build=async(sourceRoot:string,attemptControl:ResourceLeaseControl=phaseControl)=>{
   let expected:Readonly<{digest:string;bytes:number;permissions:number;observationSha256:string;liveOrigin?:CargoLiveOriginProofV1}>|undefined;
   const pinned=sourceRoot!==workspace,sourceManifest=pinned?checkoutSnapshotPathV1({root:sourceRoot,origin:workspace},manifest):manifest;
-  await buildAdmittedCargoArtifactsV1(sourceManifest,["--bin","os-hub"],workspace,{
-   producer:"artifact",invocation,control:attemptControl,
+  await buildAdmittedCargoArtifactsV1(sourceManifest,authority.original.buildMode==="release"?["--bin","os-hub","--","-C","lto=off"]:["--bin","os-hub"],workspace,{
+   producer:"artifact",invocation,control:attemptControl,...authority.original.buildMode==="release"?{command:"rustc" as const}:{},
    ...(pinned?{sourceRoot,...snapshotOnly?{}:{liveSourceOrigin:{workspace,control:attemptControl}}}:{}),
    consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async view=>{
     const path=view.files.get(name);if(!path||view.owner!==owner||pinned&&!snapshotOnly&&!view.liveOrigin)throw Error("Actual built Hub deliverable required");
@@ -459,14 +462,17 @@ export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,pha
    if(expected.liveOrigin)await recheckCargoLiveOriginV1(expected.liveOrigin,control,expected.observationSha256);
    serving=true;
    return state===undefined
-    ?withLocalHubHostStorageV1(invocation,control,artifact.path,artifact.environment,undefined,body)
+    ?withLocalHubHostStorageV1(invocation,control,artifact.path,artifact.environment,undefined,body,retainedSource)
     :withDevelopmentLocalHubHostStorageV1(invocation,control,state,artifact.path,artifact.environment,body);
   },snapshotOnly?{sourceRoot}:undefined);
   return options.developmentState
    ?withRepositoryDevelopmentStateV1(invocation,attemptControl,(state,statePhase)=>read(statePhase,state))
    :read(attemptControl);
  };
- if(snapshotOnly){const source=resolve(options.snapshotSourceRoot!),base=resolve(checkoutSnapshotBaseV1(workspace)),id=basename(source);if(source!==join(base,id)||realpathSync(source)!==join(realpathSync(base),id))throw Error("Managed checkout snapshot root required");await requireCheckoutSnapshotRootV1(source,workspace);await holdCheckoutSnapshotV1(workspace,id);await requireCheckoutSnapshotRootV1(source,workspace);return build(source);}
+ if(snapshotOnly)return withExistingCheckoutSnapshotV1(workspace,options.snapshotSourceRoot!,phaseControl.signal,async snapshot=>{
+  retainedSource=captureLocalHubRetainedSourceV1({root:snapshot.root,digest:snapshot.digest});
+  return build(snapshot.root);
+ });
  if(!options.snapshotSources)return build(workspace);
  const originalSource=authority.sourceRoot;
  if(originalSource!==workspace){
@@ -479,13 +485,20 @@ export async function withBuiltLocalHubHostV1<T>(invocation:ScriptInvocation,pha
   import("../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts")
  ]);
  const storage=repositoryCargoPreparationStorageV1(workspace,authority.codeRoot),environment=scriptInvocationEnvironment(invocation,{...process.env,SEMIO_CARGO_PREPARATION_STORAGE:JSON.stringify(storage)});
- await withRepositoryCargoPreparationV1(workspace,workspace,invocation,phaseControl,environment,(bounded,phase)=>prepareCargoWorkspaceInvocation(storage,workspace,["build","--manifest-path",manifest,"--bin","os-hub"],workspace,bounded,phase.leaseControl));
  return retryOnConcurrentEditV1("build",async()=>{
   try{
-   const report=(message:string)=>{checkResourceLeaseControl(phaseControl);process.stderr.write("[hub-source] "+message+"\n");};
-    const lease=await acquireQueuedResourceLease({directory:storage.leaseDirectory,resource:`cargo-preparation:${workspace}`,mode:"shared",owner:randomBytes(16).toString("base64url"),signal:phaseControl.signal,control:phaseControl});
-    const snapshot=await captureCheckoutSnapshotV1({workspace,signal:phaseControl.signal,onProgress:event=>report(event.text),onEvent:report}).finally(()=>lease.release());
-   const attempt=await withContainedIssuedResourceControlV1(phaseControl,control=>build(snapshot.root,control));
+   const attempt=await withContainedIssuedResourceControlV1(phaseControl,async control=>{
+    await withRepositoryCargoPreparationV1(workspace,workspace,invocation,control,environment,(bounded,phase)=>prepareCargoWorkspaceInvocation(storage,workspace,["build","--manifest-path",manifest,"--bin","os-hub"],workspace,bounded,phase.leaseControl));
+    const report=(message:string)=>{checkResourceLeaseControl(control);process.stderr.write("[hub-source] "+message+"\n");};
+    const lease=await acquireQueuedResourceLease({directory:storage.leaseDirectory,resource:`cargo-preparation:${workspace}`,mode:"shared",owner:randomBytes(16).toString("base64url"),signal:control.signal,control});
+    let released=false;
+    try{return await withCheckoutSnapshotV1({workspace,signal:control.signal,onProgress:event=>report(event.text),onEvent:report},async snapshot=>{
+     lease.release();released=true;
+     const built=await withContainedIssuedResourceControlV1(control,attemptControl=>build(snapshot.root,attemptControl));
+     if(built.status==="failed")throw built.error;
+     return built.value;
+    });}finally{if(!released)lease.release();}
+   });
    if(attempt.status==="failed")throw attempt.error;
    return attempt.value;
   }catch(error){

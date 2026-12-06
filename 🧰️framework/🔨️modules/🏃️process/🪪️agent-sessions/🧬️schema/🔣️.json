@@ -16,6 +16,7 @@
      "sessionPattern": "^[a-z][a-z0-9]{0,11}$",
      "defaultAgent": "default",
      "defaultSession": "d",
+     "agentEnvironment": "SEMIO_AGENT",
      "clientProcessPattern": "(claude|codex|cursor|windsurf|copilot|antigravity|droid|kiro)",
      "interpreters": [
       "node",

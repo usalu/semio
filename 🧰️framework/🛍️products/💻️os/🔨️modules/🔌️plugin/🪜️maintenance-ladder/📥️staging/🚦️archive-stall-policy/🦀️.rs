@@ -20,6 +20,13 @@ pub fn archive_gate(archive_pending:bool,unit_is_archive:bool,unit_is_archive_de
     if unit_is_archive_dependency||available_items>DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS{ArchiveGate::Run}else{ArchiveGate::Deferred}
 }
 
+/// 🎡️ Ladder positions `0..FIXED_PRIORITY_POSITIONS` are fixed-priority units visited in the same order every pass; every later position rotates with the persisted stage cursor.
+#[doc(hidden)]
+pub const FIXED_PRIORITY_POSITIONS:usize=15;
+
+/// 🎡️ Fairness across passes: a pass that a fixed-priority unit ended with progress is followed by a pass that visits only the rotating stages, so a fixed unit that always reports progress can no longer starve the archive or any other stage; every rotating stage is reached within `2 x stages` passes.
+pub fn ladder_visits_position(previous_pass_won_by_fixed:bool,position:usize)->bool{!previous_pass_won_by_fixed||position>=FIXED_PRIORITY_POSITIONS}
+
 /// ⏳️ Whether the wait has reached its ceiling.
 pub fn archive_wait_expired(waited_us:u64)->bool{waited_us>=DOCUMENT_ARCHIVE_WAIT_CEILING_US}
 
@@ -161,6 +168,34 @@ mod archive_stall_policy_laws{
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_fixed_unit_that_always_progresses_cannot_starve_a_rotating_stage(){
+        for row in cases()["fairness"].as_array().expect("fairness"){
+            let id=row["id"].as_str().unwrap();
+            let (stages,start,target,positions)=(row["stages"].as_u64().unwrap() as usize,row["cursor"].as_u64().unwrap() as usize,row["target"].as_u64().unwrap() as usize,row["positions"].as_u64().unwrap() as usize);
+            let always_progressing_fixed=row["alwaysProgressingFixed"].as_bool().unwrap();
+            let (mut cursor,mut previous_fixed,mut reached)=(start,false,None);
+            for pass in 1..=2*stages{
+                let skip=previous_fixed;
+                previous_fixed=false;
+                for position in 0..positions{
+                    if !ladder_visits_position(skip,position){continue}
+                    if position<FIXED_PRIORITY_POSITIONS{
+                        if always_progressing_fixed&&position==row["fixedPosition"].as_u64().unwrap() as usize{previous_fixed=true;break}
+                        continue
+                    }
+                    let stage=(cursor+position-FIXED_PRIORITY_POSITIONS)%stages;
+                    if stage==target{reached=Some(pass);}
+                    if stage==target||row["everyStageProgresses"].as_bool().unwrap_or(false){cursor=(stage+1)%stages;break}
+                }
+                if reached.is_some(){break}
+            }
+            let pass=reached.unwrap_or_else(||panic!("{id}: the target stage was never visited"));
+            assert!(pass<=row["maximumPasses"].as_u64().unwrap() as usize,"{id}: reached after {pass} passes");
+        }
+        assert!(ladder_visits_position(false,0)&&!ladder_visits_position(true,FIXED_PRIORITY_POSITIONS-1)&&ladder_visits_position(true,FIXED_PRIORITY_POSITIONS));
     }
 
     #[test]

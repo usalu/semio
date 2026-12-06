@@ -8,7 +8,7 @@ import { readRetainedComponentModelV1 } from "../../../../📦️model/👓️re
 import { requirePublishedComponentModelV1, type PublishedComponentModelV1 } from "../../../../📦️model/🟦️.ts";
 import modelSchema from "../../../../📦️model/🧬️schema/🔣️.json" with { type: "json" };
 import { componentBrowserProductsRootV1, type ComponentModuleWorkV1 } from "../../../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts";
-import { verifyBrowserReceiptV1 } from "../../../../🌐️browser-bundle/🏗️materialization/🧾️browser-receipt/🟦️.ts";
+import { verifyInspectedBrowserReceiptV1 } from "../../../../🌐️browser-bundle/🏗️materialization/🧾️browser-receipt/🟦️.ts";
 import { readArtifactBytesV1 } from "../../../../🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
 import { componentModuleOwnerV1 } from "../../../../📇️registry/📦️deployment/🟦️.ts";
 import { COMPONENT_RECEIPT_FILE, encodeComponentReceiptV1 } from "../../../../🖨️describe/🏷️component-receipt/🟦️.ts";
@@ -47,7 +47,7 @@ export async function publishPreparedBrowserCompletionV1(work: ComponentModuleWo
       if (inside(input, completionPath) || inside(completionPath, input)) throw Error("Completion and input artifact roots must be disjoint");
     }
     const requests = [modelRequest, { version: 1 as const, path: browserPath, owner, maximumBytes: policy.maximumOutputBytes, maximumFiles: policy.maximumFiles }, { version: 1 as const, path: byteReceiptPath, owner: byteOwner, maximumBytes: maxReceiptBytes, maximumFiles: 1 }];
-    await withRepositoryArtifactGroupV1({ workspace: work.repoRoot, invocation: work.invocation, storage: store.storage, control: store.control, phaseControl: phase, requests }, group => withRepositoryArtifactGroupTaskV1(group, work.invocation, async held => {
+    await withRepositoryArtifactGroupV1({ workspace: work.repoRoot, invocation: work.invocation, storage: store.storage, control: store.control, phaseControl: phase, requests, retainFileDigests: true }, group => withRepositoryArtifactGroupTaskV1(group, work.invocation, async held => {
       const modelArtifact = held.artifacts.find(row => row.path === modelRequest.path), browser = held.artifacts.find(row => row.path === browserPath), byteReceipt = held.artifacts.find(row => row.path === byteReceiptPath);
       if (!modelArtifact || !browser || !byteReceipt || byteReceipt.files.length !== 1 || byteReceipt.files[0] !== "receipt.json") throw Error("Complete owned browser evidence required");
       const actual = await readRetainedComponentModelV1(intent, modelArtifact);
@@ -56,7 +56,7 @@ export async function publishPreparedBrowserCompletionV1(work: ComponentModuleWo
       const bytes = await readArtifactBytesV1(join(byteReceipt.path, "receipt.json"), maxReceiptBytes, held.control.signal);
       const browserReceipt: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
       const files = new Map(browser.files.map(name => [name, join(browser.path, name)]));
-      if (!await verifyBrowserReceiptV1(files, browserReceipt, identity, held.control.signal)) throw Error("Retained browser byte receipt differs");
+      if (!verifyInspectedBrowserReceiptV1(browser.files, browser.fileDigests, browser.fileBytes, browserReceipt, identity, held.control.signal)) throw Error("Retained browser byte receipt differs");
       for (const [browserName, modelName] of [[COMPONENT_RECEIPT_FILE, modelSchema.definitions.Protocol.const.receipt], [COMPONENT_SOURCES_FILE, modelSchema.definitions.Protocol.const.sources]] as const) {
         const source = files.get(browserName);
         if (!source || sha(await readArtifactBytesV1(source, maxReceiptBytes, held.control.signal)) !== sha(await readArtifactBytesV1(join(actual.root, modelName), maxReceiptBytes, held.control.signal))) throw Error("Browser and model evidence differ");

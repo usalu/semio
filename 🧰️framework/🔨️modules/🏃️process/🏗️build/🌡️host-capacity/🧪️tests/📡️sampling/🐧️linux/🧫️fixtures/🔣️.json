@@ -8,11 +8,143 @@
     {"name": "no membership text", "text": null, "path": null, "controller": "none", "levels": ["/sys/fs/cgroup"]}
   ],
   "effective": [
-    {"name": "an unlimited level constrains nothing", "levels": [{"maximum": "max\n", "current": "10\n"}], "expect": {"maximum": null, "current": null}},
-    {"name": "the tightest remaining room wins", "levels": [{"maximum": "max\n", "current": "10"}, {"maximum": "8589934592\n", "current": "1073741824\n"}, {"maximum": "4294967296", "current": "4294967000"}], "expect": {"maximum": "4294967296", "current": "4294967000"}},
-    {"name": "a v1 limit beyond 2^62 means unlimited", "levels": [{"maximum": "9223372036854771712\n", "current": "5\n"}], "expect": {"maximum": null, "current": null}},
-    {"name": "a limit without a readable current is kept at its full room", "levels": [{"maximum": "1073741824", "current": null}], "expect": {"maximum": "1073741824", "current": null}},
-    {"name": "missing files and noise are skipped", "levels": [{"maximum": null, "current": null}, {"maximum": "abc", "current": "1"}], "expect": {"maximum": null, "current": null}}
+    {
+      "name": "an unlimited level constrains nothing",
+      "levels": [
+        {
+          "maximum": "max\n",
+          "current": "10\n"
+        }
+      ],
+      "expect": {
+        "limit": null,
+        "room": null
+      }
+    },
+    {
+      "name": "the tightest remaining room wins",
+      "levels": [
+        {
+          "maximum": "max\n",
+          "current": "10"
+        },
+        {
+          "maximum": "8589934592\n",
+          "current": "1073741824\n"
+        },
+        {
+          "maximum": "4294967296",
+          "current": "4294967000"
+        }
+      ],
+      "expect": {
+        "limit": 4294967296,
+        "room": 296
+      }
+    },
+    {
+      "name": "a v1 limit beyond 2^62 means unlimited",
+      "levels": [
+        {
+          "maximum": "9223372036854771712\n",
+          "current": "5\n"
+        }
+      ],
+      "expect": {
+        "limit": null,
+        "room": null
+      }
+    },
+    {
+      "name": "an unreadable charge at a finite limit contributes zero known room",
+      "levels": [
+        {
+          "maximum": "1073741824",
+          "current": null
+        }
+      ],
+      "expect": {
+        "limit": 1073741824,
+        "room": 0
+      }
+    },
+    {
+      "name": "missing files and noise are skipped",
+      "levels": [
+        {
+          "maximum": null,
+          "current": null
+        },
+        {
+          "maximum": "abc",
+          "current": "1"
+        }
+      ],
+      "expect": {
+        "limit": null,
+        "room": null
+      }
+    },
+    {
+      "name": "child caps total while parent caps available",
+      "levels": [
+        {
+          "maximum": "4096",
+          "current": "100"
+        },
+        {
+          "maximum": "16384",
+          "current": "16000"
+        }
+      ],
+      "expect": {
+        "limit": 4096,
+        "room": 384
+      }
+    },
+    {
+      "name": "independent minima in reverse order",
+      "levels": [
+        {
+          "maximum": "16384",
+          "current": "16000"
+        },
+        {
+          "maximum": "4096",
+          "current": "100"
+        }
+      ],
+      "expect": {
+        "limit": 4096,
+        "room": 384
+      }
+    },
+    {
+      "name": "saturated usage",
+      "levels": [
+        {
+          "maximum": "100",
+          "current": "112"
+        }
+      ],
+      "expect": {
+        "limit": 100,
+        "room": 0
+      }
+    },
+    {
+      "name": "charge above double integer precision",
+      "levels": [
+        {
+          "maximum": "18014398509481984",
+          "current": "18014398509481983"
+        }
+      ],
+      "expect": {
+        "limit": 18014398509481984,
+        "room": 1
+      }
+    }
   ],
   "cpu": [
     {"rows": ["max 100000\n"], "cores": null},

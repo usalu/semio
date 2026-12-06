@@ -143,6 +143,7 @@ pub(super) fn cargo(file: &str, rules: &Value, read: &mut Read<'_>, absent: &dyn
             }
         }
         [test] => {
+            if !test.get("required-features").items().is_empty() { return None; }
             let name = test.get("name").text()?;
             let path = test.get("path").text()?;
             if quoted_field(&contents, "[[test]]", "name") != Some(name) || quoted_field(&contents, "[[test]]", "path") != Some(path)

@@ -5,6 +5,7 @@ import {join} from "node:path";
 import Ajv from "ajv";
 import {estimateHostPhasesV1,estimateHostRatioV1,hostClassBoundV1,evaluateHostCapacityV1,forecastHostQuietV1,hostFloorMegabytesV1,hostDeclarationKeyV1,hostProfileV1,planHostCapacityV1,quietHostRequestV1,newHostCapacityIdV1,readHostCapacityStatusV1,withHostCapacityV1,readHostCapacityPolicyV1,recordHostForecastV1,scaleHostRequestV1,sizeHostRequestV1,type HostCapacityPolicyV1,type HostEstimateStoreV1,type HostForecastV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
 import {planTestWorkersV1,readTestWorkerPolicyV1,testWorkerFactsV1} from "../../../../🧪️testing/👷️workers/🟦️.ts";
+import {currentSample} from "../../🎫️gate/📖️status/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
@@ -112,9 +113,10 @@ const shared=readHostCapacityPolicyV1({...plain(on),wait:{...on.wait,sampleMaxim
 const controls=()=>({signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 const machine=(total:number,calls:string[],label:string)=>async()=>{calls.push(label);return{host:{version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:total,availableMegabytes:total-4000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10},swappedOutMegabytes:0};};
 
+/** The read-only status query never writes the shared sample (`readHostCapacityStatusV1` passes `persist=false`), so the sharing of the sample file is exercised through `currentSample`, the call that every gate request makes. */
 test("The sample file is shared by every process of the machine, so a process reuses it only when it declares the same machine and never inherits another process's declaration",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"hs-"));roots.push(directory);const calls:string[]=[];
- const status=(environment:Record<string,string>,label:string,total:number)=>readHostCapacityStatusV1({directory,policy:shared,control:controls(),environment,sample:machine(total,calls,label)});
+ const status=async(environment:Record<string,string>,label:string,total:number)=>({host:await currentSample(directory,shared,controls(),{sample:machine(total,calls,label)},environment)});
  const plainHost=(await status({},"plain",32768)).host;expect(plainHost.totalMegabytes).toBe(32768);
  await status({},"plain again",32768);expect(calls,"an undeclared process reuses the fresh sample of an undeclared process").toEqual(["plain"]);
  const small=(await status({SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"16384"},"small",16384)).host;

@@ -1,5 +1,6 @@
 /** 🧾️ Applied mutation witnesses target the same row and value as their snapshot and diff. */
-import { expect, test } from "bun:test";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { expect, runLaws, test } from "../🧰️law-harness/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -9,7 +10,7 @@ import vectors from "../🧫️fixtures/🧾️operation-consistency/🔣️.jso
 const read = (path: string): any => JSON.parse(readFileSync(path, "utf8"));
 
 for (const row of vectors.cases) test(`${row.tag} applies its declared edit`, async () => {
-  const root = join(import.meta.dir, "../../🗿️artifacts", row.artifact, "🏅️standards/🔖️1/🪆️subsets/✳️any");
+  const root = join(import.meta.dirname, "../../🗿️artifacts", row.artifact, "🏅️standards/🔖️1/🪆️subsets/✳️any");
   const fixture = join(root, "🧪️tests/🧫️fixtures/🧬️mutations", row.leaf, "✅apply");
   const mutation = read(join(fixture, "🔣️.mutation.json"));
   const payload = mutation[row.tag];
@@ -30,4 +31,11 @@ for (const row of vectors.cases) test(`${row.tag} applies its declared edit`, as
   const aggregate = read(join(root, "🧬️schema/🧬️mutations/🔣️.json"));
   const twin = await import(pathToFileURL(join(root, "🧬️schema/🧬️mutations/🟦️.ts")).href);
   expect(twin[`parse${aggregate.title}`](mutation)).toEqual(mutation);
+});
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "typed-mutation-changes-declared-row": { subject: () => runLaws([]) },
+  },
 });

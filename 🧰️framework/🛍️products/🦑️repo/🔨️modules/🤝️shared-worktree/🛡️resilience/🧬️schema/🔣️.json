@@ -567,7 +567,8 @@
     "version",
     "blocked",
     "intakeProgress",
-    "materialisationProgress"
+    "materialisationProgress",
+    "publicationProgress"
    ],
    "properties": {
     "version": {
@@ -625,6 +626,12 @@
      "type": "array",
      "items": {
       "$ref": "#/definitions/MaterialisationProgressCase"
+     }
+    },
+    "publicationProgress": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/PublicationProgressCase"
      }
     }
    }
@@ -1059,6 +1066,22 @@
       "$ref": "#/definitions/Failure"
      }
     }
+   }
+  },
+  "PublicationProgressCase": {
+   "description": "A code snapshot publication of `files` files into a store that already holds the intact snapshot (`present`) or not, whose abort signal fires after `abortAfter` progress beats (null: never): the outcome, the beats seen and the `.tmp-` directories left behind.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["name", "files", "present", "abortAfter", "published", "reason", "beats", "leftovers"],
+   "properties": {
+    "name": {"type": "string"},
+    "files": {"type": "integer", "minimum": 1},
+    "present": {"type": "boolean"},
+    "abortAfter": {"type": ["integer", "null"], "minimum": 1},
+    "published": {"type": "boolean"},
+    "reason": {"enum": [null, "present", "aborted"]},
+    "beats": {"type": "integer", "minimum": 0},
+    "leftovers": {"const": 0}
    }
   },
   "MaterialisationProgressCase": {

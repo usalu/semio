@@ -4,6 +4,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSyn
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {hostBootAtV1,prepare,readGrants,writeJson} from "../🎫️gate/📖️status/🟦️.ts";
+import {ownProcessIdentityV1} from "../../../🔖️identity/🟦️.ts";
 import {newHostCapacityIdV1,withHostCapacityV1} from "../🎫️gate/🟦️.ts";
 import {readHostCapacityPolicyV1} from "../📏️decision/🟦️.ts";
 import fixture from "./📊️ledger-update.json";
@@ -20,7 +21,7 @@ test("an unfamiliar ledger row is isolated as a held reservation of its live own
    const directory=prepare(mkdtempSync(join(tmpdir(),"capacity-epoch-")));
    try{
     const boot=hostBootAtV1(directory,now),file=join(directory,"grants",fixture.grant.id+".json");
-    const row={...fixture.grant,pid:item.live||item.shape==="reused"?process.pid:2147483647,admittedAtMs:now,bootAtMs:item.boot==="current"?boot:boot-3600000,...item.shape==="bad-charge"?{reservedMegabytes:"unknown"}:{}};
+    const row={...fixture.grant,pid:item.live||item.shape==="reused"?process.pid:2147483647,startMs:item.live||item.shape==="reused"?ownProcessIdentityV1().startMs:now-3600000,admittedAtMs:now,bootAtMs:item.boot==="current"?boot:boot-3600000,...item.shape==="bad-charge"?{reservedMegabytes:"unknown"}:{}};
     writeFileSync(file,item.shape==="unreadable"?"{":JSON.stringify(row));
     if(item.age==="old")utimesSync(file,new Date(now-policy.wait.staleMilliseconds-1000),new Date(now-policy.wait.staleMilliseconds-1000));
     expect(oracle.get(item.live===null?null:Number(item.live),Number(item.boot==="current"),Number(item.age==="fresh")),item.name).toEqual({held:Number(item.held)});

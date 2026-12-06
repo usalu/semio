@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by curve.circle.", "de": "Typologie, die von curve.circle erzeugt wird." },
     "reuse": { "en": "Typology produced by curve.circle.", "de": "Typologie, die von curve.circle erzeugt wird." }
   },
-  "actions": ["command.finish"],
+  "actions": ["command.finish", "command.addPoint"],
   "interactions": ["curve.circle"],
   "primitiveKinds": ["curve"]
 }

@@ -1,0 +1,9 @@
+# Executable Cargo Source Receipts
+
+The held Cargo Source verifier recomputed the snapshot receipt from content hashes alone. An ordinary physical capture containing `crates/a/check.sh` with execute permission produced the correct mode-aware receipt and was refused, even though its content and paths matched. The unchanged old code reproduced that refusal after the independent oracle accepted the receipt.
+
+The verifier now uses the same canonical UTF-8 snapshot framing as the publisher and reads each executable classification from the held manifest. It also checks the physical selected file’s mode before accepting its SHA-256. A changed execute bit with identical bytes therefore fails. The portable `sha256-path-content-v1` identity remains based on paths and raw content so signatures and issuer/worker comparison use the existing contract. The code reuses the manifest table and the final checked stat instead of copying every row into a second map or re-stating each selected directory.
+
+The maintained physical capture regression runs the existing capture owner and compares both receipt and portable digests against Python SHA-256 calculated from the source files and their execute permissions. It verifies the complete roster and rejects actual execute-bit drift on Unix. The native inventory protocol test now sends the authored version-2 request and verifies its version-3 observations on the frozen `36e656892321` launcher. It checks a successful physical inventory and a changed configuration delta, and an unsupported executable still falls back. The two suites passed 13 tests and 94 assertions. The normal three-root TypeScript check exited zero with exact roots stable and no diagnostics. Windows keeps its declared modeless snapshot convention; this runtime proof ran on macOS and did not connect to an enrolled worker.
+
+[Exact source materials](fleet-cargo-source-mode-materials.txt) · [Fleet signed source audit](native-fleet-signed-source-audit.md)

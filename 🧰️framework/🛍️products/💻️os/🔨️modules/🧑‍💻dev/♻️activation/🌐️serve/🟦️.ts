@@ -1,3 +1,4 @@
+import {receivedServeSelectionV1} from "./🪪️identity/🟦️.ts";
 import {MODULE_SHARD_DIRECTORY} from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 import {SHARD_WORKER_FILE} from "../../../🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️contract/🟦️.ts";
 import {PREVIEW2_VENDOR_RELATIVE} from "../../../🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
@@ -8,6 +9,7 @@ import {scriptCompilerAdmissionControlV1} from "../../../../../../🔨️modules
 import { repositoryCachePartitionRootDataV1, withRepositoryDevelopmentStateV1, withRepositoryDevelopmentStateTaskV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 
 import {frameworkOsViteArtifactInputsV1} from "../../🏗️builder/🌐️vite/📥️artifacts/🟦️.ts";
+import {frameworkOsViteArtifactProducersV1} from "./🏭️producers/🟦️.ts";
 
 
 
@@ -36,7 +38,8 @@ import {ActivationScript} from "../🏃️execution/🟦️.ts";
 
 import {reportServeStagedModuleFreshness} from "../🔍️freshness/🟦️.ts";
 
-import {withDevLocalHubSessionV1} from "../../🚀️local-hub/🎫️session/🟦️.ts";
+import {withDevLocalHubSessionV1,withPrivateDevLocalHubSessionV1} from "../../🚀️local-hub/🎫️session/🟦️.ts";
+import {DEV_LOCAL_HUB_PRIVATE_SESSION_ENV_V1} from "../../🚀️local-hub/🎫️session/🗄️broker/🟦️.ts";
 import {currentAgentSessionV1} from "../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🟦️.ts";
 import {moduleDirectoryName} from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 import {runtimeCatalogBuildInventoryV1} from "../../../🔌️plugin/📇️registry/📖️catalog-view/🟦️.ts";
@@ -52,6 +55,25 @@ import {allocateServeInstancePortV1,claimServeInstanceV1,publishServeInstanceLea
 type ChannelV1=Readonly<{name:string;endpoint:string;secret:string}>;
 type ReceivedServeV1=Readonly<{cut:Readonly<{version:1;sourceRoot:string;sourceDigest:string}>;sourceCut:Readonly<{version:1;sourceDigest:string}>;control:ResourceLeaseControl;executionRoot:string;engineFacet:"default"|"renderer";channel:ChannelV1;demand:ChannelV1}>;
 
+/** 🔤️ Seeds a private instance while the selected font publication remains retained. */
+export async function seedOwnedServeInstanceV1(workspace:string,invocation:import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,layout:import("../🪪️instance/🟦️.ts").ServeInstanceLayoutV1,receipt:import("../🟦️.ts").ActivationReceipt,signal:AbortSignal,received?:ReceivedServeV1){
+ const {withRepositoryCacheStoreV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts");
+ const {withRepositoryArtifactV1,withRepositoryArtifactTaskV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
+ const {frameworkOsViteArtifactPathsV1}=await import("../../🏗️builder/🌐️vite/📥️artifacts/🟦️.ts");
+ const {FONT_ASSET}=await import("../../../../../../🔨️modules/🖼️canvas/🔤️fonts/🟦️.ts");
+ const control=received?createRequestedIssuedResourceControlV1(received.control,0,signal):createRequestedIssuedResourceControlV1(scriptCompilerAdmissionControlV1(invocation,`activation:seed:${layout.variant}`,0),0,signal);
+ if(received){const {requireReceivedPlaygroundCutControlV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts");requireReceivedPlaygroundCutControlV1(invocation,received.cut,received.control);}
+ const products=repositoryCachePartitionRootDataV1(workspace,"products"),selected=received?sourceCutProductsRootV1(products,received.sourceCut):products;
+ const fontPath=frameworkOsViteArtifactPathsV1(selected,layout.profile).fonts;
+ const request=frameworkOsViteArtifactInputsV1(selected,{version:1,mode:layout.profile,renderer:"react",command:"serve",engines:"none"}).find(row=>row.path===fontPath);
+ if(!request)throw Error("Declared serve font artifact required");
+ const modules=runtimeCatalogBuildInventoryV1().moduleDirectories,runtime=developmentRuntimeRoot(workspace,layout.variant,layout.profile,"react",received?.sourceCut);
+ return withRepositoryCacheStoreV1(workspace,"products",invocation,control,(store,phase)=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:phase,request},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{
+  const result=await seedServeInstanceV1(layout,{sourceModuleRoot:builtPluginModulesRootIn(workspace,layout.profile,received?.sourceCut),sourceExtensionsRoot:join(runtime,"extensions"),sourceReceipt:receipt,directoryName:pluginId=>moduleDirectoryName(pluginId,modules),fontAsset:join(artifact.path,FONT_ASSET),signal:artifact.control.signal});
+  await artifact.recheck();return result;
+ })));
+}
+
 class ServeScript extends BundleScript {
   async run(args: string[]): Promise<void> {
     return this.serve(args);
@@ -66,8 +88,11 @@ class ServeScript extends BundleScript {
   async runWithReceivedPlaygroundV1(args:string[],cut:unknown,control:ResourceLeaseControl):Promise<void>{
     const {requireReceivedPlaygroundCutControlV1,requireReceivedPlaygroundCutV1,requireReceivedPlaygroundExecutionRootV1,requireReceivedPlaygroundDemandChannelV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts");
     const {readNativeCallerAuthorityV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
+    const {readOwnedBuildInvocationV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🟦️.ts");
+    const {rootDevPlaygroundRequestV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/📨️playground-request/🟦️.ts");
     requireReceivedPlaygroundCutControlV1(this.invocation,cut,control);const held=requireReceivedPlaygroundCutV1(this.invocation,cut),executionRoot=requireReceivedPlaygroundExecutionRootV1(this.invocation,cut),demand=requireReceivedPlaygroundDemandChannelV1(this.invocation,cut),local=relative(executionRoot,resolve(this.root));
-    if(resolve(this.repoRoot)!==readNativeCallerAuthorityV1(this.invocation.capabilities).repositoryRoot||isAbsolute(local)||local===".."||local.startsWith(".."+sep)||args[0]!=="s"||args[1]!=="react"||(args[2]!=="prototype"&&args[2]!=="release")||args[2]!==readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode)throw Error("Exact received playground source and workspace required");
+    const authority=readNativeCallerAuthorityV1(this.invocation.capabilities),argv=process.argv.slice(2),request=rootDevPlaygroundRequestV1(argv),original=readOwnedBuildInvocationV1(authority.repositoryRoot,this.invocation,argv);
+    if(resolve(this.repoRoot)!==authority.repositoryRoot||isAbsolute(local)||local===".."||local.startsWith(".."+sep)||!receivedServeSelectionV1(request,args,original.buildMode))throw Error("Exact received playground source and workspace required");
     const sourceCut={version:1 as const,sourceDigest:held.sourceDigest},modules=builtPluginModulesRootIn(this.repoRoot,args[2] as "prototype"|"release",sourceCut);
     if(!existsSync(join(modules,PREVIEW2_VENDOR_RELATIVE,".semio-artifact.json"))||!existsSync(join(modules,MODULE_SHARD_DIRECTORY,SHARD_WORKER_FILE))){const {SupportScript}=await import("../../../🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts");const support=join(executionRoot,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript");await new SupportScript(support,this.repoRoot,this.invocation).runWithSourceCutV1([],held);}
     const {withSourceCutViteChannelV1,receivedCutEngineFacetV1}=await import("../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️vite-cut/🟦️.ts");
@@ -105,17 +130,23 @@ class ServeScript extends BundleScript {
     const release = (): void => releaseServeInstanceV1(layout, process.pid);
     process.once("exit", release);
     try {
-    const modules = runtimeCatalogBuildInventoryV1().moduleDirectories;
     console.log(`[dev] checking ${receipt.plugins.length} component packages for this instance`);
-    const staged = await seedServeInstanceV1(layout, { sourceModuleRoot: builtPluginModulesRootIn(this.repoRoot, profile,received?.sourceCut), sourceExtensionsRoot: join(runtime, "extensions"), sourceReceipt: receipt, directoryName: pluginId => moduleDirectoryName(pluginId, modules), signal: this.invocation.control.signal });
+    const staged=await seedOwnedServeInstanceV1(this.repoRoot,this.invocation,layout,receipt,this.invocation.control.signal,received);
     console.log(`[dev] instance ${layout.root}: ${staged.filter(row => row.changed).length} of ${staged.length} components staged`);
     void awaitTcpReady(host, port, { deadlineMs: 600_000, intervalMs: 250 }).then(outcome => { if (outcome === "ready") { publishServeInstanceLeaseV1(layout, { ...lease, state: "serving" }); console.log(`[dev] serving ${variant} for agent ${owner} at ${lease.origin}`); } });
     const phase=received?createRequestedIssuedResourceControlV1(received.control,0):scriptCompilerAdmissionControlV1(this.invocation,`vite:serve:${variant}:${layout.ownerKey}`,0);
     const localOnly=process.env.S_LOCAL_ONLY==="1"||process.env.S_LOCAL_ONLY==="true";
-    await withDevLocalHubSessionV1(this.invocation,phase,{localOnly,...(process.env.S_HUB_URL?{hubUrl:process.env.S_HUB_URL}:{}),...(contribution?.localHub?{provider:contribution.localHub}:{})},async(hub,actualPhase,persistentDirectory)=>{
+    const privateSession=process.env[DEV_LOCAL_HUB_PRIVATE_SESSION_ENV_V1],sessionRequest={localOnly,...(process.env.S_HUB_URL?{hubUrl:process.env.S_HUB_URL}:{}),...(contribution?.localHub?{provider:contribution.localHub}:{})};
+    if(privateSession!==undefined)delete process.env[DEV_LOCAL_HUB_PRIVATE_SESSION_ENV_V1];
+    const connect=(body:Parameters<typeof withDevLocalHubSessionV1<void>>[3])=>{
+      if(privateSession===undefined)return withDevLocalHubSessionV1(this.invocation,phase,sessionRequest,body);
+      if(variant!=="s"||!received)throw Error("Private Hub link requires the exact retained s browser");
+      return withPrivateDevLocalHubSessionV1(this.invocation,phase,privateSession,received.sourceCut.sourceDigest,sessionRequest,body);
+    };
+    await connect(async(hub,actualPhase,persistentDirectory)=>{
     const localHubEnv={S_HUB_URL:"",...hub?.environment};
     const serve = async (control: typeof actualPhase, dataDir?: string) => {
-      await runViteBunxDev(this.invocation,control, this.root, serverArgs, {runtimeChannels:[...(hub?.runtimeChannels??[]),...(lazyPuzzle?[lazyPuzzle]:[]),...(received?[received.channel,received.demand]:[])], artifactInputs: frameworkOsViteArtifactInputsV1(received?sourceCutProductsRootV1(repositoryCachePartitionRootDataV1(this.repoRoot,"products"),received.sourceCut):repositoryCachePartitionRootDataV1(this.repoRoot, "products"), {version:1,mode:profile,renderer:"react",command:"serve",engines:lazyPuzzle||received?.engineFacet==="renderer"?"renderer":facet}), configLoader: "native", config: contribution ? resolveDevContributionFile(received?.executionRoot??this.repoRoot, contribution.viteConfig, contribution.ownerRoot) : "../../🏗️builder/🌐️vite/🟦️.ts", defaultPort: String(port), fixedPort: true, env: { SEMIO_PLUGIN: variant, SEMIO_RENDERER: renderer, SEMIO_BUILD_MODE: profile === "release" ? "release" : "prototype", SEMIO_BRAND: resolved.brand ?? "", VITE_SEMIO_PLUGIN: variant, VITE_SEMIO_RENDERER: renderer, VITE_SEMIO_APP_ID: resolved.appId ?? "", ...frameworkOsLockedPrefsEnv(), ...localHubEnv, ...serveInstanceEnvironmentV1(layout), ...(dataDir === undefined ? {} : { S_DATA_DIR: dataDir }) } });
+      await runViteBunxDev(this.invocation,control, this.root, serverArgs, {runtimeChannels:[...(hub?.runtimeChannels??[]),...(lazyPuzzle?[lazyPuzzle]:[]),...(received?[received.channel,received.demand]:[])], artifactInputs: frameworkOsViteArtifactInputsV1(received?sourceCutProductsRootV1(repositoryCachePartitionRootDataV1(this.repoRoot,"products"),received.sourceCut):repositoryCachePartitionRootDataV1(this.repoRoot, "products"), {version:1,mode:profile,renderer:"react",command:"serve",engines:lazyPuzzle||received?.engineFacet==="renderer"?"renderer":facet}), artifactProducers: frameworkOsViteArtifactProducersV1(received?sourceCutProductsRootV1(repositoryCachePartitionRootDataV1(this.repoRoot,"products"),received.sourceCut):repositoryCachePartitionRootDataV1(this.repoRoot, "products"), {version:1,mode:profile,renderer:"react",command:"serve",engines:lazyPuzzle||received?.engineFacet==="renderer"?"renderer":facet}), configLoader: "native", config: contribution ? resolveDevContributionFile(received?.executionRoot??this.repoRoot, contribution.viteConfig, contribution.ownerRoot) : "../../🏗️builder/🌐️vite/🟦️.ts", defaultPort: String(port), fixedPort: true, env: { SEMIO_PLUGIN: variant, SEMIO_RENDERER: renderer, SEMIO_BUILD_MODE: profile === "release" ? "release" : "prototype", SEMIO_BRAND: resolved.brand ?? "", VITE_SEMIO_PLUGIN: variant, VITE_SEMIO_RENDERER: renderer, VITE_SEMIO_APP_ID: resolved.appId ?? "", ...frameworkOsLockedPrefsEnv(), ...localHubEnv, ...serveInstanceEnvironmentV1(layout), ...(dataDir === undefined ? {} : { S_DATA_DIR: dataDir }) } });
     };
     if (!serveInstanceNeedsLocalDataV1({ profile, connected: hub !== null, dataDir: process.env.S_DATA_DIR, localOnly, hubUrl: process.env.S_HUB_URL })) return serve(actualPhase);
     const serveLocal = async (directory: string, control: typeof actualPhase) => { const dataDir = serveInstanceDataDirectoryV1(directory, layout); mkdirSync(dataDir, { recursive: true }); await serve(control, dataDir); };

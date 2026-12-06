@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-tool-registry"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Tool registry authority, workspace pins and native executable resolution"
+
+[package.metadata.semio]
+role = "framework"
+id = "tool-registry"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+pins = ["dep:semio-framework-filesystem-workspace", "dep:semio-framework-toml-syntax"]
+resolve = ["pins"]
+
+[dependencies]
+semio-framework-filesystem-workspace = { path = "../../../../../📁️filesystem/📝️workspace/📦️packages/🦀️rust", optional = true }
+semio-framework-schema-validator.workspace = true
+semio-framework-toml-syntax = { path = "../../../../../📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust", optional = true }
+serde_json.workspace = true

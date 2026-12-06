@@ -54,7 +54,7 @@ use store::{Stage, STAGE_SCHEMA};
 pub use store::{Input, Interrupt, MAX_BATCH_EVENTS, MAX_BATCH_SIZE, MAX_EVENT_SIZE, Payload, Progress, SCHEMA, Store, StoreError, StoreEvent, Uninterrupted, checksum};
 #[path = "📦️export/🦀️.rs"]
 mod export;
-pub use export::{build_export_snapshot, ExportEntity, ExportSnapshot, ExportSource};
+pub use export::{build_export_snapshot, encode_export_snapshot, ExportEntity, ExportSnapshot, ExportSource};
 #[path = "🔐️server-client/🦀️.rs"]
 mod server_client;
 pub use server_client::{server_addr, server_token, server_whoami};

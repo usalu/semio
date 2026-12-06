@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🧩️ The scene owner's own contribution: the recorded no-oracle decision of its scene projection laws and the packages its generated Rust subject host links.",
+  "oracles": [],
+  "noOracleDecisions": [
+    {
+      "id": "vdi3805-scene-projection-laws",
+      "capabilities": [
+        "vdi3805-1-scene"
+      ],
+      "rationale": "The scene model, its entity kinds, drag handles and focused diagrams are this repository's own vocabulary; no third-party library projects a VDI 3805 snapshot. The crate's own unit tests verify the diagram numbers against independent oracles; the per-entity kind, handle count and diagram count are specification vectors written from the entity model.",
+      "substitutes": [
+        "specification-vectors"
+      ],
+      "coversMutations": false
+    }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-vdi3805-io",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+      "rationale": "📥️ The scene case decodes the committed snapshot JSON with the io crate."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-vdi3805-inferences",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+      "rationale": "⚖️ The scene projection reads the production check report."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-plugin-norm-structural-scene",
+      "path": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/📦️packages/🦀️rust",
+      "rationale": "🎬️ The scene revision stamp is a type of the structural scene crate."
+    }
+  ]
+}

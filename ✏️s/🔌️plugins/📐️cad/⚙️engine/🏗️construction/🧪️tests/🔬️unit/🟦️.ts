@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Vec3 } from "@semio-tech/framework/3d";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import type { SpatialKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
-import { constructBoxFromPoints, constructLinearPrism, constructPrismFromCurve } from "../../🟦️.ts";
+import { constructBoxFromPoints, constructColumn, constructLinearPrism, constructPrismFromCurve } from "../../🟦️.ts";
 
 type Fixture = {
   readonly cases: ReadonlyArray<{ id: string; pointA: Vec3; pointB: Vec3; thickness: number; height: number; volume: number }>;
@@ -110,5 +110,52 @@ describe("constructPrismFromCurve", () => {
     const { kernel, extrusions } = recordingKernel();
     await expect(constructPrismFromCurve(kernel, params)).rejects.toThrow();
     expect(extrusions).toHaveLength(0);
+  });
+});
+
+type CommitCase = { interaction: string; steps: ReadonlyArray<{ point?: Vec3 }>; expect: { objects?: ReadonlyArray<{ origin: Vec3; extent: Vec3; yaw?: number }> } };
+
+const commits = (JSON.parse(readFileSync(new URL("../../../../🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🧪️tests/🧫️fixtures/🧾️interaction-commits/🔣️.json", import.meta.url), "utf8")) as { cases: CommitCase[] }).cases;
+
+function concreteCases(interaction: string) {
+  return commits.filter((row) => row.interaction === interaction).map((row) => {
+    const [a, b] = row.steps.filter((step) => step.point).map((step) => step.point!);
+    return { a: a!, b: b!, object: row.expect.objects![0]! };
+  });
+}
+
+describe("concrete interactions commit the oracle geometry", () => {
+  it("has oracle cases for both", () => {
+    expect(concreteCases("building.wall.placeConcreteWall").length).toBeGreaterThanOrEqual(2);
+    expect(concreteCases("building.mushroomcolumn.placeMushroomColumn").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each(concreteCases("building.wall.placeConcreteWall"))("wall footprint matches oracle corners for $a to $b", async ({ a, b, object }) => {
+    const { kernel, polylines, extrusions } = recordingKernel();
+    await constructLinearPrism(kernel, { pointA: a, pointB: b });
+    const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const u = [Math.cos(object.yaw!), Math.sin(object.yaw!)];
+    const v = [-u[1]!, u[0]!];
+    const [length, thickness, height] = object.extent;
+    expect(span).toBeCloseTo(length, 9);
+    expect(extrusions[0]!.distance).toBeCloseTo(height, 9);
+    const ring = polylines[0]!.slice(0, -1);
+    expect(ring).toHaveLength(4);
+    for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
+      const corner = [object.origin[0] + i * length * u[0]! + j * thickness * v[0]!, object.origin[1] + i * length * u[1]! + j * thickness * v[1]!];
+      expect(ring.some((point) => Math.hypot(point[0] - corner[0]!, point[1] - corner[1]!) < 1e-9)).toBe(true);
+    }
+  });
+
+  it.each(concreteCases("building.mushroomcolumn.placeMushroomColumn"))("column cylinder matches oracle for $a", async ({ a, object }) => {
+    const calls: Array<{ id: string; params: Record<string, unknown> }> = [];
+    const kernel = { async executeCommandDiff(id: string, params: Record<string, unknown>) { calls.push({ id, params }); return { diff: {} }; } } as unknown as SpatialKernel;
+    await constructColumn(kernel, { pointA: a });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.id).toBe("solid.cylinder");
+    const { base, radiusPoint, end } = calls[0]!.params as { base: Vec3; radiusPoint: Vec3; end: Vec3 };
+    expect(base).toEqual(object.origin);
+    expect(radiusPoint[0] - base[0]).toBeCloseTo(object.extent[0] / 2, 9);
+    expect(end[2] - base[2]).toBeCloseTo(object.extent[2], 9);
   });
 });

@@ -64,3 +64,18 @@ test("an ask of this process carries its creation time; an ask written before st
  writeFileSync(join(hostAskDirectoryV1(dir),`${process.pid}.json`),JSON.stringify({...written,startMs:ownProcessIdentityV1().startMs-3_600_000}));
  expect(readHostAsksV1(dir)).toEqual([]);
 });
+
+test("the ask files of dead processes and of stale heartbeats are removed when the asks are read, live and misshapen ones stay",()=>{
+ const dir=temp(),now=9_000_000,asks=hostAskDirectoryV1(dir);mkdirSync(asks,{recursive:true});
+ const row=(pid:number,over:object={})=>({version:1,pid,key:"k"+pid,needMegabytes:1000,alone:true,sinceMs:now-10,updatedMs:now-10,heartbeatMilliseconds:1000,...over});
+ writeFileSync(join(asks,"1.json"),JSON.stringify(row(1)));
+ writeFileSync(join(asks,"2.json"),JSON.stringify(row(2)));
+ writeFileSync(join(asks,"3.json"),JSON.stringify(row(3,{updatedMs:now-1000*P.missedBeats-1})));
+ writeFileSync(join(asks,"4.json"),"{not json");
+ expect(readHostAsksV1(dir,now,pid=>pid!==2).map(ask=>ask.pid)).toEqual([1]);
+ expect(existsSync(join(asks,"1.json"))).toBe(true);
+ expect(existsSync(join(asks,"2.json")),"dead process").toBe(false);
+ expect(existsSync(join(asks,"3.json")),"stale heartbeat").toBe(false);
+ expect(existsSync(join(asks,"4.json")),"a misshapen file is not ours to judge").toBe(true);
+ expect(hostAskClaimV1(readHostAsksV1(dir,now,alive))).toEqual({megabytes:1000,alone:true});
+});

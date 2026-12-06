@@ -259,7 +259,7 @@ const host=(available:number,pressure:"normal"|"warn"|"critical"="normal",swap:n
 const PROBE_AGES:Readonly<Record<string,number>>={c:30,b:20,a:1};
 const probed=(row:HostWardenRowV1):HostWardenRowV1=>{const match=/^warden-probe .*Buffer\.alloc\((\d+)\*1048576.*warden-test-[0-9a-f]+-(\w+)\*\//.exec(row.command);return match===null?row:{...row,memoryKilobytes:(Number(match[1])+11)*1024,elapsedSeconds:PROBE_AGES[match[2]!]??row.elapsedSeconds};};
 const realTable=async():Promise<readonly HostWardenRowV1[]>=>{const done=Bun.spawn(["ps","-A","-ww","-o","pid=,ppid=,pgid=,rss=,state=,etime=,lstart=,args="],{stdout:"pipe",env:{...process.env,LC_ALL:"en_US.UTF-8"}});return parseWardenProcessTableV1(await new Response(done.stdout).text()).map(probed);};
-const quickPolicy:HostWardenPolicyV1={...HOST_WARDEN_POLICY_V1,calmMilliseconds:1,tightMilliseconds:1,victimMinimumMegabytes:0};
+const quickPolicy:HostWardenPolicyV1={...HOST_WARDEN_POLICY_V1,calmMilliseconds:1,tightMilliseconds:1,victimMinimumMegabytes:0,victimDeficitBasisPoints:0,resumeCalmSeconds:0};
 const scripted=(directory:string,phases:readonly HostWardenHostV1[],written:string[],afterTick:(tick:number)=>Promise<void>=async()=>undefined,mode:()=>"observe"|"enforce"=()=>"enforce"):HostWardenPortsV1=>{
  let index=0,tick=0;
  const allowed=()=>new Set(children.map(child=>child.pid));
@@ -641,9 +641,9 @@ test("swap and compressed depth: lines are shares of the physical memory, a fixe
  expect(swapDepthHostWardenV1(policy,memoryCase(9000))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:5735}))).toEqual({depth:1,compressed:0,source:"swap-used",compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:9012}))).toEqual({depth:2,compressed:0,source:"swap-used",compressedSource:null});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:5900,pressure:"warn"}))).toEqual({depth:2,compressed:2,source:"compressed",compressedSource:"compressed"});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:4920,pressure:"warn"}))).toEqual({depth:1,compressed:1,source:"compressed",compressedSource:"compressed"});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:4800,pressure:"warn"}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:5900,pressure:"critical"}))).toEqual({depth:2,compressed:2,source:"compressed",compressedSource:"compressed"});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:4920,pressure:"critical"}))).toEqual({depth:1,compressed:1,source:"compressed",compressedSource:"compressed"});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:4800,pressure:"critical"}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3000,swapFreeMegabytes:1500}))).toEqual({depth:2,compressed:0,source:"swap-share",compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3000,swapFreeMegabytes:1500,swapVolumeFreeMegabytes:60000}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:null,compressedMegabytes:null}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
@@ -653,12 +653,16 @@ test("swap and compressed depth: lines are shares of the physical memory, a fixe
  expect(swapDepthHostWardenV1(policy,memoryCase(5664,{swapUsedMegabytes:2650,swapFreeMegabytes:421,swapVolumeFreeMegabytes:20000})),"the live macOS 16 GiB sample: allocated swap pages, the volume can grow, memory to spare is no danger").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(2000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:60000})),"tight memory above the guard line caps the free-swap danger at guard depth").toEqual({depth:1,compressed:1,source:"swap-free",compressedSource:"swap-free"});
  expect(swapDepthHostWardenV1(policy,memoryCase(3000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:60000})),"available memory above the resume line: the free swap is no signal").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:5000})),"the volume cannot grow by one more swap file above the reserve: danger whatever the memory").toEqual({depth:2,compressed:2,source:"swap-share",compressedSource:"swap-free"});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:null})),"an unknown volume cannot grow").toEqual({depth:2,compressed:2,source:"swap-share",compressedSource:"swap-free"});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:5000})),"a full but idle swap that cannot grow with memory to spare, normal pressure and no swap-out is calm for swap-free").toEqual({depth:2,compressed:0,source:"swap-share",compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:5000,swapOutMegabytesPerSecond:100})),"the volume cannot grow and the swap is written out at the active rate: danger").toEqual({depth:2,compressed:2,source:"swap-share",compressedSource:"swap-free"});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:5000,pressure:"warn"})),"the volume cannot grow and the OS pressure is elevated: danger").toEqual({depth:2,compressed:2,source:"swap-share",compressedSource:"swap-free"});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:null,swapOutMegabytesPerSecond:1})),"an unknown volume cannot grow, a trickle of swap-out is no signal").toEqual({depth:2,compressed:0,source:"swap-share",compressedSource:null});
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:3060,swapFreeMegabytes:160,swapVolumeFreeMegabytes:null,swapOutMegabytesPerSecond:64})),"an unknown volume cannot grow and swap-out reaches the active rate").toEqual({depth:2,compressed:2,source:"swap-share",compressedSource:"swap-free"});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{swapUsedMegabytes:4,swapFreeMegabytes:16}))).toEqual({depth:0,compressed:0,source:null,compressedSource:null});
  expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:8260})),"sticky compressed memory alone on a healthy host is no signal").toEqual({depth:0,compressed:0,source:null,compressedSource:null});
- expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:8260,swapOutMegabytesPerSecond:100})).compressed,"with active swap-out it counts").toBe(2);
- expect(swapDepthHostWardenV1(policy,memoryCase(1000,{compressedMegabytes:8260})).compressed,"with available memory under the guard line it counts").toBe(2);
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:8260,swapOutMegabytesPerSecond:100})).compressed,"with active swap-out alone it does not count").toBe(0);
+ expect(swapDepthHostWardenV1(policy,memoryCase(9000,{compressedMegabytes:8260,swapOutMegabytesPerSecond:100,compressedGrowthMegabytesPerMinute:300})).compressed,"with active swap-out and a growing compressed memory it counts").toBe(2);
+ expect(swapDepthHostWardenV1(policy,memoryCase(1000,{compressedMegabytes:8260,compressedGrowthMegabytesPerMinute:300})).compressed,"with available memory under the guard line and a growing compressed memory it counts").toBe(2);
 });
 
 test("the alarm names a deep swap or compressed memory as the trigger, and a cap kill names the cap, in both languages",()=>{
@@ -671,7 +675,7 @@ test("the alarm names a deep swap or compressed memory as the trigger, and a cap
  };
  const swap=words(memoryCase(2300,{swapUsedMegabytes:6000}),"guard");
  expect(swap.trigger).toBe("swap-used");expect(swap.en).toContain("swap in use is above its line");expect(swap.de).toContain("der belegte Swap liegt über seiner Linie");
- const compressed=words(memoryCase(1500,{compressedMegabytes:12000}),"danger");
+ const compressed=words(memoryCase(1500,{compressedMegabytes:12000,compressedGrowthMegabytesPerMinute:300}),"danger");
  expect(compressed.trigger).toBe("compressed");expect(compressed.en).toContain("compressed memory is above its danger line");expect(compressed.de).toContain("der komprimierte Speicher liegt über seiner Gefahrenlinie");
  const share=words(memoryCase(1500,{swapUsedMegabytes:3000,swapFreeMegabytes:1500}),"danger");
  expect(share.trigger).toBe("swap-share");expect(share.en).toContain("share of the swap in use");
@@ -1320,10 +1324,10 @@ test("MOUNTED: churn: a resident graph service host whose slice worker queues at
  expect(gone.signals.filter(entry=>entry.startsWith("SIGTERM")),"the same tree with no request and no grant is ended after the claim time once the host lacks memory").toContain("SIGTERM:11");
 });
 
-test("MOUNTED: a graph service whose launcher holds a fresh standing claim is never claimed, ended or signalled, even at guard with every claim refused; the same tree without the claim is ended",async()=>{
- const run=async(claimed:boolean)=>{
+test("MOUNTED: a graph service whose launcher holds a fresh standing claim is never claimed, ended or signalled, even at guard with every claim refused; the same tree without the claim is a service too and needs none, a tree whose launcher is no service is ended",async()=>{
+ const run=async(claimed:boolean,launcher:string="/Users/dev/.cache/b/t/m/bun/90987a3a/bun /w/repo service host run")=>{
   const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[];let clock=Date.now();
-  const rows=():readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,60,"/Users/dev/.cache/b/t/m/bun/90987a3a/bun /w/repo service host run"),...serviceHostRows().slice(1).map(row=>row.pid===11?{...row,parent:10}:row)];
+  const rows=():readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,60,launcher),...serviceHostRows().slice(1).map(row=>row.pid===11?{...row,parent:10}:row)];
   const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(1200),table:async()=>rows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
   if(claimed)claimHostWardenSubjectV1(10,{grantMegabytes:1536,stopped:false,owner:"graph-service",infrastructure:true},base,clock);
   await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0,claimMaximumMilliseconds:3600000},grants:()=>[],maxTicks:8,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
@@ -1332,7 +1336,10 @@ test("MOUNTED: a graph service whose launcher holds a fresh standing claim is ne
  const held=await run(true);
  expect(held.signals.filter(entry=>entry.startsWith("SIGTERM")||entry.startsWith("SIGKILL")),"the service is never ended").toEqual([]);
  expect(held.asked).toEqual([]);
- expect((await run(false)).signals.filter(entry=>entry.startsWith("SIGTERM")),"no claim, no grant: ended at guard").toContain("SIGTERM:11");
+ const bare=await run(false);
+ expect(bare.signals.filter(entry=>entry.startsWith("SIGTERM")||entry.startsWith("SIGKILL")),"a graph service needs no claim: never ended").toEqual([]);
+ expect(bare.asked,"no claim is asked for a service").toEqual([]);
+ expect((await run(false,"/Users/dev/.cache/b/t/m/bun/90987a3a/bun /w/repo script run")).signals.filter(entry=>entry.startsWith("SIGTERM")),"no claim, no grant, no service: ended at guard").toContain("SIGTERM:11");
 });
 
 test("the waiters of the capacity gate are the pids of its pending requests, never the claims of the warden itself",()=>{
@@ -1349,8 +1356,8 @@ const repoCommandRows=():readonly HostWardenRowV1[]=>[rowOf(1,0,1,"/sbin/launchd
 
 test("MOUNTED: the bun --eval worker of a repo command that holds its own grant is never claimed, ended or signalled, even on a host that refuses every claim; without the grant of the command the same worker is cancelled",async()=>{
  const run=async(grants:boolean)=>{
-  const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[];let clock=0;
-  const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(1200),table:async()=>repoCommandRows(),signal:(pid,name)=>{signals.push(`${name}:${pid}`);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
+  const base=fresh(),directory=join(base,"warden"),signals:string[]=[],asked:string[]=[],stopped=new Set<number>();let clock=0;
+  const ports:HostWardenPortsV1={directory,now:()=>clock,write:()=>undefined,mode:()=>"enforce",sample:async()=>memoryCase(1200),table:async()=>repoCommandRows().map(row=>({...row,stopped:stopped.has(row.pid)})),signal:(pid,name)=>{signals.push(`${name}:${pid}`);if(name==="SIGSTOP")stopped.add(pid);else if(name==="SIGCONT")stopped.delete(pid);},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(`${request.kind}:${request.pid}`);return "refused";}};
   await runHostWardenLoopV1({ports,policy:{...quickPolicy,capMilliseconds:0,unadmittedClaimSeconds:25,unadmittedCancelMinimumMegabytes:0},grants:()=>grants?[{id:"gcache",pid:11,reservedMegabytes:2048}]:[],maxTicks:6,code:"fake",platform:"linux",workspaces:["/Users/dev"]});
   return{signals,asked};
  };

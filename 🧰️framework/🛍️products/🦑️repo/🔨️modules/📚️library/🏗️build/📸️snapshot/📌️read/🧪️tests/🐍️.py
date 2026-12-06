@@ -6,7 +6,7 @@ for row in fixture["bindings"]:
     base, receipt = row.get("candidate", "live"), row["receipt"]
     frozen = receipt and receipt["mode"] == "root"
     matched = receipt and (base == "lane" or not frozen and base == receipt["live"])
-    bind = bool(matched and receipt["consistent"] and receipt["marker"] == fixture["digest"])
+    bind = bool(matched and (receipt["consistent"] or frozen) and receipt["marker"] == fixture["digest"])
     out["bindings"][row["id"]] = {"root": receipt["live"] if bind else base, "snapshot": bind}
 for row in fixture["workers"]:
     out["workers"][row["id"]] = {"root": "live", "sourceRoot": "lane" if row["snapshot"] else None}

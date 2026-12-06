@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Public Semio Task Cache Status",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "command": ["cache", "status"],
+        "tool": "semio",
+        "flags": {"tool": "--tool", "tasks": "--tasks", "json": "--json", "language": "--lang"},
+        "timeoutMilliseconds": 2000,
+        "buildEntry": {
+          "script": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts",
+          "prefix": ["repo"]
+        },
+        "declarations": {
+          "backends": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔌️backends/📋️registry/🔣️.json",
+          "engine": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🧬️schema/🔣️.json",
+          "budget": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json",
+          "ledger": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json",
+          "storage": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json",
+          "image": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json",
+          "adapter": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🔌️backend/🟦️.ts",
+          "store": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🗄️store/🟦️.ts"
+        }
+      }
+    },
+    "Report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "tool", "available", "directory", "entries", "bytes"],
+      "properties": {
+        "version": {"const": 1},
+        "tool": {"const": "semio"},
+        "available": {"const": true},
+        "directory": {"type": "string", "minLength": 1},
+        "entries": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+        "bytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991}
+      }
+    }
+  }
+}

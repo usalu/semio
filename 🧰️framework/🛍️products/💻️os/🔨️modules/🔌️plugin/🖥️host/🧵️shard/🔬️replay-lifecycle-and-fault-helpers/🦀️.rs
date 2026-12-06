@@ -16,7 +16,7 @@ pub fn exercise_replay_lifecycle_trace(events: &[String]) -> Result<ReplayLifecy
     let kind = "relay.lifecycle.fixture".to_string();
     let input = Vec::new();
     let request = JobReplayRequest::from_spawn(&kind, &input);
-    let authority = JobTurn { job, operation: JobOperation { operation: 1, base_revision: 0, generation: 1, preview_sequence: 0, seed: 1 }, step_sequence: 0 };
+    let authority = JobTurn { job, operation: JobOperation { operation: 1, base_revision: 0, generation: 1, preview_sequence: 0, seed: 1 }, step_sequence: 0, crossings: 0 };
     let mut replay_seeds = vec![Some(MountedReplaySeed::new(actor, job, authority, request, JobPlacement::Inline, kind, input).map_err(|_| "replay lifecycle fixture admission refused".to_string())?)];
     let mut running_jobs = BTreeSet::new();
     let mut job_turns = HashMap::new();

@@ -1,0 +1,76 @@
+{
+  "now": 200000,
+  "request": {
+    "id": "mine",
+    "operation": "cargo-check",
+    "priority": "batch"
+  },
+  "budget": 10000,
+  "need": 1536,
+  "wanted": 2048,
+  "rows": [
+    {
+      "id": "idle",
+      "operation": "command",
+      "held": 0
+    },
+    {
+      "id": "linker",
+      "operation": "cargo-LINK",
+      "held": 1700
+    },
+    {
+      "id": "foreground",
+      "operation": "run",
+      "priority": "interactive",
+      "label": "final",
+      "held": 2000
+    },
+    {
+      "id": "mine",
+      "operation": "run",
+      "held": 2600
+    },
+    {
+      "id": "lent",
+      "operation": "final",
+      "held": 4000,
+      "lent": true
+    },
+    {
+      "id": "foreign",
+      "operation": "run",
+      "held": 4000,
+      "foreign": true
+    }
+  ],
+  "waiters": [
+    {
+      "id": "mine",
+      "operation": "link",
+      "arrived": 1
+    },
+    {
+      "id": "later",
+      "operation": "run",
+      "label": "pré-final",
+      "arrived": 80000
+    },
+    {
+      "id": "user",
+      "operation": "link",
+      "priority": "interactive",
+      "arrived": 2
+    }
+  ],
+  "expected": {
+    "highMemoryHeldMegabytes": 1700,
+    "highMemoryRunning": 1,
+    "interactiveHeldMegabytes": 2000,
+    "generalHeldMegabytes": 0,
+    "runningTotal": 3,
+    "oldestHighMemoryWaitMilliseconds": 120000,
+    "roomMegabytes": 6300,
+    "reason": "starved-high-memory-drain"
+  }
+}

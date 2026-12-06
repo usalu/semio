@@ -1,7 +1,6 @@
-@capability-en1992-1-evaluate
-@oracle-en1992-1-compliance-independent
-@comparison-numerical-v1
-
+@capability-en1992-1-scene
+@no-oracle-en1992-scene-projection-laws
+@comparison-ordered-json-v1
 Feature: EN 1992 structural scene
   The pure projection of the reinforced-concrete snapshot and its check report to a locale-free structural scene, its diagrams and its drag handles.
   The numbers come from the stdlib-only Python oracle in the oracles folder.
@@ -20,3 +19,17 @@ Feature: EN 1992 structural scene
   - the tying system case draws the ties of EN 1992-1-1 9.10: Given a DT-14 case with the span 6 m Then four peripheral, three internal and four column or wall tie entities stand on the slab, the tie of the case is drawn full and the others ghosted, and the diagram "tying-forces" marker equals the utilisation of the check and drags the span
   - the prestress limit diagram agrees with A-16: Given a prestressed beam When the diagram "prestress-limit" is projected Then the marker utilisation equals that of the check and its height over the limit equals the utilisation
   - the integrity matrix marks dangling references: Given a member whose reinforcement grade id is not declared Then the diagram "integrity" shows one error marker and the member carries an integrity label
+
+  The rows below are specification vectors of the production projection: each names one entity of the committed default document and the kind, drag handle count and diagram count its scene projection, handle set and focused diagrams must give. The remaining assertions above stay with the Rust unit tests of the scene crate.
+
+  @id-scene-law
+  @level-quick
+  @mode-conformance
+  Scenario Outline: the entity <entity> of the default document projects to its kind, handles and diagrams
+    Given the committed document shared://📄️documents/📍️default/🔣️.json
+    When the scene is projected
+    Then entity "<entity>" is of kind "<kind>" with <handles> handles and <diagrams> diagrams
+    Examples:
+      | id | entity | kind | handles | diagrams |
+      | wall-W1 | wall-W1 | solid | 0 | 0 |
+      | anc-1 | anc-1 | solid | 0 | 0 |

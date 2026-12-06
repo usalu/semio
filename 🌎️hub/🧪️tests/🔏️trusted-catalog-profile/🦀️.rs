@@ -155,7 +155,7 @@ async fn verified_gis_map_profile(root: &Path, component: &[u8]) -> Result<Verif
             "descriptor": { "path": "descriptor.semio", "byteLength": descriptor_bytes.len(), "sha256": hex_lower(&Sha256::digest(&descriptor_bytes)) },
             "receipt": receipt,
             "browserActor": {
-                "kind":"closed-browser-actor", "schema":"semio.os.closed-browser-actor.v1", "codegenPolicy":"semio.os.browser-jco-1.34.0-jspi.v1",
+                "kind":"closed-browser-actor", "schema":"semio.os.closed-browser-actor.v1", "codegenPolicy":"semio.os.browser-jco-1.39.0-jspi.v1",
                 "path":"closed-actor.mjs", "byteLength":SYNTHETIC_ACTOR.len(), "sha256":actor_sha256,
                 "sourceComponentSha256":component_sha256, "sourceDescriptorByteSha256":hex_lower(&Sha256::digest(&descriptor_bytes)), "policySha256":"41".repeat(32), "importInterfaces":[]
             },

@@ -6,6 +6,7 @@ import { InteractionLengthEntrySpec, InteractionScalarEntrySpec, InteractionSpec
 import { Expr, ExprEnv, evalExpr, evalGuard, readPathTarget, writePathTarget } from "@semio-tech/s-spatial-kernel-ts/geometry/expressions";
 import { InteractionEvent, SelectionEvent, SelectionSpec, SelectionTarget, expandSelectionTargetsForAccept, selectionEventMatches } from "@semio-tech/s-spatial-kernel-ts/geometry/selection";
 import { ensureTypologyObjectFromCreateDiff, typologyConstructCommitActionForMode, typologyConstructKitByInteraction, typologyIdForInteractionCommit } from "../../🧬️typology/🟦️.ts";
+import { commitDiffLinked } from "@semio-tech/s-spatial-kernel-ts/geometry/linked-edit";
 import { EMPTY_MODEL_DIFF, ModelDiff, SpatialKernel, SpatialPreviewKernel, applyModelDiff, isEmptyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { resolveDisplay } from "../../🎬️actions/🟦️.ts";
 import { ActionContextPatch, ActionRegistry } from "../../🎬️actions/🧬️action-contract/🟦️.ts";
@@ -670,12 +671,15 @@ export class InteractionRuntime {
       writePathTarget(outPath, this.exprEnv({ context: ctx2 }), data);
       data = readPathTarget(outPath, this.exprEnv({ context: ctx2 })) ?? data;
     }
-    const inverse = applyModelDiff(model, diff);
+    const linked = this.opts.linkedSpace;
+    const committed = linked ? commitDiffLinked(linked.space, linked.modelId, diff) : null;
+    const inverse = committed ? committed.inverse : applyModelDiff(model, diff);
+    const unlinked: InteractionMessage[] = (committed?.warnings ?? []).map((warning) => ({ code: warning.code, message: warning.message, path: warning.modelId }));
     const typologyId = typologyIdForInteractionCommit(this.spec.id);
     if (typologyId && !isEmptyModelDiff(diff)) ensureTypologyObjectFromCreateDiff(model, typologyId, diff);
     const archiveContext = this.cloneCtx(this.sm.getContext());
     if (advanceToFinalState) await this.sm.send({ kind: "confirm" }, k, model, this.actions, this.previewKernel(), this.opts.activeModelDefinitionId ?? null);
-    const res: InteractionResponse = { ok: true, errors: [], warnings: [], infos: [], diff, data, archiveContext };
+    const res: InteractionResponse = { ok: true, errors: [], warnings: unlinked, infos: [], diff, data, archiveContext };
     this.lastResponse = res;
     this.snapUndoStack.length = 0;
     this.snapRedoStack.length = 0;

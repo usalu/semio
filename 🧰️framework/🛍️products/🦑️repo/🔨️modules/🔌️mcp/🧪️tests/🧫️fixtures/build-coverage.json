@@ -1,0 +1,8 @@
+{
+  "catalogue": {"operations":[{"name":"stage","subcommands":[{"name":"lock"},{"name":"cargo"}]},{"name":"version"},{"name":"fleet","subcommands":[{"name":"run"}]}]},
+  "cases":[
+    {"policy":{"tools":[{"operation":"version"}],"excluded":[],"fleet":{}},"missing":["stage lock","stage cargo"]},
+    {"policy":{"tools":[{"operation":"stage","subcommand":"cargo"}],"excluded":[{"operation":"stage","subcommand":"lock"}]},"missing":["version","fleet run"]},
+    {"policy":{"tools":[{"operation":"stage"},{"operation":"version"}],"excluded":[{"operation":"fleet"}]},"missing":[]}
+  ]
+}

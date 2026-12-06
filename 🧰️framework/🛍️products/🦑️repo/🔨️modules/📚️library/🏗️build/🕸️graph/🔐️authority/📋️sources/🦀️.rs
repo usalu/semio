@@ -2,7 +2,7 @@
 
 use super::{ancestry, checkpoint, decode, directory_facts, observation_error, Physical, RegistryError};
 use RegistryError::{Changed, Invalid, Missing, Unavailable};
-use semio_framework_filesystem_workspace::{EntryFacts, IndexedRead, Workspace};
+use semio_framework_filesystem_workspace::{EntryFacts, ErrorKind, IndexedRead, Workspace};
 use semio_framework_hash::{hex_lower, sha256_hex, Sha256};
 use semio_framework_schema_validator::{JsonValue, OwnedJsonSchemaValidator};
 use std::cmp::Ordering;
@@ -150,24 +150,28 @@ impl MaterialAuthority {
         if previous.is_some_and(|row| !retain || row.text.is_some()) {
             return self.observations.get(path).ok_or(Changed);
         }
-        let maximum = if retain { LAW.max_text } else { LAW.max_file };
-        let facts = self.workspace.entry_facts(path, cancelled).map_err(observation_error)?.ok_or(Missing)?;
-        if facts.directory || facts.link_count()!=1 || facts.byte_length()>maximum {
-            return Err(Unavailable);
-        }
-        if let Some(previous)=previous {
-            if facts!=previous.facts { return Err(Changed); }
-        } else if self.observations.len()>=LAW.max_files {
-            return Err(Unavailable);
-        }
-        *remaining = remaining.checked_sub(facts.byte_length()).ok_or(Unavailable)?;
+        let maximum = (if retain { LAW.max_text } else { LAW.max_file }).min(*remaining);
         let mut hash = Sha256::new();
-        let mut content = retain.then(|| Vec::with_capacity(facts.byte_length() as usize));
-        let result = self.workspace.observe_entry_bytes(path, maximum, &facts, cancelled, &mut |chunk| {
+        let mut content = retain.then(Vec::new);
+        let mut read = |chunk: &[u8]| {
             hash.update(chunk);
             if let Some(bytes)=&mut content { bytes.extend_from_slice(chunk); }
-        }).map_err(observation_error)?;
-        if result!=IndexedRead::Observed { return Err(Changed); }
+        };
+        let facts = if let Some(previous)=previous {
+            let facts=&previous.facts;
+            if facts.byte_length()>maximum { return Err(Unavailable); }
+            match self.workspace.observe_entry_bytes(path,maximum,facts,cancelled,&mut read).map_err(observation_error)? {
+                IndexedRead::Missing=>return Err(Missing),
+                IndexedRead::Stale=>return Err(Changed),
+                IndexedRead::Observed=>facts.clone(),
+            }
+        } else {
+            if self.observations.len()>=LAW.max_files { return Err(Unavailable); }
+            self.workspace.observe_owned_file_bytes(path,maximum,None,cancelled,&mut read)
+                .map_err(|error| if error.kind==ErrorKind::Conflict { Changed } else { observation_error(error) })?
+                .ok_or(Missing)?
+        };
+        *remaining = remaining.checked_sub(facts.byte_length()).ok_or(Unavailable)?;
         let digest = hex_lower(&hash.finalize());
         if previous.is_some_and(|seen| seen.digest!=digest) { return Err(Changed); }
         let text = content.map(String::from_utf8).transpose().map_err(|_|Invalid)?;

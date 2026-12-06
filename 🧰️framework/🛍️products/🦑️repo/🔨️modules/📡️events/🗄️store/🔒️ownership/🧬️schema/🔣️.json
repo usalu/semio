@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio://repo/events/store/ownership/1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "lockSuffix": {
+      "const": ".lock"
+    },
+    "waitStep": {
+      "const": "waiting"
+    },
+    "payloadBytes": {
+      "type": "integer",
+      "minimum": 65537,
+      "maximum": 1048574
+    },
+    "scenarios": {
+      "type": "object",
+      "properties": {
+        "liveReader": {
+          "$ref": "#/$defs/sequence"
+        },
+        "secondWriter": {
+          "$ref": "#/$defs/sequence"
+        },
+        "cancelWaiter": {
+          "$ref": "#/$defs/sequence"
+        },
+        "crashedWriter": {
+          "$ref": "#/$defs/sequence"
+        },
+        "crashedFirst": {
+          "$ref": "#/$defs/sequence"
+        }
+      },
+      "required": [
+        "liveReader",
+        "secondWriter",
+        "cancelWaiter",
+        "crashedWriter",
+        "crashedFirst"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "lockSuffix",
+    "waitStep",
+    "payloadBytes",
+    "scenarios"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "sequence": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "before",
+          "pending",
+          "after"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}

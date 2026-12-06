@@ -3,7 +3,7 @@ import {readFileSync,statSync} from "node:fs";
 import {createRequire} from "node:module";
 import {join} from "node:path";
 import {observeGlobalFactV1,registerGlobalFactV1} from "../../👁️observation/🟨️.mjs";
-import {implementationPinnedV1,pinnedAuthorityReadV1} from "../../📥️inputs/🔏️revision/🟨️.mjs";
+import {implementationPinnedV1,pinnedAuthorityReadV1,settledAuthorityTextV1} from "../../📥️inputs/🔏️revision/🟨️.mjs";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const POLICY=schema.definitions.Policy.const,WORKSPACE_ROOT=".",REGISTRY_FILE="📋️build-owners.json";
@@ -63,6 +63,14 @@ export function currentOwnerRegistryV1(workspaceRoot){
  return createRequire(import.meta.url)("../🚪️admission/🟦️.ts").readBuildOwnerRegistryV1(currentRegistryV1(workspaceRoot));
 }
 
+/** 🧲️ What every child process of a read is asked under, the one builder of the owner farm and the project farm: the digest of `registry` and, while the held snapshot `workspaceRoot` settled its registry, the settled text, which the settlement (a process-local override) would otherwise hide from the child, so child and parent hold the same registry.
+ * @see ../📥️inference/🔎️owner-discovery/🏭️farm/👷️deriver/🟨️.mjs
+ * @see ../📥️inference/📦️project-nodes/🏊️project-farm/👷️service/🟨️.mjs */
+export function registryAskV1(workspaceRoot,registry){
+ const registryDigest=ownerRegistryDigestOnceV1(registry),registrySource=settledAuthorityTextV1(join(workspaceRoot,REGISTRY_FILE));
+ return {...registryDigest===null?{}:{registryDigest},...registrySource===undefined?{}:{registrySource}};
+}
+
 /** 🧩️ Registers the answer of one more question kind: `answer(registry, arguments, workspaceRoot)` is a JSON value that depends on the registry (and files the answer reads itself), and is what a row of this kind holds while it stays equal. */
 export function registerOwnerRegistryQuestionV1(kind,answer){handlers.set(kind,answer);}
 
@@ -101,8 +109,9 @@ function diskRegistryV1(workspaceRoot){
 /** 📌️ The registry a read answers from: while an invocation is pinned the text of the registry file it read first (the very text the owner discovery of that invocation reads, one shared pinned answer), so a fact the invocation recorded from its registry still holds when a peer edits the registry file meanwhile (a registry move is the business of the membership check, which seals or follows it) and the read finishes instead of ending with the restart code; outside a pin the registry file as it is now.
  * @see ./🧪️tests/🟦️.ts */
 function currentRegistryV1(workspaceRoot){
- if(!implementationPinnedV1())return diskRegistryV1(workspaceRoot);
- const file=join(workspaceRoot,REGISTRY_FILE),text=pinnedAuthorityReadV1(file,()=>readFileSync(file,"utf8")),held=pinnedParses.get(workspaceRoot);
+ const file=join(workspaceRoot,REGISTRY_FILE);
+ if(!implementationPinnedV1()&&settledAuthorityTextV1(file)===undefined)return diskRegistryV1(workspaceRoot);
+ const text=pinnedAuthorityReadV1(file,()=>readFileSync(file,"utf8")),held=pinnedParses.get(workspaceRoot);
  if(held?.text===text)return held.registry;
  const registry=JSON.parse(text);pinnedParses.set(workspaceRoot,{text,registry});return registry;
 }

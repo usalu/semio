@@ -7,10 +7,10 @@ use scene::diagram_kit::curves;
 use scene::tessellation::{extrude, fasteners, shells, Lod, Tolerance};
 use scene::{canonical_json, CheckStatus, Geometry, Validate};
 
-const GOLDEN_BUILDING: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🧪️tests/🧫️fixtures/🏛️scene/🔣️.json");
-const GOLDEN_BRIDGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🧪️tests/🧫️fixtures/🌉️bridge/🔣️.json");
-const GOLDEN_SHOWCASE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🧪️tests/🧫️fixtures/🎪️showcase/🔣️.json");
-const ORACLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🔮️oracles/🐍️.py");
+const GOLDEN_BUILDING: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧫️fixtures/🏛️scene/🔣️.json");
+const GOLDEN_BRIDGE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧫️fixtures/🌉️bridge/🔣️.json");
+const GOLDEN_SHOWCASE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧫️fixtures/🎪️showcase/🔣️.json");
+const ORACLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../🔮️oracles/🐍️.py");
 
 fn project_of(document: &En1994Snapshot) -> (StructuralScene, CheckReport) {
     let report = semio_s_artifact_norm_en1994_inferences::evaluate(document);

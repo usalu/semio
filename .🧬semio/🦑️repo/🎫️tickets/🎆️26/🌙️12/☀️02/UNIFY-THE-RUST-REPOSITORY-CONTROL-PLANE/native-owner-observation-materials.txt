@@ -1,0 +1,12 @@
+Cargo.toml
+Cargo.lock
+🧰️framework/Cargo.toml
+🧰️framework/Cargo.lock
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/📊️usage/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🔨️modules/🏃️process/🔖️identity/🧬️schema/🔣️.json
+🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️tests/🕰️observation/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️tests/🕰️observation/🔣️.json

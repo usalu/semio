@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["cases"],"properties":{"cases":{"type":"array","minItems":3,"items":{"type":"object","additionalProperties":false,"required":["profile","package","lto"],"properties":{"profile":{"enum":["prototype","release"]},"package":{"type":"string"},"lto":{"enum":["off","thin"]}}}}}}

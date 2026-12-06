@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["shapes", "batches"],
+  "properties": {
+    "shapes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "file", "text", "owner", "expected"],
+        "properties": {
+          "id": {"type": "string"},
+          "file": {"type": "string"},
+          "text": {"type": "string"},
+          "owner": {"enum": ["nobody", "config"]},
+          "config": {"enum": ["node", "dom", "browser"]},
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "runner": {"type": "string"},
+              "environment": {"type": "string"},
+              "declaration": {"type": "string"},
+              "refusal": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "batches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "files", "owners", "expected"],
+        "properties": {
+          "id": {"type": "string"},
+          "files": {"type": "object", "additionalProperties": {"type": "string"}},
+          "owners": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["root", "config", "environment"], "properties": {"root": {"type": "string"}, "config": {"type": "string"}, "environment": {"enum": ["node", "dom", "browser"]}}}},
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["routes", "refusals"],
+            "properties": {
+              "routes": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["file", "mode", "runner"], "properties": {"file": {"type": "string"}, "mode": {"type": "string"}, "runner": {"type": "string"}}}},
+              "refusals": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["file", "key"], "properties": {"file": {"type": "string"}, "key": {"type": "string"}}}}
+            }
+          }
+        }
+      }
+    }
+  }
+}

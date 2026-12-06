@@ -64,16 +64,21 @@ export function cargoLaneCratesV1(args: readonly string[], manifest: string, roo
 }
 /** 📸️ Routes an authenticated retained source checkout to the compiler. */
 export async function repositoryCargoSnapshotEnvironmentV1(source:string,origin:string):Promise<Readonly<Record<string,string>>>{
- const root=resolve(source),workspace=resolve(origin),state=dirname(dirname(root));
- if(!checkoutSnapshotOfV1(root,workspace,state))throw Error("Retained Cargo source checkout required");
+ const root=resolve(source),workspace=resolve(origin);
+ if(!checkoutSnapshotOfV1(root,workspace))throw Error("Retained Cargo source checkout required");
  const receipt=await requireCheckoutSnapshotRootV1(root,workspace);
- return Object.freeze({SEMIO_UNIT_CACHE_SNAPSHOT_ROOT:root,SEMIO_UNIT_CACHE_SNAPSHOT_ORIGIN:workspace,SEMIO_UNIT_CACHE_SNAPSHOT_STATE:state,SEMIO_UNIT_CACHE_SNAPSHOT_DIGEST:receipt.digest});
+ return Object.freeze({SEMIO_UNIT_CACHE_SNAPSHOT_ROOT:root,SEMIO_UNIT_CACHE_SNAPSHOT_ORIGIN:workspace,SEMIO_UNIT_CACHE_SNAPSHOT_DIGEST:receipt.digest});
+}
+/** 🧊️ The compiler environment of a Cargo source: none for the checkout itself and for the caller's own issued command snapshot (its identity comes from the issued capabilities), else the proof of a retained checkout snapshot of `origin`.
+ * @see ./🧪️tests/🧊️caller-source/🟦️.ts */
+export async function repositoryCargoSourceEnvironmentV1(caller:unknown,source:string,origin:string):Promise<Readonly<Record<string,string>>>{
+ return resolve(source)===resolve(origin)||sameCallerCheckoutV1(caller,source)?Object.freeze({}):repositoryCargoSnapshotEnvironmentV1(source,origin);
 }
 type RepositoryCargoArtifactOptionsV1 = Omit<CargoArtifactBuildOptionsV1,"storage"|"sourceBoundary"|"maximumObservationBytes"|"withCargoInputs"|"pinWorkspaceLock"|"ledgerWorkspace"|"scheduler">&Readonly<{invocation:ScriptInvocation;producer:"artifact"|"descriptor-emitter";network:CargoDependencyNetworkV1;sourceRoot?:string}>;
 
 /** 🦀️ Composes selected repository preparation with the neutral compiler capture port. */
 export async function withRepositoryCargoArtifactPlanV1<T>(manifest: string, args: string[], root: string, options: RepositoryCargoArtifactOptionsV1, purpose:"inspect"|"produce", body:(plan:CargoArtifactPlanV1,control:ResourceLeaseControl)=>Promise<T>): Promise<T> {
-  args=[...args];options=Object.freeze({...options,...(options.environment?{environment:Object.freeze({...options.environment})}:{}),...(options.liveSourceOrigin?{liveSourceOrigin:Object.freeze({...options.liveSourceOrigin})}:{})});requireIssuedResourceControlInvocationV1(options.control,options.invocation);const authority=readNativeCallerAuthorityV1(options.invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,root)||options.environment?.SEMIO_BUILD_MODE!==undefined&&options.environment.SEMIO_BUILD_MODE!==authority.original.buildMode)throw Error("Actual Cargo producer workspace and mode required");const consumption=nativeArtifactCargoConsumptionV1(options.producer,options.command??"build"),selectedEnvironment=scriptInvocationEnvironment(options.invocation,{...(options.environment??process.env),SEMIO_BUILD_MODE:authority.original.buildMode});const source=options.sourceRoot===undefined?root:resolve(options.sourceRoot),snapshotEnvironment=source===resolve(root)?{}:await repositoryCargoSnapshotEnvironmentV1(source,root),policy = {...repositoryCargoArtifactBuildPolicyV1(source, root, selectedEnvironment),...(source===root?{}:{compilerConfiguration:join(source,".cargo/config.toml")})}, control = requestedCompilerAdmissionControlV1(options.control, policy.budgetMs), path = resolve(root, manifest);
+  args=[...args];options=Object.freeze({...options,...(options.environment?{environment:Object.freeze({...options.environment})}:{}),...(options.liveSourceOrigin?{liveSourceOrigin:Object.freeze({...options.liveSourceOrigin})}:{})});requireIssuedResourceControlInvocationV1(options.control,options.invocation);const authority=readNativeCallerAuthorityV1(options.invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,root)||options.environment?.SEMIO_BUILD_MODE!==undefined&&options.environment.SEMIO_BUILD_MODE!==authority.original.buildMode)throw Error("Actual Cargo producer workspace and mode required");const consumption=nativeArtifactCargoConsumptionV1(options.producer,options.command??"build"),selectedEnvironment=scriptInvocationEnvironment(options.invocation,{...(options.environment??process.env),SEMIO_BUILD_MODE:authority.original.buildMode});const source=options.sourceRoot===undefined?root:resolve(options.sourceRoot),snapshotEnvironment=await repositoryCargoSourceEnvironmentV1(authority.original,source,root),policy = {...repositoryCargoArtifactBuildPolicyV1(source, root, selectedEnvironment),...(source===root?{}:{compilerConfiguration:join(source,".cargo/config.toml")})}, control = requestedCompilerAdmissionControlV1(options.control, policy.budgetMs), path = resolve(root, manifest);
   let identityPath=path;
   if(options.liveSourceOrigin){
     const origin=options.liveSourceOrigin;requireIssuedResourceControlInvocationV1(origin.control,options.invocation);requireIssuedResourceControlRefinementV1(origin.control,options.control);
@@ -101,7 +106,7 @@ export async function withRepositoryCargoArtifactPlanV1<T>(manifest: string, arg
     const result=await(options.observationOutput?compile(store,control):withRepositoryCompilerStoreProductV1(store,control,{manifest:identityPath,command:options.command??"build",producer:options.producer,arguments:args,crates:cargoLaneCratesV1(args,path,source),yieldLane},compile));
     if(produced&&!options.observationOutput)await recordStoreContentV1({workspaceRoot:root,environment:selectedEnvironment,paths:[artifactReceiptPathV1(root,options.output===undefined?publishedCargoArtifactDirectoryV1(store.storage.backing.root,identityPath,policy.mode):resolve(dirname(path),options.output),"rust")]});
     return result;
-  }))),{signal:control.signal,report});
+  }),undefined,purpose==="produce"&&!options.commandPort)),{signal:control.signal,report});
 }
 
 /** 🏭️ Uses the same owned plan and publication path as planned native consumers. */

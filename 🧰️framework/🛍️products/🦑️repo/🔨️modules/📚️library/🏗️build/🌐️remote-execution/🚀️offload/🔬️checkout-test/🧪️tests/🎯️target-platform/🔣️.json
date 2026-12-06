@@ -5,7 +5,7 @@
   {"platform":"linux-x64","os":"linux","arch":"amd64"},
   {"platform":"win32-arm64","os":"windows","arch":"arm64"},
   {"platform":"win32-x64","os":"windows","arch":"amd64","pinned":"windows-fixture","refused":"requester-host"},
-  {"platform":"windows-amd64"},
+  {"platform":"windows-amd64","invalidObservations":[[],[{"name":"OSFamily","value":"windows"}],[{"name":"OSFamily","value":"windows"},{"name":"Arch","value":"mips"}],[{"name":"OSFamily","value":"windows"},{"name":"Arch","value":"amd64"},{"name":"Arch","value":"arm64"}]]},
   {"platform":"win32-x64-extra"},
   {"platform":"other-x64"}
 ]

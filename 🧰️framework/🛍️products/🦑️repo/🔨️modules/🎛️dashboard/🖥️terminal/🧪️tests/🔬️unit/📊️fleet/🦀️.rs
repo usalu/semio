@@ -388,6 +388,45 @@ mod fleet_window {
         }
     }
 
+    #[test]
+    fn pending_worker_test_preserves_selection_and_cancellation() {
+        for language in ["en", "de"] {
+            for scenario in ["open", "cancel", "selection", "monitor-tasks", "return-to-fleet"] {
+                let (mut dashboard, mut tui, index) = open(language);
+                feed(&mut dashboard, &mut tui, golden("overview-5m.json"));
+                let select = |dashboard: &mut Dashboard, origin: &str| {
+                    dashboard.windows[index].pane.selected = dashboard.windows[index].pane.rows.iter().position(|(_, action)| *action == RowAction::FleetOrigin(origin.into())).unwrap();
+                };
+                select(&mut dashboard, "g1-m01");
+                dashboard.registry = None;
+                dashboard.discover_inventory(true);
+                dashboard.perform(&mut tui, Action::TestOnWorker);
+                dashboard.perform(&mut tui, Action::TestOnWorker);
+                assert_eq!(dashboard.pending_worker_test.as_ref().map(|(_, origin)| origin.as_str()), Some("g1-m01"));
+                let before = dashboard.windows.len();
+                let outgoing = dashboard.link.outbox.len();
+                if scenario == "cancel" { dashboard.cancel_inventory(); }
+                if scenario == "selection" { select(&mut dashboard, "g1-m02"); }
+                if matches!(scenario, "monitor-tasks" | "return-to-fleet") {
+                    dashboard.perform(&mut tui, Action::ShowTasks);
+                    if scenario == "return-to-fleet" { dashboard.perform(&mut tui, Action::ShowFleet); }
+                }
+                let focused = dashboard.focused_index(&tui);
+                let mut facts = fixture()["workspace"].clone();
+                facts["projects"][0]["dashboard"]["tools"].as_array_mut().unwrap().push(serde_json::json!({"id":"fleet-test-worker","verb":"test","command":["repo","test"],"parameters":[{"id":"worker","kind":"text"}]}));
+                let facts: Facts = serde_json::from_value(facts).unwrap();
+                dashboard.set_registry(&mut tui, Arc::new(Registry::build(std::path::Path::new("workspace"), &facts)));
+                assert_eq!(dashboard.windows.len(), before + usize::from(scenario == "open"), "{language} {scenario}");
+                if scenario != "open" { assert_eq!(dashboard.focused_index(&tui), focused, "{language} {scenario}"); }
+                if matches!(scenario, "monitor-tasks" | "return-to-fleet") {
+                    assert_ne!(dashboard.notice.as_deref(), Some(dashboard.text().fleet_test_waiting.as_str()));
+                }
+                assert!(dashboard.pending_worker_test.is_none());
+                assert_eq!(dashboard.link.outbox.len(), outgoing, "opening the form submits no task");
+            }
+        }
+    }
+
     fn wide_dashboard(language: &str) -> (Dashboard, Tui, usize) {
         let mut tui = Tui::new(Size { width: 200, height: 60 }, Theme::new(AppearanceName::Dark));
         let mut dashboard = Dashboard::new(&mut tui, "workspace".into(), Preferences { language: Some(language.into()), ..Default::default() }, std::env::temp_dir().join("unused-dashboard-preferences"), false);

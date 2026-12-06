@@ -1,0 +1,32 @@
+[
+  {
+    "parent": 10,
+    "child": 20,
+    "snapshot": 30,
+    "edge": true
+  },
+  {
+    "parent": 20,
+    "child": 10,
+    "snapshot": 30,
+    "edge": false
+  },
+  {
+    "parent": 10,
+    "child": 10,
+    "snapshot": 30,
+    "edge": null
+  },
+  {
+    "parent": 10,
+    "child": 40,
+    "snapshot": 30,
+    "edge": null
+  },
+  {
+    "parent": 40,
+    "child": 20,
+    "snapshot": 30,
+    "edge": null
+  }
+]

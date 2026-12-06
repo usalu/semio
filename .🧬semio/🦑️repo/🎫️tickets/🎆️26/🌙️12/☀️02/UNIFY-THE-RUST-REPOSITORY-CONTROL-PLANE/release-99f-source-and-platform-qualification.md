@@ -1,0 +1,31 @@
+# 99f Release Source and Platform Qualification
+
+Registered macOS run `20261205T225311657Z-17553-nbj3f7` sealed source `99f03212fd14da120e661e32aa2e55933a9f14b6646dc5cb95f3bb9c674f8458` with 174,945 files and 1,718 MiB logged by the capture owner. The pre-submission roster verified 1,015 live paths. One was a ticket-only Python estimate witness excluded by the source manager and preserved under its own SHA-256. The physical sealed rows and authored bytes verified all 1,014 production and maintained neutral fixture paths. The normalized receipt is `🗑️generated/routes/fleet-release-99f03212fd14-materials.json`.
+
+Exact sealed source checks passed on 402 Windows, 403 macOS, and 403 Linux units. The MSVC CLI measured 18,476/18,500 lines and 191/192 files. The macOS CLI measured 18,303 active lines and Linux measured 18,261. Compiler/workspace selection returned exit 1 before a compiler was launched because the managed APFS Rust mount reported zero available bytes. No new macOS binary was published by that run.
+
+A live authenticated holder acquired the 99f generation. The 6eb4 Mac binary, Linux ELF and guest capsule were independently rehashed. The ownership handoff found no external open Source paths and released only the recorded holders. The Source owner then retired that previous generation, recovering 1,412,345,856 physical bytes. The separately guarded superseded debug library cleanup recovered 1,907,560,448 bytes and preserved every executable and newest library per crate/artifact kind. After both, host statfs measured 5,565,759,488 available bytes and the dedicated Rust volume measured 2,933,497,856.
+
+The exact Linux release job `20261205T225834163Z-26925-pji88c` entered the normal one-job 3,584 MiB capacity gate. Its checkout, lock, registry settings, and actual artifact evidence are recorded independently from the earlier successfully qualified 6eb4 subject.
+
+## Linux ARM64 and Ubuntu
+
+The release compiler finished in 15m 57s and exported static ELF64 AArch64 artifact SHA-256 `9aec43a7c1d6877751465198681481913b27a9c0f3fe9cb761cc2c59831935f3`. The independent source verifier matched all 274 first-party compiler starts and found no registry recompilation. The normal distinct guest run passed 16 markers on Linux 6.18.60 ARM64, including two Ubuntu 24.04 devcontainer invocations, MCP option admission and roots negotiation, job observation, Stage/Go, native cache, scheduler, 18 fleet placement vectors, 15 stream vectors and 34 Graph requests. The independent CPIO parser verified 29 inputs and original capsule SHA-256 `02f2ef0adcb67b009cc78a3c8ccdfbc77fc006d9b3c2aa7ce9d343e2837a3fa2` after the genuine guest returned zero.
+
+The guarded Cargo owner preserved the exact ELF, guest receipt, and raw capsule, kept the source holder and registry ownership, and retired only the completed first-party optimized intermediates. The operation recovered 874,004,480 physical bytes.
+
+## macOS and Windows
+
+The macOS production run stopped before compilation at the independently measured Rust image space limit. The live owner rechecks current checkout material against the selected Source at publication. Current Source has since changed. The separately authorized private historical macOS driver resolved the exact 99f lock, 458 unit rows, and 274 first-party package directories using the actual pinned macOS compiler and SDK. The independent compiler and public-process proof require a normal capacity grant and 4 GiB of physical host headroom.
+
+The first Windows retry request proved the actual disk guard: 4,084,596,736 bytes available against 4,294,967,296 required, before compiler launch. The next request passed at 4,531,998,720 bytes and linked the exact optimized x64 PE in run `20261205T233454638Z-94492-w6cmwg`. It exported 52,627,968 bytes at SHA-256 `5148e733bf245a3ffca62f37965a4e95c27a5d8d65b5b74214d2fe239460c040`. Independent verification matched the executable and 273 locked path packages across 397 first-party Cargo artifact events, with all 41 observed registry artifacts fresh and no registry compilation. The static-runtime PE audit and separate full event reconciliation are in `🗑️generated/routes/99f03212fd14-windows-rebuild-verified.json`.
+
+A fresh signed checkout replica read after the PE was frozen returned no Windows x64 peers. No Windows operation was submitted or runtime claimed. The three exact future runtime fixture inputs are hashed alongside the PE identity in `99f03212fd14-windows-runtime-inputs.json`. The normal owner retired only the completed first-party build intermediates after the independent verification, preserved the frozen PE and warmed registry namespace, and reclaimed 913,731,584 bytes. The exact 99f Source remains held.
+
+### Private macOS runtime
+
+Run `20261205T235830516Z-38141-d0d2ng` received a one-job 3,584 MiB capacity grant and 4,578,279,424 bytes of measured free disk at compiler launch. The pinned compiler produced the historical aarch64 Mach-O in 14m 38s. The independent graph comparison accounted for 274 checked-out first-party packages and reverified the 1,014 material hashes after compilation. The signature and three English/German public version and help processes passed. The private binary is `🗑️generated/d/99f03212fd14/364790d28a7594b7/repo`, SHA-256 `364790d28a7594b79a012fea06ee9755a8587cce3b89d5509e935c714e3bc99a`, with its exact provenance in `🗑️generated/routes/99f03212fd14-macos-private-subject.json`.
+
+A separate public process run against the exact cut measured 7.0 ms warm MCP dry-run wall median and 1.8 ms structured initialization median against 50 ms budgets. The English/German rendering and missing-phase refusal passed. An independent official MCP SDK process verified roots negotiation from an unrelated directory, scoped resource refresh, and explicit/environment/ambient priorities.
+
+The completed private build owner retired only reproducible first-party intermediates, reverified the same frozen executable digest, and preserved the cache's external registry namespace. Measured disk recovery was 810,917,888 bytes. The historical subject is private and was never published or activated. Windows runtime is still unverified because the signed replica response contained no eligible Windows peer.

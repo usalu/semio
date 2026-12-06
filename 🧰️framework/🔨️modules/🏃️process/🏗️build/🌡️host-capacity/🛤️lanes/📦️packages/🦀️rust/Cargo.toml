@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-capacity-lanes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Host capacity lane admission and interactive memory reservations"
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-lanes"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

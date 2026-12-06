@@ -1,0 +1,29 @@
+{
+  "schema": "spatial.action",
+  "id": "measure.vertexDistance",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Vertex Distance",
+      "de": "Eckpunktabstand"
+    },
+    "reuse": {
+      "en": "Vertex Distance",
+      "de": "Eckpunktabstand"
+    }
+  },
+  "steps": [
+    {
+      "operation": "kernel.call",
+      "function": "spatial.action.capability",
+      "assignTo": "result"
+    },
+    {
+      "operation": "return",
+      "result": {
+        "kind": "var",
+        "name": "result"
+      }
+    }
+  ]
+}

@@ -73,8 +73,6 @@ async fn a_section_patch_the_diff_guard_rejects_commits_nothing_3d() {
     assert_eq!(format!("{:?}", app.snapshot().expect("snapshot").sections), document_before, "a refused commit leaves the document unchanged");
     let table = semio_framework::fault_notice_definitions(<semio_s_artifact_fem_3d_editor::editor::fem3d::Fem3dPlayApp as semio_plugin::ArtifactEditor>::fault_notices());
     assert!(semio_framework::validate_fault_notices(&table).is_empty());
-    for (locale, expected) in [(semio_ui_locale::Locale::En, "Nothing was changed"), (semio_ui_locale::Locale::De, "Nichts wurde geändert")] {
-        let shown = semio_framework::fault_notice_text(&table, "mutation.invariant", None, semio_ui_locale::Terminology::Native, locale).expect("notice");
-        assert!(shown.contains(expected), "{locale:?}: {shown}");
-    }
+    let (english, german) = semio_framework::kernel::framework_fault_notice("mutation.invariant").expect("the framework owns the mutation.invariant notice");
+    assert!(english.contains("Nothing was changed") && german.contains("Nichts wurde geändert"), "{english} / {german}");
 }

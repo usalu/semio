@@ -7,7 +7,7 @@ import {withRepositoryToolingStoreV1} from "../../../../📦️packages/🟦️t
 import {callerRepositoryRootV1} from "../../../../📦️packages/🟦️typescript/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {join,resolve,isAbsolute,basename,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
-import {mkdirSync,readFileSync,writeFileSync,rmSync,lstatSync,realpathSync} from "node:fs";
+import {mkdirSync,readFileSync,writeFileSync,renameSync,rmSync,lstatSync,realpathSync} from "node:fs";
 import {createServer,type Socket} from "node:net";
 import {randomUUID,createHash} from "node:crypto";
 import {withResourceLeases,requireMaterializedPathV1,checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -73,7 +73,7 @@ export function nxToolingUseStorageV1(root:string):NxToolingUseStorageV1{return 
 export async function withNxToolingUseV1<T>(storage:NxToolingUseStorageV1,authority:NxToolingUseAuthorityV1,phaseControl:ResourceLeaseControl,run:(witness:NxToolingUseWitnessV1,actualPhase:ResourceLeaseControl)=>Promise<T>):Promise<T>{
  const {identity,invocation}=authority,toolkitRoot=resolve(authority.toolkitRoot),control=phaseControl;requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
  if(!/^[a-f0-9]{64}$/u.test(identity)||authority.authorizer!==undefined&&!/^[a-f0-9]{64}$/u.test(authority.authorizer)||!isAbsolute(authority.toolkitRoot)||basename(toolkitRoot)!==identity||realpathSync(toolkitRoot)!==toolkitRoot||JSON.parse(readFileSync(join(toolkitRoot,".semio-nx-tooling.json"),"utf8")).digest!==identity)throw Error("Exact loaded immutable toolkit receipt required");
- const directory=requireMaterializedPathV1(storage.witnessDirectory),nonce=randomUUID(),path=requireMaterializedPathV1(join(directory,nonce+".json"));
+ const directory=requireMaterializedPathV1(storage.witnessDirectory),nonce=randomUUID(),path=requireMaterializedPathV1(join(directory,nonce+".json")),staged=requireMaterializedPathV1(join(directory,"."+nonce+".tmp"));
  return withResourceLeases({directory:storage.directory,signal:control.signal,control,resources:[{resource:"nx-tooling:"+identity,mode:"shared"},...(authority.authorizer===undefined?[]:[{resource:nxAuthorizerBundlePolicyV1.lease+authority.authorizer,mode:"shared" as const}])]},async()=>{const root=callerRepositoryRootV1(invocation.capabilities);return withRepositoryToolingStoreV1(root,invocation,control,(store,actualPhase)=>withNxSdkDerivativeReaderV1(root,store,toolkitRoot,identity,actualPhase,async()=>{
   const sockets=new Set<Socket>();let witness:NxToolingUseWitnessV1|undefined,useScope:ToolingUseScopeV1|undefined,active=false;
   const server=createServer({allowHalfOpen:true},socket=>{
@@ -86,10 +86,10 @@ export async function withNxToolingUseV1<T>(storage:NxToolingUseStorageV1,author
    witness={version:1,identity,toolkitRoot,processId:process.pid,nonce,startedAt:Date.now(),original:JSON.parse(scriptInvocationEnvironment(invocation,{})[SCRIPT_PROCESS_INVOCATION_ENV]!),endpoint:{host:"127.0.0.1",port:endpoint.port}};
    if(validateJsonSchemaSubset(witnessSchema,witness).length)throw Error("Original finite toolkit witness refused");
    mkdirSync(directory,{recursive:true});if(lstatSync(directory).isSymbolicLink())throw Error("Finite toolkit witness directory must be physical");
-   writeFileSync(path,JSON.stringify(witness),{flag:"wx",mode:0o600});active=true;useScope={store,control:actualPhase,invocation,accepting:true,pending:new Set(),failed:false,failure:undefined};toolingUseScopesV1.set(witness,useScope);
+   writeFileSync(staged,JSON.stringify(witness),{flag:"wx",mode:0o600});renameSync(staged,path);active=true;useScope={store,control:actualPhase,invocation,accepting:true,pending:new Set(),failed:false,failure:undefined};toolingUseScopesV1.set(witness,useScope);
    checkResourceLeaseControl(actualPhase);const result=await run(witness,actualPhase);useScope.accepting=false;await Promise.allSettled([...useScope.pending]);if(useScope.failed)throw useScope.failure;checkResourceLeaseControl(actualPhase);return result;
   }finally{
-   if(useScope){useScope.accepting=false;await Promise.allSettled([...useScope.pending]);}active=false;if(witness)toolingUseScopesV1.delete(witness);try{rmSync(path,{force:true});}finally{for(const socket of sockets)socket.destroy();if(server.listening)await new Promise<void>((accept,reject)=>server.close(error=>error?reject(error):accept()));}
+   if(useScope){useScope.accepting=false;await Promise.allSettled([...useScope.pending]);}active=false;if(witness)toolingUseScopesV1.delete(witness);try{rmSync(path,{force:true});rmSync(staged,{force:true});}finally{for(const socket of sockets)socket.destroy();if(server.listening)await new Promise<void>((accept,reject)=>server.close(error=>error?reject(error):accept()));}
   }
  }));});
 }

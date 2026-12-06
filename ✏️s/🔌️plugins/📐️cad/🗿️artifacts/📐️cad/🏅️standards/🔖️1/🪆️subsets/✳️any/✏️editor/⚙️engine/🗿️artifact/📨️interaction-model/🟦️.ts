@@ -2,6 +2,7 @@
 import { SolidRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import type { LocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
+import type { ModelSpace } from "@semio-tech/s-spatial-kernel-ts/geometry/model-space";
 import { EMPTY_MODEL_DIFF, ModelDiff, SpatialKernel, SpatialPreviewKernel, applyModelDiff, isEmptyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { DisplayModel } from "../../🎬️actions/🖼️display-model/🟦️.ts";
 import { ActionRegistry } from "../../🎬️actions/🧬️action-contract/🟦️.ts";
@@ -158,6 +159,8 @@ export interface InteractionRuntimeOptions {
   readonly interactions?: InteractionRegistry;
   readonly query?: ConstructRunner;
   readonly activeModelDefinitionId?: string | null;
+  /** 🔗️ The model space `document.model` is the `modelId` model of: a vertex-move commit is carried into the models linked by primitive hash and unlinked models are reported as warnings. */
+  readonly linkedSpace?: { readonly space: ModelSpace; readonly modelId: string };
 }
 // #endregion 📜️Interaction
 // #endregion 📦️📄️document

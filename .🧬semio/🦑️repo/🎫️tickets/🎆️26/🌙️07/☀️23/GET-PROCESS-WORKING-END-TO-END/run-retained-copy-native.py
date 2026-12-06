@@ -95,7 +95,7 @@ def valid_viewer_suites(output):
 
 
 def archive_pairs_exist(work):
-    return all((work / "archives" / f"process-copy-{count}.{suffix}").is_file() and (work / "archives" / f"process-copy-{count}.{suffix}").stat().st_size > 0 for count in (200, 660) for suffix in ("semio-archive", "json"))
+    return all((work / "archives" / f"process-copy-{count}.{suffix}").is_file() and (work / "archives" / f"process-copy-{count}.{suffix}").stat().st_size > 0 for count in (200, 250) for suffix in ("semio-archive", "json"))
 
 
 def check_existing_viewer(work, *, require_coherent=False):

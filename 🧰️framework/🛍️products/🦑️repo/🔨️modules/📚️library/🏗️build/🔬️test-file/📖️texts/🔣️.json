@@ -82,6 +82,22 @@
       "en": ", skipped on this host",
       "de": ", auf diesem Rechner übersprungen"
     },
+    "run.needs-verify": {
+      "en": "[test-file] {file}: checking managed tools {tools}",
+      "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden geprüft"
+    },
+    "run.needs-verify-waiting": {
+      "en": "[test-file] {file}: still checking managed tools {tools}",
+      "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden weiterhin geprüft"
+    },
+    "run.needs-provision": {
+      "en": "[test-file] {file}: preparing managed tools {tools}",
+      "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden bereitgestellt"
+    },
+    "run.needs-provision-waiting": {
+      "en": "[test-file] {file}: still preparing managed tools {tools}",
+      "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden weiterhin bereitgestellt"
+    },
     "run.start": {
       "en": "[test-file] {index}/{total} {file} ({mode} {suite})",
       "de": "[test-file] {index}/{total} {file} ({mode} {suite})"
@@ -261,6 +277,10 @@
     "runner.undeclared": {
       "en": "No rule of {table} gives {file} a runner: it imports {imported} and is owned by {owner}. A test file imports the test API of exactly one runner (bun:test or vitest) and is declared by the one rule its imports, owner and place fit; nothing guesses a runner.",
       "de": "Keine Regel von {table} gibt {file} einen Runner: die Datei importiert {imported} und gehört {owner}. Eine Testdatei importiert die Test-API genau eines Runners (bun:test oder vitest) und wird von der einen Regel deklariert, die zu Importen, Besitzer und Ort passt; kein Runner wird geraten."
+    },
+    "runner.in-source-unowned": {
+      "en": "{file} is an in-source Vitest suite (it reads import.meta.vitest) but no Vitest config its project declares includes it: add it to the includeSource globs of the project's declared config",
+      "de": "{file} ist eine In-Source-Vitest-Suite (sie liest import.meta.vitest), aber keine von ihrem Projekt deklarierte Vitest-Konfiguration schließt sie ein: die Datei in die includeSource-Globs der deklarierten Konfiguration aufnehmen"
     },
     "runner.vitest-unowned": {
       "en": "{file} is declared as Vitest ({declaration}) but no Vitest config its project declares includes it: add it to the include globs of the project's declared config",

@@ -7,7 +7,7 @@ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
 use semio_s_artifact_cad_cad_interaction::{accepts_selection, apply_event, inject_selection, CadEngagementScratch};
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
 use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_tool_entries_emit, CadToolEntry};
-use semio_s_artifact_cad_cad_kit::{cad_commit_scene, engagement_submit_entries, publish_engagement, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
+use semio_s_artifact_cad_cad_kit::{cad_commit_scene, cad_resolve_primitive_moves, engagement_submit_entries, publish_engagement, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
 use semio_s_artifact_cad_cad_modes::windows::config::{cad_pane_for_command, runtime_of};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::snapshot::CadPaneId;
@@ -24,7 +24,10 @@ fn engagement_emit(doc: &ArtifactView<'_, CadSnapshot>, runtime: &CadPlayRuntime
     if entries.is_empty() {
         return Ok(Emit::default());
     }
-    cad_tool_entries_emit(doc, runtime.last_finalized_interaction_id.as_deref().unwrap_or("engagement"), entries)
+    let (entries, notices) = cad_resolve_primitive_moves(doc.snapshot, &doc.children, entries)?;
+    let mut emit = cad_tool_entries_emit(doc, runtime.last_finalized_interaction_id.as_deref().unwrap_or("engagement"), entries)?;
+    emit.events.extend(notices);
+    Ok(emit)
 }
 
 /// 🎯️ Feeds the window's selection into the session, reading the pane's scene only when the state takes a selection.

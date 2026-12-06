@@ -1,0 +1,26 @@
+{
+  "packageRoots": [
+    "local",
+    "store/*/modules"
+  ],
+  "publishedAfterFirst": [
+    "store/🧪/modules",
+    "store/z/modules",
+    "store/Ａ/modules",
+    "store/a/modules"
+  ],
+  "expected": [
+    "local",
+    "store/a/modules",
+    "store/z/modules",
+    "store/Ａ/modules",
+    "store/🧪/modules"
+  ],
+  "earlyMatch": {
+    "installations": 512,
+    "nameWidth": 4,
+    "pattern": "store/*/modules",
+    "expectedFirst": "store/0000/modules",
+    "expectedLast": "store/0511/modules"
+  }
+}

@@ -71,10 +71,11 @@
                 }
             }
         }
-        let fault = faulted.expect("lying Complete must fail before registry removal");
+        let failure = faulted.expect("lying Complete must fail before registry removal");
+        let semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary::Fault(fault) = &failure.primary else { panic!("the lie must be caught as a named fault: {failure:?}") };
         assert!(
             matches!(fault.code.0.as_str(), "interactive-job.child-snapshot-terminal-not-empty" | "interactive-job.child-snapshot-disposer-refused"),
-            "the lie must be caught BY NAME: {fault:?}"
+            "the lie must be caught BY NAME: {failure:?}"
         );
         assert!(!app.child_composition.child_content_retirements.is_empty(), "terminal witness failure retains the registry authority");
         drain_and_close_composed_fixture(&mut app, mounted_policy,cx);
@@ -193,7 +194,7 @@
     /// 🧒️ The parent declares the created child first: absorb admits a member only under the
     /// identity the published parent declares, like every other admission.
     ///
-    /// 🌱️ Proves `VcsArtifactApp::absorb_created_children` — the mechanism a
+    /// 🌱️ Proves `VcsArtifactApp::register_child` on a `GroupReceipt::created_children` entry — the mechanism a
     /// `ChildGenesis`-authoring `Emit` constructor (a later wave) will rely on to make a
     /// freshly-minted child reachable at all; per B2's own `GroupReceipt::created_children`
     /// doc comment, skipping this step would make `ChildGenesis` pointless.
@@ -210,12 +211,12 @@
 
         let mut app = contract_composed_app(mounted_policy, &mut identity).await;
         declare_test_child(&mut app, "genesis-child").await;
-        let parent_id = app.stores.store.envelope().id.clone();
-        app.child_composition.composition.graph_mut().await.insert_owns(&parent_id, "slot", "genesis-child").await.expect("seed ownership so absorb's slot_of lookup resolves");
         let target = ArtifactRef { artifact_id: "genesis-child".into(), dialect: test_child_dialect().await };
         let created: Vec<(ArtifactRef, TestMembers)> = vec![(target, new_test_child("genesis-child").await.expect("construct genesis child"))];
 
-        app.child_composition.absorb_created_children(&mut app.stores, created).await.expect("absorb child and publish immutable root");
+        for (target, member) in created {
+            app.register_child("slot", "genesis-child", target.dialect, member, &mut identity).await.expect("absorb child and publish immutable root");
+        }
 
         let entry = app.child_composition.children.get_mut(&("slot".to_string(), "genesis-child".to_string())).expect("genesis child absorbed into the live map under the slot its parent declares it in");
         assert_eq!(entry.reference.dialect.artifact_kind, "s.test.child");

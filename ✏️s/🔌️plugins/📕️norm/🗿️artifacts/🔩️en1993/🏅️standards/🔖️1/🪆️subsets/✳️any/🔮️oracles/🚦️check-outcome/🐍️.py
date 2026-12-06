@@ -318,7 +318,7 @@ def joint_checks(doc, joint, p):
             out.append((f"en1993.1-8.3.9.slip.{jid}", shear / f_s))
     elif joint["kind"] == "Welded":
         beta = 0.8 if joint["weldGrade"].startswith("S235") else 0.85 if joint["weldGrade"].startswith("S275") else 0.9 if joint["weldGrade"].startswith("S355") else 1.0
-        out.append((f"en1993.1-8.4.5.simplified.{jid}", math.hypot(abs(joint["weldForceLongitudinal"]) if joint["weldForceLongitudinal"] != 0 else shear, joint["weldForceTransverse"]) / (joint["weldThroat"] * joint["weldLength"] * joint["weldFu"] / (beta * math.sqrt(3) * p["gm2"]))))
+        out.append((f"en1993.1-8.4.5.simplified.{jid}", math.hypot(abs(joint["weldForceLongitudinal"]) if joint["weldForceLongitudinal"] != 0 else shear, abs(joint["weldForceTransverse"]) if joint["weldForceTransverse"] != 0 else tension) / (joint["weldThroat"] * joint["weldLength"] * joint["weldFu"] / (beta * math.sqrt(3) * p["gm2"]))))
     return out
 
 

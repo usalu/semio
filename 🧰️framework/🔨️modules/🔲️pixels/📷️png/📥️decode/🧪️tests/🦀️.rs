@@ -16,7 +16,7 @@ fn rows()->serde_json::Value{serde_json::from_str(crate::text("📷️png/📥�
 fn input(row:&serde_json::Value)->PngDecodeInput{PngDecodeInput{data:serde_json::from_value(row["data"].clone()).unwrap(),max_pixels:row["maxPixels"].as_u64().unwrap()as usize,max_bytes:row["maxBytes"].as_u64().unwrap()as usize,max_chunks:row["maxChunks"].as_u64().unwrap()as usize}}
 fn job(input:PngDecodeInput)->PngDecodeJob{PngDecodeJob::new(input).unwrap()}
 fn grant<S: ByteReadSource + RetireOwned>(job:&PngDecodeJob<S>)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:job.next_copy_byte_demand().unwrap(),maximum_capacity_bytes:job.next_capacity_byte_demand().unwrap(),maximum_release_bytes:0,maximum_depth:job.next_depth_demand().unwrap()}}
-fn finish(job:&mut PngDecodeJob,items:usize)->Result<(),PngDecodeError>{let(mut work,mut bytes,mut pixels)=(0,0,0);for _ in 0..2000000{let grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:items*131072,maximum_capacity_bytes:67108864,maximum_release_bytes:0,maximum_depth:job.next_depth_demand()?};let(progress,receipt)=advance_with(job,grant)?;assert!(receipt.fits(grant));assert!(progress.work-work<=items as u64);assert!(progress.bytes>=bytes);assert!(progress.pixels>=pixels);work=progress.work;bytes=progress.bytes;pixels=progress.pixels;if progress.done{return Ok(());}}panic!("PNG job did not finish")}
+fn finish(job:&mut PngDecodeJob,items:usize)->Result<(),PngDecodeError>{let initial=job.progress();let(mut work,mut bytes,mut pixels)=(initial.work,initial.bytes,initial.pixels);for _ in 0..2000000{let grant=RetainedCloneGrant{maximum_items:items,maximum_copy_bytes:items*131072,maximum_capacity_bytes:67108864,maximum_release_bytes:0,maximum_depth:job.next_depth_demand()?};let(progress,receipt)=advance_with(job,grant)?;assert!(receipt.fits(grant));assert!(progress.work-work<=items as u64);assert!(progress.bytes>=bytes);assert!(progress.pixels>=pixels);work=progress.work;bytes=progress.bytes;pixels=progress.pixels;if progress.done{return Ok(());}}panic!("PNG job did not finish")}
 fn output<S: ByteReadSource + RetireOwned>(job:&mut PngDecodeJob<S>)->RasterImage{job.take_result(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<RasterImage>(),maximum_depth:1,..Default::default()}).unwrap().unwrap().0}
 fn oracle(data:&[u8])->RasterImage{let mut decoder=png::Decoder::new(std::io::Cursor::new(data));decoder.set_transformations(png::Transformations::EXPAND|png::Transformations::STRIP_16);let mut reader=decoder.read_info().unwrap();let mut bytes=vec![0;reader.output_buffer_size()];let info=reader.next_frame(&mut bytes).unwrap();let mut out=Vec::new();for pixel in bytes[..info.buffer_size()].chunks(info.color_type.samples()){match info.color_type{png::ColorType::Grayscale=>out.extend_from_slice(&[pixel[0],pixel[0],pixel[0],255]),png::ColorType::Rgb=>out.extend_from_slice(&[pixel[0],pixel[1],pixel[2],255]),png::ColorType::GrayscaleAlpha=>out.extend_from_slice(&[pixel[0],pixel[0],pixel[0],pixel[1]]),png::ColorType::Rgba=>out.extend_from_slice(pixel),_=>panic!("oracle did not expand palette")}}RasterImage{width:info.width,height:info.height,pixels:out}}
 #[test]
@@ -89,14 +89,20 @@ fn png_decode_batches_funded_transitions_and_resumes_after_yield() {
     assert_eq!(performed, 3);
     assert_eq!(receipt.copied_items, 3);
     assert!(receipt.fits(quote));
-    let ((progress, receipt), performed) = effect::with_effect(quote, 2, &mut None, |effect| {
+    let resumed = grant(&decoder);
+    let resumed = RetainedCloneGrant {
+        maximum_items: 8,
+        maximum_copy_bytes: 8 * resumed.maximum_copy_bytes,
+        ..resumed
+    };
+    let ((progress, receipt), performed) = effect::with_effect(resumed, 2, &mut None, |effect| {
         let result = decoder.advance_while(effect, &mut || true);
         (result.unwrap(), effect.performed_work())
     });
     assert_eq!(progress.work - before.work, 5);
     assert_eq!(performed, 2);
     assert_eq!(receipt.copied_items, 2);
-    assert!(receipt.fits(quote));
+    assert!(receipt.fits(resumed));
     finish(&mut decoder, 7).unwrap();
     let image = output(&mut decoder);
     assert_eq!(image.pixels, reference.pixels);
@@ -289,4 +295,12 @@ fn png_text_compressed_extent_is_refused_during_measurement(){
  fn crc(bytes:&[u8])->u32{let mut v=0xffff_ffffu32;for b in bytes{v^=*b as u32;for _ in 0..8{v=if v&1!=0{v>>1^0xedb8_8320}else{v>>1}}}v^0xffff_ffff}
  let hex="789cedc13101000000c2a0aceb5fc21a1e40010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009d1a79660b4d";
  let compressed:Vec<u8>=hex.as_bytes().chunks_exact(2).map(|p|u8::from_str_radix(std::str::from_utf8(p).unwrap(),16).unwrap()).collect();let mut data=vec![75,0,0];data.extend_from_slice(&compressed);let mut chunk=(data.len()as u32).to_be_bytes().to_vec();chunk.extend_from_slice(b"zTXt");chunk.extend_from_slice(&data);let checksum=crc(&chunk[4..]);chunk.extend_from_slice(&checksum.to_be_bytes());let mut input=input(&rows()[0]["input"]);let end=input.data.len()-12;input.data.splice(end..end,chunk);input.max_bytes=67108864;input.max_chunks=65536;let mut decoder=job(input);finish(&mut decoder,4096).unwrap();let d=PngDecodeJob::text_metadata_birth_demands();decoder.begin_text_metadata(33000,RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_depth:d.depth,..Default::default()}).unwrap().unwrap();let mut failed=false;let mut turns=0;for _ in 0..80000{let d=decoder.text_metadata_demands().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};turns+=1;if decoder.advance_text_metadata(grant).is_err(){assert_eq!(decoder.text_metadata_last_work(),1);failed=true;break}}assert!(failed);assert!(turns<80000);drain(decoder);
+}
+
+#[test]
+fn png_steady_inflate_receipts_fit_finite_copy_stock() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/steady-copy.json")).unwrap();let width=law["width"].as_u64().unwrap() as u32;let height=law["height"].as_u64().unwrap() as u32;let pixels=vec![law["channel"].as_u64().unwrap() as u8;width as usize*height as usize*4];let mut bytes=Vec::new();{let mut encoder=png::Encoder::new(&mut bytes,width,height);encoder.set_color(png::ColorType::Rgba);encoder.set_depth(png::BitDepth::Eight);let mut writer=encoder.write_header().unwrap();writer.write_image_data(&pixels).unwrap();}
+ let reference=oracle(&bytes);assert_eq!(reference.pixels,pixels);let mut decoder=job(PngDecodeInput{data:bytes,max_pixels:width as usize*height as usize,max_bytes:67108864,max_chunks:65536});let mut copied=0usize;let mut denied=false;
+ for _ in 0..200000{let quote=grant(&decoder);if !denied&&decoder.progress().phase=="inflating"&&decoder.progress().pixels>0&&quote.maximum_capacity_bytes==0&&quote.maximum_copy_bytes<=law["maximumSteadyCopyBytes"].as_u64().unwrap() as usize{let before=decoder.progress();let refusal=RetainedCloneGrant{maximum_copy_bytes:quote.maximum_copy_bytes-1,..quote};let(progress,receipt)=advance_with(&mut decoder,refusal).unwrap();assert_eq!(progress,before);assert_eq!(receipt,Default::default());denied=true;}let(progress,receipt)=advance_with(&mut decoder,quote).unwrap();assert!(receipt.fits(quote));copied+=receipt.copied_bytes;assert!(copied<=law["maximumCopyBytes"].as_u64().unwrap() as usize);if progress.done{break;}}
+ assert!(denied&&decoder.progress().done);let image=output(&mut decoder);assert_eq!(image.pixels,reference.pixels);drain(decoder);drain(image);
 }

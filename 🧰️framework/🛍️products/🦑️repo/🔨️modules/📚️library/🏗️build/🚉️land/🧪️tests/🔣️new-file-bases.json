@@ -1,0 +1,11 @@
+{
+ "cases": [
+  {"name": "identical bytes, no chain, no rebase", "staged": "a\nb\n", "live": "a\nb\n", "chained": false, "rebase": false, "expect": {"verdict": "present"}},
+  {"name": "identical bytes, chained, rebase", "staged": "a\nb\n", "live": "a\nb\n", "chained": true, "rebase": true, "expect": {"verdict": "present"}},
+  {"name": "different bytes, chained, staged side empty merges clean", "staged": "", "live": "x\ny\n", "chained": true, "rebase": true, "expect": {"verdict": "merged", "content": "x\ny\n"}},
+  {"name": "different bytes, chained, same lines changed conflicts", "staged": "a\nb\nc\n", "live": "a\nb\nd\n", "chained": true, "rebase": true, "expect": {"verdict": "conflict", "line": 3, "staged": 1, "live": 1}},
+  {"name": "different bytes, chained, live tail longer conflicts at the first differing line", "staged": "a\nb\n", "live": "a\nb\nc\nd\n", "chained": true, "rebase": true, "expect": {"verdict": "conflict", "line": 3, "staged": 0, "live": 2}},
+  {"name": "different bytes without a chain stays refused", "staged": "a\n", "live": "b\n", "chained": false, "rebase": true, "expect": {"verdict": "refused"}},
+  {"name": "different bytes, chained, without rebase stays refused", "staged": "a\n", "live": "b\n", "chained": true, "rebase": false, "expect": {"verdict": "refused"}}
+ ]
+}

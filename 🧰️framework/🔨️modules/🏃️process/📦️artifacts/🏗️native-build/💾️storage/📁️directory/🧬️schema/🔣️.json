@@ -196,6 +196,10 @@
           "concurrency": 16,
           "batch": 8,
           "recentMilliseconds": 5000,
+          "inventoryProgress": {
+            "en": "[disk] Measured allocation for {entries} directory entries.",
+            "de": "[disk] Belegung für {entries} Verzeichniseinträge gemessen."
+          },
           "synchronousMaximumAgeMilliseconds": 900000,
           "recordDirectory": "usage",
           "recordFile": "usage.json",

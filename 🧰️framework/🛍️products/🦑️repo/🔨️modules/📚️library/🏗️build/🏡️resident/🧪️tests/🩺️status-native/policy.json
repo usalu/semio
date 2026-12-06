@@ -1,0 +1,17 @@
+[
+  {
+    "schema": "as-authored",
+    "reads": 1,
+    "live": true
+  },
+  {
+    "schema": "reformatted",
+    "reads": 1,
+    "live": true
+  },
+  {
+    "schema": "changed",
+    "reads": 1,
+    "live": false
+  }
+]

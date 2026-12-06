@@ -1,0 +1,115 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "scenarios",
+    "reaping"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "clients",
+          "maxConcurrent",
+          "maxPerAgent",
+          "pollMs",
+          "workMs",
+          "startDelayMs",
+          "bounds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "clients": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "maxConcurrent": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxPerAgent": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pollMs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "workMs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "startDelayMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bounds": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "holdP95Ms",
+              "holdMaxMs",
+              "lockFreeShareMin",
+              "lockedHeartbeatsPerClientMax"
+            ],
+            "properties": {
+              "holdP95Ms": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "holdMaxMs": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "lockFreeShareMin": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "lockedHeartbeatsPerClientMax": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "reaping": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "owner"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "enum": [
+              "dead",
+              "reused"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

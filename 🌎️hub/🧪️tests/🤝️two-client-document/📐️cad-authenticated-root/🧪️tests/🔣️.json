@@ -148,5 +148,78 @@
       "owner": 200,
       "expected": false
     }
+  ],
+  "convergenceCases": [
+    {
+      "name": "catch-up-in-commit-order",
+      "committed": [
+        "a-1",
+        "a-2",
+        "a-3"
+      ],
+      "observed": [
+        "a-1",
+        "a-2",
+        "a-3"
+      ],
+      "expected": true
+    },
+    {
+      "name": "catch-up-with-own-event-interleaved",
+      "committed": [
+        "a-1",
+        "a-2"
+      ],
+      "observed": [
+        "a-1",
+        "b-1",
+        "a-2"
+      ],
+      "expected": true
+    },
+    {
+      "name": "missing-event",
+      "committed": [
+        "a-1",
+        "a-2",
+        "a-3"
+      ],
+      "observed": [
+        "a-1",
+        "a-3"
+      ],
+      "expected": false
+    },
+    {
+      "name": "reordered-events",
+      "committed": [
+        "a-1",
+        "a-2"
+      ],
+      "observed": [
+        "a-2",
+        "a-1"
+      ],
+      "expected": false
+    },
+    {
+      "name": "duplicated-event",
+      "committed": [
+        "a-1",
+        "a-2"
+      ],
+      "observed": [
+        "a-1",
+        "a-2",
+        "a-2"
+      ],
+      "expected": false
+    },
+    {
+      "name": "nothing-committed",
+      "committed": [],
+      "observed": [],
+      "expected": true
+    }
   ]
 }

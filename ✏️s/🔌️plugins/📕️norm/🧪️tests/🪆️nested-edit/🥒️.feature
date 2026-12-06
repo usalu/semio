@@ -1,18 +1,23 @@
+@capability-norm-nested-edit
+@no-oracle-norm-editor-binding-laws
+@comparison-ordered-json-v1
 Feature: Nested Norm Input Mutations
+  The closed, renderer-neutral corpus of nested edits (one unambiguous expected mutation or refusal per case, selectors preserved, typed admission of the original carrier without UI rounding) is validated against its schema by an independent strict Ajv. The native resolution of each case is asserted by the Rust unit tests that read the same corpus.
+
+  @id-child-input-uses-the-nearest-value-boundary
+  @level-quick
+  @mode-conformance
   Scenario: A child input uses the nearest typed semantic value boundary
     Given a norm document and an existing typed parent replacement rule
-    And the input is visible in the English or German inspector
     When a user changes an existing nested scalar through its value path
-    Then the exact scalar rule takes precedence when it exists
-    And otherwise the nearest enclosing replacement rule emits its concrete mutation
-    And the mutation preserves every sibling value and the parent's selectors
-    And selectors within the replaced value remain within that value
-    And the original document is unchanged while resolving the command
-    And the payload equals the independent JSON Pointer oracle
-    And an unknown field or entity is refused
+    Then every case has exactly one expected mutation or refusal
+    And the corpus schema refuses an ambiguous, unknown or unexpected case
 
-  Scenario: Several child inputs change in one interaction
+  @id-several-child-inputs-change-in-one-interaction
+  @level-quick
+  @mode-conformance
+  Scenario: Typed admission keeps the original carrier
     Given two distinct fields inside the same typed replacement boundary
     When one interaction submits both field writes
-    Then both changes survive in one atomic mutation bundle
-    And a later refusal commits none of the bundle
+    Then the original numeric carrier is admitted without UI rounding
+    And the corpus schema refuses a contradictory admission

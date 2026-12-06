@@ -3540,7 +3540,7 @@
         ],
         "actions": [
           {
-            "id": "setSelectedCheckIndex",
+            "id": "setSelectedCheckId",
             "label": {
               "native": {
                 "en": "Set Selected Check",
@@ -3584,12 +3584,12 @@
               },
               "description": {
                 "native": {
-                  "en": "Points the inspection panel at one computed check by its index in the results list; only the view changes.",
-                  "de": "Richtet das Inspektionspanel anhand seines Index in der Ergebnisliste auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
+                  "en": "Points the inspection panel at one computed check by its stable check id; only the view changes.",
+                  "de": "Richtet das Inspektionspanel anhand seiner stabilen Nachweis-Kennung auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
                 },
                 "reuse": {
-                  "en": "Points the inspection panel at one computed check by its index in the results list; only the view changes.",
-                  "de": "Richtet das Inspektionspanel anhand seines Index in der Ergebnisliste auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
+                  "en": "Points the inspection panel at one computed check by its stable check id; only the view changes.",
+                  "de": "Richtet das Inspektionspanel anhand seiner stabilen Nachweis-Kennung auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
                 }
               }
             }
@@ -18384,7 +18384,7 @@
         ],
         "actions": [
           {
-            "id": "setSelectedCheckIndex",
+            "id": "setSelectedCheckId",
             "label": {
               "native": {
                 "en": "Set Selected Check",
@@ -18428,12 +18428,12 @@
               },
               "description": {
                 "native": {
-                  "en": "Points the inspection panel at one computed check by its index in the checks list; only the view changes.",
-                  "de": "Richtet das Inspektionspanel anhand seines Index in der Nachweisliste auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
+                  "en": "Points the inspection panel at one computed check by its stable check id; only the view changes.",
+                  "de": "Richtet das Inspektionspanel anhand seiner stabilen Nachweis-Kennung auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
                 },
                 "reuse": {
-                  "en": "Points the inspection panel at one computed check by its index in the checks list; only the view changes.",
-                  "de": "Richtet das Inspektionspanel anhand seines Index in der Nachweisliste auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
+                  "en": "Points the inspection panel at one computed check by its stable check id; only the view changes.",
+                  "de": "Richtet das Inspektionspanel anhand seiner stabilen Nachweis-Kennung auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
                 }
               }
             }
@@ -33214,7 +33214,7 @@
         ],
         "actions": [
           {
-            "id": "setSelectedCheckIndex",
+            "id": "setSelectedCheckId",
             "label": {
               "native": {
                 "en": "Set Selected Check",
@@ -33258,12 +33258,12 @@
               },
               "description": {
                 "native": {
-                  "en": "Points the inspection panel at one computed check by its index in the checks list; only the view changes.",
-                  "de": "Richtet das Inspektionspanel anhand seines Index in der Nachweisliste auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
+                  "en": "Points the inspection panel at one computed check by its stable check id; only the view changes.",
+                  "de": "Richtet das Inspektionspanel anhand seiner stabilen Nachweis-Kennung auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
                 },
                 "reuse": {
-                  "en": "Points the inspection panel at one computed check by its index in the checks list; only the view changes.",
-                  "de": "Richtet das Inspektionspanel anhand seines Index in der Nachweisliste auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
+                  "en": "Points the inspection panel at one computed check by its stable check id; only the view changes.",
+                  "de": "Richtet das Inspektionspanel anhand seiner stabilen Nachweis-Kennung auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."
                 }
               }
             }

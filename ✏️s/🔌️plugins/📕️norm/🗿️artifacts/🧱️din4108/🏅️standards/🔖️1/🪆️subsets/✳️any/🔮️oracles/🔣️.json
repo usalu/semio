@@ -77,6 +77,30 @@
       },
       "productionReachable": false,
       "networkDuringExecution": false
+    },
+    {
+      "id": "din4108-1-cross-check",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.0",
+      "capabilities": [
+        "din4108-1-cross-check"
+      ],
+      "comparisonProfiles": [
+        "numerical-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "homepage": "https://scipy.org",
+      "rationale": "🧮️ Exact fractions (EN ISO 6946 6.7.2 section combinations), scipy brentq for the surface temperature, IAPWS-IF97 and R14-08 vapour pressure and the ISO 13788 condensation-plane iteration compute the vectors of `../🧪️tests/🧫️fixtures/🔮️cross-checks/🔣️.json` in `🌐️cross-checks/🐍️.py`; the vectors are blessed from that script, never from the Rust. National Annex and kernel parameters are inputs of the vectors.",
+      "engine": {
+        "family": "scipy",
+        "implementation": "SciPy brentq root finding on NumPy, with exact rational arithmetic (fractions) for the EN ISO 6946 6.7.2 combined method",
+        "version": "1.18.0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
     }
   ],
   "noOracleDecisions": [],
@@ -1793,6 +1817,20 @@
           ]
         }
       ]
+    }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-din4108-checks",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📦️packages/🦀️rust",
+      "rationale": "🧮️ The cross-check vectors are evaluated by the production DIN 4108 kernels the checks crate owns."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-din4108-model",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+      "rationale": "🧱️ The kernels take the layer and element documents the model crate owns."
     }
   ]
 }

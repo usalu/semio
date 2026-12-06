@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "sixteen-clients-four-slots",
+      "clients": 16,
+      "maxConcurrent": 4,
+      "maxPerAgent": 1,
+      "pollMs": 50,
+      "workMs": 400,
+      "startDelayMs": 1500,
+      "bounds": {
+        "holdP95Ms": 150,
+        "holdMaxMs": 1000,
+        "lockFreeShareMin": 0.5,
+        "lockedHeartbeatsPerClientMax": 4
+      }
+    }
+  ],
+  "reaping": [
+    {
+      "name": "a dead owner ahead of a live waiter is reaped",
+      "owner": "dead"
+    },
+    {
+      "name": "a reused pid (other start token) ahead of a live waiter is reaped",
+      "owner": "reused"
+    }
+  ]
+}

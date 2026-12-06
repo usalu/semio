@@ -55,6 +55,30 @@
           ]
         }
       }
+    },
+    {
+      "id": "vdi3805-1-cross-check",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.0",
+      "capabilities": [
+        "vdi3805-1-cross-check"
+      ],
+      "comparisonProfiles": [
+        "numerical-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "homepage": "https://scipy.org",
+      "rationale": "🧮️ scipy brentq (radiator operating point), the EN 442 logarithmic mean excess temperature and the IAPWS-95 water density table compute the vectors of `../🧪️tests/🧫️fixtures/🔮️cross-checks/🔣️.json` in `🌐️cross-checks/🐍️.py`; the vectors are blessed from that script, never from the Rust. National Annex and kernel parameters are inputs of the vectors.",
+      "engine": {
+        "family": "scipy",
+        "implementation": "SciPy brentq root finding with the EN 442 logarithmic mean excess temperature and the IAPWS-95 water density table",
+        "version": "1.18.0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
     }
   ],
   "noOracleDecisions": [],
@@ -713,6 +737,14 @@
           "subset": "geometry"
         }
       ]
+    }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-vdi3805-scene",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📦️packages/🦀️rust",
+      "rationale": "🌡️ The radiator and valve laws of the scene diagrams are the kernels the cross-check vectors judge."
     }
   ]
 }

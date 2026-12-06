@@ -1,3 +1,4 @@
+import {raiseRemoteCacheFileLimitCommandV1} from "../../🌐️remote-cache/📏️fd-budget/🟦️.ts";
 import{maintainTaskStoresV1,runTaskGraphV1,ensureTaskDependenciesV1}from"../🏃️task/🤝️shared/🟦️.ts";
 import {answerKernelCheckV1} from "../📥️entry/✅️check/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -62,7 +63,7 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
       const {runRemoteExecutionCommandV1}=await import("../../🌐️remote-execution/⌨️command/🟦️.ts");
       const entry=join(import.meta.dirname,"🌐️remote-execution","🏃️entry","🟦️.ts");
       const spawnWorker=(args:readonly string[],environment:Readonly<Record<string,string>>)=>{
-        const child=runtimeSpawnV1([process.execPath,entry,...args],{cwd:root,env:{...process.env,...environment},stdin:"ignore",stdout:"inherit",stderr:"inherit"});
+        const child=runtimeSpawnV1([...raiseRemoteCacheFileLimitCommandV1([process.execPath,entry,...args])],{cwd:root,env:{...process.env,...environment},stdin:"ignore",stdout:"inherit",stderr:"inherit"});
         return {exited:child.exited,stop:async()=>{child.kill("SIGTERM");await Promise.race([child.exited,runtimeSleepV1(COMMAND_RUNTIME_LIMITS_V1.serverStopGraceMilliseconds).then(()=>{child.kill("SIGKILL");})]);}};
       };
       const outcome=await runRemoteExecutionCommandV1(resolved.args.slice(1),{root,environment:process.env,signal:phaseControl.signal,progress:async stage=>{checkResourceLeaseControl(phaseControl);await advanceScriptInvocation(invocation,"build:"+stage,"running");},write:writeResultLineV1,spawnWorker});

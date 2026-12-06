@@ -25,7 +25,7 @@ test("the policy and the verdict are closed by the schema and the corpus by its 
  expect(definition({...unitCeilingVerdictV1(policy,[]),extra:1})).toBe(false);
  expect(policy.workerClass).toBe("16g");
  expect(["report","fail"]).toContain(policy.enforcement);
- expect(policy.classes["16g"]).toEqual({hostMegabytes:16384,libraryMegabytes:1536,finalMegabytes:4096,finalBackend:"serial"});
+ expect(policy.classes["16g"]).toMatchObject({hostMegabytes:16384,osReserveMegabytes:6144,libraryMegabytes:1536,finalMegabytes:4096,graphPlanMegabytes:2048,finalBackend:"serial"});
  expect(policy.classes["16g"].libraryMegabytes).toBeLessThan(policy.classes["16g"].finalMegabytes);
  expect(new Set(policy.carving.map(entry=>`${entry.crate}|${entry.target}`)).size).toBe(policy.carving.length);
  for(const entry of policy.carving)expect(entry.measuredMegabytes).toBeGreaterThan(policy.classes["16g"].libraryMegabytes);

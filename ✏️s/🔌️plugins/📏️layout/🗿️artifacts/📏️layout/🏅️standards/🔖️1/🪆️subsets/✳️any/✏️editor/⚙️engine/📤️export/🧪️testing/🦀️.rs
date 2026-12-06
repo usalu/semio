@@ -1,9 +1,9 @@
 //! 🧪️ Test oracle of the layout export job: the original-caller batch driver and the headless export oracles built on it. See [`super`].
 
 use super::*;
-use semio_framework_job::{OriginalJobFixtureCaller, OriginalTurnFailure, RetainedCloneGrant, RetainedCloneStep};
+use semio_framework_job::{OriginalJobFixtureCaller, OriginalTurnFailure, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
 pub use semio_s_artifact_layout_layout_engine_export_primitives::test_oracle::{layout_export_fixture_caller,append_offset_fixture,append_output_fixture,close_output_fixture,output_append_refused_fixture,LAYOUT_EXPORT_FIXTURE_STOCK,LAYOUT_EXPORT_FIXTURE_TURN,LAYOUT_EXPORT_FIXTURE_TURN_BUDGET};
-use semio_framework_job_worker::{BatchJobSession, OriginalWorkerFixtureCaller, WorkerJobPoll};
+use semio_framework_job_worker::{BatchJobSession, OriginalWorkerFixtureCaller, WorkerJobPoll, WorkerJobSessionAdmission};
 
 /// 🔭️ One owned observation of a borrowed step outcome: the payload bytes are copied out before the loan ends.
 #[derive(Debug, PartialEq, Eq)]
@@ -59,18 +59,17 @@ pub fn drive_job_batch<J: InteractiveJob + 'static, R>(job: J, operation: Operat
         now_us: semio_framework_job::default_now_us,
         config: BatchDriveConfig { retained: TURN, site, stage: InteractiveStage::UserVisibleSimStep, fuel_per_step: 1, step_budget_us: 1000 },
     });
-    let admitted = caller.turn(TURN, |cx| BatchJobSession::try_admit_owned(&mut job, &mut params, cx).map_err(OriginalTurnFailure::from)).expect("layout export fixture admission turn");
-    let Some((mut session, _posted)) = admitted else {
-        let mut unadmitted = job.take().expect("the refused admission leaves the exact job with the caller");
-        InteractiveJob::begin_close(&mut unadmitted);
-        let mut turns = 0usize;
-        while !InteractiveJob::terminal_is_empty(&unadmitted) {
-            turns += 1;
-            assert!(turns < LAYOUT_EXPORT_FIXTURE_TURN_BUDGET, "the refused admission's close ladder never reached terminal-empty");
-            caller.turn(TURN, |cx| InteractiveJob::close_step(&mut unadmitted, cx)).expect("layout export fixture refused close turn");
+    let mut admission = WorkerJobSessionAdmission::<J, BatchJobSession<J>>::new();
+    let mut session = None;
+    for _ in 0..LAYOUT_EXPORT_FIXTURE_TURN_BUDGET {
+        if session.is_some() {
+            break;
         }
-        panic!("layout export fixture admits its retained session");
-    };
+        caller.turn(TURN, |cx| admission.advance(&mut job, &mut params, &mut session, cx))
+            .expect("layout export fixture admission turn");
+    }
+    assert!(admission.terminal_is_empty() && job.is_none() && params.is_none(), "layout export fixture completes its original session admission");
+    let mut session = session.expect("layout export fixture admits its retained session");
     if cancel_before_first_step {
         caller.cancel().cancel_now();
     }

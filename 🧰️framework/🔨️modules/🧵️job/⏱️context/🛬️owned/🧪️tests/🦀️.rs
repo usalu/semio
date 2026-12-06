@@ -1,4 +1,4 @@
-use super::{G, StepContext, unquoted_receiving_grant, unquoted_receiving_work};
+use super::{G, StepContext, adaptive_receiving_work, unquoted_receiving_grant, unquoted_receiving_work};
 
 #[test]
 fn unquoted_decoder_leaves_lifetime_stock_for_other_owners() {
@@ -47,4 +47,13 @@ fn an_exact_quote_floors_capacity_and_release_at_its_own_amounts() {
     let floor = StepContext::quote_floor(quote);
     assert_eq!((floor.maximum_capacity_bytes, floor.maximum_release_bytes), (2384, 96));
     assert_eq!((floor.maximum_items, floor.maximum_copy_bytes, floor.maximum_depth), (0, 0, 0));
+}
+
+#[test]
+fn adaptive_scope_offers_only_real_held_and_fresh_work() {
+    let cases:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/adaptive-work.json")).unwrap();
+    for case in cases.as_array().unwrap(){
+        let n=|key:&str|case[key].as_u64().unwrap();
+        assert_eq!(adaptive_receiving_work(n("maximum"),n("turn"),n("free"),case["held"].as_u64()),n("offered"));
+    }
 }

@@ -22,6 +22,7 @@ semio-framework-value-derive-root = { path = "../../../../../../../../🧰️fra
 semio-framework = { workspace = true }
 semio-framework-hash = { workspace = true }
 semio-plugin = { workspace = true }
+semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-stdio-contract-assembly = { path = "../../../../../../../../✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🏗️assembly/📦️packages/🦀️rust" }
 

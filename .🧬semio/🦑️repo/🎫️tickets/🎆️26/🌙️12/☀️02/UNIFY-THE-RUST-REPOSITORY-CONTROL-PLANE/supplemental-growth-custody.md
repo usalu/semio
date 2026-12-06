@@ -1,0 +1,15 @@
+# Supplemental compiler capacity in the Rust gate
+
+The Rust worker books additional compiler memory on the recognized physical host ledger. It validates a named parent against the real process ancestry, can also book parentless work, and can attribute the booking to a validated session. It uses the existing admission queue, Warden check, memory sampling and receipt retirement. A caller holds the lease by keeping its input pipe open. The readiness frame reports the actual charged megabytes.
+
+The macOS executable `752ec70479a35cf9bf6615775b269241114663bb6d2e3015c4da57601dd0296d` passed ten bilingual ledger checks and a public duplex matrix. A parentless and a genuine nested booking each acquired 128 MiB. A sibling attempting to use the parent's grant exited 2 without changing the parent. Closing a queued lease withdrew it with exit 130. Closing a granted lease released it with exit 0. A request for 65,536 MiB with a 64 MiB floor received 512 MiB. The reply, physical grant and session attribution agreed. [Duplex checks](verify-capacity-growth-duplex.py) · [Paid memory oracle](verify-supplemental-paid.py)
+
+Interrupting the first worker implementation released capacity before the client acknowledged stopping work. The repaired executable delivered a stop frame, kept the grant physically present while the client held the pipe, and retired it after EOF. Its library also compiled for Windows GNU and ARM64 musl Linux; those cross-checks covered the previous source before optional session operands and language binding. The macOS process cases used actual physical ledger transactions.
+
+The pure Rust decision for job growth matched 300 queue scenarios and 80 sequences containing 331 observations. Publishing in-place job-count growth on a running owner remains separate from acquiring this supplemental memory grant. [Decision verification](native-grow-decision-verification.md)
+
+Real compiler shutdown on a broker disconnect remains an end-to-end requirement. The original wrapper left a pinned rustc and a descendant alive in a reproduced failure. The compiler broker and component callers are being integrated with the lease. The scoped-parent rebuild handshake, Windows runtime coverage, and same-source release verification remain open. [Source and acceptance](native-capacity-growth-boundary.md)
+
+The localized worker with a fast argument guard, SHA-256 `ce95bcd1311078f29822e8c2632a9b65dc7ca80bb62cb3ff61ac588027634dac`, passed the full duplex matrix, the reduced session booking, and all ten further physical checks. The issuance path avoids opening the ledger schema for unrelated CLI arguments. [Full final replay](🗑️generated/routes/capacity-growth-duplex-growth-guard-ce95bcd13110.json)
+
+The same final macOS executable repeated six cold registered-tool cases without creating a runtime directory and fourteen public Cargo toolchain cases against Python tomllib. [Cold tools](🗑️generated/routes/runtime-independent-tools-ce95bcd13110.json) · [Cargo pins](🗑️generated/routes/cargo-pins-ce95bcd13110.json)

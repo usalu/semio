@@ -118,5 +118,5 @@ mod tests{
 }
 
 #[path="🎟️scope/🦀️.rs"]mod scope;
-pub use scope::{CreditedOutput,OriginalReturnScopeLoan,original_return_scope_admission_copy_bytes,original_return_scope_completion_copy_bytes,original_return_scope_setup_demand,OriginalReturnScopeCounters,OriginalReturnScopePlan,original_return_scope_quantum,original_return_scope_transfer_copy_bytes};
+pub use scope::{ORIGINAL_RETURN_SCOPE_CONTROL_WORK,CreditedOutput,OriginalReturnScopeLoan,original_return_scope_admission_copy_bytes,original_return_scope_completion_copy_bytes,original_return_scope_setup_demand,OriginalReturnScopeCounters,OriginalReturnScopePlan,original_return_scope_quantum,original_return_scope_transfer_copy_bytes};
 pub(super) use scope::OriginalReturnScope;

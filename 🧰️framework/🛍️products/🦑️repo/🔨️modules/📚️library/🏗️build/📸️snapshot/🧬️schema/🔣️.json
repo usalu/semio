@@ -30,6 +30,7 @@
         "incremental",
         "defaultMode",
         "ownWrites",
+        "bless",
         "ledger"
       ],
       "properties": {
@@ -91,7 +92,7 @@
         "rootFiles": {
           "const": "*"
         },
-        "rootInputs": {"type": "array", "uniqueItems": true, "items": {"enum": [".cargo/config", ".cargo/config.toml"]}},
+        "rootInputs": {"type": "array", "uniqueItems": true, "items": {"enum": [".cargo/config", ".cargo/config.toml", ".config/nextest.toml"]}},
         "excludedSegments": {
           "type": "array",
           "items": {
@@ -204,6 +205,52 @@
             "on",
             "digest"
           ]
+        },
+        "bless": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "environment",
+            "disabled",
+            "slackMilliseconds",
+            "maximumFiles",
+            "maximumBytes",
+            "examples"
+          ],
+          "properties": {
+            "environment": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Z0-9_]*$"
+              }
+            },
+            "disabled": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "slackMilliseconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maximumFiles": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maximumBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "examples": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
         },
         "ownWrites": {
           "type": "object",

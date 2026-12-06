@@ -83,9 +83,7 @@ impl DocumentTraceJob{
    "luma"=>{
     let image=self.image.as_ref().ok_or_else(DocumentSceneError::held)?;let count=image.width as usize*image.height as usize;
     if self.pixel==count{
-     if !slot(&mut self.masks,work,effect)?{return Ok(false);}let copy=0;let capacity=semio_framework_value::retirement::arc_custody::arc_bytes::<Vec<u8>>();let remaining=work.child_grant();let demand=RetirementDemand{copy_bytes:copy+size_of::<Vec<u8>>(),capacity_bytes:capacity,depth:1,release_bytes:0};
-     if remaining.maximum_items==0||remaining.maximum_copy_bytes<demand.copy_bytes||remaining.maximum_capacity_bytes<capacity||remaining.maximum_depth<1{work.require_child(demand).map_err(invalid)?;return Ok(false);}
-     if !work.copy_bytes(copy){return Ok(false);}let(width,height)=(image.width,image.height);let mask=work.arc_new(std::mem::take(&mut self.mask),effect.actual()).map_err(|(error,_)|invalid(error))?;
+     if !slot(&mut self.masks,work,effect)?||!work.arc_ready::<Vec<u8>>().map_err(invalid)?{return Ok(false);}let(width,height)=(image.width,image.height);let mask=work.arc_new(std::mem::take(&mut self.mask),effect.actual()).map_err(|(error,_)|invalid(error))?;
      work.vec_push(&mut self.masks,(self.source,width,height,TraceMask(Arc::clone(&mask)))).map_err(|(error,_)|invalid(error))?;self.image=None;self.start_trace(width,height,mask)?;return Ok(true);
     }
     if !slot(&mut self.mask,work,effect)?{return Ok(false);}let p=&image.pixels;let i=self.pixel*4;let value=((299.0*p[i]as f64+587.0*p[i+1]as f64+114.0*p[i+2]as f64)*p[i+3]as f64/255000.0).round()as u8;

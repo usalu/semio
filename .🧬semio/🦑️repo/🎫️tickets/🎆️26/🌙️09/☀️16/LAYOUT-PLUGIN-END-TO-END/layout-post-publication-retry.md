@@ -1,0 +1,5 @@
+# Layout Post-publication Retry
+
+The serial managed run completed its Layout component pass with 766 compiled units, 356 reused units, one staged component and no pass failure. The following activation source check refused that publication as stale: six admitted input files changed since the build, beginning with `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🔍️trace/🦀️.rs`. The root then announced retry attempt 2 of 4 and re-entered component preparation.
+
+The subsequent error is `requireAdmissionSchemaAtManifestV1`: the selected scheduler manifest's adjacent schema is JSON-compared to the broker policy imported by the running process, and differs. The log does not identify the changed schema fields or prove when the change occurred. Restarting the process reloads current broker source but does not by itself establish that the six component inputs match its published receipt. No source, receipts, or artifacts were edited and no duplicate build was started.

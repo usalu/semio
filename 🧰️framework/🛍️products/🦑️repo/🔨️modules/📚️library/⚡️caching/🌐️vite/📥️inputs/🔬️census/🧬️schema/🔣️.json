@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "One verdict of the all-input startup receipt of the managed Vite inputs: the roster member, its state, the producer target that publishes it and the digest of its validated output files.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["path", "owner", "state", "producer", "outputDigest", "reason"],
+  "properties": {
+    "path": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\\\]+$"},
+    "owner": {"type": "string", "minLength": 1},
+    "state": {"enum": ["ready", "missing", "rejected"]},
+    "producer": {"type": ["string", "null"], "minLength": 1},
+    "outputDigest": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "reason": {"type": ["string", "null"]}
+  }
+}

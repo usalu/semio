@@ -6,7 +6,8 @@
     "cases",
     "sessions",
     "creationCases",
-    "exchangeCases"
+    "exchangeCases",
+    "convergenceCases"
   ],
   "properties": {
     "checkpoint": {
@@ -176,6 +177,40 @@
           },
           "owner": {
             "type": "integer"
+          },
+          "expected": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "convergenceCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "committed",
+          "observed",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "committed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "observed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "expected": {
             "type": "boolean"

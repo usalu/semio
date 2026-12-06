@@ -1,0 +1,251 @@
+//! 🎫 Physical transactions for the shared host capacity ledger.
+
+use std::{fs::{self, File, OpenOptions}, io::{self, Read, Write}, path::{Component, Path, PathBuf},
+          sync::{atomic::{AtomicU64, Ordering}, LazyLock}};
+
+use semio_framework_physical_lock as physical;
+#[path = "../../../../📁️filesystem/🛡️durability/🔀️rename/📌️publication/🦀️.rs"]
+mod publication;
+
+#[path = "../../../🧬️record-schema/🦀️.rs"]
+mod record_schema;
+
+static HOST_SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("capacity contract"));
+
+struct Layout {
+    lock: String, protocol: String, marker: String, grants: String, queue: String, growth_worker:String, need_worker:String, phase_worker:String,
+    attach_worker: String, verify_attachment_worker: String,
+    format_suffix: String, format: Vec<u8>, limit: usize,
+}
+
+static LAYOUT: LazyLock<Layout> = LazyLock::new(|| {
+    let schema: Value = serde_json::from_str(include_str!("🧬️schema/ledger.json")).expect("ledger contract");
+    let layout = &schema["const"];
+    let protocol = &HOST_SCHEMA["definitions"]["Protocol"]["const"];
+    let name = |key: &str| layout[key].as_str().expect("ledger path").to_owned();
+    Layout {
+        lock: name("lockFile"), protocol: name("protocolFile"), marker: name("protocolText"),
+        grants: name("grantsDirectory"), queue: name("queueDirectory"), growth_worker:name("holdGrowthWorker"), need_worker:name("declareNeedWorker"), phase_worker:name("markPhaseWorker"),
+        attach_worker: name("attachProcessWorker"), verify_attachment_worker: name("verifyAttachmentWorker"),
+        format_suffix: protocol["formatSuffix"].as_str().unwrap().to_owned(),
+        format: serde_json::to_vec(&serde_json::json!({"format": protocol["grantFormat"]})).unwrap(),
+        limit: protocol["maximumFileBytes"].as_u64().unwrap() as usize,
+    }
+});
+static SERIAL: AtomicU64 = AtomicU64::new(0);
+
+fn invalid() -> io::Error { io::ErrorKind::InvalidData.into() }
+
+fn bounded(path: &Path) -> io::Result<()> {
+    if path.to_str().is_some_and(|text| text.encode_utf16().count() <= 256) { Ok(()) }
+    else { Err(io::ErrorKind::InvalidInput.into()) }
+}
+
+fn require_directory(path: &Path) -> io::Result<()> {
+    let metadata = path.symlink_metadata()?;
+    if !metadata.is_dir() { return Err(invalid()); }
+    #[cfg(windows)] {
+        use std::os::windows::fs::MetadataExt;
+        if metadata.file_attributes() & 0x400 != 0 { return Err(invalid()); }
+    }
+    Ok(())
+}
+
+fn parent_of(root: &Path) -> io::Result<&Path> {
+    bounded(root)?;
+    if !root.is_absolute() || root.components().any(|part| matches!(part, Component::ParentDir)) {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+    let parent = root.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    for directory in parent.ancestors() { require_directory(directory)?; }
+    Ok(parent)
+}
+
+fn inspect(root: &Path) -> io::Result<()> {
+    require_directory(root)?;
+    match root.join("lock").symlink_metadata() {
+        Ok(_) => return Err(invalid()),
+        Err(error) if error.kind()==io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    let marker = root.join(&LAYOUT.protocol);
+    if !marker.symlink_metadata()?.is_file() { return Err(invalid()); }
+    let mut bytes = Vec::with_capacity(LAYOUT.marker.len());
+    File::open(marker)?.take(LAYOUT.marker.len() as u64 + 1).read_to_end(&mut bytes)?;
+    if bytes != LAYOUT.marker.as_bytes() { return Err(invalid()); }
+    require_directory(&root.join(&LAYOUT.grants))?;
+    require_directory(&root.join(&LAYOUT.queue))
+}
+
+fn temporary(parent: &Path) -> PathBuf {
+    parent.join(format!(".ledger-{}-{}", std::process::id(), SERIAL.fetch_add(1, Ordering::Relaxed)))
+}
+
+fn private_directory(path: &Path) -> io::Result<()> {
+    bounded(path)?;
+    let mut options = fs::DirBuilder::new();
+    #[cfg(unix)] {
+        use std::os::unix::fs::DirBuilderExt;
+        options.mode(0o700);
+    }
+    options.create(path)
+}
+
+fn new_file(path: &Path) -> io::Result<File> {
+    bounded(path)?;
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)] {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path)
+}
+
+/// 🎟️ Holds the persistent kernel lock for one short ledger transaction.
+pub struct LedgerTransaction { root: PathBuf, lock: physical::PhysicalLock }
+
+impl LedgerTransaction {
+    /// 📣 Returns the private command for publishing a grant's memory requirement.
+    pub fn growth_worker()->&'static str{&LAYOUT.growth_worker}
+    pub fn need_worker()->&'static str{&LAYOUT.need_worker}
+
+    /// 🚏 Returns the private command for publishing a grant phase.
+    pub fn phase_worker()->&'static str{&LAYOUT.phase_worker}
+
+    /// 📎 Returns the private grant attachment worker option.
+    pub fn attach_worker() -> &'static str { &LAYOUT.attach_worker }
+
+    /// 🔍 Returns the private grant attachment verification worker option.
+    pub fn verify_attachment_worker() -> &'static str { &LAYOUT.verify_attachment_worker }
+
+    /// 🧭 Recognizes reserved native store files without taking the writer lock or creating a store.
+    pub fn recognizes(root: &Path) -> io::Result<bool> {
+        parent_of(root)?;
+        match require_directory(root) {
+            Err(error) if error.kind()==io::ErrorKind::NotFound => return Ok(false),
+            result => result?,
+        }
+        for file in [&LAYOUT.protocol, &LAYOUT.lock] {
+            match root.join(file).symlink_metadata() {
+                Ok(_) => {
+                    inspect(root)?;
+                    physical::PhysicalLock::open_existing(&root.join(&LAYOUT.lock))?;
+                    return Ok(true);
+                }
+                Err(error) if error.kind()==io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(false)
+    }
+
+    /// 🌱 Atomically publishes a complete ledger, accepting an existing recognized store.
+    pub fn initialize(root: &Path) -> io::Result<()> {
+        let parent = parent_of(root)?;
+        match root.symlink_metadata() {
+            Ok(_) => { inspect(root)?; return physical::PhysicalLock::open_existing(&root.join(&LAYOUT.lock)).map(drop); }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        let stage = loop {
+            let path = temporary(parent);
+            match private_directory(&path) {
+                Ok(()) => break path,
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(error) => return Err(error),
+            }
+        };
+        let result = (|| {
+            private_directory(&stage.join(&LAYOUT.grants))?;
+            private_directory(&stage.join(&LAYOUT.queue))?;
+            new_file(&stage.join(&LAYOUT.protocol))?.write_all(LAYOUT.marker.as_bytes())?;
+            new_file(&stage.join(&LAYOUT.lock))?;
+            publication::publish(&stage, root, false)
+        })();
+        if let Err(error) = result {
+            fs::remove_dir_all(&stage)?;
+            if error.kind() == io::ErrorKind::AlreadyExists {
+                inspect(root)?;
+                return physical::PhysicalLock::open_existing(&root.join(&LAYOUT.lock)).map(drop);
+            }
+            return Err(error);
+        }
+        Ok(())
+    }
+
+    /// 🔐 Returns an exclusive transaction or signals contention without blocking.
+    pub fn try_acquire(root: &Path) -> io::Result<Option<Self>> {
+        parent_of(root)?;
+        inspect(root)?;
+        let lock = physical::PhysicalLock::open_existing(&root.join(&LAYOUT.lock))?;
+        if !lock.try_take()? { return Ok(None); }
+        Ok(Some(Self { root: root.to_owned(), lock }))
+    }
+
+    /// 📝 Publishes an admitted grant and its format marker under the held lock.
+    pub fn write_grant(&mut self, id: &str, bytes: &[u8]) -> io::Result<()> {
+        self.write_grant_record(id, bytes, false)
+    }
+
+    fn write_grant_record(&mut self, id: &str, bytes: &[u8], monitored: bool) -> io::Result<()> {
+        let grant = parse_record(bytes)?;
+        if grant_id(&grant)? != id || grant["revision"] != 1 || grant.get("attachments").is_some()
+            || !monitored && grant.get("processAttachmentMode").is_some()
+        {
+            return Err(invalid());
+        }
+        if let Some(current) = self.read_grant(id)? {
+            return if current == grant { Ok(()) } else { Err(io::ErrorKind::AlreadyExists.into()) };
+        }
+        if self.conflicts_with_attached_root(id, &grant)? {
+            return Err(io::Error::new(io::ErrorKind::WouldBlock, "An attached process tree overlaps the requested grant holder"));
+        }
+        self.lock.verify()?;
+        let directory = self.root.join(&LAYOUT.grants);
+        require_directory(&directory)?;
+        self.replace(&directory, &format!("{id}{}", LAYOUT.format_suffix), &LAYOUT.format)?;
+        self.replace(&directory, &format!("{id}.json"), bytes)
+    }
+
+    fn replace(&self, directory: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
+        let target = directory.join(name);
+        bounded(&target)?;
+        let (stage, mut file) = loop {
+            let stage = temporary(directory);
+            match new_file(&stage) {
+                Ok(file) => break (stage, file),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(error) => return Err(error),
+            }
+        };
+        let result = file.write_all(bytes);
+        drop(file);
+        let result = result.and_then(|()| self.lock.verify())
+            .and_then(|()| publication::publish(&stage, &target, true));
+        if result.is_err() { fs::remove_file(stage)?; }
+        result
+    }
+}
+
+#[path = "📋️rows/🦀️.rs"]
+mod rows;
+use rows::{grant_id, parse_record};
+pub use rows::{GrantIdentity,PhaseMark};
+
+#[path = "📎️attachments/🦀️.rs"]
+mod attachments;
+pub use attachments::GrantProcessAttachment;
+
+#[path = "📂️roster/🦀️.rs"]
+mod roster;
+pub use roster::Roster;
+pub use serde_json::Value;
+
+#[path = "📜️receipt/🦀️.rs"]
+mod receipt;
+pub use receipt::{AttachmentMeter,fixed_rebuild_scope,CommandScope,ScopeError,ScopedOutcome,AdmissionReceipt, BorrowedAdmission, BorrowError, BorrowPurpose, ExecuteError, Finished, HolderSample, MonitorPolicy, Minimum, Stop};
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

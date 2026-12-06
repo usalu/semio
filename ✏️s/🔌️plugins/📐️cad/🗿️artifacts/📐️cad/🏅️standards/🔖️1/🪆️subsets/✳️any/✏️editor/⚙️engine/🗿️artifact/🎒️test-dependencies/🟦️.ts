@@ -13,10 +13,10 @@ import type { modelDefinitionActionRegistry, runRegisteredAction } from "../../�
 import type { interactionRecordsDocumentHistory, selectionTargetsFromActionResult } from "../../🎬️actions/🧲️selection-targets/🟦️.ts";
 import type { clampPointAlongDirection, interactionLengthEntryForState, pureTsStateEngineProvider, readInteractionContextVec3 } from "../../🎬️actions/🎰️interaction-state/🟦️.ts";
 import type { DocumentHistory, InteractionResponse, InteractionRuntimeOptions } from "../📨️interaction-model/🟦️.ts";
-import type { buildAreaInteractionSpec, buildBoxInteractionSpec, buildDistanceInteractionSpec, listInteractionSpecs, loadSpatialInteraction, modelDefinitionInteractionRegistry, registerInteractionSpec, requireSpatialInteraction, selectionApplyParamsForInteraction, selectionSeedTargetsForOperation } from "../📚️interaction-catalog/🟦️.ts";
+import type { buildAreaInteractionSpec, buildVolumeInteractionSpec, buildBoxInteractionSpec, buildDistanceInteractionSpec, listInteractionSpecs, loadSpatialInteraction, modelDefinitionInteractionRegistry, registerInteractionSpec, requireSpatialInteraction, selectionApplyParamsForInteraction, selectionSeedTargetsForOperation } from "../📚️interaction-catalog/🟦️.ts";
 import type { createInteractionRuntime, InteractionRuntime } from "../🏃️interaction-runtime/🟦️.ts";
 
-/** 🎒️ The values this module hands its extracted suite `./🧪️tests/🧪️semio-tech-cad-js-core-interactions/🟦️.ts`. */
+/** 🎒️ The values this module hands its extracted suite `./🧪️tests/🧪️core-interactions/🟦️.ts`. */
 export type ArtifactTestDependencies = {
   readonly CAD_E2E_BUILDING_BOOLEAN_MODEL_SPACE_JSON: string;
   readonly CAD_E2E_LOOM_MODEL_SPACE_JSON: string;
@@ -29,6 +29,7 @@ export type ArtifactTestDependencies = {
   readonly __artifactTestRuntime: typeof import("../../🏃️runtime/🟦️.ts") | null;
   readonly applyModelDiff: typeof applyModelDiff;
   readonly buildAreaInteractionSpec: typeof buildAreaInteractionSpec;
+  readonly buildVolumeInteractionSpec: typeof buildVolumeInteractionSpec;
   readonly buildBoxInteractionSpec: typeof buildBoxInteractionSpec;
   readonly buildDistanceInteractionSpec: typeof buildDistanceInteractionSpec;
   readonly clampPointAlongDirection: typeof clampPointAlongDirection;

@@ -13,10 +13,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path("/Users/ueli/Documents/semio")
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / "Cargo.toml").is_file())
 MODULE = ROOT / "🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase"
 FIXTURES = MODULE / "🧪️tests/🧫️fixtures"
-ORACLE_SCRIPT = str(Path(__file__).resolve().relative_to(ROOT))
+ORACLE_SCRIPT = Path(__file__).resolve().relative_to(ROOT).as_posix()
 TARGET = FIXTURES / "🔬️unit-vectors.json"
 SOURCE_EXTENSIONS = {"ts", "tsx", "py", "cs", "go", "rs"}
 
@@ -28,12 +28,21 @@ ASSIST = [
 ]
 
 
+SOURCE_POLICY = json.loads((MODULE.parent / "📚️library/⚡️caching/🔣️policy.json").read_text(encoding="utf8"))
+GENERATED_COMPONENTS = set(SOURCE_POLICY["generatedDirectories"])
+PRESERVATION = json.loads((ROOT / "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🧬️schema/🔣️.json").read_text(encoding="utf8"))["definitions"]["RelativePreservationProtocol"]["const"]
+RETIREMENT = json.loads((MODULE.parent / "📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🧹️retirement/🧬️schema/🔣️.json").read_text(encoding="utf8"))["definitions"]["Policy"]["const"]
+CAPSULE = re.compile("(?:" + "|".join(map(re.escape, (PRESERVATION["capsulePrefix"], RETIREMENT["markerPrefix"]))) + ")[0-9a-f]{" + str(PRESERVATION["capsuleDigestHex"]) + "}")
+
+
 def structural(path):
     path = path.replace("\\", "/")
     while path.startswith("./"):
         path = path[2:]
     if path == "":
         return False
+    if any(part in GENERATED_COMPONENTS or CAPSULE.fullmatch(part) for part in path.split("/")):
+        return True
     for root in (".🧬semio", "node_modules", ".git"):
         if path == root or path.startswith(root + "/"):
             return True
@@ -162,7 +171,7 @@ def build():
         for name, root in bundles(scratch):
             files = considered(scratch, walk(scratch, scratch / root, None))
             scopes["technologies"].append({"name": name, "root": root, "files": files})
-        for folder in ("compose/", "compose/🖥️app/", "compose/📚️core/", "docs/", "ignored/", "compose/🖥️app/ignored/", "missing/"):
+        for folder in ("compose/", "compose/🖥️app/", "compose/🖥️app", "compose/📚️core/", "docs/", "ignored/", "compose/🖥️app/ignored/", "missing/"):
             base = scratch / folder.rstrip("/")
             files = considered(scratch, walk(scratch, base, None)) if base.is_dir() else []
             scopes["folders"].append({"path": folder, "files": files})

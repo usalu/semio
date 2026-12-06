@@ -6,7 +6,7 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
-pub(super) fn directory(env: Environment<'_>) -> Option<PathBuf> {
+pub(crate) fn directory(env: Environment<'_>) -> Option<PathBuf> {
     let rule = store_protocol();
     if let Some(selected) = env(text(&rule["directoryEnvironment"])).filter(|value| !value.is_empty()) {
         return Some(selected.into());
@@ -49,7 +49,7 @@ fn read_checkpoint(path: &Path) -> Option<(u64, Value)> {
     Some((n, state))
 }
 
-pub(super) fn load(directory: &Path) -> Option<Value> {
+pub fn load(directory: &Path) -> Option<Value> {
     load_journal(directory).map(|view| view.state)
 }
 
@@ -70,16 +70,23 @@ pub(super) fn load_journal(directory: &Path) -> Option<Journal> {
         let events = read(&journal)?;
         if read_checkpoint(&checkpoint)?.0 != sequence { continue; }
         let mut last = sequence;
+        let mut previous: Option<u64> = None;
         let mut rows = 0;
         let mut prefix = 0;
         for bytes in events.split_inclusive(|byte| *byte == b'\n') {
             let line = bytes.strip_suffix(b"\n").unwrap_or(bytes);
             if !line.is_empty() {
-                let Ok(row) = serde_json::from_slice::<Value>(line) else { break; };
+                let row = match serde_json::from_slice::<Value>(line) {
+                    Ok(row) => row,
+                    Err(_) if !bytes.ends_with(b"\n") => break,
+                    Err(_) => return None,
+                };
                 let n = row["n"].as_u64()?;
+                if n == 0 || n >= 1 << 53 || previous.is_some_and(|prev| prev.checked_add(1) != Some(n)) { return None; }
+                previous = Some(n);
                 if n > sequence {
-                    if n <= last { return None; }
-                    apply(&mut state, &row["e"])?;
+                    if last.checked_add(1) != Some(n) { return None; }
+                    apply(policy(), &mut state, &row["e"])?;
                     last = n;
                     rows += 1;
                 }
@@ -109,12 +116,14 @@ pub(super) fn ordered_keys(rows: &Value) -> Option<Vec<String>> {
     Some(keys)
 }
 
-fn finish(state: &mut Value, id: &str, exit: &str, at: u64, event: &Value) -> Option<()> {
+fn finish(policy: &Value, state: &mut Value, id: &str, exit: &str, at: u64, event: &Value) -> Option<()> {
     let Some(job) = state["jobs"].as_object_mut()?.remove(id) else { return Some(()); };
     let tickets = ordered_keys(&job["tickets"])?;
     for ticket in &tickets { delete(&mut state["ticketJob"], ticket)?; }
     delete(&mut state["keyJob"], job["key"].as_str()?)?;
     let mut summary = json!({"jobId":id,"key":job["key"],"exit":exit,"atMs":at,"tickets":tickets,"estimateClass":job["estimateClass"]});
+    let cancelled:Vec<_>=tickets.iter().filter(|ticket|job["tickets"][ticket.as_str()]["state"]=="cancelled").collect();
+    if !cancelled.is_empty() { summary["cancelledTickets"]=json!(cancelled); }
     if let Some(peak) = event.get("observedPeakMegabytes") { summary["observedPeakMegabytes"] = peak.clone(); }
     if exit != "ok" {
         if let Some(reason) = event.get("reason") { summary["reason"] = reason.clone(); }
@@ -124,7 +133,7 @@ fn finish(state: &mut Value, id: &str, exit: &str, at: u64, event: &Value) -> Op
     }
     let finished = state["finished"].as_array_mut()?;
     finished.push(summary);
-    let excess = finished.len().saturating_sub(number(&policy()["maxFinished"]) as usize);
+    let excess = finished.len().saturating_sub(number(&policy["maxFinished"]) as usize);
     finished.drain(..excess);
     if let Some(owner) = job["owner"].as_str() {
         if let Some(agent) = state["agents"].get_mut(owner) { agent["lastActive"] = json!(at); }
@@ -132,7 +141,7 @@ fn finish(state: &mut Value, id: &str, exit: &str, at: u64, event: &Value) -> Op
     Some(())
 }
 
-pub(super) fn apply(state: &mut Value, event: &Value) -> Option<()> {
+pub fn apply(policy: &Value, state: &mut Value, event: &Value) -> Option<()> {
     let kind = event["type"].as_str()?;
     let at = event["at"].as_u64()?;
     let id = text(&event["jobId"]);
@@ -145,7 +154,7 @@ pub(super) fn apply(state: &mut Value, event: &Value) -> Option<()> {
             let subscriber = json!({"agent":owner,"workspace":request["workspace"],"priority":request["priority"],"depth":request["depth"],"lastSeen":at,"order":sequence,"state":"live"});
             state["seq"] = json!(sequence);
             state["jobs"][id] = json!({"id":id,"key":request["key"],"class":request["class"],"estimateClass":request["estimate"]["class"],
-                "owner":owner,"weight":request.get("weight").unwrap_or(&policy()["defaultWeight"]), "priority":request["priority"],"depth":request["depth"],
+                "owner":owner,"weight":request.get("weight").unwrap_or(&policy["defaultWeight"]), "priority":request["priority"],"depth":request["depth"],
                 "reserveMegabytes":request["estimate"]["limitMegabytes"],"submittedAt":at,"seq":sequence,"status":"queued","tickets":{(ticket):subscriber}});
             if let Some(process) = request.get("process") { state["jobs"][id]["tickets"][ticket]["process"] = process.clone(); }
             for key in ["lane", "deadlineMs"] {
@@ -202,22 +211,22 @@ pub(super) fn apply(state: &mut Value, event: &Value) -> Option<()> {
             if subscriber["state"] != "live" { return Some(()); }
             subscriber["state"] = json!(kind);
             if job["status"] == "queued" && !job["tickets"].as_object()?.values().any(|ticket| ticket["state"] == "live") {
-                finish(state, &id, "cancelled", at, event)?;
+                finish(policy, state, &id, "cancelled", at, event)?;
             } else if runner {
-                if kind == "lost" { finish(state, &id, "runner-lost", at, event)?; }
+                if kind == "lost" { finish(policy, state, &id, "runner-lost", at, event)?; }
                 else { job["stopping"] = json!(true); }
             }
         }
-        "expired" => finish(state, id, "expired", at, &Value::Null)?,
-        "completed" => finish(state, id, event["exit"].as_str()?, at, event)?,
+        "expired" => finish(policy, state, id, "expired", at, &Value::Null)?,
+        "completed" => finish(policy, state, id, event["exit"].as_str()?, at, event)?,
         "pruned" => {
             let busy: std::collections::BTreeSet<_> = state["jobs"].as_object()?.values().map(|job| text(&job["owner"]).to_owned()).collect();
             let agents = state["agents"].as_object_mut()?;
             let mut idle: Vec<_> = agents.iter().filter(|(owner, _)| !busy.contains(*owner)).map(|(owner, agent)| (number(&agent["lastActive"]), owner.clone())).collect();
             idle.sort_by(|(left, owner), (right, other)| left.cmp(right).then_with(|| owner.encode_utf16().cmp(other.encode_utf16())));
-            let mut excess = agents.len().saturating_sub(number(&policy()["maxAgents"]) as usize);
+            let mut excess = agents.len().saturating_sub(number(&policy["maxAgents"]) as usize);
             for (active, owner) in idle {
-                if excess > 0 || at.saturating_sub(active) >= number(&policy()["agingMs"]) * 10 {
+                if excess > 0 || at.saturating_sub(active) >= number(&policy["agingMs"]) * 10 {
                     agents.remove(&owner);
                     excess = excess.saturating_sub(1);
                 }
@@ -226,22 +235,4 @@ pub(super) fn apply(state: &mut Value, event: &Value) -> Option<()> {
         _ => return None,
     }
     Some(())
-}
-
-#[cfg(test)]
-mod pause_tests {
-    use super::*;
-
-    #[test]
-    fn loss_keeps_pause_evidence_on_terminal_row() {
-        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/⏸️pause/handover.json")).unwrap();
-        let loss = &fixture["loss"];
-        let request = json!({"id":"runner","agent":"test","workspace":"root","class":"plan","priority":"interactive","depth":0,"key":"runner","estimate":{"class":"plan","floorMegabytes":1,"limitMegabytes":1}});
-        let mut state = json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"agents":{},"finished":[]});
-        apply(&mut state, &json!({"type":"submitted","at":loss["lastSeenMs"],"jobId":"runner","request":request})).unwrap();
-        apply(&mut state, &json!({"type":"started","at":loss["lastSeenMs"],"jobId":"runner","runner":"runner","reserveMegabytes":1})).unwrap();
-        apply(&mut state, &json!({"type":"lost","at":loss["atMs"],"ticket":"runner","pauseEvidence":loss["evidence"]})).unwrap();
-        assert_eq!(state["finished"][0]["exit"], loss["exit"]);
-        assert_eq!(state["finished"][0]["reason"], loss["reason"]);
-    }
 }

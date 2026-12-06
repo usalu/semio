@@ -78,6 +78,14 @@
       "en": "{path} is staged for deletion but changed in the live tree",
       "de": "{path} ist zum Löschen vorbereitet, hat sich aber im Live-Baum geändert"
     },
+    "base.present": {
+      "en": "{path} is already on the live tree",
+      "de": "{path} ist bereits im Live-Baum"
+    },
+    "rebase.hunk": {
+      "en": "Rebase conflict in {path}: the first conflicting hunk starts at line {line} ({staged} staged line(s) against {live} live line(s); {count} conflicting hunk(s))",
+      "de": "Zusammenführungskonflikt in {path}: der erste widersprüchliche Abschnitt beginnt in Zeile {line} ({staged} vorbereitete gegen {live} Live-Zeile(n); {count} widersprüchliche(r) Abschnitt(e))"
+    },
     "rebase.merged": {
       "en": "Rebased {path} onto the live version (3-way merge)",
       "de": "{path} auf die Live-Version übertragen (3-Wege-Zusammenführung)"
@@ -97,6 +105,30 @@
     "progress.overlay": {
       "en": "Building the scratch overlay in {directory}",
       "de": "Baue das Scratch-Overlay in {directory}"
+    },
+    "progress.refresh.journal": {
+      "en": "Refreshing the scratch overlay from the change journal: {rows} change(s)",
+      "de": "Frische das Scratch-Overlay aus dem Änderungsjournal auf: {rows} Änderung(en)"
+    },
+    "progress.refresh.full": {
+      "en": "Walking the live tree for the scratch overlay: {reason}",
+      "de": "Durchlaufe den Live-Baum für das Scratch-Overlay: {reason}"
+    },
+    "progress.refresh.walk": {
+      "en": "Walked {count} folder(s) of {folder}",
+      "de": "{count} Ordner von {folder} durchlaufen"
+    },
+    "progress.refresh.done": {
+      "en": "Scratch overlay up to date after {seconds} s",
+      "de": "Scratch-Overlay aktuell nach {seconds} s"
+    },
+    "progress.refresh.gate-writes": {
+      "en": "The gates wrote {count} path(s) into the overlay; the next refresh restores them from the live tree",
+      "de": "Die Prüfschritte schrieben {count} Pfad(e) ins Overlay; der nächste Abgleich stellt sie aus dem Live-Baum wieder her"
+    },
+    "progress.refresh.gate-cold": {
+      "en": "The gates wrote {count} path(s) into the overlay, too many to track; the next refresh walks the live tree",
+      "de": "Die Prüfschritte schrieben {count} Pfad(e) ins Overlay, zu viele zum Verfolgen; der nächste Abgleich durchläuft den Live-Baum"
     },
     "progress.gate": {
       "en": "Gate {gate}",
@@ -261,6 +293,10 @@
     "tests.offloaded": {
       "en": "tests: {file} waited {waited} s for local capacity and was verified on the fleet worker {worker} instead",
       "de": "tests: {file} wartete {waited} s auf lokale Kapazität und wurde stattdessen auf dem Flottenrechner {worker} geprüft"
+    },
+    "gate.not-verified-baseline": {
+      "en": "{gate}: NOT VERIFIED ({seconds} s), the baseline of the live tree did not complete, so no red is proven to be caused by this stage; retry later without restaging: {running}",
+      "de": "{gate}: NICHT GEPRÜFT ({seconds} s), die Referenzmessung des Live-Baums wurde nicht abgeschlossen, daher ist keine Rötung als von dieser Stage verursacht belegt; später ohne neues Stagen erneut versuchen: {running}"
     },
     "gate.not-run-capacity": {
       "en": "{gate}: NOT RUN (capacity) after {seconds} s, retry later: {running}",

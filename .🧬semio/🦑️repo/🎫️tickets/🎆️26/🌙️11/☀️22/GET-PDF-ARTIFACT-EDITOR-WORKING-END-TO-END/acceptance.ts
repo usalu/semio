@@ -160,7 +160,7 @@ try {
       const verified = JSON.parse(await readFile(stagedProof, "utf8"));
       if (!isDeepStrictEqual(verified.files, await productFingerprint(browserModules))) throw new Error("Served PDF product differs from the verified staging receipt");
       if (official && !isDeepStrictEqual(verified.files, await productFingerprint(join(official.instance, "modules", "📘️stdio-pdf")))) throw new Error("Official PDF instance differs from the verified staging receipt");
-    } else if (await run("setup", "build-browser-plugin", build, { SEMIO_BUILD_MODE: "prototype", SEMIO_PLUGIN: "stdio-pdf-1-7", SEMIO_RENDERER: "react" }) !== 0) throw new Error("PDF browser plugin build or descriptor verification failed");
+    } else if (await run("setup", "build-browser-plugin", build, { SEMIO_BUILD_MODE: "prototype", SEMIO_PLUGIN: "stdio-pdf-1-7", SEMIO_RENDERER: "react", SEMIO_PLUGIN_CATALOG: join(root, "✏️s", "🧑‍💻dev", "🧩️catalog", "🤖️generated") }) !== 0) throw new Error("PDF browser plugin build or descriptor verification failed");
     await mkdir(fixtures);
     for (const fixture of ["document", "content", "annotations", "resources", "png"]) {
       if (await run("setup", `fixture-${fixture}`, [...python, join(here, `${fixture}-fixture.py`), fixtures]) !== 0) throw new Error(`Failed to generate ${fixture} fixtures`);

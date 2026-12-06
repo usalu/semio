@@ -162,7 +162,7 @@ export class BrepjsKernel extends PreciseSpatialKernelMath implements SpatialKer
 
   readonly operations: readonly string[] = ["solid.createBox", "wire.extrudeToSolid", "face.offset", "entity.tessellate", "measure.distance", "measure.area", "measure.volume"];
 
-  async createBoxFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number }): Promise<SolidRef> {
+  async createBoxFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): Promise<SolidRef> {
     return this.wasm.rpc("createBoxFromCorners", [input]);
   }
 
@@ -183,7 +183,7 @@ export class BrepjsKernel extends PreciseSpatialKernelMath implements SpatialKer
     return this.wasm.rpc("executeCommandDiff", [commandId, params]);
   }
 
-  async createBoxFromCornersDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }> {
+  async createBoxFromCornersDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }> {
     return this.wasm.rpc("createBoxFromCornersDiff", [input]);
   }
 

@@ -1,0 +1,10 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/🧫️fixtures/path-inventory.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🎥️context-port/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🔌️repo-context-port/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔎️query-verbs/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🏛️repo-domain/🦀️.rs

@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/repo/scheduler/learned-estimate/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "class",
+    "floor",
+    "mode",
+    "samples",
+    "learned",
+    "limit"
+  ],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "class": {
+      "type": "string"
+    },
+    "floor": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mode": {
+      "enum": [
+        "missing",
+        "malformed",
+        "footprint",
+        "rss"
+      ]
+    },
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
+        ]
+      }
+    },
+    "learned": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "definitions": {
+    "PublicCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "mode",
+        "estimate",
+        "booking"
+      ],
+      "properties": {
+        "language": {
+          "enum": [
+            "en",
+            "de"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "missing",
+            "measured",
+            "malformed",
+            "explicit"
+          ]
+        },
+        "estimate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "class",
+            "floorMegabytes",
+            "limitMegabytes"
+          ],
+          "properties": {
+            "class": {
+              "type": "string",
+              "pattern": "^(phase:compile|phase:script|phase:cargo:le[0-9]+|capacity:explicit)$"
+            },
+            "floorMegabytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "learnedPeakMegabytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "limitMegabytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "booking": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

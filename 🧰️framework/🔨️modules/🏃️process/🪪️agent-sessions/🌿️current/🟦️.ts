@@ -1,7 +1,7 @@
 import {existsSync} from "node:fs";
 import {dirname,join,resolve} from "node:path";
 import {systemAncestryV1,type AncestryPortV1} from "../🧭️ancestry/🟦️.ts";
-import {AGENT_SESSION_POLICY_V1,deriveAgentSessionV1,type AgentSeedV1,type AgentSessionV1} from "../🪪️identity/🟦️.ts";
+import {AGENT_SESSION_POLICY_V1,deriveAgentSessionV1,sanitizeAgentIdV1,type AgentSeedV1,type AgentSessionV1} from "../🪪️identity/🟦️.ts";
 import {agentSessionAddressV1,agentSessionRegistryRootV1,agentSessionStoreV1,agentSessionWorktreeKeyV1,collectAgentSessionsIfDueV1,openAgentSessionV1,parseAgentSessionAddressV1,readAgentSessionV1,touchAgentSessionV1,type AgentSessionReclaimV1,type AgentSessionStoreV1} from "../🗄️store/🟦️.ts";
 
 const policy=AGENT_SESSION_POLICY_V1;
@@ -34,7 +34,8 @@ export function currentAgentSessionV1(options:CurrentAgentSessionOptionsV1={}):A
  if(address!==undefined){
   const found=cacheKey(registry,address.worktree,environment,picked,options),cached=cache.get(found);if(cached!==undefined)return cached;
   const store=agentSessionStoreV1(registry,address.worktree),session=readAgentSessionV1(store,address.id);
-  if(session!==undefined){touchAgentSessionV1(store,session.id,now);cache.set(found,session);return session;}
+  const wanted=sanitizeAgentIdV1(environment[policy.identity.agentEnvironment]??"");
+  if(session!==undefined&&(wanted===""||session.agent.id===wanted)){touchAgentSessionV1(store,session.id,now);cache.set(found,session);return session;}
  }
  const worktree=agentSessionWorktreeKeyV1(options.worktree??findAgentSessionWorktreeV1(),options.platform),key=cacheKey(registry,worktree,environment,picked,options),cached=cache.get(key);
  if(cached!==undefined)return cached;
@@ -51,6 +52,7 @@ export function currentAgentSessionV1(options:CurrentAgentSessionOptionsV1={}):A
 
 function clientVariablesV1(environment:Readonly<Record<string,string|undefined>>):Record<string,string>{
  const picked:Record<string,string>={};
+ {const name=policy.identity.agentEnvironment,value=environment[name];if(value!==undefined&&value!=="")picked[name]=value;}
  for(const row of policy.identity.clients){const name=(row as {environment?:string}).environment,value=name===undefined?undefined:environment[name];if(value!==undefined&&value!=="")picked[name!]=value;}
  return picked;
 }

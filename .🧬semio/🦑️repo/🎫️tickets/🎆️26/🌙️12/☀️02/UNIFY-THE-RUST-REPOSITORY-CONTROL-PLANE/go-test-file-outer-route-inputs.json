@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "purpose": "outer-public-test-file-go-route-inputs",
+  "checkout": "physical-live",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go/path_test.go",
+  "commonEnvironment": {
+    "SEMIO_SOURCE_SNAPSHOT_MODE": "off",
+    "SEMIO_REPO_PROFILE": "1"
+  },
+  "cases": [
+    {
+      "id": "local-en-auto-gowork",
+      "arguments": [
+        "--lang=en",
+        "test-file",
+        "--json",
+        "--",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go/path_test.go"
+      ],
+      "environment": {
+        "SEMIO_TEST_FILE_OFFLOAD": "never"
+      },
+      "observe": [
+        "full-public-duration",
+        "capacity-grant",
+        "diagnostic-progress",
+        "native-go-marker",
+        "go-child-cwd",
+        "gowork-environment",
+        "json-verdict",
+        "exit"
+      ]
+    },
+    {
+      "id": "local-de-gowork-off",
+      "arguments": [
+        "--lang=de",
+        "test-file",
+        "--json",
+        "--",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go/path_test.go"
+      ],
+      "environment": {
+        "SEMIO_TEST_FILE_OFFLOAD": "never",
+        "GOWORK": "off"
+      },
+      "observe": [
+        "capacity-grant",
+        "diagnostic-progress",
+        "go-child-cwd",
+        "gowork-environment",
+        "json-verdict",
+        "exit"
+      ]
+    },
+    {
+      "id": "no-eligible-remote-only",
+      "arguments": [
+        "--lang=en",
+        "test-file",
+        "--json",
+        "--remote-only",
+        "--",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go/path_test.go"
+      ],
+      "environment": {
+        "SEMIO_TEST_FILE_OFFLOAD": "always"
+      },
+      "precondition": "isolated fixture with no eligible replica; no submitted job",
+      "observe": [
+        "no-local-go-child",
+        "json-verdict",
+        "exit"
+      ]
+    },
+    {
+      "id": "original-grant-required",
+      "arguments": [
+        "--lang=en",
+        "test-file",
+        "--json",
+        "--",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go/path_test.go"
+      ],
+      "environment": {
+        "SEMIO_TEST_FILE_OFFLOAD": "never"
+      },
+      "precondition": "parent grant lacks test-file ownership",
+      "observe": [
+        "registered-tool-gate",
+        "no-unlicensed-direct-child",
+        "json-verdict",
+        "exit"
+      ]
+    }
+  ]
+}

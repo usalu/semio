@@ -67,16 +67,16 @@ managed(256, "python", ticket / "guest-wasm-stack.py", output / f"{base}.core.wa
         "--expected-stack", "8388608", "--expected-memory-maximum", "8192")
 managed(512, "bun", ticket / "guest-browser-probe.ts", "prepare", "current", output)
 node = ("--v8-pool-size=1", "--experimental-wasm-jspi")
-descriptor_exit = """import { writeFileSync as emitDescriptor } from "node:fs";
-process.stdout.write = chunk => {
-  emitDescriptor(1, chunk);
+descriptor_exit = f"""import {{ appendFileSync as emitDescriptor }} from "node:fs";
+process.stdout.write = chunk => {{
+  emitDescriptor({json.dumps(str(output / "probe.b64"))}, chunk);
   return true;
-};
+}};
 """
 descriptor_probe = descriptor_exit + (output / "probe-source.mjs").read_text(encoding="utf-8")
-with (output / "probe.b64").open("wb") as descriptor:
-    managed(2350, "node", *node, "--input-type=module", "--eval",
-            descriptor_probe, output / f"{base}.js", stdout=descriptor)
+(output / "probe.b64").write_bytes(b"")
+managed(2350, "node", *node, "--input-type=module", "--eval",
+        descriptor_probe, output / f"{base}.js", stdout=subprocess.DEVNULL)
 managed(512, "bun", ticket / "guest-browser-probe.ts", "finalize", "current", output)
 
 declared = root / "🌎️hub/🧩️compositions/🧩️puzzle/🧩️component"

@@ -1,22 +1,41 @@
-import {Worker} from "node:worker_threads";
+import {MessageChannel,Worker} from "node:worker_threads";
 import {join} from "node:path";
+import type {NativeSourceFileReaderV1} from "../../../../../📥️source/🔬️observation/🟦️.ts";
 import type {selectedNativeSourceV1} from "./🟦️.ts";
+import {observationPathsV1} from "./🟦️observation.ts";
 
 type InputV1=Parameters<typeof selectedNativeSourceV1>[0];
 type ResultV1=ReturnType<typeof selectedNativeSourceV1>;
 
-/** 🧵️ Measures a held native selection off the parent event loop, retaining the caller-owned manifest descriptor until the worker has exited. */
-export async function selectedNativeSourceWorkerV1(input:InputV1,signal?:AbortSignal,entry=join(import.meta.dir,"🧵️worker.ts")):Promise<ResultV1>{
+/** 🧵️ Retains the caller's held descriptor until the selection worker and any issued observation have exited. */
+export async function selectedNativeSourceWorkerV1(input:InputV1,signal?:AbortSignal,entry=join(import.meta.dir,"🧵️worker.ts"),observe?:NativeSourceFileReaderV1):Promise<ResultV1>{
  signal?.throwIfAborted();
- const worker=new Worker(entry,{workerData:input});
+ const control=new AbortController(),channel=observe&&new MessageChannel();
+ const worker=new Worker(entry,channel?{workerData:{...input,observation:channel.port2},transferList:[channel.port2]}:{workerData:input});
  return await new Promise<ResultV1>((resolve,reject)=>{
-  let value:unknown,received=false,error:unknown;
-  const abort=()=>{error=signal?.reason??Error("Native source measurement aborted");void worker.terminate();};
+  let value:unknown,received=false,replied=false,error:unknown,pending:Promise<void>|undefined;
+  const stop=(reason:unknown)=>{error??=reason;control.abort(reason);void worker.terminate();};
+  const abort=()=>stop(signal?.reason??Error("Native source measurement aborted"));
   signal?.addEventListener("abort",abort,{once:true});
   if(signal?.aborted)abort();
-  worker.on("message",message=>{if(received){error=Error("Multiple native source results");void worker.terminate();}else{received=true;value=message;}});
-  worker.on("error",failure=>{error=failure;});
-  worker.on("exit",code=>{
+  channel?.port1.on("message",(message:unknown)=>{
+   const paths=observationPathsV1(message);
+   if(pending||!paths){stop(Error("Invalid held source observation request"));return;}
+   pending=Promise.resolve().then(async()=>{
+    const files=await observe!(input.root,paths,control.signal);
+    control.signal.throwIfAborted();
+    channel.port1.postMessage(files);replied=true;
+   }).catch(stop);
+  });
+  worker.on("message",message=>{
+   if(received||pending&&!replied)stop(Error("Unexpected held source terminal result"));
+   else{received=true;value=message;}
+  });
+  worker.on("error",failure=>{error??=failure;});
+  worker.on("exit",async code=>{
+   if(error||code!==0||!received)control.abort(error??Error("Native source worker failed"));
+   channel?.port1.close();
+   await pending;
    signal?.removeEventListener("abort",abort);
    if(error||code!==0||!received){reject(error??Error("Native source worker failed"));return;}
    const row=value as Partial<ResultV1>|null;

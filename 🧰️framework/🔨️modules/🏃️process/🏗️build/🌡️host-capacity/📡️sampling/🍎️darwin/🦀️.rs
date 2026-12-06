@@ -30,7 +30,7 @@ unsafe extern "C" {
 }
 
 fn attached_images(cancelled:&dyn Fn()->bool)->Option<u64>{
-    let reader=&super::super::SCHEMA["definitions"]["StatusReader"]["const"];
+    let reader=&crate::SCHEMA["definitions"]["StatusReader"]["const"];
     let mut total=0;
     for class in reader["darwinImageClasses"].as_array()?{
         let class=CString::new(class.as_str()?).ok()?;
@@ -60,7 +60,7 @@ fn images(text:&str)->u64{
 pub(super) fn facts(query:&Probe<'_>,cancelled:&dyn Fn()->bool)->Option<Facts>{
     let physical=sysctl(c"hw.memsize").map(u64::from_ne_bytes)?;
     let cores=count(c"hw.logicalcpu")?;
-    let load=crate::repo_cli::host_profile::load();
+    let load=crate::profile::load();
     let mut statistics=[0u64;64];
     let words=statistics.as_mut_ptr().cast::<i32>();
     let mut count_words=128;

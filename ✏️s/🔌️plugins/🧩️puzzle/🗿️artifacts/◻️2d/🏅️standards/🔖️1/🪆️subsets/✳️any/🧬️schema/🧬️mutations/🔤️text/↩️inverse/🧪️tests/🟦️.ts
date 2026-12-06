@@ -18,7 +18,7 @@ test("Puzzle2d optional text inverse restores original first-owner values and pa
  }}finally{db.close()}
  const path=resolve(import.meta.dir,"../🦀️.rs");expect(existsSync(path)).toBe(true);
  const source=readFileSync(path,"utf8");
- for(const marker of ["Puzzle2dTextInverseCursor","Puzzle2dTextPreparationCursor","RetainedCloneBinding::close_one","ControlledRetirement","push_reserved","self.identifier.close_step(grant)","self.preparation.close_step(grant)"])expect(source).toContain(marker);
+ for(const marker of ["Puzzle2dTextInverseCursor","Puzzle2dTextPreparationCursor","RetainedCloneBinding::close_one","ControlledRetirement","push_reserved","cursor_retire(&mut self.identifier,effect)","self.preparation.close_step(effect)"])expect(source).toContain(marker);
  expect(source).not.toContain("SnapshotRetirementStep");
  expect(source).not.toMatch(/\.to_string_owner\(|MutationKind::(?:diff|inverse)|\.collect\(|vec!\[/u);
 });

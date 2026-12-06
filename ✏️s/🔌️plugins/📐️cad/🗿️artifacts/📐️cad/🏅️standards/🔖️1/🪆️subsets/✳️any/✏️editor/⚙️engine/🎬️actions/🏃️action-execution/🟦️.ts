@@ -29,17 +29,94 @@ function numericParam(params: Record<string, unknown>, name: string, fallback = 
   return typeof v === "number" && Number.isFinite(v) ? v : fallback;
 }
 
+/** 🔳️ The ids of the box sub-mode helpers that derive footprint fields of the box session context. */
+export const BOX_FOOTPRINT_ACTION_IDS = [
+  "box.snapSquareFootprint",
+  "box.rubberSquareFromCenter",
+  "box.rubberCornerFromCenter",
+  "box.setCubeHeightFromFootprint",
+  "box.tripletRubber",
+  "box.tripletCommit",
+  "box.initPeakAboveOrigin",
+  "box.peakFromOriginZ",
+  "box.verticalRubberCorner",
+  "box.verticalFinalizeFootprint",
+  "box.cornerFromLengthWidth",
+] as const;
+
+/** 🔳️ The context fields (`origin`/`corner`/`height`, `yaw`, `peak`) one box sub-mode helper derives from the session context and the event; `undefined` while an input is missing. */
+export function boxFootprintPatch(action: string, bag: Record<string, unknown>, event: { readonly point?: Vec3; readonly length?: number; readonly width?: number; readonly value?: unknown } | undefined): Record<string, unknown> | undefined {
+  const sign = (value: number): number => (value < 0 ? -1 : 1);
+  const has = (name: string): boolean => Array.isArray(bag[name]);
+  const point = event?.point;
+  if (action === "box.setCubeHeightFromFootprint") {
+    if (!has("origin") || !has("corner")) return undefined;
+    const origin = vec3Param(bag, "origin");
+    const corner = vec3Param(bag, "corner");
+    const dx = corner[0] - origin[0];
+    const dy = corner[1] - origin[1];
+    const side = Math.max(Math.abs(dx), Math.abs(dy));
+    return { corner: [origin[0] + side * sign(dx), origin[1] + side * sign(dy), corner[2]], height: side };
+  }
+  if (action === "box.tripletRubber" || action === "box.tripletCommit") {
+    if (!point || !has("p0") || !has("p1")) return undefined;
+    const p0 = vec3Param(bag, "p0");
+    const p1 = vec3Param(bag, "p1");
+    const length = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    if (length <= 1e-9) return undefined;
+    const x: [number, number] = [(p1[0] - p0[0]) / length, (p1[1] - p0[1]) / length];
+    const y: [number, number] = [-x[1], x[0]];
+    const width = (point[0] - p0[0]) * y[0] + (point[1] - p0[1]) * y[1];
+    const origin: Vec3 = [p0[0] + Math.min(width, 0) * y[0], p0[1] + Math.min(width, 0) * y[1], p0[2]];
+    const span = Math.abs(width);
+    return { origin, corner: [origin[0] + length, origin[1] + span, origin[2]], yaw: Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) };
+  }
+  if (action === "box.initPeakAboveOrigin" || action === "box.peakFromOriginZ") {
+    if (!has("origin")) return undefined;
+    const origin = vec3Param(bag, "origin");
+    const z = action === "box.initPeakAboveOrigin" ? origin[2] + 0.25 : point?.[2];
+    return z === undefined ? undefined : { peak: [origin[0], origin[1], z] };
+  }
+  if (action === "box.verticalRubberCorner" || action === "box.verticalFinalizeFootprint") {
+    if (!point || !has("origin")) return undefined;
+    const origin = vec3Param(bag, "origin");
+    const corner: Vec3 = [point[0], point[1], origin[2]];
+    if (action === "box.verticalRubberCorner") return { corner };
+    const peakZ = has("peak") ? vec3Param(bag, "peak")[2] : origin[2];
+    return { corner, origin: [origin[0], origin[1], Math.min(origin[2], peakZ)], height: Math.max(Math.abs(peakZ - origin[2]), 0.01) };
+  }
+  if (action === "box.cornerFromLengthWidth") {
+    if (!has("origin")) return undefined;
+    const sides = Array.isArray(event?.value) ? (event.value as number[]) : [event?.length, event?.width];
+    const [length, width] = sides;
+    if (typeof length !== "number" || typeof width !== "number") return undefined;
+    const origin = vec3Param(bag, "origin");
+    return { corner: [origin[0] + length, origin[1] + width, origin[2]] };
+  }
+  const anchorName = action === "box.snapSquareFootprint" ? "origin" : "rectCenter";
+  if (!point || !has(anchorName)) return undefined;
+  const anchor = vec3Param(bag, anchorName);
+  const dx = point[0] - anchor[0];
+  const dy = point[1] - anchor[1];
+  const square = Math.max(Math.abs(dx), Math.abs(dy));
+  if (action === "box.snapSquareFootprint") return { origin: anchor, corner: [anchor[0] + square * sign(dx), anchor[1] + square * sign(dy), anchor[2]] };
+  const [hx, hy] = action === "box.rubberSquareFromCenter" ? [square, square] : [Math.abs(dx), Math.abs(dy)];
+  return { origin: [anchor[0] - hx, anchor[1] - hy, anchor[2]], corner: [anchor[0] + hx, anchor[1] + hy, anchor[2]] };
+}
+
 async function runCreateBox(params: Record<string, unknown>, ctx: { readonly kernel: SpatialKernel; readonly preview: SpatialPreviewKernel }): Promise<ActionResult> {
   const cornerA = vec3Param(params, "cornerA", vec3Param(params, "p0"));
   const cornerB = vec3Param(params, "cornerB", vec3Param(params, "p1", [1, 1, 0]));
   const p2 = vec3Param(params, "p2", cornerB);
   const height = numericParam(params, "height", Math.max(Math.abs(cornerB[0] - cornerA[0]), Math.abs(cornerB[1] - cornerA[1]), Math.abs(p2[2] - cornerA[2]), 1));
+  const yaw = numericParam(params, "yaw", 0);
+  const box = yaw === 0 ? { cornerA, cornerB, height } : { cornerA, cornerB, height, yaw };
   if (ctx.kernel.createBoxFromCornersDiff) {
-    const result = await ctx.kernel.createBoxFromCornersDiff({ cornerA, cornerB, height });
+    const result = await ctx.kernel.createBoxFromCornersDiff(box);
     return { diff: result.diff, data: { solid: result.solid } };
   }
-  const solid = await ctx.kernel.createBoxFromCorners({ cornerA, cornerB, height });
-  return { diff: ctx.preview.boxModelDiff({ cornerA, cornerB, height }, solid), data: { solid } };
+  const solid = await ctx.kernel.createBoxFromCorners(box);
+  return { diff: ctx.preview.boxModelDiff(box, solid), data: { solid } };
 }
 
 function transformDiff(params: Record<string, unknown>, ctx: { readonly model: Model; readonly preview: SpatialPreviewKernel }, copy: boolean): ModelDiff {
@@ -207,6 +284,16 @@ function modelDefinitionActionCapabilityDefs(): readonly ActionDef[] {
         return { diff: EMPTY_MODEL_DIFF, patch: { set: { cursor } }, data: cursor };
       },
     },
+    ...BOX_FOOTPRINT_ACTION_IDS.map(
+      (id): ActionDef => ({
+        id,
+        run: (params) => {
+          const bag = (params.__context as Record<string, unknown>) ?? {};
+          const set = boxFootprintPatch(id, bag, params.__event as Parameters<typeof boxFootprintPatch>[2]);
+          return { diff: EMPTY_MODEL_DIFF, patch: set ? { set } : undefined, data: set ?? null };
+        },
+      }),
+    ),
     { id: "transform.move", run: (params, ctx) => ({ diff: transformDiff(params, ctx, false) }) },
     { id: "transform.copy", run: (params, ctx) => ({ diff: transformDiff(params, ctx, true) }) },
     {
@@ -263,7 +350,10 @@ function modelDefinitionActionCapabilityDefs(): readonly ActionDef[] {
     },
     {
       id: "measure.solidVolume",
-      run: async (params, ctx) => ({ data: await ctx.kernel.solidVolume(String(params.solidId ?? params.solid) as SolidRef) }),
+      run: async (params, ctx) => {
+        await ctx.kernel.syncSolidsFromModel(ctx.model);
+        return { data: await ctx.kernel.solidVolume(String(params.solidId ?? params.solid) as SolidRef) };
+      },
     },
     {
       id: "feature.extrudeWireToSolid",

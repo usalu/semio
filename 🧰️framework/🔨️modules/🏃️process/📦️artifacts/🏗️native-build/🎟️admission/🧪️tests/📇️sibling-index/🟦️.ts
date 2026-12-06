@@ -23,3 +23,9 @@ test("compaction keeps the newest window per key in time order",()=>{
  expect(kept.at(-1)!.atMs).toBe(ADMISSION_POLICY_V1.window+5);
  expect(kept[0]!.atMs).toBe(6);
 });
+
+test("sibling forecasts preserve LTO and codegen identity",()=>{
+ const thin=row("hub@os_hub|host|release+cgu-8|bin",1,1000),off=row("hub@os_hub|host|release+lto-off+cgu-8|bin",2,1000),check=row("hub@os_hub|host|check+lto-off+cgu-8|bin",3,1000),history=compactUnitHistoryV1([thin,off,check]);
+ expect(admissionSiblingHistoryV1("hub@os_hub|host|prototype+lto-off+cgu-8|bin",1000,history).map(row=>row.key)).toEqual([off.key,check.key]);
+ expect(admissionSiblingHistoryV1("hub@os_hub|host|check+cgu-8|bin",1000,history).map(row=>row.key)).toEqual([thin.key]);
+});

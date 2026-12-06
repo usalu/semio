@@ -71,7 +71,7 @@ fn the_section_renders_one_row_per_parameter_and_jumps_to_the_governing_check_of
     for id in &report.checks[0].ndps {
         assert!(en.contains(id.as_str()) && de.contains(id.as_str()), "{id}");
     }
-    assert!(en.contains("setSelectedCheckIndex") && en.contains("Annex DE-NA"));
+    assert!(en.contains("setSelectedCheckId") && en.contains("Annex DE-NA"));
     assert!(check_parameters_section(&report, 1, &document(), Locale::En, "s.norm.test@1/*#editor").expect("section").is_none(), "a check without parameters has no section");
     assert!(check_parameters_section(&report, 9, &document(), Locale::En, "s.norm.test@1/*#editor").expect("section").is_none());
 }

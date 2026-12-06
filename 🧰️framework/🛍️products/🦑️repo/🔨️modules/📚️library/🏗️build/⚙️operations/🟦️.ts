@@ -4,8 +4,15 @@ import catalogue from "./🔣️catalog.json" with {type:"json"};
 import {advanceScriptInvocation,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 
-/** 🛗️ What an operation needs before it starts: `none` runs on a fresh clone with only Bun, `dependencies` needs the locked dependencies, which the CLI ensures first; an unknown name needs them, so a typo never skips the provisioning. */
-export function buildOperationRequiresV1(name:string):"none"|"dependencies"{return (catalogue.operations as readonly {name:string;requires:"none"|"dependencies"}[]).find(row=>row.name===name)?.requires??"dependencies";}
+type RequirementV1="none"|"dependencies";
+type OperationRequirementsV1={name:string;requires:RequirementV1;toolRequirements?:Readonly<Record<string,RequirementV1>>};
+
+/** 🛗️ Reads the prerequisite declared for the selected backend, with the operation's prerequisite as its default. */
+export function buildOperationRequiresV1(name:string,tool?:string):RequirementV1{
+ const operation=(catalogue.operations as readonly OperationRequirementsV1[]).find(row=>row.name===name),requirements=operation?.toolRequirements;
+ if(tool!==undefined&&requirements!==undefined&&Object.hasOwn(requirements,tool))return requirements[tool]!;
+ return operation?.requires??"dependencies";
+}
 
 /** 🧭️ A dependency-free neutral operation owns its bootstrap and never needs another build tool's task graph. */
 export function buildOperationHasNeutralBootstrapV1(name:string):boolean{

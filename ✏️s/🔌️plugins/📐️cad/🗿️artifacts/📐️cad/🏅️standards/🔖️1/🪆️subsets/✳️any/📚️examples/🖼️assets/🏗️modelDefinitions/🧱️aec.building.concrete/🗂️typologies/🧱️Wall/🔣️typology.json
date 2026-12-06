@@ -10,7 +10,7 @@
     "native": { "en": "Concrete wall constructed vertically, from bottom and top, or from a horizontal path and profile.", "de": "Betonwand, senkrecht, aus Unter- und Oberkante oder aus horizontalem Pfad und Profil konstruiert." },
     "reuse": { "en": "Concrete wall constructed vertically, from bottom and top, or from a horizontal path and profile.", "de": "Betonwand, senkrecht, aus Unter- und Oberkante oder aus horizontalem Pfad und Profil konstruiert." }
   },
-  "actions": ["building.wall.constructVerticalConcreteWall", "building.wall.constructWallFromBottomAndTop", "building.wall.constructWallFromHorizontalPathAndProfile", "building.wall.constructWallFromHorizontalPathAndProfiles"],
-  "interactions": [],
+  "actions": ["building.wall.constructVerticalConcreteWall", "building.wall.constructWallFromBottomAndTop", "building.wall.constructWallFromHorizontalPathAndProfile", "building.wall.constructWallFromHorizontalPathAndProfiles", "building.wall.placeConcreteWallFrom2PointsAndHeight"],
+  "interactions": ["building.wall.placeConcreteWall"],
   "primitiveKinds": ["solid"]
 }

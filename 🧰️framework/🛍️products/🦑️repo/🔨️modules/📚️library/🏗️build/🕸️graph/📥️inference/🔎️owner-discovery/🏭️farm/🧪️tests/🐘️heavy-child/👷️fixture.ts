@@ -5,7 +5,9 @@ import {repositoryBuildGraphWriterDirectoryV1} from "../../../../../../📥️in
 
 export const libraryBootstrap=Promise.resolve();
 export const prepareSourceAnalysesV1=()=>undefined;
-export const readBuildOwnerRegistrySourceV1=(root:string)=>readFileSync(join(root,"📋️build-owners.json"),"utf8");
+const settled=new Map<string,string>();
+export const readBuildOwnerRegistrySourceV1=(root:string)=>settled.get(root)??readFileSync(join(root,"📋️build-owners.json"),"utf8");
+export const settleBuildOwnerRegistrySourceV1=(root:string,text:string|undefined)=>{if(text===undefined)settled.delete(root);else settled.set(root,text);};
 
 /** 🧾️ Exercises the optional receipt storage needed by command-source discovery. */
 export function discoverBuildOwnerAdmissionFactsV1(_owner:unknown,_targets:unknown,_registry:unknown,{workspaceRoot}:Readonly<{workspaceRoot:string}>){
@@ -18,7 +20,7 @@ export function discoverBuildOwnerAdmissionFactsV1(_owner:unknown,_targets:unkno
 /** 🧪️ Opens the real child deriver with a deterministic source and receipt producer. */
 export async function openDeriverV1(root:string){
  Bun.plugin({name:"owner custody fixture",setup(builder){
-  builder.onLoad({filter:/📥️inference[/\\]🟨️\.mjs$/u},()=>({contents:`export {libraryBootstrap,prepareSourceAnalysesV1,readBuildOwnerRegistrySourceV1,discoverBuildOwnerAdmissionFactsV1} from ${JSON.stringify(import.meta.url)};`,loader:"js"}));
+  builder.onLoad({filter:/📥️inference[/\\]🟨️\.mjs$/u},()=>({contents:`export {libraryBootstrap,prepareSourceAnalysesV1,readBuildOwnerRegistrySourceV1,settleBuildOwnerRegistrySourceV1,discoverBuildOwnerAdmissionFactsV1} from ${JSON.stringify(import.meta.url)};`,loader:"js"}));
  }});
  const deriver=await import("../../👷️deriver/🟨️.mjs");
  return deriver.openDeriverV1(root);

@@ -3,6 +3,7 @@ import {createIssuedResourceControlV1} from "../../../../../🧭️routing/📥�
 import {fileURLToPath} from "node:url";
 import {spawn} from "node:child_process";
 import {createConnection} from "node:net";
+import {createInterface} from "node:readline";
 import {existsSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -15,6 +16,7 @@ import schema from "./📋️schema.json" with {type:"json"};
 import requests from "../../🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
 import {startAdmissionBrokerV1,readUnitHistoryV1,unitHistoryPathV1,type AdmitRequestV1} from "../../🟦️.ts";
 import rows from "./🔣️.json" with {type:"json"};
+import finalHeadroom from "./physical-headroom.json" with {type:"json"};
 import {artifactCompilerEnvironmentV1,withArtifactCompilerAdmissionV1} from "../🟦️.ts";
 
 declareBuildTestEnvelopeV1({owner:"artifact-admission",maximumElapsedMilliseconds:30000,capabilities:{}});
@@ -60,14 +62,31 @@ test("artifact admission preserves owner cancellation",async()=>withBuildTestInv
  await expect(withArtifactCompilerAdmissionV1({scheduler:"scheduler",environment:{},parallelism:1,profile:"release",target:"host",leaseDirectory:tmpdir(),control},async()=>{owner.abort(Error("owner cancelled"));})).rejects.toThrow("owner cancelled");
 }));
 
-test("managed finals cannot launch without physical headroom, with or without a parent grant",async()=>{
- for(const parent of [undefined,0,4*1024**3]){
-  const broker=await startAdmissionBrokerV1({physicalBytes:8*1024**3,totalBytes:8*1024**3,history:new Map(),strictFinals:true,parentMemoryAllowanceBytes:parent,bounds:{predictMilliseconds:100},available:()=>parent===undefined?undefined:0,warden:()=>"calm",cancels:()=>[]});broker.registerPass({id:"artifact",profile:"release",target:"host"});
-  let admitted=false,refused=false;const request={...requests.requests.valid[0],pass:"artifact",target:"host",crateTypes:["bin"],primary:true,emitsLink:true} as AdmitRequestV1;
-  const socket=createConnection(broker.endpoint);
-  try{await new Promise<void>((resolve,reject)=>{socket.once("connect",()=>{socket.write(JSON.stringify(request)+"\n");resolve();});socket.once("error",reject);});socket.on("data",chunk=>{if(chunk.toString().includes("\"admitted\":true"))admitted=true;if(chunk.toString().includes("\"op\":\"refused\""))refused=true;});await new Promise(resolve=>setTimeout(resolve,200));expect(admitted).toBe(false);expect(broker.stats().running).toBe(0);if(parent===undefined)expect(broker.stats().waiting).toBe(1);if(parent===0)expect(refused).toBe(true);}
-  finally{socket.destroy();await broker.close();}
- }
+for(const row of finalHeadroom)test("strict native final "+row.name,async()=>{
+ const miB=1024**2,toBytes=(value:number|null)=>value===null?undefined:value*miB;
+ const warden=row.warden==="guard"||row.warden==="danger"?row.warden:"calm";
+ const broker=await startAdmissionBrokerV1({
+  physicalBytes:8192*miB,totalBytes:8192*miB,history:new Map(),strictFinals:true,
+  parentMemoryAllowanceBytes:toBytes(row.parentMiB),available:()=>toBytes(row.availableMiB),
+  warden:()=>warden,wardenTrigger:()=>row.trigger,wardenShedding:()=>false,cancels:()=>[],
+ });
+ broker.registerPass({id:"artifact",profile:"release",target:"host"});
+ broker.observe({nonRustcBytes:0,swapOutBytesPerSecond:null});
+ const request={...requests.requests.valid[0],pass:"artifact",target:"host",crateTypes:["bin"],primary:true,emitsLink:true} as AdmitRequestV1;
+ const socket=createConnection(broker.endpoint),lines=createInterface({input:socket});
+ try{
+  const verdict=await new Promise<Record<string,unknown>>((resolve,reject)=>{
+   socket.setTimeout(3000,()=>socket.destroy(Error("compiler verdict timed out")));
+   socket.once("error",reject);
+   socket.once("connect",()=>socket.write(JSON.stringify(request)+"\n"));
+   lines.once("line",line=>{try{resolve(JSON.parse(line));}catch(error){reject(error);}});
+   lines.once("close",()=>reject(Error("compiler verdict missing")));
+  });
+  const admitted=row.expected==="admit",refused=row.expected==="refuse";
+  if(refused)expect(verdict).toMatchObject({op:"refused",reason:"parent-memory",predictedBytes:4096*miB,allowanceBytes:toBytes(row.parentMiB)});
+  else expect(verdict).toMatchObject({op:"verdict",admitted});
+  expect(broker.stats()).toMatchObject({running:Number(admitted),waiting:Number(!admitted&&!refused)});
+ }finally{lines.close();socket.destroy();await broker.close();}
 });
 
 test("a native final with physical room is admitted by the same scheduler broker",async()=>{

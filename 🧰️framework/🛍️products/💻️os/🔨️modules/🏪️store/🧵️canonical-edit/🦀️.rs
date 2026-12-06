@@ -379,6 +379,19 @@ impl ArtifactCanonicalJsonCursor {
         let top = self.depth - 1;
         let kind = self.frames[top].kind;
         let phase = self.frames[top].phase;
+        if (kind,phase)==(2,1) && self.frames[top].index<self.frames[top].length && output.len()>=4 && grant.maximum_copy_bytes>=8 {
+            let mut written=0;let mut copied=0;let limit=output.len().min(64);
+            while self.frames[top].index<self.frames[top].length {
+                let index=self.frames[top].index;self.path[top]=index;
+                let Ok(ArtifactCanonicalJsonNode::U64(value @ 0..=255))=source.canonical_json_node(&self.path[..=top]) else{break};
+                let bytes=if value<10{1}else if value<100{2}else{3};if written+bytes>limit || copied+2*bytes>grant.maximum_copy_bytes {break}
+                let mut scalar=ScalarBytes{bytes:[0;64],length:0};let formatted=scalar.write_node(ArtifactCanonicalJsonNode::U64(value)).map_err(|reason|ArtifactCanonicalJsonEncodeError{written_bytes:written,reason})?.copied_bytes;
+                output[written..written+bytes].copy_from_slice(&scalar.bytes[..bytes]);written+=bytes;copied+=formatted+bytes;self.frames[top].phase=2;
+                if index+1==self.frames[top].length || written==limit || copied==grant.maximum_copy_bytes {break}
+                output[written]=b',';written+=1;copied+=1;self.frames[top].index+=1;self.frames[top].phase=1;
+            }
+            if written!=0{return Ok(ArtifactCanonicalJsonTreeStep{ownership:RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}),written_bytes:written})}
+        }
         if matches!((kind, phase), (1, 1) | (3, 2)) && self.escape_offset == self.escape_length {
             let text = if kind == 1 {
                 match source.canonical_json_node(&self.path[..top]).map_err(|reason| ArtifactCanonicalJsonEncodeError { written_bytes: 0, reason })? {
@@ -491,7 +504,9 @@ impl ArtifactCanonicalJsonCursor {
 
 //#endregion 🔏️Sealing
 //#region 🧪️CanonicalLaws
-
+#[cfg(test)]
+#[path="🧪️tests/🔬️octets/🦀️.rs"]
+mod octet_tests;
 //#endregion 🧪️CanonicalLaws
 
 #[cfg(test)]

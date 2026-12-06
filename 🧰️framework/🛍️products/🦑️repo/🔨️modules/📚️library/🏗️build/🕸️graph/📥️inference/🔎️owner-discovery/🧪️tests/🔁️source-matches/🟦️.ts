@@ -37,7 +37,9 @@ test("identical source glob questions retain each target's matches and avoid rep
   const python=testPythonV1(),oracle=Bun.spawnSync([python!,"-I",join(import.meta.dir,"🐍️.py")],{stdin:Buffer.from(JSON.stringify({root,scans}))});
   expect(oracle.exitCode,oracle.stderr.toString()).toBe(0);
   const result=await execute(scans,root,{}),sorted=(rows:Set<string>)=>[...rows].sort();
-  expect({matched:sorted(result.matched),compileMatched:sorted(result.compileMatched),compileByTarget:Object.fromEntries([...result.compileByTarget].map(([target,rows])=>[target,sorted(rows)]))}).toEqual(JSON.parse(oracle.stdout.toString()));
+  const {compileMatched:_,...oracleResult}=JSON.parse(oracle.stdout.toString());
+  expect(Object.hasOwn(result,"compileMatched")).toBe(false);
+  expect({matched:sorted(result.matched),compileByTarget:Object.fromEntries([...result.compileByTarget].map(([target,rows])=>[target,sorted(rows)]))}).toEqual(oracleResult);
   expect([...result.compileByTarget.keys()]).toEqual(scans.filter(scan=>scan.compile).map(scan=>scan.target));
   expect([...result.compileByTarget.get("target-1")]).toEqual([...result.compileByTarget.get("target-2")]);
   expect(counts.get(fixture.shallow)).toBe(result.compileByTarget.get("shallow").size);
@@ -79,10 +81,9 @@ test("a recursive source walk shares visited nested roots in DFS order",async()=
  const expected=scans.map(({patterns,candidates})=>candidates.filter(path=>
   patterns.some(pattern=>!pattern.startsWith("!")&&picomatch.isMatch(path,pattern))&&
   !patterns.some(pattern=>pattern.startsWith("!")&&picomatch.isMatch(path,pattern.slice(1)))));
- const unique=(paths:string[])=>[...new Set(paths)],compiled=expected.filter((paths,index)=>paths.length&&scans[index]!.compile);
+ const unique=(paths:string[])=>[...new Set(paths)];
  const actual=await execute(scans,workspace,{});
  expect([...actual.matched]).toEqual(unique(expected.flat()));
- expect([...actual.compileMatched]).toEqual(unique(compiled.flat()));
  expect([...actual.compileByTarget].map(([target,paths])=>[target,[...paths]])).toEqual(scans.flatMap(({target,compile},index)=>compile&&expected[index]!.length?[[target,expected[index]]]:[]));
  expect(actualReads).toEqual(reads);
  expect(typeReads).toEqual([...reads,symlink]);

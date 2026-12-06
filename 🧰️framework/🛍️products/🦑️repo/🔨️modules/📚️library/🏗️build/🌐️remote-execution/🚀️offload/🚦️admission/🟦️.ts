@@ -9,7 +9,7 @@ import {claimHeldV1,processAliveV1} from "../../../../⚡️caching/🦀️cargo
 import {readRemoteExecutionPolicyV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionLinkedFinalV1} from "../../🟦️.ts";
 import {unitPeakKeyV1} from "../🪪️profile/🟦️.ts";
 import {OFFLOAD_POLICY_V1,offloadExpenseV1,offloadFamilyCrateV1,offloadFamilyMillisecondsV1,offloadFamilyPeakMegabytesV1,offloadLearnPeakMegabytesV1,offloadCostRecordV1,type OffloadRunMeasureV1,offloadModeV1,offloadPeakMegabytesV1,offloadUnitPeakMegabytesV1,type OffloadExpenseV1} from "../📐️policy/🟦️.ts";
-import {parseProcessIdentityV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {parseProcessIdentityV1,processIdentityForPidV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {followAbort,sleepUnlessAborted,withDeadline} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 const limits=OFFLOAD_POLICY_V1.limits;
@@ -31,7 +31,7 @@ export async function localUnitAdmissionV1(ports:OffloadAdmissionPortsV1={}):Pro
  const request:HostRequestV1={id:"offload-"+process.pid,operation:"rustc",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:0,perJobMegabytes:limits.unitMegabytes,cpuPerJob:1};
  const level=ports.warden!==undefined?ports.warden():(await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")).readHostWardenStateV1(undefined,now)?.level;
  if(level==="guard"||level==="danger")return Object.freeze({verdict:"wait" as const,reason:"warden" as const,atMs:now});
- const decision=evaluateHostCapacityV1(policy,host,[],[{request,arrivedAtMs:now,pid:process.pid}],now).decisions[0]!;
+ const decision=evaluateHostCapacityV1(policy,host,[],[{request,arrivedAtMs:now,pid:process.pid,startMs:processIdentityForPidV1(process.pid).startMs}],now).decisions[0]!;
  return Object.freeze({verdict:decision.verdict,reason:decision.reason,atMs:now});
 }
 

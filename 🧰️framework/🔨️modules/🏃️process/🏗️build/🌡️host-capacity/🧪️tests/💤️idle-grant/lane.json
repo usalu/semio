@@ -1,0 +1,8 @@
+{
+  "totalMegabytes": 12000,
+  "availableMegabytes": 11000,
+  "holderMegabytes": 4000,
+  "observedMegabytes": 100,
+  "requestMegabytes": 3000,
+  "idleChargeMegabytes": 512
+}

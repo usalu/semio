@@ -7,7 +7,7 @@ export type PlaygroundServeRequestV1 = Readonly<{ variant: string; renderer: "re
 /** 🎮️ Admits only the complete root request for the playground owner. It stays free of the playground owner's modules so a provider closure that names the request reaches no generated output.
  * @see ../🧬️schema/🔣️.json */
 export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundServeRequestV1 | null {
-  const { prefix, operands, publishedEmitterFlag, sourceCutFlag, sourceCutGisFlag, freshLaneFlag } = schema.$defs.PlaygroundProtocol.const;
+  const { prefix, operands, publishedEmitterFlag, sourceCutFlag, sourceCutGisFlag, sourceCutGisDigestPrefix, freshLaneFlag } = schema.$defs.PlaygroundProtocol.const;
   if (!prefix.every((word, index) => argv[index] === word) || argv.length < operands) return null;
   const [, , variant, renderer, profile] = argv;
   let publishedEmitter: string | undefined, sourceCut = false, sourceCutComponent: "gis" | undefined, sourceCutDigest:string|undefined, freshLane = false;
@@ -15,7 +15,12 @@ export function rootDevPlaygroundRequestV1(argv: readonly string[]): PlaygroundS
     const flag = argv[index]!;
     if (flag === freshLaneFlag && !freshLane) freshLane = true;
     else if (flag === publishedEmitterFlag && publishedEmitter === undefined && argv[index + 1] !== undefined) publishedEmitter = argv[++index];
-    else if (index === argv.length - 1 && sourceCutOptionV1(flag)) { sourceCut = true; if (flag === sourceCutGisFlag) sourceCutComponent = "gis"; else if(flag!==sourceCutFlag)sourceCutDigest=flag.slice(sourceCutFlag.length+1); }
+    else if (index === argv.length - 1 && sourceCutOptionV1(flag)) {
+      sourceCut = true;
+      if(flag.startsWith(sourceCutGisDigestPrefix)){sourceCutComponent="gis";sourceCutDigest=flag.slice(sourceCutGisDigestPrefix.length);}
+      else if(flag===sourceCutGisFlag)sourceCutComponent="gis";
+      else if(flag!==sourceCutFlag)sourceCutDigest=flag.slice(sourceCutFlag.length+1);
+    }
     else return null;
   }
   if (sourceCut && freshLane) return null;

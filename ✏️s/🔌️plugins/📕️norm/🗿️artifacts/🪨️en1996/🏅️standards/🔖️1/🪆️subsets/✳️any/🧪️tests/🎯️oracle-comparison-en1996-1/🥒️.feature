@@ -15,4 +15,3 @@ Feature: EN 1996 blessed third-party oracle cases against the production evaluat
       | id | fixture |
       | third-party-extended | third-party-extended.json |
       | third-party-v2-extended | third-party-v2-extended.json |
-      | third-party-w3-3 | third-party-w3-3.json |

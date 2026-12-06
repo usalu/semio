@@ -1,0 +1,7 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🪪️artifact-ids/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🏠️codebase-handle/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/🧫️fixtures/path-inventory.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🎯️goal-and-file-support/🦀️.rs

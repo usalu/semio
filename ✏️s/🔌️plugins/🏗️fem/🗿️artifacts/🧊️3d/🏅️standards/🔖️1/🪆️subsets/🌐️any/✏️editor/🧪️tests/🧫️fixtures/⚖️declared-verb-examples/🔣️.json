@@ -19,6 +19,10 @@
     "patchSolid": { "id": "sol1", "field": "height", "value": "0.6" },
     "patchLoadCase": { "id": "live", "field": "name", "value": "Imposed" },
     "patchCombination": { "id": "uls", "field": "term:live", "value": "1.4" },
-    "focusEntity": { "id": "sol1" }
+    "translateSelection": { "ids": ["scope:1:4:node5:n00_g", "scope:1:4:node5:n20_g", "scope:1:4:node6:n02_l1", "scope:1:4:node6:n22_l2"], "dx": 0.5, "dy": 0.25, "dz": 0.125 },
+    "rotateSelection": { "ids": ["scope:1:4:node5:n00_g", "scope:1:4:node5:n20_g", "scope:1:4:node6:n02_l1", "scope:1:4:node6:n22_l2"], "ax": 1, "ay": 0.5, "az": 0.25, "angle": 0.5 },
+    "scaleSelection": { "ids": ["scope:1:4:node5:n00_g", "scope:1:4:node5:n20_g", "scope:1:4:node6:n02_l1", "scope:1:4:node6:n22_l2"], "sx": 1.5, "sy": 1.25, "sz": 1.125 },
+    "addSection": { "name": "RHS 100x50", "area": 0.002, "iy": 0.000003, "iz": 0.000002, "j": 0.000004 },
+    "focusEntity": { "id": "scope:1:5:solid4:sol1" }
   }
 }

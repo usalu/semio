@@ -96,7 +96,7 @@ fn the_evaluate_budget_envelope_obeys_its_fixture_end_to_end() {
         let payload = preview_reply::evaluation_payload(window, BUDGET_NODE_HASH, GEOMETRY_EXTENSION_PLUGIN_ID,
             preview_reply::dto(row["reply"].clone()));
         preview_reply::receive_evaluation(&mut session, payload).expect("typed evaluation reply");
-        let cached = cache.get(BUDGET_NODE_HASH);
+        let cached = cache.get().get(BUDGET_NODE_HASH);
         let expected_body = &row["reply"]["output"];
         assert_eq!(cached.is_some(), !expected_body.is_null(), "{name}: cache publication");
         if let Some(cached) = cached {
@@ -201,7 +201,7 @@ fn progress_is_monotone_across_the_round_trips_of_one_evaluation() {
         }
         assert!(session.window_tick_owed(BUDGET_WINDOW_ID), "`{phase}` owes the run exactly one continuation");
     }
-    if let Some(cached) = cache.get(BUDGET_NODE_HASH) {
+    if let Some(cached) = cache.get().get(BUDGET_NODE_HASH) {
         semio_os_flow::neural::ColdRetire::retire_cold(cached);
     }
     drop(cache);
@@ -249,8 +249,8 @@ async fn the_preview_reissues_working_evaluations_as_compact_resumes() {
 #[test]
 fn the_kernel_release_reaches_the_evaluation_registry_too() {
     let fixture = fixture();
-    let payload = semio_s_artifact_procedural_3d_preview_eval::FlowEvalRelease { window_id: BUDGET_WINDOW_ID.into(), window_kind_id: semio_s_artifact_procedural_3d_mode_edit::windows::preview::GENERATION_3D_PLAY_WINDOW_PREVIEW.into() };
-    let invocations = semio_s_artifact_procedural_3d_preview_eval::release_invocations_for(&payload, Ok(GEOMETRY_EXTENSION_PLUGIN_ID.to_string()));
+    let payload = semio_s_artifact_procedural_3d_preview_eval::FlowEvalRelease { window_id: BUDGET_WINDOW_ID.into(), window_kind_id: semio_s_artifact_procedural_3d_mode_edit::windows::preview::GENERATION_3D_PLAY_WINDOW_PREVIEW.into(), brep_evaluation_parked: true, brep_tessellation_parked: true, math_parked: false };
+    let invocations = semio_s_artifact_procedural_3d_preview_eval::release_invocations_for(&payload, Some(GEOMETRY_EXTENSION_PLUGIN_ID), None);
     let capabilities: Vec<&str> = invocations.iter().map(|invocation| invocation.capability.as_str()).collect();
     assert!(capabilities.contains(&fixture.cancel_capability.as_str()), "the release emits the fixture's evaluation-cancel capability, got {capabilities:?}");
     assert!(capabilities.contains(&"tessellateCancel"), "the release still emits the mesh-job cancel, got {capabilities:?}");

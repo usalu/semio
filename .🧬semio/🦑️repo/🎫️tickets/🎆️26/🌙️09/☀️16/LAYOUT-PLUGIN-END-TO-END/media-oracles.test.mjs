@@ -33,7 +33,7 @@ const pdf = (text, count = 2) => {
   return Buffer.from(result);
 };
 test("portable journey contract requires exact history, edited exports and new-owner reopening", () => {
-  assert.equal(contract.version, 2);
+  assert.equal(contract.version, 3);
   assert.equal(new Set(contract.steps.map(step => step.step)).size, contract.steps.length);
   for (const name of ["boot", "artifact-panel-baseline", "exact-create-undo-redo", "story-marker", "edited-geometry", "export-svg", "export-png", "export-pdf", "reopen-archive"]) assert.ok(contract.steps.some(step => step.step === name));
   assert.deepEqual(contract.frame, { kind: "rect", x: 251, y: 337 });
@@ -42,6 +42,7 @@ test("portable journey contract requires exact history, edited exports and new-o
   assert.ok(p.left + p.width < contract.frame.x + 120 && p.top + p.height < contract.frame.y + 64);
   assert.notEqual(contract.marker, contract.demo.stockText);
   assert.notEqual(contract.marker, contract.originalOnlyMarker);
+  assert.ok(contract.steps.some(step => step.step === "rendered-text-contrast"));
 });
 test("independent SVG rasterization and PNG decoding prove the edited interior changed", async () => {
   const before = svg(false), after = svg(true);

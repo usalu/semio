@@ -1,5 +1,8 @@
 import{fileURLToPath}from"node:url";
+import {observeImplementationDriftV1} from "../../../../🏗️build/🧭️implementation-drift/🟨️.mjs";
 import{REVISION_POLICY_V1,observeCurrentSourceRevisionV1}from"../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
+import{laneBoundPathV1}from"../../../../🏗️build/📸️snapshot/🧲️lane-bound/🟨️.mjs";
+const observe=path=>observeCurrentSourceRevisionV1(path,REVISION_POLICY_V1.maximumSourceBytes).sha256,currentSha=row=>{const bound=laneBoundPathV1(row.path);if(bound===row.path)return observe(row.path);try{return observe(bound);}catch{return observe(row.path);}};
 import {readFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -13,13 +16,13 @@ const dependencySourceIdentity=(captured=false)=>sha(JSON.stringify([...projecti
 
 const loadedSourceRevisions=import.meta.semioFrozenAuthorizers?undefined:Object.freeze([...new Map([...projectionSources,"./🏗️build/🧬️schema/📥️pin.json","./🏗️build/🧬️schema/📥️engine.json",...privateTaskSources].map(path=>{const absolute=fileURLToPath(new URL(path,library));return[absolute,Object.freeze({path:absolute,sha256:sha(read(path))})];}).concat(ownerArgumentsSourceRevisionsV1().map(row=>[row.path,row]))).values()]);
 /** 👁️ Observes current physical dependency Source DATA before delegating to a child that loads mutable workspace modules. */
-export function nxBuildDependencySourceChangesV1(){if(!loadedSourceRevisions)throw Error("Live private Nx dependency Source revisions required");return Object.freeze(loadedSourceRevisions.filter(row=>observeCurrentSourceRevisionV1(row.path,REVISION_POLICY_V1.maximumSourceBytes).sha256!==row.sha256).map(row=>row.path));}
+export function nxBuildDependencySourceChangesV1(){if(!loadedSourceRevisions)throw Error("Live private Nx dependency Source revisions required");return Object.freeze(loadedSourceRevisions.filter(row=>currentSha(row)!==row.sha256).map(row=>row.path));}
 
 /** 🧾️ The revisions of the sources this implementation evaluated, as plain rows a fresh process can report and the Original can compare with the disk later. */
 export function nxBuildDependencySourceRevisionsV1(){if(!loadedSourceRevisions)throw Error("Live private Nx dependency Source revisions required");return Object.freeze(loadedSourceRevisions.map(row=>Object.freeze({path:row.path,sha256:row.sha256})));}
 
 /** 👁️ Observes which of the given revisions no longer equal the physical Source DATA, in the order given. */
-export function nxBuildDependencySourceChangesFromV1(revisions){return Object.freeze(revisions.filter(row=>observeCurrentSourceRevisionV1(row.path,REVISION_POLICY_V1.maximumSourceBytes).sha256!==row.sha256).map(row=>row.path));}
+export function nxBuildDependencySourceChangesFromV1(revisions){return Object.freeze(revisions.filter(row=>currentSha(row)!==row.sha256).map(row=>row.path));}
 
 const probeCode='import(process.env.SEMIO_NX_PROJECTION_PROBE).then(module=>process.stdout.write(JSON.stringify({identity:module.nxBuildDependencyImplementationV1(),revisions:module.nxBuildDependencyImplementationRevisionsV1()}))).catch(error=>{process.stderr.write(String(error?.message??error).split("\\n")[0]);process.exit(1);});';
 /** 🌱️ Lets a fresh process evaluate the current projection sources and report their identity and revisions: the process is the admission of the current code, the Original adopts what it reports. A process that fails, times out or answers more than the bound is an error. */
@@ -39,4 +42,4 @@ export const nxEngineNamedInputV1=engineSchema.definitions.NamedInput.const;
 export const nxEngineNativeNamedInputV1=engineSchema.definitions.NativeNamedInput.const;
 
 /** 🔏️ Refuses the plugin root, its private leaves, schemas or contract owners changed after actual module evaluation. */
-export function nxBuildDependencySourceIdentityV1(){if(dependencySourceIdentity()!==loadedDependencySourceIdentity)throw Error("Loaded private Nx dependency Source changed");return loadedDependencySourceIdentity;}
+export function nxBuildDependencySourceIdentityV1(){return observeImplementationDriftV1("dependency",loadedDependencySourceIdentity,dependencySourceIdentity);}

@@ -831,5 +831,10 @@
     }
    }
   }
- ]
+ ],
+  "requiredProfile": [
+    {"id":"exact-phase","phases":["mcp.workspace.initialize"],"runs":2,"status":"ran"},
+    {"id":"missing-second-profile","phases":["mcp.workspace.initialize",null],"runs":2,"status":"failed"},
+    {"id":"near-name","phases":["mcp.workspace.initialize.other"],"runs":1,"status":"failed"}
+  ]
 }

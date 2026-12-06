@@ -10,7 +10,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/�
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import policy from "../../🔣️.json" with {type:"json"};
 import {landArgumentsV1,landCheckoutV1,landDeleteV1,type LandChangesetV1,type LandPolicyV1} from "../../🟦️.ts";
-import {landFleetPortsV1} from "../../⌨️command/🟦️.ts";
+import {landFleetPortsV1,landRetryLaterV1} from "../../⌨️command/🟦️.ts";
 import type {LandTestOutcomeV1} from "../../🔬️gates/🟦️.ts";
 import {landRunV1,type LandFlowPortsV1} from "../../🧭️flow/🟦️.ts";
 import {landRemoteFleetV1,type LandRemotePortV1} from "../../🛰️remote/🟦️.ts";
@@ -106,9 +106,9 @@ test("a stage that adds a failing test beside a live red one is refused for the 
  expect(result.status).toBe("failed");expect(text).toContain(`${TEST}: 1 failing test(s): new [green on the live tree: caused by this stage]`);expect(text).not.toContain("failing test(s): old");
 }));
 
-test("a red whose live verdict is unavailable counts as caused by the stage, and the missing verdict is not cached",scratch(async directory=>{
+test("a red whose live measurement did not complete is measured once more and, when it stays lost, is an unverified gate that the train retries, never a red caused by the stage, and the missing verdict is not cached",scratch(async directory=>{
  const env=mini(directory),first=await land(env,["same"],"throw",{"lib/a.ts":"export const a=2;\n"});
- expect(first.result.status).toBe("failed");expect(first.text).toContain("no verdict on the live tree (the run failed: worker lost), so the red counts as caused by this stage");
+ expect(first.result.status).toBe("failed");expect(first.gate.status).toBe("unverified");expect(first.gate.reason).toBe("baseline");expect(landRetryLaterV1(first.result)).toBe(true);expect(first.calls.filter(call=>call==="live").length).toBe(2);expect(first.text).toContain("the baseline of the live tree did not complete (the run failed: worker lost): this is not a verdict on the change");expect(first.text).not.toContain("caused by this stage");
  expect(existsSync(landBaselineLedgerPathV1(env.root))).toBe(false);
 }));
 
@@ -126,7 +126,7 @@ test("the split asks the port once for every red file, naming the files whose ve
  const both=await landBaselineSplitV1({failures:[{file:TEST,names:["x"],detail:"d"},{file:"m/🧪️tests/🟦️.ts",names:["x"],detail:"d"}],fresh:["m/🧪️tests/🟦️.ts"],port,language:"de"});
  expect(asked).toEqual([{files:[TEST,"m/🧪️tests/🟦️.ts"],fresh:["m/🧪️tests/🟦️.ts"]}]);expect(both.preexisting).toEqual([TEST,"m/🧪️tests/🟦️.ts"]);expect(both.refused).toEqual([]);
  const broken=await split(async()=>{throw Error("boom");},["x"]);
- expect(broken.refused.length).toBe(1);expect(broken.suffix.get(TEST)).toContain("no verdict on the live tree (the run failed: boom)");
+ expect(broken.refused.length).toBe(0);expect(broken.unverified.map(row=>row.file)).toEqual([TEST]);expect(broken.suffix.get(TEST)).toContain("the baseline of the live tree did not complete (the run failed: boom)");
  const controller=new AbortController();controller.abort();
  await expect(landBaselineSplitV1({failures:[{file:TEST,names:["x"],detail:"d"}],port:async()=>{throw Error("aborted");},language:"en",signal:controller.signal})).rejects.toThrow("aborted");
  expect((await split(async request=>[],["x"])).suffix.get(TEST)).toContain("the run named no result for the file");
@@ -176,7 +176,7 @@ test("a file runs on an idle fleet worker through the remote port without a delt
  expect(await ask(down,TEST)).toEqual([{file:TEST,status:"failed",names:["l"],cached:false}]);expect(calls).toEqual([[TEST]]);
  put(root,"v3");
  const silent=portOf(root,calls,{},now,{remote:remote({kind:"verdict",worker:"g1-m15",seconds:1,passed:false,lines:[],failures:[]})}),rows=await ask(silent,TEST);
- expect(rows[0]!.status).toBe("unknown");expect(rows[0]!.reason).toContain("named no result");
+ expect(rows[0]!.status).toBe("unverified");expect(rows[0]!.reason).toContain("named no result");
  const verdicts=JSON.parse(readFileSync(join(dirname(landBaselineLedgerPathV1(root)),LAND_BASELINE_POLICY_V1.verdictsFile),"utf8")) as {rows:{file:string;names:string[]}[]};
  expect(verdicts.rows.every(row=>row.names.join()!=="")).toBe(true);
  const unmet=portOf(root,calls,{},now,{remote:remote({kind:"verdict",worker:"g1-m15",seconds:1,passed:true,lines:[],notVerified:[{file:TEST,missing:"docker"}]})});

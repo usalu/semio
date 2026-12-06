@@ -102,7 +102,7 @@ async fn a_replacing_preview_run_start_retires_the_previous_runs_last_snapshot_a
         let effects = context::pending_effects(&mut app, Some(&preview_view)).await;
         let receipt = context::drive_preview_run(&mut app, &preview_view, &effects).await;
         assert_eq!(receipt.state.as_deref(), Some("finalized"), "round {round}: the read-only run settles and finalizes itself: {receipt:?}");
-        context::dispatch(&mut app, Generation3dCommand::AddWidget(add_widget::AddWidget { neuron_kind: None, format: None, action: None, kind: "inputNote".into(), x: None, y: None })).await;
+        context::dispatch(&mut app, Generation3dCommand::AddWidget(add_widget::AddWidget { neuron_kind: None, format: None, action: None, kind: "inputNote".into(), x: None, y: None, source_widget: None, source_port: None, target_port: None, source_revision: None })).await;
         context::settle(&mut app).await;
     }
     let effects = context::pending_effects(&mut app, Some(&preview_view)).await;
@@ -116,7 +116,7 @@ async fn undo_redo_round_trips_flow_graph_edits() {
     let _serial = crate::editor_domain::editor_laws::serial_execution::lock();
     let mut app = app().await;
     let before = context::snapshot(&app).host_snapshot.widgets.len();
-    semio_plugin::artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, Generation3dCommand::AddWidget(add_widget::AddWidget { neuron_kind: None, format: None, action: None, kind: "inputNote".into(), x: None, y: None }), |app| context::snapshot(&app).host_snapshot.widgets.len(), before, before + 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
+    semio_plugin::artifact_app_laws::assert_undo_redo_round_trip(&mut app.0, Generation3dCommand::AddWidget(add_widget::AddWidget { neuron_kind: None, format: None, action: None, kind: "inputNote".into(), x: None, y: None, source_widget: None, source_port: None, target_port: None, source_revision: None }), |app| context::snapshot(&app).host_snapshot.widgets.len(), before, before + 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
     .await;
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
 }

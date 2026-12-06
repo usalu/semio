@@ -103,7 +103,8 @@ pub struct Dashboard {
     pub source_effects: Vec<dashboard_source_view::Effect>,
     pub registry: Option<Arc<Registry>>,
     pub catalogue: Option<Arc<LauncherCatalogue>>,
-    pub inventory: Option<Job<Arc<LauncherCatalogue>>>,
+    pub inventory: Option<Job<LauncherCatalogue>>,
+    pub pending_worker_test: Option<(String, String)>,
     pub phase: Option<Phase>,
     pub last_progress: u64,
     pub preferences: Preferences,
@@ -157,7 +158,7 @@ impl Dashboard {
         let (keymap, _) = preferences.keymap();
         let light = preferences.appearance == "light";
         let mut dashboard = Self {
-            agent_scope: dashboard_wire::ipc::workspace_key(&root), root, source: Default::default(), source_effects: Vec::new(), registry: None, catalogue: None, inventory: None, phase: None, last_progress: 0, preferences, preference_path, shared_preferences, saving_preferences: None, opening_url: None, keymap, locale, light, layout, shell, windows: Vec::new(), next_serial: 2, armed: false, armed_at: None, input_mode: false, restore_focus: false,
+            agent_scope: dashboard_wire::ipc::workspace_key(&root), root, source: Default::default(), source_effects: Vec::new(), registry: None, catalogue: None, inventory: None, pending_worker_test: None, phase: None, last_progress: 0, preferences, preference_path, shared_preferences, saving_preferences: None, opening_url: None, keymap, locale, light, layout, shell, windows: Vec::new(), next_serial: 2, armed: false, armed_at: None, input_mode: false, restore_focus: false,
             link: Link::default(), state: LinkState::Connecting, notice: None, diagnostics: Default::default(), sessions: Sessions::default(), agent_jobs: Vec::new(), agent_jobs_current: false, agent_jobs_revision: 0, agent_jobs_aged: 0, hidden: HashSet::new(), shutdown_since: None, effects: Vec::new(), quit_requested: false, last_focus: std::cell::Cell::new(0), menu: None, glyphs: GlyphSet::Unicode, waker: None, fleet: Default::default(),
         };
         let (id, chrome) = dashboard.shell.windows[0].clone();
@@ -323,6 +324,9 @@ impl Dashboard {
         let Some(window) = self.windows.get(index) else { return };
         self.restore_focus = false;
         let (id, node, output) = (window.id.clone(), window.focus(), window.is_output());
+        if self.pending_worker_test.as_ref().is_some_and(|(owner, _)| owner != &id) {
+            self.clear_pending_worker_test();
+        }
         activate_stack_tab(&mut self.layout, &id);
         self.remount(tui);
         tui.set_focus(Some(node));

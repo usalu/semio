@@ -14,7 +14,7 @@ pub fn snapshot<'a, D>(doc: &'a ArtifactView<'_, D>) -> &'a D {
 /// 🧾️ Every norm tool id, in `app_commands!` row order. All fifteen apps declare exactly this set, so
 /// the list, [`NORM_PUBLICATION_CONTRACTS`], every factory key set and every `bounded_first_step_tool_proofs!`
 /// block are driven from this one constant.
-pub const NORM_RETAINED_TOOL_IDS: &[&str] = &["setSelectedCheckIndex", "setField", "insertItem", "removeItem", "applyRemedy"];
+pub const NORM_RETAINED_TOOL_IDS: &[&str] = &["setSelectedCheckId", "setField", "insertItem", "removeItem", "applyRemedy"];
 
 /// 🧬️ The payload schema id every norm retained command job is admitted under.
 pub const NORM_RETAINED_PAYLOAD_SCHEMA: &str = "norm.tool-command.v1";
@@ -26,7 +26,7 @@ pub const NORM_RETAINED_RAW_BYTES: usize = 524_288;
 /// artifact mutations, and
 /// `selected-check` writes persisted-local state through the exact Results-window config lane.
 pub const NORM_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
-    ArtifactToolPublicationContract { tool_id: "setSelectedCheckIndex", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setSelectedCheckId", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setField", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "insertItem", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "removeItem", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -50,7 +50,7 @@ pub const NORM_LIVE_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = 
 
 /// 🚦️ The publication contracts of [`NORM_EDITOR_TOOL_IDS`], in the same order.
 pub const NORM_EDITOR_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
-    ArtifactToolPublicationContract { tool_id: "setSelectedCheckIndex", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setSelectedCheckId", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setField", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "insertItem", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "removeItem", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -132,7 +132,7 @@ pub trait NormRetainedEditor: semio_plugin::ArtifactEditor<Config = NoConfig, Co
 
 /// 🎯️ Declares the Results owner selected by the same resolver used for publication.
 pub fn norm_window_config_target<'a, A: NormRetainedEditor>(verb: &str, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
-    if verb != "setSelectedCheckIndex" { return Ok(None); }
+    if verb != "setSelectedCheckId" { return Ok(None); }
     let view = view.ok_or_else(|| Fault::from("norm-results-window-view-required"))?;
     semio_s_plugin_norm_results_config::target::<A::ResultsWindowConfigOwner>(view).map(Some)
 }
@@ -262,7 +262,3 @@ pub fn build_norm_tool_job<A: NormRetainedEditor>(request: &mut Option<semio_plu
     semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, A::command_id, NORM_RETAINED_RAW_BYTES, 1, true, |request| -> Box<dyn semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp<A>>> { Box::new(semio_plugin::retained_command::BoundedArtifactCommandWork::new(tool_id, norm_retained_reduce::<A>, norm_bounded_extent::<A>)) })
 }
 //#endregion 🔌️EditorOverrides
-
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod publication_tests;

@@ -1,0 +1,85 @@
+{
+  "cases": [
+    {
+      "id": "defined-reference-aggregates",
+      "sheets": [
+        {
+          "name": "Inputs",
+          "cells": {
+            "A1": 2,
+            "A2": 3,
+            "A3": "42"
+          }
+        },
+        {
+          "name": "Summary",
+          "cells": {
+            "A1": "=SUM(Rates)",
+            "A2": "=COUNT(Rates)",
+            "A3": "=SUM(Alias)",
+            "A4": "=COUNT(TextCell)",
+            "A5": "=SUM(Scalar)",
+            "A6": "=TextCell+1",
+            "A7": "=SUM(Choice)",
+            "A8": "=SUM(éléments)"
+          }
+        },
+        {
+          "name": "Local",
+          "cells": {
+            "A1": "=SUM(Choice)",
+            "A2": "=SUM(éléments)"
+          }
+        }
+      ],
+      "names": [
+        {
+          "name": "Rates",
+          "expression": "Inputs!$A$1:$A$2"
+        },
+        {
+          "name": "Alias",
+          "expression": "Rates"
+        },
+        {
+          "name": "TextCell",
+          "expression": "Inputs!$A$3"
+        },
+        {
+          "name": "Scalar",
+          "expression": "7"
+        },
+        {
+          "name": "Choice",
+          "expression": "Inputs!$A$1"
+        },
+        {
+          "name": "Choice",
+          "local_sheet": 2,
+          "expression": "Inputs!$A$2"
+        },
+        {
+          "name": "Éléments",
+          "expression": "Inputs!$A$1:$A$2"
+        },
+        {
+          "name": "Éléments",
+          "local_sheet": 2,
+          "expression": "Inputs!$A$2"
+        }
+      ],
+      "expected": {
+        "Summary!A1": 5,
+        "Summary!A2": 2,
+        "Summary!A3": 5,
+        "Summary!A4": 0,
+        "Summary!A5": 7,
+        "Summary!A6": 43,
+        "Summary!A7": 2,
+        "Local!A1": 3,
+        "Summary!A8": 5,
+        "Local!A2": 3
+      }
+    }
+  ]
+}

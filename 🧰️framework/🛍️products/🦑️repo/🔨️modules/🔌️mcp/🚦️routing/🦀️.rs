@@ -161,7 +161,7 @@ impl Session {
         if context.is_cancelled() {
             return Err(RpcError::new(CODE_REQUEST_CANCELLED, "request cancelled"));
         }
-        Ok(result.json())
+        Ok(result.into_json())
     }
 
     fn read_resource(&self, context: &Context, request: &Request) -> Result<J, RpcError> {
@@ -187,7 +187,7 @@ impl Session {
         if context.is_cancelled() {
             return Err(RpcError::new(CODE_REQUEST_CANCELLED, "request cancelled"));
         }
-        Ok(J::Obj(vec![("contents".to_string(), J::Arr(contents.iter().map(ResourceContent::json).collect()))]))
+        Ok(J::Obj(vec![("contents".to_string(), J::Arr(contents.into_iter().map(ResourceContent::into_json).collect()))]))
     }
 
     fn get_prompt(&self, context: &Context, request: &Request) -> Result<J, RpcError> {
@@ -210,7 +210,7 @@ impl Session {
         if context.is_cancelled() {
             return Err(RpcError::new(CODE_REQUEST_CANCELLED, "request cancelled"));
         }
-        Ok(result.json())
+        Ok(result.into_json())
     }
 
     fn progress(&self, token: Option<String>) -> Progress<'_> {

@@ -1,0 +1,360 @@
+[
+  {
+    "name": "largest fresh comparable peak and exact crate and target",
+    "fields": [
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 7444889600,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 1,
+        "lines": 80
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4949278720,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 2,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4938792961,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 3,
+        "lines": 115
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 5221908480,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 4
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|bin",
+        "peakRssBytes": 4980736001,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 3,
+        "lines": 27
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_xy|host|release|bin",
+        "peakRssBytes": 8912896000,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 4,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|wasm32-wasip2|release|bin",
+        "peakRssBytes": 13631488000,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 5,
+        "lines": 100
+      }
+    ],
+    "peak": 4751
+  },
+  {
+    "name": "equal identity refinements replace earlier peaks",
+    "fields": [
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 15728640000,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 4,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 5953814528,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 4,
+        "lines": 100
+      }
+    ],
+    "peak": 5678
+  },
+  {
+    "name": "roll out rows older than the eight-observation window",
+    "fields": [
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 13631488000,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 1,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4510973952,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 2,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4512022528,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 3,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4513071104,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 4,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4514119680,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 5,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4515168256,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 6,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4516216832,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 7,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4517265408,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 8,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4518313984,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 9,
+        "lines": 100
+      }
+    ],
+    "peak": 4309
+  },
+  {
+    "name": "malformed completed JSON and incomplete tail are skipped",
+    "fields": [
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4509925376,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 1,
+        "lines": 100
+      },
+      "{\"torn\":",
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 1,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 2,
+        "lines": 110
+      }
+    ],
+    "peak": 4301,
+    "tail": {
+      "v": 1,
+      "key": "crate-pkg@crate_x|host|release|rlib",
+      "peakRssBytes": 26214400000,
+      "outputBytes": 1,
+      "wallMs": 2,
+      "cpuMs": 3,
+      "remainingMs": 4,
+      "atMs": 3,
+      "lines": 105
+    }
+  },
+  {
+    "name": "malformed valid completed row invalidates this ledger",
+    "fields": [
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 5872025600,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 1,
+        "lines": 100
+      },
+      {
+        "key": "malformed"
+      }
+    ],
+    "peak": null
+  },
+  {
+    "name": "missing source extent and hashed local input keys do not provide evidence",
+    "fields": [
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 6081740800,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 1
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib|0000000000000000000000000000000000000000000000000000000000000000",
+        "peakRssBytes": 8912896000,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 2,
+        "lines": 100
+      }
+    ],
+    "peak": null
+  },
+  {
+    "name": "zero source extent must match zero",
+    "fields": [
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 8283750400,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 1,
+        "lines": 1
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 4530896896,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 2,
+        "lines": 0
+      }
+    ],
+    "peak": 4321
+  },
+  {
+    "name": "comparable size at twenty-five-percent boundary",
+    "fields": [
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 6815744000,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 1,
+        "lines": 100
+      },
+      {
+        "v": 1,
+        "key": "crate-pkg@crate_x|host|release|rlib",
+        "peakRssBytes": 5976883200,
+        "outputBytes": 1,
+        "wallMs": 2,
+        "cpuMs": 3,
+        "remainingMs": 4,
+        "atMs": 2,
+        "lines": 125
+      }
+    ],
+    "peak": 6500
+  }
+]

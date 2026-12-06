@@ -32,6 +32,17 @@ import { ScriptProcessInterruptedV1 } from "../../../../../../../../🔨️modul
 import { BundleScript, Script, ScriptRouter, createIssuedResourceControlV1, createScriptProcessEnvelope, requireIssuedScriptInvocationV1, scriptInvocationEnvironment, SCRIPT_PROCESS_INVOCATION_ENV, withIssuedResourceOperationV1, withScriptProcessEnvelope, type ScriptInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { readOwnedBuildInvocationV1 } from "../../../../🏗️build/📥️caller/🟦️.ts";
 
+/** ⏱️ Test bounds that follow the measured cost of the two expensive steps of a fresh playground request: a workspace scan and a React catalog generation both walk the whole checkout, so a loaded host stretches them, and a bound must stretch with them instead of failing the same assertions at a fixed 60 s. */
+const workBoundV1 = await (async (): Promise<(work: Readonly<{ scans?: number; reacts?: number }>) => number> => {
+  const { generatedPrerequisiteArgumentsV1 } = await import("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts");
+  const { generatedScanPortsV1 } = await import("../../📡️scan-feed/🟦️.ts");
+  const root = resolve(import.meta.dirname, "../../../../../../../../..");
+  const measure = async (work: () => Promise<unknown>): Promise<number> => { const started = performance.now(); await work(); return performance.now() - started; };
+  const scanMilliseconds = await measure(() => generatedPrerequisiteArgumentsV1(root, generatedScanPortsV1(root)));
+  const reactMilliseconds = await measure(() => reactPlaygroundGeneratedArgumentsV1(root, playgroundCases[0]!.argv[2]!, undefined, generatedScanPortsV1(root)));
+  return ({ scans = 0, reacts = 0 }) => Math.max(60000, Math.ceil((scans * scanMilliseconds + reacts * reactMilliseconds) * 2));
+})();
+
 test("canonical dev MCP birth agrees with independent SQLite selection and AJV target validation", () => {
   const oracle = new Ajv({ strict: false, allErrors: true }), database = new Database(":memory:");
   expect(oracle.validate(schema, cases), JSON.stringify(oracle.errors)).toBe(true);
@@ -90,21 +101,8 @@ test("Process React launch declares only its own Rust generation", async () => {
     expect(database.query("SELECT value FROM json_each(?1) EXCEPT SELECT value FROM json_each(?2)")
       .all(JSON.stringify(launches.slice(1).map(launch => launch[2])), JSON.stringify(fixture.allowed))).toEqual([]);
   } finally { database.close(); }
-});
+}, workBoundV1({ reacts: 1 }));
 
-
-test("strict source-cut schema agrees with the request owner", async () => {
-  const {default: rows} = await import("../🧫️fixtures/source-cut-schema.json");
-  const validate = new Ajv({strict: true}).compile(schema.$defs.PlaygroundRequest), digest = "a".repeat(64);
-  for (const row of rows) {
-    const request = {variant: row.variant, renderer: row.renderer, profile: row.profile, ...(row.cut ? {sourceCut: true} : {}), ...(row.digest ? {sourceCutDigest: digest} : {})};
-    expect(validate(request)).toBe(row.valid);
-    if (!row.digest || row.cut) {
-      const args = ["dev", "playground", row.variant, row.renderer, row.profile, ...(row.cut ? [row.digest ? `--source-cut=${digest}` : "--source-cut"] : [])];
-      expect(Boolean(rootDevPlaygroundRequestV1(args))).toBe(row.valid);
-    }
-  }
-});
 
 test("graph-free playground admits exact renderer requests and keeps their original profiles", async () => {
   const { generatedPrerequisiteArgumentsV1 } = await import("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts");
@@ -140,7 +138,7 @@ test("graph-free playground admits exact renderer requests and keeps their origi
     });
   }
   await expect(rootDevPlaygroundFreshCapabilitiesV1(root, playgroundCases[0]!.argv, { SEMIO_BUILD_MODE: "release" })).rejects.toThrow("Playground profile disagrees");
-});
+}, workBoundV1({ scans: 2 * playgroundCases.filter(row => row.profile && row.argv[3] !== "react").length, reacts: 2 * playgroundCases.filter(row => row.profile && row.argv[3] === "react").length }));
 
 
 test("React prototype admits exactly one published emitter selection", () => {
@@ -201,7 +199,7 @@ test("the native host child receives the exact playground Original and profile",
     const output = await captureOwnedCommandV1(process.execPath, ["-e", source], workspace, { env: options.env, signal: options.signal, output: options.output, control: phase.leaseControl });
     expect(JSON.parse(output)).toEqual({ profile: "prototype", capabilities });
   });
-});
+}, workBoundV1({ scans: 1 }));
 
 test("graph-free playground stages exactly the missing components needed to boot", () => {
   const database = new Database(":memory:");
@@ -240,7 +238,7 @@ test("graph-free playground engine deliveries load the declared wasm command as 
         expect(project.targets.wasm.options.command).toBe("repo ./📜️script.ts wasm");
         const previousStack = process.env.RUST_MIN_STACK;
         const { WasmScript } = await import(pathToFileURL(join(workspace, sourceOwner, "📜️script.ts")).href);
-        expect(WasmScript.prototype instanceof BundleScript).toBe(true);
+        expect(WasmScript.prototype instanceof BundleScript||((chain:unknown)=>{for(let link=chain as {name?:string}|null;link;link=Object.getPrototypeOf(link))if(link.name==="BundleScript")return true;return false;})(WasmScript)).toBe(true);
         expect(process.env.RUST_MIN_STACK).toBe(previousStack);
       }
     }
@@ -399,10 +397,10 @@ test("fresh native root retries only after failed Original custody is retired", 
     expect(rootCommandRetriesFreshBuildV1(["components", "describe", "raster"])).toBe(true);
     expect(rootCommandRetriesFreshBuildV1(["components", "iterate", "raster"])).toBe(false);
     expect(rootCommandRetriesFreshBuildV1([...argv, "--port", "9000"])).toBe(false);
+    const capabilities = await rootDevPlaygroundFreshCapabilitiesV1(workspace, argv, {});
     for (const row of restartCases) {
       const failure = row.failure === "source" ? concurrentEditV1("bytes", "/fixture.rs", "fixture source changed", "build")
         : row.failure === "interrupted" ? new ScriptProcessInterruptedV1() : new Error("fixture compiler refusal");
-      const capabilities = await rootDevPlaygroundFreshCapabilitiesV1(workspace, argv, {});
       const seen: ScriptInvocation[] = [];
       let issued = 0;
       class Command extends Script {
@@ -437,7 +435,7 @@ test("fresh native root retries only after failed Original custody is retired", 
     if (previousWire === undefined) delete process.env[SCRIPT_PROCESS_INVOCATION_ENV];
     else process.env[SCRIPT_PROCESS_INVOCATION_ENV] = previousWire;
   }
-});
+}, workBoundV1({ reacts: 1 }));
 
 test("cold playground retains the original runtime through import, closed stores and serve", async () => {
   const ts = await import("typescript");

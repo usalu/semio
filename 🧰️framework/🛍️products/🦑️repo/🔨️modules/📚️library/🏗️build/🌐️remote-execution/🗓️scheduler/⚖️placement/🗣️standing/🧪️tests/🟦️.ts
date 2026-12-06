@@ -1,0 +1,93 @@
+import {expect,test} from "bun:test";
+import {spawnSync} from "node:child_process";
+import {join} from "node:path";
+import {placementHasHeadroomV1,placementIdleCountV1,placementKeyV1,placementRequiredV1,type PlacementOperationV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1} from "../../🟦️.ts";
+import {placementStandingTextV1,placementStandingV1} from "../🟦️.ts";
+import {remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1} from "../../../../🟦️.ts";
+
+/** 🗣️ Contract: the standing of the fleet for one action names, for every worker, whether identity, platform or room excludes it; the pin of one attempt never lowers the count of compatible workers; and an independent Python derivation of the states agrees on 600 random fleets. */
+const here=import.meta.dir,TOOLCHAINS=["aaaaaaaaaaaaaaaa","bbbbbbbbbbbbbbbb"],ORIGINS=Array.from({length:10},(_,index)=>`g1-m${String(index+1).padStart(2,"0")}`);
+
+function random(seed:number):()=>number{let state=seed>>>0;return ()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};}
+
+type Case={now:number;workers:PlacementWorkerV1[];table:Record<string,RemoteExecutionLoadEntryV1>;operation:{platform:RemoteExecutionPropertyV1[];tried:string[];requester:string|null}};
+
+function entry(origin:string,rand:()=>number,toolchain:string):RemoteExecutionLoadEntryV1{
+ const pressure=(["normal","normal","warn","critical"] as const)[Math.floor(rand()*4)]!;
+ return {report:{version:1,origin,platform:{key:`macos-arm64-${toolchain}`,os:"macos",arch:"arm64",toolchain,target:"aarch64-apple-darwin"},capacity:{cores:8,memoryMegabytes:16384},running:0,queued:0,pressure,freeMegabytes:Math.floor(rand()*16000),load:1,headroom:pressure!=="critical"&&rand()<0.8,wallMs:0,worker:{state:"idle",concurrency:2,running:0,sandbox:null,confinement:null,network:null},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}}} as RemoteExecutionLoadEntryV1["report"],receivedAtMs:1_000_000,offloadedIn:0,offloadedOut:0,refused:0};
+}
+
+function generated(seed:number):Case{
+ const rand=random(seed),now=1_000_000,workers:PlacementWorkerV1[]=[],table:Record<string,RemoteExecutionLoadEntryV1>={},count=1+Math.floor(rand()*9);
+ for(let index=0;index<count;index++){
+  const origin=ORIGINS[index]!,toolchain=TOOLCHAINS[rand()<0.8?0:1]!,concurrency=1+Math.floor(rand()*3);
+  workers.push({id:`w${index}`,name:`host-${index}`,origin,properties:[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:toolchain},{name:"semio-target",value:"aarch64-apple-darwin"},{name:"semio-pin",value:origin}],concurrency,running:Math.floor(rand()*(concurrency+1)),waiting:true,draining:rand()<0.08,refusedUntilMs:rand()<0.1?now+7000:0,committedMegabytes:rand()<0.3?Math.floor(rand()*6000):0,...rand()<0.15?{cooldowns:[{untilMs:now+3000,peakMegabytes:Math.floor(rand()*8000)}]}:{}});
+  if(rand()<0.85)table[origin]=entry(origin,rand,toolchain);
+ }
+ const platform:RemoteExecutionPropertyV1[]=[];
+ if(rand()<0.5)platform.push({name:"semio-toolchain",value:TOOLCHAINS[Math.floor(rand()*2)]!});
+ if(rand()<0.4)platform.push({name:"semio-offload",value:"if-idle"});
+ if(rand()<0.4)platform.push({name:"semio-peak-mb",value:String(1024+Math.floor(rand()*8000))});
+ if(rand()<0.6)platform.push({name:"semio-pin",value:ORIGINS[Math.floor(rand()*10)]!});
+ const requester=rand()<0.7?ORIGINS[Math.floor(rand()*count)]!:null;
+ return {now,workers,table,operation:{platform,tried:ORIGINS.filter(()=>rand()<0.1),requester}};
+}
+
+const operationOf=(value:Case):PlacementOperationV1=>({id:"x",platform:value.operation.platform,tried:new Set(value.operation.tried),requester:value.operation.requester??undefined,peakMegabytes:Number(value.operation.platform.find(row=>row.name==="semio-peak-mb")?.value??0)});
+
+test("the pin of one attempt never lowers the compatible count: the same fleet counts the same compatible workers pinned or not, and the pinned machine is named",()=>{
+ for(let seed=1;seed<=600;seed++){
+  const value=generated(seed),pinned=operationOf(value),free:PlacementOperationV1={...pinned,platform:pinned.platform.filter(row=>row.name!=="semio-pin")},get={get:(origin:string)=>value.table[origin]};
+  const withPin=placementStandingV1(pinned,value.workers,get,value.now),without=placementStandingV1(free,value.workers,get,value.now);
+  expect(withPin.compatible,`seed ${seed}`).toBe(without.compatible);expect(withPin.headroom,`seed ${seed}`).toBe(without.headroom);expect(withPin.fit,`seed ${seed}`).toBe(without.fit);
+  expect(without.pin,`seed ${seed}`).toBeUndefined();expect(withPin.pin,`seed ${seed}`).toBe(pinned.platform.find(row=>row.name==="semio-pin")?.value);
+  expect(without.fit,`seed ${seed}: the unpinned fit is the candidate count of the decision`).toBe(placementIdleCountV1(free,value.workers,get,value.now).candidates);
+  expect(without.compatible,`seed ${seed}: unpinned, compatible is the count of the decision`).toBe(placementIdleCountV1(free,value.workers,get,value.now).compatible);
+ }
+});
+
+test("a worker is open exactly when it is not tried, not the requester, fits the platform (the pin left out) and has headroom, and every worker has one row",()=>{
+ for(let seed=1;seed<=600;seed++){
+  const value=generated(seed),operation=operationOf(value),get={get:(origin:string)=>value.table[origin]},standing=placementStandingV1(operation,value.workers,get,value.now),required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:value.table[operation.requester]).filter(row=>row.name!=="semio-pin");
+  for(const worker of value.workers){
+   const key=placementKeyV1(worker),open=!operation.tried.has(key)&&key!==operation.requester&&remoteExecutionPlatformMatchesV1(required,worker.properties)&&placementHasHeadroomV1(worker,value.table[worker.origin],value.now,operation.peakMegabytes??0);
+   expect(standing.rows.find(row=>row.key===key)?.state==="open",`seed ${seed} ${key}`).toBe(open);
+  }
+  expect(standing.rows.filter(row=>row.state!=="absent").length,`seed ${seed}`).toBe(value.workers.length);
+  for(const row of standing.rows)expect(row.why,`seed ${seed}`).toContain(" / ");
+ }
+});
+
+test("an independent Python derivation gives the same states, platform gaps, counts and pin on 600 random fleets",()=>{
+ const cases=Array.from({length:600},(_,index)=>generated(20_000+index)),run=spawnSync("python3",["-I",join(here,"🐍️.py")],{input:JSON.stringify(cases),encoding:"utf8",maxBuffer:1<<26});
+ expect(run.status,run.stderr).toBe(0);
+ const expected=JSON.parse(run.stdout) as {workers:number;compatible:number;headroom:number;fit:number;pin:string|null;rows:[string,string,string|null][]}[];
+ cases.forEach((value,index)=>{
+  const standing=placementStandingV1(operationOf(value),value.workers,{get:origin=>value.table[origin]},value.now),want=expected[index]!;
+  expect(standing.workers,`case ${index}`).toBe(want.workers);expect(standing.compatible,`case ${index}`).toBe(want.compatible);expect(standing.headroom,`case ${index}`).toBe(want.headroom);expect(standing.fit,`case ${index}`).toBe(want.fit);expect(standing.pin??null,`case ${index}`).toBe(want.pin);
+  expect(standing.rows.map(row=>[row.key,row.state]),`case ${index}`).toEqual(want.rows.map(row=>[row[0],row[1]]));
+  standing.rows.forEach((row,at)=>{const missing=want.rows[at]![2];if(missing!==null){expect(row.why,`case ${index} ${row.key}`).toContain(`lacks ${missing}=`);expect(row.why).toContain(`bietet ${missing}=`);}});
+ });
+});
+
+test("the real shape of the evidence: 15 workers of one toolchain, the asker, a pin on a busy machine: 14 are compatible, the pinned one is named, every worker has a reason in English and German",()=>{
+ const T="aaaaaaaaaaaaaaaa",properties=(origin:string)=>[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:T},{name:"semio-target",value:"aarch64-apple-darwin"},{name:"semio-pin",value:origin}];
+ const origins=Array.from({length:15},(_,index)=>`g1-m${String(index+1).padStart(2,"0")}`),workers:PlacementWorkerV1[]=origins.map((origin,index)=>({id:origin,name:origin,origin,properties:properties(origin),concurrency:2,running:index===1?2:0,waiting:true,draining:false,refusedUntilMs:0}));
+ const table:Record<string,RemoteExecutionLoadEntryV1>={};
+ for(const [index,origin] of origins.entries()){const base=entry(origin,random(index+1),T);table[origin]={...base,report:{...base.report,pressure:"normal",headroom:true,freeMegabytes:index>=10?9000:300}};}
+ const operation:PlacementOperationV1={id:"gate",platform:[{name:"semio-pin",value:"g1-m02"}],tried:new Set(),requester:"g1-m15",peakMegabytes:6144},standing=placementStandingV1(operation,workers,{get:origin=>table[origin]},1_000_000);
+ expect(standing).toMatchObject({workers:15,compatible:14,headroom:5,fit:4,pin:"g1-m02"});
+ const text=placementStandingTextV1(standing);
+ expect(text).toContain("g1-m02: all 2 action slots are taken / alle 2 Aktionsplätze sind belegt");expect(text).toContain("g1-m15: is the worker of the machine that asks");
+ expect(text).toContain("300 MB are free, the action needs 6144 MB / 300 MB sind frei, die Aktion braucht 6144 MB");expect(text).toContain("g1-m11, g1-m12, g1-m13, g1-m14: has room / hat Platz");
+ for(const origin of origins)expect(text,origin).toContain(origin);
+});
+
+test("another toolchain build names what it lacks and offers, a pinned origin without a worker is absent, and a long list is cut with a count of the rest",()=>{
+ const worker=(origin:string,toolchain:string):PlacementWorkerV1=>({id:origin,name:origin,origin,properties:[{name:"semio-toolchain",value:toolchain}],concurrency:1,running:0,waiting:true,draining:false,refusedUntilMs:0});
+ const operation:PlacementOperationV1={id:"u",platform:[{name:"semio-toolchain",value:"aaaaaaaaaaaaaaaa"},{name:"semio-pin",value:"g1-m10"}],tried:new Set(["g1-m03"]),requester:undefined},none={get:()=>undefined};
+ const standing=placementStandingV1(operation,[worker("g1-m01","aaaaaaaaaaaaaaaa"),worker("g1-m02","bbbbbbbbbbbbbbbb"),worker("g1-m03","aaaaaaaaaaaaaaaa")],none,1_000_000);
+ expect(standing.rows).toEqual([{key:"g1-m01",state:"open",why:"has room / hat Platz"},{key:"g1-m02",state:"platform",why:"lacks semio-toolchain=aaaaaaaaaaaaaaaa (offers bbbbbbbbbbbbbbbb) / bietet semio-toolchain=aaaaaaaaaaaaaaaa nicht (hat bbbbbbbbbbbbbbbb)"},{key:"g1-m03",state:"tried",why:"refused or failed this action before / hat diese Aktion schon abgelehnt oder verfehlt"},{key:"g1-m10",state:"absent",why:"is pinned but has no registered worker / ist fixiert, hat aber keinen angemeldeten Worker"}]);
+ expect(standing.compatible).toBe(1);
+ const cut=placementStandingTextV1(standing,100);expect(cut).toContain("g1-m01: has room");expect(cut).toMatch(/; 3 more worker\(s\) \/ 3 weitere\(r\) Worker$/u);
+});

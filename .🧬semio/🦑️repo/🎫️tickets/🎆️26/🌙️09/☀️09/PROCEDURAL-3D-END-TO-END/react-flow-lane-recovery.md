@@ -1,0 +1,5 @@
+# React Flow Lane Recovery
+
+After React31 terminated, the targeted process snapshot showed no React scheduler root or `p69b0af` Cargo process. The live WGPU owner remained running. The still-mounted lane had 15,083,114,496 bytes available by statvfs, and the repository-managed `diskutil info` read independently reported APFS container free 15,083,110,400 bytes and used 2,052,628,480 bytes of 17,179,869,184. The shard ledger contains no growth event. Host available space was approximately 35.8 GB. These samples already exceed the requested 3–4 GiB free without mutation.
+
+A managed unit-cache GC watcher was observed running, and the ~12 GiB free-space increase followed React release, but these observations do not prove which actor removed data. Warm compiler outputs may have been collected; current free capacity does not prove a reusable closure. This audit did not delete, resize, detach, or start a build. On macOS managed growth remains restricted to an unheld lane at acquisition under the owner plan and host/commitment checks; no resizing is needed to satisfy the requested immediate free-space target.

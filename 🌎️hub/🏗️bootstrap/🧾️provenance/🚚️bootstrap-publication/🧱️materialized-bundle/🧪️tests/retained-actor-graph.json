@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "missing-child",
+      "accepted": false
+    },
+    {
+      "mutation": "unresolved",
+      "accepted": false
+    },
+    {
+      "mutation": "escape",
+      "accepted": false
+    },
+    {
+      "mutation": "changed-cut",
+      "accepted": false
+    }
+  ]
+}

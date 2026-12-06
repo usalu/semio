@@ -14,3 +14,9 @@ test("the shipped host capacity policy matches the closed Policy definition and 
  const swap=(schema.definitions as any).Policy.properties.swap;
  expect(Object.keys(buildPolicy.hostCapacity.swap).sort()).toEqual([...swap.required].sort());
 });
+
+test("the shipped host capacity policy keeps the sampling defaults the framework owns, so the sampler needs no product",()=>{
+ const sampling=schema.definitions.SamplingPolicy.const;
+ expect(buildPolicy.hostCapacity.pressure).toEqual(sampling.pressure);
+ expect(buildPolicy.hostCapacity.memory.compressedReclaimBasisPoints).toBe(sampling.memory.compressedReclaimBasisPoints);
+});

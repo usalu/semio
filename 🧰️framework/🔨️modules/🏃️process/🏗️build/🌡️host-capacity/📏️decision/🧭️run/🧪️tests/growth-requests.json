@@ -1,0 +1,32 @@
+[
+  {
+    "parent": null,
+    "extra": 256,
+    "floor": 0,
+    "label": "unit-growth"
+  },
+  {
+    "parent": "parent-1234",
+    "extra": 1024,
+    "floor": 256,
+    "label": "unit-growth:parent-1234"
+  },
+  {
+    "parent": "bad/parent",
+    "extra": 64,
+    "floor": 0,
+    "invalid": true
+  },
+  {
+    "parent": null,
+    "extra": 0,
+    "floor": 0,
+    "invalid": true
+  },
+  {
+    "parent": null,
+    "extra": 128,
+    "floor": 129,
+    "invalid": true
+  }
+]

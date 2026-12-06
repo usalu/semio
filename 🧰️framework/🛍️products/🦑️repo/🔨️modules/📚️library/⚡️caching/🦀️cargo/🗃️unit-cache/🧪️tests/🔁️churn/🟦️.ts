@@ -1,11 +1,16 @@
 import {afterAll,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
-import {join,resolve} from "node:path";
-import {fileURLToPath} from "node:url";
+import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {join} from "node:path";
+import {ensureUnitCacheShimV1} from "../../🚪️launch/🟦️.ts";
+import {shellQuoteV1} from "../../🎰️jobserver/🟦️.ts";
 import {cargoScratchBaseV1} from "../🏖️scratch/🟦️.ts";
 import {differingComponentsV1,keyEnvironmentV1,normalizeRustcArgumentsV1,unitKeyComponentsV1,unitKeyV1} from "../../🔏️key/🟦️.ts";
-import {churnReportV1,digestFileV1,emitUnitEventV1,readEvictionsV1,readLookupsV1,recordEvictionV1,recordLookupV1} from "../../💾️store/🟦️.ts";
+import {putCasObjectSyncV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
+import {casRootV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
+import missCases from "./entry-lookup.json" with {type:"json"};
+import unitSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
+import {lookupUnitV1,newestEntryV1,restoreUnitV1,churnReportV1,digestFileV1,emitUnitEventV1,readEvictionsV1,readLookupsV1,recordEvictionV1,recordLookupV1} from "../../💾️store/🟦️.ts";
 import {applyGcV1} from "../../🧹️gc/🟦️.ts";
 import {enterLaneV1,listLanesV1} from "../../🧵️lane/🟦️.ts";
 import {portableKeyV1,portableRootsV1} from "../../🛰️fleet/🪪️identity/🟦️.ts";
@@ -13,7 +18,7 @@ import {externIdentityFileV1,externIdentityV1} from "../../🪪️extern/🟦️
 import {manageV1} from "../../📜️script.ts";
 
 /** 🔁️ Churn laws: what must not split a unit (the member selection, the terminal, the primary package, the build directory, the checkout, the lane) does not, what really is another unit (features, profile, emit) is named by the report, and a dependency that is rebuilt to the same artifact leaves its dependants' keys alone. */
-const here=fileURLToPath(new URL(".",import.meta.url)),script=resolve(here,"../../📜️script.ts"),base=cargoScratchBaseV1(),cargo=process.env.SEMIO_TEST_CARGO??"cargo";
+const base=cargoScratchBaseV1(),cargo=process.env.SEMIO_TEST_CARGO??"cargo";
 const scratch:string[]=[];
 const directory=(label:string)=>{const path=realpathSync(mkdtempSync(join(base,"ch-"+label+"-")));scratch.push(path);return path;};
 afterAll(()=>{if(!process.env.SEMIO_TEST_KEEP)for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -114,13 +119,13 @@ function workspace(root:string,features:{leaf1:string[];leaf2:string[]}):void{
  crate(root,"app",manifest("app","leaf1 = { path = \"../leaf1\" }\nleaf2 = { path = \"../leaf2\" }\n"),"fn main() { println!(\"{}\", leaf1::f() + leaf2::f()); }\n");
 }
 type Run=Readonly<{lane:string;checkout:string;arguments:readonly string[];targetDirectory?:string;terminalColumns?:number}>;
-function build(cache:string,cas:string,run:Run):void{
+function build(cache:string,cas:string,wrapper:string,run:Run):void{
  const laneRoot=join(cache,"l",run.lane);mkdirSync(laneRoot,{recursive:true});
- const env:Record<string,string|undefined>={...process.env,RUSTC_WRAPPER:process.execPath,RUSTC:script,SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:run.lane,SEMIO_UNIT_CACHE_LANE_ROOT:laneRoot,SEMIO_UNIT_CACHE_SLOTS:"4",SEMIO_UNIT_CACHE_TOOLCHAIN:"test-toolchain",SEMIO_UNIT_CACHE_INNER:JSON.stringify(["rustc"]),SEMIO_CAS_ROOT:cas,CARGO_TARGET_DIR:run.targetDirectory??join(laneRoot,"t"),CARGO_TERM_COLOR:"never",CARGO_INCREMENTAL:"0",RUSTUP_TOOLCHAIN:"nightly-2026-07-20"};
+ const env:Record<string,string|undefined>={...process.env,RUSTC_WRAPPER:wrapper,RUSTC:"rustc",SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:run.lane,SEMIO_UNIT_CACHE_LANE_ROOT:laneRoot,SEMIO_UNIT_CACHE_SLOTS:"4",SEMIO_UNIT_CACHE_TOOLCHAIN:"test-toolchain",SEMIO_UNIT_CACHE_INNER:JSON.stringify(["rustc"]),SEMIO_CAS_ROOT:cas,CARGO_TARGET_DIR:run.targetDirectory??join(laneRoot,"t"),CARGO_TERM_COLOR:"never",CARGO_INCREMENTAL:"0",RUSTUP_TOOLCHAIN:"nightly-2026-07-20"};
  for(const key of Object.keys(env))if(key.startsWith("SEMIO_REMOTE_CACHE_")||key.startsWith("SEMIO_FLEET_")||key==="SEMIO_WORKSPACE_ROOT"||key==="SEMIO_UNIT_CACHE_WORKSPACE_ROOT"||["CARGO_MAKEFLAGS","MAKEFLAGS","MFLAGS","RUSTC_WORKSPACE_WRAPPER","CARGO_BUILD_RUSTC_WRAPPER"].includes(key))delete env[key];
  const command=[cargo,"build","--manifest-path",join(run.checkout,"Cargo.toml"),...run.arguments];
  const tty=run.terminalColumns!==undefined&&(process.platform==="darwin"||process.platform==="linux");
- const shell="stty cols "+run.terminalColumns+"; exec "+command.map(part=>JSON.stringify(part)).join(" ");
+ const shell="stty cols "+run.terminalColumns+"; exec "+command.map(shellQuoteV1).join(" ");
  const result=tty?(process.platform==="darwin"?spawnSync("script",["-q","/dev/null","sh","-c",shell],{cwd:run.checkout,env:env as NodeJS.ProcessEnv,encoding:"utf8"}):spawnSync("script",["-qec",shell,"/dev/null"],{cwd:run.checkout,env:env as NodeJS.ProcessEnv,encoding:"utf8"})):spawnSync(command[0]!,command.slice(1),{cwd:run.checkout,env:env as NodeJS.ProcessEnv,encoding:"utf8"});
  if(result.status!==0)throw Error("cargo failed in lane "+run.lane+": "+(result.stderr||result.stdout).slice(-600));
 }
@@ -128,9 +133,12 @@ function build(cache:string,cas:string,run:Run):void{
 test("the same crate built through different member selections, terminals, target directories and checkouts is compiled once",async()=>{
  const root=directory("same"),cache=join(root,"cache"),cas=join(root,"cas"),one=join(root,"a","ws"),two=join(root,"deeper","b","ws");
  workspace(one,{leaf1:[],leaf2:[]});workspace(two,{leaf1:[],leaf2:[]});mkdirSync(cache,{recursive:true});
- const runs:Run[]=[{lane:"l1",checkout:one,arguments:["-p","leaf1"]},{lane:"l2",checkout:one,arguments:["-p","leaf2"]},{lane:"l3",checkout:one,arguments:["--workspace"]},{lane:"l4",checkout:one,arguments:["-p","app"],targetDirectory:join(root,"odd","target")},{lane:"l5",checkout:one,arguments:["-p","leaf1"],terminalColumns:97},{lane:"l6",checkout:one,arguments:["-p","leaf2"],terminalColumns:211}];
- for(const run of runs)build(cache,cas,run);
+ const runs:Run[]=[{lane:"l1",checkout:one,arguments:["-p","leaf1"]},{lane:"l2",checkout:one,arguments:["-p","leaf2"]},{lane:"l3",checkout:one,arguments:["--workspace"]},{lane:"l4",checkout:two,arguments:["-p","app"],targetDirectory:join(root,"odd","target")},{lane:"l5",checkout:one,arguments:["-p","leaf1"],terminalColumns:97},{lane:"l6",checkout:two,arguments:["-p","leaf2"],terminalColumns:211}];
+ const wrapper=ensureUnitCacheShimV1(cache);
+ for(const run of runs)build(cache,cas,wrapper,run);
  const rows=readLookupsV1(cache),report=churnReportV1(rows,200);
+ expect(report.entryMissReasons.absent).toBeGreaterThan(0);
+ for(const row of rows.filter(row=>row.outcome!=="miss"))expect(row.entryMissReasons).toBeUndefined();
  const keys=new Map<string,Set<string>>();for(const row of rows)keys.set(row.crate,(keys.get(row.crate)??new Set()).add(row.key));
  for(const name of["core","mac","leaf1","leaf2","app"])expect([name,keys.get(name)?.size],"one key per crate").toEqual([name,1]);
  expect(report.multiKey,JSON.stringify(report.perCrate)).toBe(0);
@@ -141,7 +149,8 @@ test("the same crate built through different member selections, terminals, targe
 test("members that ask for different features are different units and the report says which component differs",async()=>{
  const root=directory("features"),cache=join(root,"cache"),cas=join(root,"cas"),checkout=join(root,"ws");
  workspace(checkout,{leaf1:["fa"],leaf2:["fb"]});mkdirSync(cache,{recursive:true});
- build(cache,cas,{lane:"l1",checkout,arguments:["-p","leaf1"]});build(cache,cas,{lane:"l2",checkout,arguments:["-p","leaf2"]});
+ const wrapper=ensureUnitCacheShimV1(cache);
+ build(cache,cas,wrapper,{lane:"l1",checkout,arguments:["-p","leaf1"]});build(cache,cas,wrapper,{lane:"l2",checkout,arguments:["-p","leaf2"]});
  const report=await manageV1(["churn","--root",cache]) as ReturnType<typeof churnReportV1>;
  const core=report.perCrate.find(row=>row.crate==="core")!;
  expect(core.keys).toBe(2);expect(core.differs,"the features are the only difference: Cargo's own unit identity is no key component").toEqual(["args.features"]);
@@ -151,3 +160,35 @@ test("members that ask for different features are different units and the report
  const only=await manageV1(["churn","--root",cache,"--crate","core"]) as ReturnType<typeof churnReportV1>;
  expect(only.lookups).toBeLessThan(report.lookups);
 },300000);
+
+test("unit lookup reports bounded rejection categories and tries older valid variants",()=>{
+ const key="a".repeat(64),root=directory("rejections"),store=join(root,unitSchema.definitions.Policy.const.layout.entries,key.slice(0,2),key);
+ const digest=putCasObjectSyncV1(casRootV1(),"fixture-output");
+ const entry={version:1,key,crate:"fixture",dependencies:[],environment:[],outputs:[{name:"actual.rlib",sha256:digest,bytes:14,executable:false}],stderr:null,stdout:null,createdMs:1};
+ const context={cwd:root,laneRoot:undefined,environment:{},stampDirectory:undefined};
+ for(const row of missCases){
+  const reasons:string[]=[];
+  if(row.case!=="absent"){
+   mkdirSync(store,{recursive:true});
+   const extra=row.case==="malformed"?null:row.case==="environment"?{environment:[{name:"FIXTURE_ENV",value:"required"}]}:row.case==="dependency"?{dependencies:[{path:"missing.rs",sha256:key}]}:row.case==="object"?{outputs:[{name:"libfixture.rlib",sha256:key,bytes:1,executable:false}]}:{};
+   writeFileSync(join(store,"new.json"),JSON.stringify(extra===null?null:{...entry,...extra}));
+  }
+  expect(lookupUnitV1(root,key,{...context,expected:row.case==="output"?["libfixture.rlib"]:[],onMiss:reason=>reasons.push(reason)})).toBeUndefined();
+  expect(reasons).toEqual([row.reason]);
+ }
+ writeFileSync(join(store,"old.json"),JSON.stringify(entry));
+ writeFileSync(join(store,"zzz.json"),"null");
+ const hit=lookupUnitV1(root,key,context)!;
+ expect(hit.crate).toBe("fixture");
+ const outDir=join(root,"restored");
+ restoreUnitV1(root,hit,{...context,outDir});
+ expect(readFileSync(join(outDir,"actual.rlib"),"utf8")).toBe("fixture-output");
+ writeFileSync(join(store,"zzz.json"),JSON.stringify({...entry,outputs:[{...entry.outputs[0],name:".."}]}));
+ expect(newestEntryV1(root,key)?.outputs[0]?.name).toBe("actual.rlib");
+ expect(()=>restoreUnitV1(root,{...entry,version:1,outputs:[{...entry.outputs[0]!,name:".."}]},{...context,outDir})).toThrow();
+ const row={lane:"fixture",crate:"fixture",key,components:{}};
+ recordLookupV1(root,{...row,outcome:"miss",entryMissReasons:["changed-environment","missing-object"]});
+ recordLookupV1(root,{...row,outcome:"miss",entryMissReasons:["missing-object"]});
+ recordLookupV1(root,{...row,outcome:"local-hit"});
+ expect(churnReportV1(readLookupsV1(root)).entryMissReasons).toEqual({"changed-environment":1,"missing-object":2});
+});

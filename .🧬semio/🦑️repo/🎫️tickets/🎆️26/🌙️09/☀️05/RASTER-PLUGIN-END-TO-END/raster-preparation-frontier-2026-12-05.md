@@ -1,0 +1,5 @@
+# Raster Store Preparation Frontier
+
+The fresh native streamed-stroke and imported-media failures both report `Preparing`, `site=None`, and preparation minimum one item, but those outer observations do not identify their individual nested blocks. Raster uses its own `RasterStorePreparation`, not the generic retained-clone preparation. Its outer `Blocked` can be a refused apply work loan, an assembly work or grant refusal, or a canonical sealer refusal.
+
+The Raster owner now emits a diagnostics-gated line for those four paths; it reports the granted stock and applicable exact assembly demand/work. Power-of-two sampling gives at most thirteen lines per reason in a fresh process, so later samples show whether a partial batch grant is followed by a full-turn stall. A sealer refusal needs a further owner-level trace if reached. The behavior and bounds are unchanged. No heavy build was run, and the marker itself remains uncompiled. A filtered native run must identify the actual frontier before a semantic repair and independent neutral regression can be selected.

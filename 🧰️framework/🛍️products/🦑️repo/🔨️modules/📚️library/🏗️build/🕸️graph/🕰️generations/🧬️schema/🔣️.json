@@ -395,43 +395,130 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["root", "source", "sha256", "reason"],
+        "required": [
+          "root",
+          "source",
+          "sha256",
+          "reason"
+        ],
         "properties": {
-          "root": {"type": "string", "minLength": 1, "maxLength": 4096},
-          "source": {"type": "string", "minLength": 1, "maxLength": 4096},
-          "project": {"type": "string", "minLength": 1, "maxLength": 4096},
-          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-          "reason": {"type": "string", "maxLength": 4096},
-          "missing": {"type": "array", "maxItems": 65536, "items": {"type": "string", "maxLength": 4096}}
+          "root": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "project": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "missing": {
+            "type": "array",
+            "maxItems": 65536,
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          }
         }
       }
     },
     "ProjectFrame": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["neighbors"],
+      "required": [
+        "neighbors"
+      ],
       "properties": {
-        "neighbors": {"type":"array","maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},
-        "offset": {"type":"integer","minimum":0,"maximum":16777216},
-        "length": {"type":"integer","minimum":1,"maximum":16777216}
+        "neighbors": {
+          "type": "array",
+          "maxItems": 65536,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777216
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        }
       }
     },
     "AssemblyReceipt": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["sha256", "bytes", "registry", "registrySource"],
+      "required": [
+        "sha256",
+        "bytes",
+        "registry",
+        "registrySource"
+      ],
       "properties": {
-        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "registry": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "registrySource": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "projectFrames": {"type":"object","maxProperties":65536,"additionalProperties":{"$ref":"#/definitions/ProjectFrame"}},
-        "bytes": {"type": "integer", "minimum": 1, "maximum": 16777216},
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "registry": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "registrySource": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "projectFrames": {
+          "type": "object",
+          "maxProperties": 65536,
+          "additionalProperties": {
+            "$ref": "#/definitions/ProjectFrame"
+          }
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
         "inventories": {
-          "type": "array", "maxItems": 4096,
-          "items": {"type": "object", "additionalProperties": false, "required": ["namespace", "digest"],
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "namespace",
+              "digest"
+            ],
             "properties": {
-              "namespace": {"enum": ["build-input-closures", "build-lock-closures"]},
-              "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+              "namespace": {
+                "enum": [
+                  "build-input-closures",
+                  "build-lock-closures"
+                ]
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
             }
           }
         }
@@ -455,8 +542,12 @@
         "built"
       ],
       "properties": {
-        "catalogueUnavailable": {"$ref": "#/definitions/CatalogueUnavailable"},
-        "assembly": {"$ref": "#/definitions/AssemblyReceipt"},
+        "catalogueUnavailable": {
+          "$ref": "#/definitions/CatalogueUnavailable"
+        },
+        "assembly": {
+          "$ref": "#/definitions/AssemblyReceipt"
+        },
         "version": {
           "const": 1
         },
@@ -860,7 +951,11 @@
           "journalPressureRetainMilliseconds": "How long a journal rests at least before it is removed while the image is above its high watermark (1 hour).",
           "highWatermarkBasisPoints": "The share of the image volume in use (basis points) above which the holder removes dead journals older than the pressure age.",
           "lowWatermarkBasisPoints": "The share of the image volume in use (basis points) down to which a pressed collection removes dead journals, oldest first.",
-          "journalCollectBatch": "How many journal files one collection removes between two progress reports and abort checks."
+          "journalCollectBatch": "How many journal files one collection removes between two progress reports and abort checks.",
+          "assemblySuffix": "The file name suffix of an assembly: the graph of a generation that was put together from its inventories.",
+          "maximumAssemblyBytes": "The most bytes of one assembly file that is read.",
+          "maximumAssemblyInventories": "The most inventories one assembly may name.",
+          "maximumAssemblyInventoryBytes": "The most bytes of one inventory that an assembly reads."
         },
         "de": {
           "indexCacheEntries": "Wie viele Faktenindizes gleichzeitig entschlüsselt im Speicher bleiben.",
@@ -924,7 +1019,11 @@
           "journalPressureRetainMilliseconds": "Wie lange ein Journal mindestens ruht, bevor es entfernt wird, solange das Image über seiner oberen Marke liegt (1 Stunde).",
           "highWatermarkBasisPoints": "Der Anteil des Image-Volumens in Benutzung (Basispunkte), oberhalb dessen der Halter tote Journale entfernt, die älter als das Druckalter sind.",
           "lowWatermarkBasisPoints": "Der Anteil des Image-Volumens in Benutzung (Basispunkte), bis zu dem eine bedrängte Sammlung tote Journale entfernt, die ältesten zuerst.",
-          "journalCollectBatch": "Wie viele Journaldateien eine Sammlung zwischen zwei Fortschrittsmeldungen und Abbruchprüfungen entfernt."
+          "journalCollectBatch": "Wie viele Journaldateien eine Sammlung zwischen zwei Fortschrittsmeldungen und Abbruchprüfungen entfernt.",
+          "assemblySuffix": "Die Dateinamen-Endung einer Zusammenstellung: der Graph einer Generation, der aus ihren Inventaren zusammengesetzt wurde.",
+          "maximumAssemblyBytes": "Die höchste Byte-Zahl einer Zusammenstellungsdatei, die gelesen wird.",
+          "maximumAssemblyInventories": "Die höchste Zahl an Inventaren, die eine Zusammenstellung nennen darf.",
+          "maximumAssemblyInventoryBytes": "Die höchste Byte-Zahl eines Inventars, das eine Zusammenstellung liest."
         }
       }
     },

@@ -1,5 +1,6 @@
 /** 🩹️ Sparse patches follow native defaulted fields and their snapshot field types. */
-import { expect, test } from "bun:test";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { expect, runLaws, test } from "../🧰️law-harness/🟦️.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -8,7 +9,7 @@ import vectors from "../🧫️fixtures/🩹️sparse-patch/🔣️.json" with {
 
 test("native sparse patch vectors match their independent schema oracle", async () => {
   for (const row of vectors.cases) {
-    const root = join(import.meta.dir, "../../🗿️artifacts", row.artifact, "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema");
+    const root = join(import.meta.dirname, "../../🗿️artifacts", row.artifact, "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema");
     const snapshot = JSON.parse(readFileSync(join(root, "📸️snapshot/🔣️.json"), "utf8"));
     const diff = JSON.parse(readFileSync(join(root, "🔺️diff/🔣️.json"), "utf8"));
     const ajv = semioSchemaAjvV1({ strict: true, allErrors: true }).addSchema(snapshot).addSchema(diff);
@@ -20,3 +21,10 @@ test("native sparse patch vectors match their independent schema oracle", async 
     else expect(read).toThrow();
   }
 }, 120000);
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "edit-one-typed-field-without-replacing-the-row": { subject: () => runLaws(["native sparse patch"]) },
+  },
+});

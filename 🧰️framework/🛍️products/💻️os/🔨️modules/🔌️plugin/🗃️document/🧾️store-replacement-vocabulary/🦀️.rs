@@ -183,6 +183,12 @@ impl ArtifactStoreReplacementRefusal {
         }
     }
 
+    /// 🛑️ The `plugin.document-load.failed` fault a whole-document load reports the moment its replacement refused, while the
+    /// refused owners still retire: a cancellation is the caller's own, so it names no fault and the retirement is awaited.
+    pub fn load_fault(self) -> Option<Fault> {
+        (!matches!(self, Self::Cancelled)).then(|| semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_FAILED_CODE, format!("document archive replacement failed its {} leg: {}", self.leg().slug(), self.detail())))
+    }
+
     /// 🧯️ The typed fault the host reports instead of the one-sentence collapse.
     pub fn into_fault(self) -> Fault {
         let leg = self.leg();
@@ -265,5 +271,21 @@ mod stage_laws {
         assert!(stages.windows(2).all(|pair| pair[0] <= pair[1]), "{stages:?}");
         assert_eq!(stages.last().copied(), Some(STORE_REPLACEMENT_STAGES));
         assert!(stages.iter().all(|stage| *stage <= STORE_REPLACEMENT_STAGES));
+    }
+}
+
+#[cfg(test)]
+mod refusal_load_fault_laws {
+    use super::*;
+
+    /// 🧪️ A refused replacement ends its load with the localized `plugin.document-load.failed` fault naming the leg, a cancellation names none.
+    #[test]
+    fn a_refusal_ends_its_load_as_a_typed_fault_and_a_cancellation_does_not() {
+        let rejected = ArtifactStoreReplacementRefusal::MemberOpenRejected { ordinal: 1, diagnostic: store::MemberOpenDiagnostic::Capacity };
+        let fault = rejected.load_fault().expect("a rejected member ends the load");
+        assert_eq!(fault.code.0.as_str(), semio_plugin_decl_app::DOCUMENT_LOAD_FAILED_CODE);
+        assert!(fault.message.contains("members leg") && fault.message.contains("Capacity"), "{}", fault.message);
+        assert!(ArtifactStoreReplacementRefusal::Cancelled.load_fault().is_none());
+        assert!(ArtifactStoreReplacementRefusal::PublicationAuthorityRejected.load_fault().is_some());
     }
 }

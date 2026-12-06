@@ -1,6 +1,6 @@
 //! 📦️ Export: the entity and event export records.
 
-use super::{Input, Interrupt, Payload, Sha256, StoreError};
+use super::{Input, Interrupt, Payload, Progress, Sha256, StoreError};
 
 //#region 📦️Export
 
@@ -48,10 +48,16 @@ pub fn build_export_snapshot(
     source: &dyn ExportSource,
     interrupt: &dyn Interrupt,
 ) -> Result<ExportSnapshot, StoreError> {
-    let entities = source.export_entities();
+    if interrupt.cancelled() { return Err(StoreError::Cancelled); }
+    encode_export_snapshot(source.export_entities(), interrupt)
+}
+
+/// 🧮️ Consumes collected export records under the caller's progress and cancellation control.
+pub fn encode_export_snapshot(entities: Vec<ExportEntity>, interrupt: &dyn Interrupt) -> Result<ExportSnapshot, StoreError> {
+    let total = entities.len();
     let mut counts: Vec<(String, usize)> = Vec::new();
     let mut inputs: Vec<Input> = Vec::with_capacity(entities.len());
-    for entity in entities {
+    for (index, entity) in entities.into_iter().enumerate() {
         if interrupt.cancelled() {
             return Err(StoreError::Cancelled);
         }
@@ -64,7 +70,11 @@ pub fn build_export_snapshot(
             kind: format!("{}.recorded", entity.kind),
             data: entity.value,
         });
+        if index % 256 == 0 {
+            interrupt.report(Progress { current: index + 1, total, step: "encoded".into() });
+        }
     }
+    if interrupt.cancelled() { return Err(StoreError::Cancelled); }
     inputs.sort_by(|left, right| left.id.cmp(&right.id));
     let mut hasher = Sha256::new();
     for input in &inputs {
@@ -76,6 +86,7 @@ pub fn build_export_snapshot(
     }
     let snapshot = hasher.finish();
     for input in inputs.iter_mut() {
+        if interrupt.cancelled() { return Err(StoreError::Cancelled); }
         input.id = format!("snapshot:{snapshot}:{}", input.id);
     }
     Ok(ExportSnapshot { snapshot, counts, inputs })

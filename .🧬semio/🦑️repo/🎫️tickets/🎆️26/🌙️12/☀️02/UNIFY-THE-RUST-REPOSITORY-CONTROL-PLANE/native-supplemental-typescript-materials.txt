@@ -1,0 +1,13 @@
+🧰️framework/🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-worker/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-worker/🧪️tests/🟦️.test.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-worker/🧪️tests/cases.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌱️growth-port/🔒️custody/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🌱️growth-port/🔒️custody/🧪️tests/🟦️.test.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/📈️growth/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏗️artifact/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧵️job-slots/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🟦️.ts

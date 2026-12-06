@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by curve.arc.", "de": "Typologie, die von curve.arc erzeugt wird." },
     "reuse": { "en": "Typology produced by curve.arc.", "de": "Typologie, die von curve.arc erzeugt wird." }
   },
-  "actions": ["command.finish"],
+  "actions": ["command.finish", "command.addPoint"],
   "interactions": ["curve.arc"],
   "primitiveKinds": ["curve"]
 }

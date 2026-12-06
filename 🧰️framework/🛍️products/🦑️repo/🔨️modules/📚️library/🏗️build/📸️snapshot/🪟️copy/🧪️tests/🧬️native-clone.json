@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "operation": "--clone-source-snapshot-v1",
+  "tree": {
+    "directories": [
+      [
+        "nested",
+        493
+      ],
+      [
+        "empty",
+        457
+      ]
+    ],
+    "files": [
+      [
+        "nested/ü.txt",
+        "Grüße\n",
+        420
+      ],
+      [
+        "exec.sh",
+        "#!/bin/sh\nexit 0\n",
+        493
+      ],
+      [
+        ".hidden",
+        "hidden",
+        384
+      ]
+    ],
+    "links": [
+      [
+        "relative",
+        "nested/ü.txt"
+      ],
+      [
+        "dangling",
+        "missing"
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "id": "sibling",
+      "source": "tree",
+      "target": "copy",
+      "cloned": true
+    },
+    {
+      "id": "root-symlink",
+      "source": "root-link",
+      "target": "copy",
+      "cloned": false
+    },
+    {
+      "id": "target-exists",
+      "source": "tree",
+      "target": "occupied",
+      "cloned": false
+    },
+    {
+      "id": "overlap-same",
+      "source": "tree",
+      "target": "tree",
+      "cloned": false
+    },
+    {
+      "id": "overlap-child",
+      "source": "tree",
+      "target": "tree/child",
+      "cloned": false
+    },
+    {
+      "id": "overlap-parent",
+      "source": "tree",
+      "target": ".",
+      "cloned": false
+    },
+    {
+      "id": "parent-missing",
+      "source": "tree",
+      "target": "missing/copy",
+      "cloned": false
+    },
+    {
+      "id": "source-missing",
+      "source": "missing",
+      "target": "copy",
+      "cloned": false
+    },
+    {
+      "id": "overlap-alias",
+      "source": "tree",
+      "target": "root-link/child",
+      "cloned": false
+    }
+  ],
+  "directoryModes": [
+    511,
+    504,
+    1535,
+    1023,
+    2040
+  ]
+}

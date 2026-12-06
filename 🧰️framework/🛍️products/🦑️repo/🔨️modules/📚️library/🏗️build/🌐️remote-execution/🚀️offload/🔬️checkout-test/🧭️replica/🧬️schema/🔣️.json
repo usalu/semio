@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Checkout test replica observation",
+  "description": "What the replica view of one machine says when it cannot finish a fleet observation: which part of the fleet is missing and which source did not answer, in English and German. The worker readiness records are read from the fleet store itself; a launcher-bound native reader is used only when the caller names one.",
+  "definitions": {
+    "Messages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["incomplete", "part.fleet", "part.worker", "source.store", "source.reader", "cause.empty", "cause.unanswered"],
+      "properties": {
+        "incomplete": {"type": "string"},
+        "part.fleet": {"type": "string"},
+        "part.worker": {"type": "string"},
+        "source.store": {"type": "string"},
+        "source.reader": {"type": "string"},
+        "cause.empty": {"type": "string"},
+        "cause.unanswered": {"type": "string"}
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["messages"],
+  "properties": {
+    "messages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "de"],
+      "properties": {"en": {"$ref": "#/definitions/Messages"}, "de": {"$ref": "#/definitions/Messages"}}
+    }
+  },
+  "messages": {
+    "en": {
+      "incomplete": "Incomplete fleet observation: {part} could not be read from {source} ({cause})",
+      "part.fleet": "the readiness records of all workers",
+      "part.worker": "the readiness record of {origin}",
+      "source.store": "the fleet store {path}",
+      "source.reader": "the fleet reader {path}",
+      "cause.empty": "it holds no worker record",
+      "cause.unanswered": "it ended without a complete answer"
+    },
+    "de": {
+      "incomplete": "Unvollständige Flottenbeobachtung: {part} konnten nicht aus {source} gelesen werden ({cause})",
+      "part.fleet": "die Bereitschaftsdaten aller Worker",
+      "part.worker": "die Bereitschaftsdaten von {origin}",
+      "source.store": "dem Flottenspeicher {path}",
+      "source.reader": "dem Flottenleser {path}",
+      "cause.empty": "er enthält keinen Worker-Eintrag",
+      "cause.unanswered": "er endete ohne vollständige Antwort"
+    }
+  }
+}

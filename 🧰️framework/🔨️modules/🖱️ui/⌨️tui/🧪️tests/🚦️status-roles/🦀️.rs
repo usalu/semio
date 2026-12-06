@@ -90,3 +90,17 @@ fn switching_the_appearance_keeps_the_glyph_repertoire() {
     assert_eq!(theme.appearance, AppearanceName::Light);
     assert_eq!(theme.glyphs.ellipsis(), "~");
 }
+
+#[test]
+fn default_text_colors_meet_contrast_on_the_declared_surfaces() {
+    for appearance in APPEARANCES {
+        let theme=Theme::new(appearance);
+        for line in include_str!("contrast-cases.txt").lines() {
+            let parts:Vec<_>=line.split_whitespace().collect();
+            let role=match parts[0] {"foreground"=>Role::Foreground,"muted"=>Role::MutedForeground,"accent"=>Role::Accent,"success"=>Role::Success,"warning"=>Role::Warning,"danger"=>Role::Danger,"info"=>Role::Info,"accent-pair"=>Role::AccentForeground,"active-pair"=>Role::ActiveForeground,"hover-pair"=>Role::Foreground,_=>panic!("unknown contrast role")};
+            let background=match parts[1] {"base"=>theme.surface(Surface::Base),"window"=>theme.surface(Surface::Window),"pane"=>theme.surface(Surface::Pane),"panel"=>theme.surface(Surface::Panel),"dialog"=>theme.surface(Surface::Dialog),"menu"=>theme.surface(Surface::Menu),"role" if parts[0]=="accent-pair"=>theme.role(Role::Accent),"role" if parts[0]=="active-pair"=>theme.role(Role::ActiveBase),"role" if parts[0]=="hover-pair"=>theme.role(Role::HoverInteractive),_=>panic!("unknown contrast surface")};
+            let minimum:f32=parts[2].parse().unwrap();let ratio=contrast(theme.role(role),background);
+            assert!(ratio>=minimum,"{appearance:?} {} on {} = {ratio:.3}",parts[0],parts[1]);
+        }
+    }
+}

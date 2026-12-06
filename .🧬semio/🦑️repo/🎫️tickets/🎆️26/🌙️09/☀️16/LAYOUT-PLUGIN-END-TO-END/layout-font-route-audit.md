@@ -1,0 +1,5 @@
+# Layout Font Route Audit
+
+2026-12-06. Read-only inspection of the live prototype module descriptor and HTTP server on 127.0.0.1:62484. The staged descriptor contains 15 font asset declarations; all 15 local source files match declared sizes and SHA-256. Descriptor JSON SHA-256: `f67b8d7ad6be737a4b504f5e24870e35ac86358426d8af2cfc1678b783b0567f`. This checks asset declarations in the published descriptor, not independent pair custody.
+
+The package route is `/renderer-modules/package-assets/<percent-encoded repository-relative asset name>`. The first Anta font returned HTTP 200, no Content-Type header, 26,772 bytes and SHA-256 `6e9112853217f39bc753c94ab0f16fd7dc57fa56003cfb981b0bb7b0c514487f`, matching its declaration. The second Kelly Slab font returned HTTP 200, no Content-Type header, 27,608 bytes and SHA-256 `33c29e564b169dbbc1a90be9f050fcde7fb204232bc4f3c52bf4b844e31dbba6`, matching its declaration. Source `fetchPackageAssets` checks response status, byte size and digest rather than MIME. These two HTTP checks do not prove all fonts were fetched or delivered on InstanceOpen.

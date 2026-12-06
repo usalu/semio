@@ -46,5 +46,8 @@ test("Raster wire selection expands to the same ordered coverage", () => {
       ON value >= start AND value < start + length ORDER BY value
   `).values(fixture.selection.dense.length).flat();
   expect(coverage).toEqual(fixture.selection.dense);
-  expect([...Buffer.from(fixture.samples.hex, "hex")]).toEqual(fixture.samples.bytes);
+});
+
+test("Raster pixel sample octets have a standard text representation", () => {
+  expect([...Buffer.from(fixture.samples.base64, "base64")]).toEqual(fixture.samples.bytes);
 });

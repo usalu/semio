@@ -1,0 +1,7 @@
+[
+  {"name":"already serving", "counts":[1], "expected":"accept", "reads":1},
+  {"name":"brief absence", "counts":[0,0,1], "expected":"accept", "reads":3},
+  {"name":"absence expires", "counts":[0,0,0,0], "expected":"timeout", "reads":4},
+  {"name":"duplicate refuses immediately", "counts":[2,1], "expected":"duplicate", "reads":1},
+  {"name":"duplicate after absence refuses", "counts":[0,2,1], "expected":"duplicate", "reads":2}
+]

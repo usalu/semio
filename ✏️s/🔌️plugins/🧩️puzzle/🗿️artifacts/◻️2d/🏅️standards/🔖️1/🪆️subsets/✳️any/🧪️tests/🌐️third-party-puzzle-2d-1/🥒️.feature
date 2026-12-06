@@ -50,7 +50,7 @@ Feature: Answer the same puzzle2d vectors a second time, in a second ecosystem, 
   subject half of this vocabulary is Rust and lives in `◻️mutate-puzzle-2d-1`.
 
   @id-graph-cascade
-  @level-long
+  @level-quick
   @mode-differential
   Scenario: graphology reproduces every topological kind and the ownership invariant on every board
     Given every committed vector under shared://🧬️mutations/🔣️.json

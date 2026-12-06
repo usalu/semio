@@ -110,5 +110,15 @@
       "range": "^1.0.0",
       "version": "1.2.3"
     }
+  },
+  "relocated": {
+    "formerRoot": "former/state/b/d/m",
+    "providerVersion": "1.2.3",
+    "expectedEdge": {
+      "name": "dep",
+      "kind": "runtime",
+      "range": "^1.0.0",
+      "version": "1.2.3"
+    }
   }
 }

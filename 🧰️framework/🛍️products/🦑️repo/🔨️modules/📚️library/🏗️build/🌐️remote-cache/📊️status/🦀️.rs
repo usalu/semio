@@ -220,6 +220,21 @@ fn divergence_hours(server: &Value) -> Result<Value, String> {
     Ok(Value::Array(result))
 }
 
+fn probe_access(probes: &mut [Value]) -> Result<Value, String> {
+    let mut confirmed = !probes.is_empty();
+    let mut denied = false;
+    for probe in probes {
+        let access = match probe["status"].as_u64() {
+            Some(200 | 404) => Value::from(true),
+            Some(401 | 403) => { denied = true; Value::from(false) }
+            _ => Value::Null,
+        };
+        confirmed &= access.as_bool() == Some(true);
+        probe.as_object_mut().ok_or("Remote-cache probe object required")?.insert("authorized", access);
+    }
+    Ok(if denied { false.into() } else if confirmed { true.into() } else { Value::Null })
+}
+
 /// 🧾️ Composes the closed status from independent local and credentialed observations.
 pub fn report(frame: &[u8], store: Value, cancelled: &dyn Fn() -> bool) -> Result<Value, String> {
     let observation = parse(frame)?;
@@ -256,13 +271,16 @@ pub fn report(frame: &[u8], store: Value, cancelled: &dyn Fn() -> bool) -> Resul
     fields.insert("resolution",select("resolution"));
     let remote = {
         let server = &observation["server"];
-        let probes = observation["probes"].as_array().ok_or("Remote-cache probes required")?;
+        let mut probes = observation["probes"].as_array().ok_or("Remote-cache probes required")?.to_vec();
+        let authorised = probe_access(&mut probes)?;
+        let reachable = probes.iter().any(|probe| probe["reachable"].as_bool() == Some(true));
+        fields.insert("probes", Value::Array(probes));
         let sum = |field: &str| server["counters"].as_object().map_or(Value::Null, |rows|
             rows.iter().filter_map(|(_, row)| row[field].as_u64()).fold(0u64,u64::saturating_add).into());
         object([
             ("endpoint",observation["contract"]["endpoint"].clone()),
-            ("reachable",probes.iter().any(|probe| probe["reachable"].as_bool() == Some(true)).into()),
-            ("authorised",(!probes.is_empty() && probes.iter().all(|probe| probe["authorized"].as_bool() == Some(true))).into()),
+            ("reachable",reachable.into()),
+            ("authorised",authorised),
             ("entries",server["entries"].clone()), ("bytes",server["bytes"].clone()), ("maximumBytes",server["maximumBytes"].clone()),
             ("hits",sum("hits")), ("misses",sum("misses")), ("fleetGeneration",observation["resolution"]["factsGeneration"].clone()),
         ])
@@ -298,10 +316,20 @@ fn format_bytes(mut value: f64) -> String {
     format!("{value:.2} {unit}")
 }
 
-fn retention_text(language: &str, server: &Value) -> Vec<String> {
+fn status_text(language: &str, server: &Value) -> Vec<String> {
     let t = |key, fields: &[(&str, &str)]| text(language,key,fields);
     let row = &server["retained"];
-    if row.is_null() { return vec![t("status.text.none",&[])]; }
+    let mut lines = Vec::new();
+    let capacity = &server["casCapacity"];
+    if let (Some(free), Some(reserve)) = (capacity["freeBytes"].as_u64(), capacity["reserveBytes"].as_u64()) {
+        let key = if free < reserve { "status.text.cas-short" } else { "status.text.cas-room" };
+        lines.push(t(key,&[("free",&format_bytes(free as f64)),("reserve",&format_bytes(reserve as f64)),
+            ("margin",&format_bytes(free.abs_diff(reserve) as f64))]));
+    }
+    if row.is_null() {
+        lines.push(t("status.text.none",&[]));
+        return lines;
+    }
     let n = |field: &str| row[field].as_f64().expect("closed retention number");
     let display = |field: &str, transform: fn(f64) -> String| row[field].as_f64().map_or_else(|| "-".into(),transform);
     let share = row["presentShare"].as_f64().map(|value| rounded(value*1000.0)/10.0);
@@ -310,13 +338,13 @@ fn retention_text(language: &str, server: &Value) -> Vec<String> {
         .map(|(key,count)| format!("{key} {}",json::to_string(count))).collect::<Vec<_>>().join(", ");
     if reasons.is_empty() { reasons=t("status.text.nothing",&[]); }
     let funded = display("fundedHours", |value| number(rounded(value*10.0)/10.0));
-    let mut lines = vec![
+    lines.extend([
         t("status.text.puts",&[("hours",&number(rounded(n("windowSeconds")/3600.0))),("puts",&number(n("puts"))),
             ("bytes",&format_bytes(n("putBytes"))),("present",&number(n("present"))),("share",&render_share)]),
         t("status.text.drops",&[("reasons",&reasons),("age",&display("medianAgeMilliseconds",|value|format!("{} h", number(rounded(value/360000.0)/10.0))))]),
         t("status.text.funded",&[("funded",&funded),("target",&number(n("targetHours"))),("rate",&format_bytes(n("bytesPerHour"))),
             ("need",&format_bytes(n("needBytes"))),("bound",&display("boundBytes",format_bytes))]),
-    ];
+    ]);
     if let Some(bytes) = server["blobs"]["heldSharedBytes"].as_f64() { lines.push(t("status.text.shared",&[("bytes",&format_bytes(bytes))])); }
     let threshold = BUILD_POLICY["remoteCache"]["server"]["retention"]["warnBelowPercent"].as_f64().unwrap();
     if share.is_some_and(|share| share < threshold) {
@@ -346,7 +374,14 @@ pub fn render(status: &Value, args: &Arguments, selected_language: Option<&str>)
         }
         let chosen = args.language.as_deref().or(selected_language);
         for id in LANGUAGES.into_iter().filter(|id| chosen.is_none_or(|selection| *id == selection)) {
-            for line in retention_text(id,&status["server"]) { output.push_str(&line); output.push('\n'); }
+            let fault = &status["serverFault"];
+            let lines = if let Some(reason) = fault["reason"].as_str() {
+                let code = fault["status"].as_i64().unwrap_or(0).to_string();
+                vec![text(id,&format!("status.fault.{reason}"),&[("status",&code)])]
+            } else {
+                status_text(id,&status["server"])
+            };
+            for line in lines { output.push_str(&line); output.push('\n'); }
         }
     }
     output.push_str(&json::to_string_pretty(status));

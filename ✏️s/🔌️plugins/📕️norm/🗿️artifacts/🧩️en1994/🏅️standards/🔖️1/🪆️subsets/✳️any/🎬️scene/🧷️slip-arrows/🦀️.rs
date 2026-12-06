@@ -9,17 +9,17 @@ use super::scene::*;
 use super::SceneInput;
 
 const STUD_PREFIXES: [&str; 3] = ["en1994.6.6.", "en1994.2.6.8.3.stud.", "en1994.6.2.1.3."];
-pub(crate) const MAX_ARROWS: usize = 12;
+pub const MAX_ARROWS: usize = 12;
 const SHAFT: f64 = 0.01;
 const MIN_SLIP_MM: f64 = 1e-3;
 
 /// 📏️ The arrow length in m: the slip over the capacity, times 0.8 stud pitches, never below a visible stub.
-pub(crate) fn arrow_length(slip_mm: f64, pitch: f64) -> f64 {
+pub fn arrow_length(slip_mm: f64, pitch: f64) -> f64 {
     (slip_mm.abs() / SLIP_CAPACITY_MM * 0.8 * pitch).max(0.1 * pitch)
 }
 
 /// 🧷️ The sampled arrows of one beam as `(x, signed slip in mm)`; stations without slip are left out.
-pub(crate) fn arrows(f: &BeamFacts) -> Vec<(f64, f64)> {
+pub fn arrows(f: &BeamFacts) -> Vec<(f64, f64)> {
     let (peak, p_rk) = slip_inputs(f);
     let stations = f.station_xs();
     let count = stations.len().min(MAX_ARROWS);

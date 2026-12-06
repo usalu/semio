@@ -195,3 +195,88 @@ December 4, 15:40 Berlin. A fresh Hub had enough memory to start, then waited be
 ## Reconcile a dependency change across its actual Cargo lock owners
 
 December 4, 16:14 Berlin. Adding the Binary editor compilation owner reached 114 existing lock roots. Per-owner resolver commands repeat edit-health, source preparation and capacity startup. Provide one repository-owned lock reconciliation operation that takes the affected manifest closure, runs Cargo offline with workspace-only changes under one admitted source operation, issues per-owner lock custody, and checks external package identity and exact changed files before publishing. Report missing registry content and failed owners without losing verified results from other owners.
+
+## Keep descriptor tooling stable across edits
+
+The standalone GIS2D launch compiled a real descriptor emitter through a 611-unit graph, linked it, and retried after live source observation. The accepted emitter enabled an independent 1,018-unit GIS component build with zero stage failures. After that component staged, the ordinary launch compared the emitter’s recorded source closure with live bytes and selected another rebuild because two sources changed. A signed or standalone profile for a retained source needs to hold the emitter/cut and validate the renderer’s WebAssembly engine publications under that same issued authority. The architecture should also keep the emitter's schema/execution closure independent of live runtime modules it never invokes. Measure the actual source and compiler closures before splitting, then compare the same cut for source changes, receipt validity, release peak and browser acceptance. [Release timeline](hub-december-04-restart.md) · [GIS2D frozen-engine audit](gis2d-prepared-cut-engine-gap.md)
+
+
+### Cargo freshness and managed unit reuse
+
+The signed Hub log supervisor-1796458863063-89856-hub.log on frozen cut 103b019fdc1a recorded 833 Cargo compiler-artifact events, all fresh:false at inspection. Its lane q369692 has lane.json created at 1796459029625 and lane.builds records one start at 1796459029626. The same lane name and pathname in an older attempt are not evidence that the earlier physical Cargo target survived: this ledger shows a newly created lane in the current attempt. The log shows a target-directory and build-directory route within that lane. This explains why a cold Cargo fingerprint state is plausible; it does not prove which files were present or every fingerprint miss.
+
+Cargo fresh:false means Cargo invoked its compiler path; the managed unit-cache wrapper can restore that compiler unit and still produce fresh:false, so the 833 events do not prove 833 compilations or zero reuse. Managed native compiler restores and compilations have first-party events in the unit-cache root x/g.jsonl; native-build progress and final reports additionally distinguish reused units, local/fleet stage hits and misses. The shared g ledger has 250 misses, 250 publishes and 5 hits after this lane creation time through its then-last record, but the lane identifier is shared across native builds and none of its five DWG hit crate names appear in this Hub log. These counters cannot be attributed to this Hub without invocation/PID correlation. No explicit unit-cache disable line or per-invocation reuse tally was found in the Hub log; cache enablement and the actual Hub hit count remain unproven.
+
+Earlier supervisor-1796332563039-26285-hub.log replayed 1910 Cargo-fresh artifacts on a managed retry under the same held cut, establishing a real warm retry opportunity while that Cargo lane and cut remain owned. An unchanged physical lane, source cut, toolchain and effective flags should be verified before forecasting a future warm retry. Cross-cut unit-cache reuse requires its own receipts and compatible content keys; directory name alone is insufficient.
+
+## Tool and catalog receipts
+
+The retained GIS2D cold start showed that the public route can restore verified prerequisites without graph traversal or manual setup. The owner restored 6.0 MB of wasm-pack 0.15.0 and 21.7 MB of wasm-bindgen-cli 0.2.129 from the fleet, then executed both to verify exact versions. Model these prerequisite restores as small independent operations so they can be booked and cached separately from renderer compilation. The signed Hub package phases now bind the actual Host binary digest because they ask that binary for open targets. A neutral replay check observed reuse for the same Host and rebuilding when the Host changed.
+
+The installed repository launcher rejected the native fleet-reader flag. An already published launcher supported the protocol and the same public Bun runtime. Its scoped use reopened actual fleet dispatch, but all four eligible-candidate attempts were refused. Advertise the protocol epoch in the launcher and worker receipt, distinguish incompatible launcher, incomplete observation, refused placement and executed work in the owned record, and retain each safe per-attempt reason. The recorded candidate cannot stand in for source freshness or a worker result.
+
+## Runtime headroom and phase disposal
+
+The active Rust image reported a 9.7 GiB/hour fill rate over one 29-minute window during concurrent native Hub and prototype component builds. Its collector reported that remaining build units were held. The host soft-reclaim cycle returned zero bytes. Retiring one abandoned owned checkout regained 1.31 GiB. Clearing two old owned Chromium fixture profiles regained another 0.46 GiB by the before/after sample. Keep host and mounted-image accounting separate from compiler artifact totals.
+
+Reserve and forecast expected disk growth for long compiler lanes, charge physical unique blocks when observations can identify them, and preserve explicit held artifacts. Report when active outputs make reclaim futile so a later action can be scheduled with enough headroom before the linker. The private development owner now completes production and releases temporary compiler packets and work before starting the serving runtime. That is a lifecycle change covered by a focused test, with runtime savings still unmeasured.
+
+## Session contract and file-test coverage
+
+The complete local development session suite now declares its existing test Original and checks the OS distribution call for absence of the private development session channel. It still verifies that generic Vite builds scrub ambient runtime channels. The shared Vite builder also has explicit scoped build channels for the course PDF publisher, so asserting the whole generic builder never uses explicit channels was stale. The plain file run passed all 16 tests with 128 assertions, including the actual child I/O deadlines and retirement laws.
+
+The canonical `repo test-file` route captured a consistent 181,717-file source snapshot in 49.92 seconds while copying only 3,404 file changes. The test itself took about 1.37 seconds when run directly with its declared birth. The canonical route then reported a full fleet store and joined the local capacity queue. Capture, fleet routing and actual execution are separate costs. A closed file-level input and tool scope for fast contract tests could preserve reproducibility while avoiding a checkout-wide capture for each short test.
+
+The lease-aware `source-snapshots,retired` cleanup preview needed 512 MB and spent over 380 seconds waiting for admission before it could plan. It found only 16 KiB eligible in those areas. The 23.19 GiB source-snapshot group was held as one unit. Track leases and physical blocks per retained generation so old siblings can retire while an active generation remains in use. Give disk-pressure diagnostics an explicitly bounded read-only path to the ledger so a saturated host can still explain where space is held.
+
+## Prepared source reuse
+
+The initial preview finished the 1,423-unit component build, then activation stopped. Replaying only that activation was still expensive: the exact-cut request first regenerated a live Cargo preparation batch and rejected after unrelated workspace membership changed. Compiler provenance alone does not carry the generated recipe's own admitted execution and input roster. Treat a completed cut-owned preparation, locked fetch, recipe effects, compiler packets, and browser assets as independently verifiable products of the same cut. Persist closed recipe observations with their issuer and input/output digest. A later exact replay can verify and reuse that preparation instead of walking live manifests or repeating unrelated recipes. Cold exact work still needs a bounded overlay child protocol; the existing Original cannot be substituted with an environment path.
+
+## Share physical Cargo discovery across a preparation batch
+
+The new GIS2D run emitted 120 sampled preparation progress events. One pass reached 1,122,952 cumulative file operations. Those counters include repeated operations and give no distinct-file count or duplicate-time estimate. The prepared playground enters one exclusive batch lease, but each selection separately runs roster, configuration, recipe, and lock discovery, then rechecks its held token.
+
+Measure wall time, operation count, and distinct path-plus-operation count for each pass and selection. Reuse common discovery through a batch-scoped physical witness with separate selection projections. Give the witness a single revalidation epoch, invalidate it across any source mutation, recipe, or fetch, and keep the pre-capture and final held-token checks. Compare shared operations only within an unchanged epoch.
+
+## Check production wiring before a full build
+
+Run a cacheable metadata-only Rust check for the exact release package, target, features, and cfg values used by the native Hub and the WebAssembly components. The two instance-application import failures surfaced after hundreds of Cargo events. One appeared only in the production configuration because the import was inside a test-only cfg. Emit the checked configuration and use an affected-package graph to keep this preflight small.
+
+For TypeScript preparation bridges, keep one small real module-wiring test alongside the focused logic oracles. The retained route passed source verification and then failed because the physical overlay recheck was called without an import. Invoking a helper extracted from its source can validate its logic while missing module-level bindings. Exercise the real importing module and a tiny held overlay before starting the full checkout and Cargo route.
+
+## Bind compiler memory evidence to the admitted recipe
+
+Record the broker's effective optimization, LTO, codegen unit, target, and crate identity with the compiler process identity and start time. Carry that identity into the Warden's cancellation record through the same admission lease. Use exact recipe evidence for per-unit forecasts and keep unidentified pressure observations available to host admission and diagnostics.
+
+The eight-codegen-unit ThinLTO Hub failed at a 9,431 MB cancellation sample. Its next estimate was 11,789 MiB, higher than the largest configured 10,240 MiB worker. The historical cancellation row retained only a bounded command prefix, so its crate-name floor also applies to an explicitly different LTO recipe for the existing one-hour window. The sibling-history correction now keeps different LTO choices separate. A typed process-to-recipe record would let a genuinely different compiler recipe qualify immediately under the ordinary physical memory guard.
+
+## Retain reusable build results while a retry waits
+
+Give the waiting retry a bounded lease over the verified dependency results it will reuse. Export the exact compiler-plan and toolchain identities and keep enough content-addressed outputs to resume. Let disk admission count the retained bytes and retire the lease when the retry finishes or is cancelled.
+
+The held Hub source cut survived the one-hour forecast window. Its previous Cargo scratch lane did not, so the exact retry had to materialize dependencies again. The standalone preview likewise had to re-enter native and browser preparation after Chrome stopped on a renderer error. Keep a single owner alive for bounded browser retries and persist phase outputs independently of service lifetime. Report whether Cargo used a fresh lane, restored unit outputs, or compiled them again.
+
+## Verify resolved workspace membership before retaining a cut
+
+Run the same read-only membership check against live inputs before capture and against the immutable result before announcing the cut. Derive the check from discovery, including foreign nested members owned by a parent workspace. Return the smallest observed member or exclusion delta so the retry has a concrete correction. Keep final retained preparation's full selected-owner check.
+
+The scheduler-compatible preview cut had all 546 framework workspace members. It was missing one exclusion for the new tool registry crate owned by the root workspace and stopped about eight minutes after launch. The live manifest later had the exact exclusion. A ticket-local holder now screens the reproduced mismatch before moving into the heavier managed build.
+
+## Preserve the first browser failure across service teardown
+
+Keep bounded first-attempt diagnostics with stage ownership, browser resource responses, and actual render state before an automatic Retry. Separate renderer package boot, shell integration, and real tile paint in acceptance. These stages can share the same exact content identity and can run independently when their proof exists.
+
+The previous standalone launch completed both components, started Vite, and reached an unavailable map canvas. The exact published Surface WASM already initialized and rendered independently in Chrome. A terminal renderer startup phase on the alert makes the next full browser check identify which integration stage failed while keeping the accessible Retry flow.
+
+## Check browser asset URLs and test setup costs before native work
+
+A JavaScript entry can resolve while a relative WASM sidecar cannot be served. Run a small real Vite request for each selected prepared delivery, including a separate rejection for a neighboring directory. Bind the allowlist to the same resolved package rows the server actually uses. The failed GIS preview logged two filesystem allowlist refusals for its Surface sidecar even though isolated Chrome initialized the same package.
+
+Expose source-capture and worker-setup times next to test execution. The renderer fixture took 3.65 seconds once running on the first worker. Its submission captured 182,094 source paths and took 46.33 seconds before dispatch. A local fallback with a missing lane pin cloned 182,095 paths and took 75.18 seconds before entering Vitest. Use an admitted narrow source proof for a single-file test when the import closure and suite configuration can be captured safely. Preserve the full snapshot as the fallback when the closure is incomplete.
+
+## Measure fleet test results through terminal delivery
+
+A worker streamed the expected four renderer assertions and a source-cut binding. The originating command requeued and still lacked a terminal result several minutes later. A second worker reseeded a snapshot on another attempt. The standard local route passed all seven tests with 3.5 seconds of execution and 41.5 seconds of admission wait, after its source snapshot. The remote logs on their own do not identify which handoff took the time.
+
+Emit bounded transitions for test exit, result sealing, action completion, output download, receipt validation, and retry reason with the same attempt and cut identity. Treat a validated exit-one result as final and test that it arrives exactly once. Add lost-terminal and cancellation fixtures. Use these measurements to decide where transport, setup, or scheduling changes have the most impact.

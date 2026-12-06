@@ -15,7 +15,7 @@ fn painted_query_neutral_regions_are_granted_and_borrowed(){
   let source:Vec<semio_s_artifact_draw_drawing_model::PathSegment>=serde_json::from_value(row["segments"].clone()).unwrap();let before=serde_json::to_value(&source).unwrap();let mut job=PaintedPathHitJob::new(query(row)).unwrap();let mut work=0;let mut reads=0;let mut done=false;
   assert!(job.result().is_err());
   for _ in 0..2000000{let p=turn(grant,|work,effect|job.advance(grant,work,effect,|index|{reads+=1;source.get(index).cloned()})).unwrap();assert!(p.work>=work&&p.work-work<=grant as u64);work=p.work;if p.done{done=true;break;}}
-  assert!(done);assert_eq!(reads,source.len()+1);assert_eq!(job.result().unwrap().contains,row["expected"].as_bool().unwrap(),"{}",row["name"]);if !row["bounds"].is_null(){assert_eq!(job.result().unwrap().bounds,Some(serde_json::from_value(row["bounds"].clone()).unwrap()));}assert_eq!(serde_json::to_value(&source).unwrap(),before);
+  assert!(done);assert_eq!(reads,source.len()+1,"{} grant {grant}",row["name"]);assert_eq!(job.result().unwrap().contains,row["expected"].as_bool().unwrap(),"{}",row["name"]);if !row["bounds"].is_null(){assert_eq!(job.result().unwrap().bounds,Some(serde_json::from_value(row["bounds"].clone()).unwrap()));}assert_eq!(serde_json::to_value(&source).unwrap(),before);
   let output=job.result().unwrap();let(mut retired,moved)=job.into_retirement();assert_eq!(moved,Some(output));while !turn(grant,|work,effect|retired.advance(grant,work,effect)).unwrap().done{}assert!(retired.terminal_is_empty());
  }}
 }

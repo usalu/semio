@@ -157,28 +157,44 @@ def fixture_drift():
     want = sorted(x["id"] for x in entries() if isinstance(x["recommended"], (int, float)) and isinstance(x["naDe"], (int, float)) and x["recommended"] != x["naDe"])
     return sorted(set(want) - set(fixture)), sorted(set(fixture) - set(want))
 
-def main():
-    if "--check" in sys.argv:
-        missing, stale = fixture_drift()
-        assert not missing and not stale, f"annex-differences fixture drifted from the registry: +{missing[:10]} -{stale[:10]}; regenerate with 🧰️ndp/ndp_annex_differences.py"
-        print("ndp fixture in sync", len(entries()), "entries")
-        return 0
+def sorted_and_provenanced(ctx):
     e = entries()
     ids = [x["id"] for x in e]
     assert ids == sorted(ids) and len(set(ids)) == len(ids)
     for x in e:
         assert x["code"] and x["clause"].strip() not in ("", "?") and x["source"]["document"] and x["status"] in ("verified", "unverified")
     evidence_invariants(e)
-    lookups, literals = every_id_referenced_by_a_lookup_in_code_is_registered(e)
+
+
+def resolves(ctx):
+    e = entries()
+    every_id_referenced_by_a_lookup_in_code_is_registered(e)
     generated_tables_equal_registry(e)
-    status_by_id = {x["id"]: x["status"] for x in e}
-    first = [ids[0]]
-    for computed, limit, ndps, want, complies in [(0.5, 1.0, [], "Pass", True), (0.5, 1.0, first, "UnverifiedBasis", False), (0.97, 1.0, first, "UnverifiedBasis", False), (2.0, 1.0, first, "Fail", False), (3.0, 0.0, [], "Fail", False), (3.0, -2.0, [], "Fail", False)]:
-        got, _ = verdict(computed, limit, ndps, status_by_id)
-        assert got == want and (got == "Pass") == complies, (computed, limit, got)
-    for computed, minimum_, want, util in [(0.5, 1.0, "Fail", 2.0), (2.0, 1.0, "Pass", 0.5), (1.0, 1.0, "Pass", 1.0)]:
-        got, u = minimum(computed, minimum_)
-        assert got == want and abs(u - util) < 1e-12
+
+
+def verdict_row(ctx):
+    e = entries()
+    steps = [step["text"] for step in ctx.scenario["steps"]]
+    call = next(t for t in steps if "utilisation check" in t)
+    computed, limit = [float(v) for v in re.search(r"of ([-0-9.]+) against limit ([-0-9.]+)", call).groups()]
+    ndps = [e[0]["id"]] if call.rstrip().endswith("first") else []
+    status = re.search(r'status is "(\w+)"', " ".join(steps)).group(1)
+    complies = re.search(r"complies is (true|false)", " ".join(steps)).group(1) == "true"
+    got, _ = verdict(computed, limit, ndps, {x["id"]: x["status"] for x in e})
+    assert got == status and (got == "Pass") == complies, (computed, limit, got)
+
+
+def minimum_row(ctx):
+    steps = " ".join(step["text"] for step in ctx.scenario["steps"])
+    computed, floor = [float(v) for v in re.search(r"of ([-0-9.]+) against minimum ([-0-9.]+)", steps).groups()]
+    status = re.search(r'status is "(\w+)"', steps).group(1)
+    utilisation = float(re.search(r"utilisation is ([-0-9.]+)", steps).group(1))
+    got, u = minimum(computed, floor)
+    assert got == status and abs(u - utilisation) < 1e-12, (computed, floor, got, u)
+
+
+def refusal_law(ctx):
+    e = entries()
     by_id = {x["id"]: x for x in e}
     de_only = next(x for x in e if x["recommended"] is None and isinstance(x["naDe"], (int, float)))
     value, gap = read_number(by_id, de_only["id"], "en")
@@ -188,17 +204,53 @@ def main():
     assert read_common(by_id, de_only["id"])[0] is None
     for computed, limit, want in [(0.5, 1.0, "UnverifiedBasis"), (2.0, 1.0, "UnverifiedBasis")]:
         assert refusal(computed, limit, [gap])[0] == want and refusal(computed, limit, []) is None
+
+
+def annex_blind_equal(ctx):
+    by_id = {x["id"]: x for x in entries()}
     blind = blind_reads(by_id)
     unequal = [i for i in blind if by_id[i]["recommended"] is None or by_id[i]["naDe"] is None or by_id[i]["recommended"] != by_id[i]["naDe"]]
     assert not unequal, f"annex-blind reads (ndp_common, ndp_cell_common, annex-less ndp) of ids whose EN and DE values are not equal numbers: {unequal[:10]}; read them with the annex choice"
-    split = [x for x in e if "annexStatus" in x]
+
+
+def annex_status_split(ctx):
+    e = entries()
     r3 = next(x for x in e if x["id"] == "ndp.en1997.r3.a")
     assert annex_verified(r3) == (True, False) and r3["status"] == "unverified"
     by_annex = {"en": {x["id"]: "verified" if annex_verified(x)[0] else "unverified" for x in e}, "de": {x["id"]: "verified" if annex_verified(x)[1] else "unverified" for x in e}}
     assert verdict(0.5, 1.0, [r3["id"]], by_annex["en"])[0] == "Pass" and verdict(0.5, 1.0, [r3["id"]], by_annex["de"])[0] == "UnverifiedBasis"
-    for x in split:
+    for x in (x for x in e if "annexStatus" in x):
         assert x["status"] == ("verified" if all(annex_verified(x)) else "unverified"), x["id"]
-    print(f"ok: {lookups} direct lookups and {literals} id literals resolve; {len(blind)} annex-blind reads are equal in both annexes; {len(e)} NDP entries, {sum(x['status'] == 'unverified' for x in e)} unverified")
 
-if __name__ == "__main__":
-    sys.exit(main())
+
+def fixture_in_sync(ctx):
+    missing, stale = fixture_drift()
+    assert not missing and not stale, f"annex-differences fixture drifted from the registry: +{missing[:10]} -{stale[:10]}"
+
+
+LAWS = {
+    "ndp-registry-sorted-and-provenanced": sorted_and_provenanced,
+    "ndp-registry-ids-and-tables-resolve": resolves,
+    "ndp-registry-verdict": verdict_row,
+    "ndp-registry-minimum": minimum_row,
+    "ndp-registry-refusal": refusal_law,
+    "ndp-registry-annex-blind-equal": annex_blind_equal,
+    "ndp-registry-annex-status-split": annex_status_split,
+    "ndp-registry-annex-differences-in-sync": fixture_in_sync,
+}
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(law):
+        def handle(ctx):
+            law(ctx)
+            return Outcome({"law": ctx.scenario["id"], "violations": 0})
+
+        return handle
+
+    built = Adapter("python")
+    for name, law in LAWS.items():
+        built = built.subject(name, serve(law))
+    return built

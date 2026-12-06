@@ -753,7 +753,28 @@ def torsion_and_truss_rows(member, p, sec, combos, fck, fyk):
     return out
 
 
+def bridge_and_liquid_rows(doc, member, reinf):
+    """🌉💧 EN 1992-2 6.8.4 bridge reinforcement fatigue (delta sigma_s over the Table 6.3N straight-bar range 162.5 MPa at N* = 10^7 divided by gamma_s,fat) and EN 1992-3 7.3 liquid-retaining crack width (w_k = s_r,max (eps_sm - eps_cm) of Eq. 7.9 with k_t = 0.4 and alpha_e = E_s / 22 GPa) over the Table 7.105 limit, 0.2 mm up to h_D/h = 5 falling linearly to 0.05 mm at 35."""
+    annex, rows = doc["annex"], []
+    if member.get("bridgeDeltaSigmaS", 0.0) > 0.0:
+        limit = FACTORS.ndp("ndp.en1992.fatigue-straight", annex) * 1e6 / FACTORS.ndp("ndp.en1992.gamma-s-fat", annex)
+        rows.append((f"en1992-2.6.8.{member['id']}", member["bridgeDeltaSigmaS"] / limit))
+    tightness = member.get("tightness")
+    if tightness in ("Tc1", "Tc2"):
+        es, rho, sigma = reinf["eS"], max(member["liquidRhoPEff"], 1e-4), member["liquidSigmaS"]
+        limit = float(np.interp(member["hdOverH"], [5.0, 35.0], [FACTORS.ndp("ndp.en1992.tightness-wk-high", annex), FACTORS.ndp("ndp.en1992.tightness-wk-low", annex)])) / 1000.0
+        strain = max((sigma - 0.4 * member["liquidFCtEff"] / rho * (1 + es / 22.0e9 * rho)) / es, 0.6 * sigma / es)
+        rows.append((f"en1992-3.crack.{member['id']}", member["liquidSRMax"] * strain / limit))
+    return rows
+
+
 def member_checks(doc, member):
+    """🏛️ Every check the oracle recomputes for one member, plus the bridge fatigue and liquid-retaining rows."""
+    reinf = next((g for g in doc["reinforcementGrades"] if g["id"] == member["reinforcementGradeId"]), None)
+    return _member_checks_core(doc, member) + (bridge_and_liquid_rows(doc, member, reinf) if reinf is not None else [])
+
+
+def _member_checks_core(doc, member):
     """🏛️ Every check the oracle recomputes for one member."""
     p = NDP[doc["annex"].lower()]
     grade = next((g for g in doc["concreteGrades"] if g["id"] == member["concreteGradeId"]), None)
@@ -846,6 +867,8 @@ CITES = (
     (".8.4.anchorage.", ("ndp.en1992.b-01.1",)),
     (".8.7.lap.", ("ndp.en1992.b-04.1",)),
     ("en1992-4.", ("ndp.en1992.gamma-s",)),
+    ("en1992-2.6.8.", ("ndp.en1992.f-03.1",)),
+    ("en1992-3.crack.", ("ndp.en1992.lq-01.1",)),
 )
 
 

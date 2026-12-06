@@ -29,6 +29,7 @@
       "fleet",
       "scheduler",
       "test-file",
+      "test-rust",
       "typecheck",
       "land",
       "limits"

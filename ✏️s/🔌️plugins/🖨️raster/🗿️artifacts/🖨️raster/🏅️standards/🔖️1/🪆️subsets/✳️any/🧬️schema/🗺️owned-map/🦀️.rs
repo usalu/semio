@@ -357,6 +357,14 @@ impl<'a, V> IntoIterator for &'a RasterOwnedMap<V> {
 
 /// 🗂️ The map's real DSL projection, key-ordered exactly as [`RasterOwnedMap::iter`] walks it.
 impl<V: semio_framework_dsl_record::DslField> semio_framework_dsl_record::DslField for RasterOwnedMap<V> {
+    fn projection_view(&self, path: &[usize]) -> Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>, semio_framework_value::ValueError> {
+        match path { [] => Ok(semio_framework_dsl_record::native_encoding::FieldProjectionView::Map(self.len())), [row, rest @ ..] => self.entry_at(*row).ok_or_else(semio_framework_dsl_record::native_encoding::projection_path_error)?.1.projection_view(rest) }
+    }
+
+    fn projection_key(&self, path: &[usize], index: usize) -> Result<&str, semio_framework_value::ValueError> {
+        match path { [] => self.entry_at(index).map(|(key, _)| key.as_str()).ok_or_else(semio_framework_dsl_record::native_encoding::projection_path_error), [row, rest @ ..] => self.entry_at(*row).ok_or_else(semio_framework_dsl_record::native_encoding::projection_path_error)?.1.projection_key(rest, index) }
+    }
+
     fn shape() -> semio_framework_dsl_record::Shape {
         semio_framework_dsl_record::Shape::Map(Box::new(V::shape()))
     }

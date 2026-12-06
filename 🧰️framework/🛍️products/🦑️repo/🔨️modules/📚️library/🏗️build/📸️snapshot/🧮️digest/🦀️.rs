@@ -13,8 +13,8 @@ static SCHEMA: LazyLock<serde_json::Value> = LazyLock::new(|| serde_json::from_s
 struct Request { version: u8, cut: String }
 
 fn run(cancelled: &dyn Fn() -> bool) -> Result<(), i32> {
-    let limit = SCHEMA["definitions"]["Protocol"]["const"]["maximumRequestBytes"].as_u64().unwrap();
-    let request: Request = serde_json::from_slice(&super::bounded(io::stdin().lock(), limit)?).map_err(|_| 2)?;
+    let protocol = &SCHEMA["definitions"]["Protocol"]["const"];
+    let request: Request = serde_json::from_slice(&super::super::snapshot_request_bytes(protocol["maximumRequestBytes"].as_u64().unwrap(),protocol["maximumMilliseconds"].as_u64().unwrap(),cancelled)?).map_err(|_| 2)?;
     if Some(u64::from(request.version)) != SCHEMA["definitions"]["Request"]["properties"]["version"]["const"].as_u64() { return Err(2); }
     let bytes = super::physical_cut(&request.cut).map_err(|status| if status == 75 { 75 } else { 65 })?;
     let mut entries = super::closed_cut(&bytes).map_err(|_| 65)?.entries.0;

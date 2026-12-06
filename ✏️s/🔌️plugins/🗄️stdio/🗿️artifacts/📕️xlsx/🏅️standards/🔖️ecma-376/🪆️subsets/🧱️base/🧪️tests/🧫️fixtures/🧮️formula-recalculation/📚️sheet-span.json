@@ -1,0 +1,163 @@
+{
+  "oracle": "OpenPyXL tokenization and Python aggregation",
+  "cases": [
+    {
+      "id": "local-sheet-span",
+      "sheets": [
+        {
+          "name": "Summary",
+          "cells": {
+            "A1": "=SUM(P1:P3!A1)",
+            "A2": "=SUM(P1:P3!A1:B2)",
+            "A3": "=COUNT(P1:P3!A1:B2)",
+            "A4": "=COUNTA(P1:P3!A1:B2)",
+            "A5": "=PRODUCT(P1:P3!A1)",
+            "A6": "=AVERAGE(P1:P3!A1:B2)",
+            "A7": "=MIN(P1:P3!A1:B2)",
+            "A8": "=MAX(P1:P3!A1:B2)",
+            "A9": "=SUM('West End:East End'!$A$1)",
+            "A10": "=SUM(P3:P1!A1)",
+            "A11": "=SUM(P1:P3!A:A)",
+            "A12": "=SUM(P1:P3!1:1)"
+          }
+        },
+        {
+          "name": "P1",
+          "cells": {
+            "A1": 2,
+            "B1": 7
+          }
+        },
+        {
+          "name": "P2",
+          "cells": {
+            "A1": 3,
+            "B1": 11,
+            "A2": "text",
+            "B2": true
+          }
+        },
+        {
+          "name": "P3",
+          "cells": {
+            "A1": 5,
+            "B1": 13
+          }
+        },
+        {
+          "name": "Outside",
+          "cells": {
+            "A1": 500,
+            "B1": 700
+          }
+        },
+        {
+          "name": "West End",
+          "cells": {
+            "A1": 17,
+            "B1": 0
+          }
+        },
+        {
+          "name": "Middle",
+          "cells": {
+            "A1": 19,
+            "B1": 0
+          }
+        },
+        {
+          "name": "East End",
+          "cells": {
+            "A1": 23,
+            "B1": 0
+          }
+        }
+      ],
+      "expected": {
+        "Summary!A1": 10,
+        "Summary!A2": 41,
+        "Summary!A3": 6,
+        "Summary!A4": 8,
+        "Summary!A5": 30,
+        "Summary!A6": 6.833333333333333,
+        "Summary!A7": 2,
+        "Summary!A8": 13,
+        "Summary!A9": 59,
+        "Summary!A10": 10,
+        "Summary!A11": 10,
+        "Summary!A12": 41
+      }
+    },
+    {
+      "id": "unicode-sheet-qualifiers",
+      "sheets": [
+        {
+          "name": "Summary",
+          "cells": {
+            "A1": "=SUM('ÄNDERUNG 1:ÄNDERUNG 3'!A1)",
+            "A2": "=SUM('ÄNDERUNG 2'!A1)"
+          }
+        },
+        {
+          "name": "Änderung 1",
+          "cells": {
+            "A1": 2
+          }
+        },
+        {
+          "name": "Änderung 2",
+          "cells": {
+            "A1": 3
+          }
+        },
+        {
+          "name": "Änderung 3",
+          "cells": {
+            "A1": 5
+          }
+        },
+        {
+          "name": "Änderung 4",
+          "cells": {
+            "A1": 19
+          }
+        }
+      ],
+      "expected": {
+        "Summary!A1": 10,
+        "Summary!A2": 3
+      }
+    },
+    {
+      "id": "unqualified-whole-ranges",
+      "sheets": [
+        {
+          "name": "Summary",
+          "cells": {
+            "A1": 2,
+            "B1": 3,
+            "A2": 7,
+            "B2": 11,
+            "Z9": "=SUM(A:A)",
+            "Z10": "=SUM(1:1)",
+            "Z11": "=SUM($A:$B)",
+            "Z12": "=SUM($1:$2)"
+          }
+        },
+        {
+          "name": "Outside",
+          "cells": {
+            "A1": 100,
+            "B1": 200
+          }
+        }
+      ],
+      "expected": {
+        "Summary!Z9": 9,
+        "Summary!Z10": 5,
+        "Summary!Z11": 23,
+        "Summary!Z12": 23
+      }
+    }
+  ]
+}

@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1993Snapshot, Op> for ChangeFormingGainUsedYie
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Forming gain: Yield strength used f_y,used", "Kaltverfestigung: Angesetzte Streckgrenze f_y,used ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Forming gain: Yield strength used f_y,used", "Kaltverfestigung: Angesetzte Streckgrenze ändern")
     }
 }
 

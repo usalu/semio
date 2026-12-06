@@ -1,0 +1,9 @@
+[
+  {"probe":null,"main":{"exit":7,"stdout":"Köln\n","stderr":"diagnostic\n"},"result":{"version":1,"status":7,"signal":null,"stdout":"Köln\n","stderr":"diagnostic\n"}},
+  {"expected":"git version","firstLine":true,"probe":{"exit":0,"stdout":"\ufeffgit version \r\nextra"},"main":{"exit":0},"result":{"version":1,"status":0,"signal":null,"stdout":"","stderr":""}},
+  {"expected":"git version","probe":{"exit":0,"stdout":"git version\nextra"},"error":"failed probe"},
+  {"expected":"git version","probe":null,"error":"failed probe"},
+  {"expected":"git version","probe":{"exit":0,"overflow":true},"error":"limit 4096"},
+  {"probe":null,"main":{"exit":0,"overflow":true},"error":"limit 262144"},
+  {"probe":null,"main":{"timedOut":true},"result":{"version":1,"status":null,"signal":"SIGTERM","stdout":"","stderr":""}}
+]

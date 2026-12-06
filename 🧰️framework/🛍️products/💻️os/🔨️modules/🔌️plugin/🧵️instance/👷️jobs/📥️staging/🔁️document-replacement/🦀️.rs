@@ -63,7 +63,16 @@ impl<A: ArtifactApp> ToolOperations<A> {
             self.tool_cancellations.admit_step(cx.original_source_parent()?,cx)?;
             return Ok(false)
         }
-        if !self.tool_cancellations.renew_scope_generation(cx)?{return Ok(false)}pending.pending_document_window_admission.as_mut().unwrap().generation=Some(self.tool_cancellations.scope_generation());Ok(false)
+        if !self.tool_cancellations.renew_scope_generation(cx)?{self.supersede_acknowledgement_waits(cx)?;return Ok(false)}pending.pending_document_window_admission.as_mut().unwrap().generation=Some(self.tool_cancellations.scope_generation());Ok(false)
+    }
+
+    /// 🪓️ A document replacement supersedes the unacknowledged result of a finished edit: its page can no longer reach the displaced store, so retiring it frees the cancellation lease the scope renewal waits on instead of wedging on a host acknowledgement that never lands.
+    pub fn supersede_acknowledgement_waits(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
+        if !self.tool_cancellations.renewal_blocker().is_some_and(|blocker|blocker.starts_with("a live tool")){return Ok(())}
+        let Some(id)=(0..semio_plugin_ownership::bounded_ownership::ARTIFACT_LIVE_OUTPUT_SLOTS).find_map(|index|self.tool_operations.entry(index).filter(|(_,operation)|operation.stage==semio_plugin_composition_publication::MountedTypedCommandFullOperationStage::AwaitingAck&&operation.result_page_presented).map(|(id,_)|*id))else{return Ok(())};
+        let Some(operation)=self.tool_operations.get_mut(id)else{return Ok(())};
+        operation.close_step(cx)?;
+        Ok(())
     }
 
     /// 🧭️ Names the gate that keeps [`Self::admit_document_window_reset`] from admitting the window renewal, with every live typed operation and the retirement owner it still waits on, so a replacement commit never stalls without a typed reason.

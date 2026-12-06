@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-plugin-reactor-extension-ingress = { path = "../../🔌️extension-invocation-and-command-ingress/📦️packages/🦀️rust" }
 semio-plugin-reactor-receiving-source = { path = "../../📥️receiving/🎟️source/📦️packages/🦀️rust" }
 semio-plugin-reactor-staged-forms = { path = "../../📥️receiving/📝️forms/📦️packages/🦀️rust" }
 semio-plugin-reactor-receiving-completed = { path = "../../📥️receiving/📦️completed/📦️packages/🦀️rust" }
@@ -66,7 +67,7 @@ semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/�
 semio_ui_contract = { path = "../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
 
 [features]
-original-actor-context-testing = []
+original-actor-context-testing = ["semio-plugin-reactor-extension-ingress/original-actor-context-testing"]
 
 [dev-dependencies]
 semio-framework-value-testing-allocator = { path = "../../../../../../../../🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }

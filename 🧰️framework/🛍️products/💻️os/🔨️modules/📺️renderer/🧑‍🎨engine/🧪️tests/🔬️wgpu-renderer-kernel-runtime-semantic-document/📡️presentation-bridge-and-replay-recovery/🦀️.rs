@@ -70,7 +70,7 @@ fn mounted_replay_recovery_capacity_plus_one_refuses_without_touching_reserved_i
 fn rejected_production_replay_submit_retries_exact_restore_start_identity_before_job_step() {
     let recovery = mounted_replay_recovery_registry().lock().expect("replay recovery lock").reserve().expect("pre-reserved submit recovery");
     let route = JobReplayRoute { plugin: [1; 32], package: [2; 32], controller: [3; 32], tool: [4; 32], window: 5, artifact: [6; 32], request_schema: [7; 32], request_version: 1, request_digest: [8; 32] };
-    let authority = JobTurn { job: 19, operation: JobOperation { operation: 23, base_revision: 29, generation: 31, preview_sequence: 0, seed: 37 }, step_sequence: 0 };
+    let authority = JobTurn { job: 19, operation: JobOperation { operation: 23, base_revision: 29, generation: 31, preview_sequence: 0, seed: 37 }, step_sequence: 0, crossings: 0 };
     let request = JobReplayRequest::from_spawn("fixture.production-retry", b"retained-input");
     let mut mounted = MountedJobReplay {
         actor: ActorId(41),

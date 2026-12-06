@@ -1,5 +1,5 @@
-// 🐹️ Go side of the `mcp` verb handshake. It serves the recorded conversation with the very server
-// the verb builds and holds the declared vocabulary against the same committed expectation.
+// 🐹️ Go subject for the in-process repository MCP conversation and its declared vocabulary.
+// The compiled-executable contract is covered by 🧪️tests/🚪️public-process/🟦️.ts.
 package adapter
 
 import (
@@ -41,9 +41,9 @@ func list(value map[string]interface{}, key string) []string {
 	return out
 }
 
-// ▶️ Runs the stated conversation against the server the `mcp` verb builds.
-func runConversation(document map[string]interface{}) ([]map[string]interface{}, error) {
-	lines, err := cli.McpVerbConversation(text(document, "profile"), list(document, "requests"))
+// ▶️ Runs the stated conversation against the repository server in process.
+func runConversation(ctx *host.Context, document map[string]interface{}) ([]map[string]interface{}, error) {
+	lines, err := cli.McpVerbConversation(ctx.RepoRoot, text(document, "profile"), list(document, "requests"))
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +123,7 @@ func theVerbCompletesTheHandshake(ctx *host.Context) (host.Outcome, error) {
 	if !ok {
 		return host.Outcome{}, fmt.Errorf("the conversation states no expectation")
 	}
-	responses, err := runConversation(document)
+	responses, err := runConversation(ctx, document)
 	if err != nil {
 		return host.Outcome{}, err
 	}
@@ -202,7 +202,7 @@ func initializeIgnoresUnknownMembers(ctx *host.Context) (host.Outcome, error) {
 	if err != nil {
 		return host.Outcome{}, err
 	}
-	responses, err := runConversation(document)
+	responses, err := runConversation(ctx, document)
 	if err != nil {
 		return host.Outcome{}, err
 	}

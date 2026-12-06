@@ -44,6 +44,17 @@ test("the owner worker returns source observations while its private receipt sto
  expect(readdirSync(scratchHomeV1({root:workspaceRoot})).filter(name=>name.startsWith(`${pid}-${nativeCase.scratchPrefix}-`))).toEqual([]);
 },{root}),30000);
 
+test("a child answers under the registry its parent settled from a held snapshot, and refuses without it",async()=>withScratchDirectoryV1("owner-settled",async workspaceRoot=>{
+ const row=nativeCase.settled,disk=readBuildOwnerRegistryV1(row.onDisk),settled=readBuildOwnerRegistryV1(row.settled);
+ writeFileSync(join(workspaceRoot,"📋️build-owners.json"),JSON.stringify(row.onDisk));
+ writeFileSync(join(workspaceRoot,"owner.txt"),nativeCase.fixture.source);
+ expect(ownerRegistryDigestV1(settled)).not.toBe(ownerRegistryDigestV1(disk));
+ const module=fileURLToPath(new URL("./👷️fixture.ts",import.meta.url)),ask={...request("settled"),owner:row.owner,registryDigest:ownerRegistryDigestV1(settled)};
+ await expect(ownerFactsHeavyV1(workspaceRoot,ask,{module,reserve:()=>granted})).rejects.toThrow(row.refusal);
+ const answer=await ownerFactsHeavyV1(workspaceRoot,{...ask,registrySource:JSON.stringify(row.settled)},{module,reserve:()=>granted});
+ expect(answer.facts).toEqual({source:nativeCase.fixture.source});
+},{root}),30000);
+
 test("the native owner returns the same admission without a writable shared graph",async()=>{
  const native=registry.owners.find(row=>row.name===nativeCase.owner);
  if(!native)throw Error("Declared native owner required");

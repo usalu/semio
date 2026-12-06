@@ -1,0 +1,16 @@
+import {mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {dlopen,FFIType,ptr} from "bun:ffi";
+import {heapSize} from "bun:jsc";
+const root=process.argv[2]!,ceiling=Number(process.argv[3]??64);
+const {startRemoteCacheServerV1}=await import(join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🖥️server/🟦️.ts"));
+const dir=mkdtempSync(join(tmpdir(),"rc1-load-"));
+const libproc=dlopen("/usr/lib/libproc.dylib",{proc_pid_rusage:{args:[FFIType.i32,FFIType.i32,FFIType.ptr],returns:FFIType.i32}});
+const buffer=new BigUint64Array(40);
+const footprint=():number=>{libproc.symbols.proc_pid_rusage(process.pid,4,ptr(buffer));return Number(buffer[9]!);};
+const server=await startRemoteCacheServerV1({directory:dir,host:"127.0.0.1",port:0,maximumBytes:2**33,maximumEntryBytes:2**28,maximumAgeDays:30,defaultInstance:"main",tokens:{write:"t"},validation:"off",maximumConcurrentRequests:ceiling,startupScan:"await"} as never);
+console.log(JSON.stringify({listening:server.url,pid:process.pid}));
+let peak=0;
+setInterval(()=>{const now=footprint();peak=Math.max(peak,now);console.log(JSON.stringify({sample:true,heap:heapSize(),rss:process.memoryUsage.rss(),footprint:now,peak}));},500);
+process.on("SIGTERM",async()=>{await server.stop();rmSync(dir,{recursive:true,force:true});process.exit(0);});

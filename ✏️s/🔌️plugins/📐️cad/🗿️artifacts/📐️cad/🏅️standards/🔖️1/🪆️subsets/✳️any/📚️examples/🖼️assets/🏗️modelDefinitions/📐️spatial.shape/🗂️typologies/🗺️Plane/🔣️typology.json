@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by surface.plane.", "de": "Typologie, die von surface.plane erzeugt wird." },
     "reuse": { "en": "Typology produced by surface.plane.", "de": "Typologie, die von surface.plane erzeugt wird." }
   },
-  "actions": ["command.finish"],
+  "actions": ["command.finish", "command.addPoint"],
   "interactions": ["surface.plane"],
   "primitiveKinds": ["surface"]
 }

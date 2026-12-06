@@ -301,8 +301,7 @@ pub fn decode_actor_turn_result(result: &semio_framework_actor::TurnResult, sess
 }
 
 /// ⛽️ One generous constant turn budget until the DRR scheduler threads a real per-lane one
-/// through (same honestly-flagged gap `PluginInstanceHandle`'s `RELAY_JOB_BUDGET` already
-/// documents on the host side for jobs — this is its `reactor::poll` turn-budget twin).
+/// through (the `reactor::poll` turn-budget; host jobs are funded by the Kernel-issued actor grant).
 pub const TURN_BUDGET: semio_renderer_wgpu_host_base::RendererTurnLimits = semio_renderer_wgpu_host_base::RendererTurnLimits { fuel: 50_000_000, deadline_us: 100_000, max_effects: 64, max_patch_bytes: 1 << 20, max_frames: 8 };
 
 /// 🎟️ The retained grant one job-replay-log step is funded with: the pages, copy, capacity and release of one operation's state and output payloads (the declared actor bridge grant), shared by the pool and the retained-state recovery close.

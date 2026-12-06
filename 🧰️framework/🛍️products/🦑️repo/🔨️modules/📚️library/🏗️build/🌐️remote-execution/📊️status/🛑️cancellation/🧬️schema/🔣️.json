@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Local remote execution cancellation",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "pathPrefix": "/v1/operations/",
+        "pathSuffix": "/cancel",
+        "maximumBodyBytes": 2097152,
+        "maximumDurationMilliseconds": 30000
+      }
+    },
+    "Target": {
+      "type": "string",
+      "pattern": "^(?:all-stuck|[A-Za-z0-9-]{8,64})$"
+    }
+  }
+}

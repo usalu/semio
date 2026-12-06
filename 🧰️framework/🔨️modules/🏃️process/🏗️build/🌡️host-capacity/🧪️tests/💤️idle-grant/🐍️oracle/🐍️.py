@@ -19,7 +19,7 @@ def charged(case):
         return None
     if grant.get("quiet") or "lentAgeMilliseconds" in grant or grant.get("phase") == "rebuild":
         return None
-    if observed * 10000 >= reserved * rules["observedBasisPoints"]:
+    if observed * 10000 >= reserved * rules.get("releaseBasisPoints", rules["observedBasisPoints"]):
         return None
     long_window = low >= rules["afterMilliseconds"]
     short_window = child is not None and child >= rules["childlessAfterMilliseconds"] and low >= rules["childlessAfterMilliseconds"]

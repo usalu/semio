@@ -1,0 +1,1 @@
+[{"role":"source","current":"a","observed":"b","captured":"a","expected":"stale"},{"role":"source","current":"a","observed":"b","captured":null,"expected":"concurrent"},{"role":"input","current":"a","observed":"b","captured":"a","expected":"concurrent"},{"role":"source","current":"a","observed":"a","captured":"a","expected":"ok"}]

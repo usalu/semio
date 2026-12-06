@@ -105,7 +105,7 @@ pub(crate) mod context {
     /// 🎬️ [`settle_action`] that hands the SETTLED answer back — a framework-reserved verb's events
     /// (`history-changed`, …) are produced by the spawned job, never by the admission.
     pub async fn settle_reserved(instance: &mut VcsApp, admitted: InvocationResult) -> InvocationResult {
-        let settled = semio_plugin::app::settle_framework_reserved_admission(&mut instance.0, admitted).await.expect("framework reserved admission");
+        let settled = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut instance.0, admitted).await.expect("framework reserved admission");
         settle(instance).await;
         settled
     }

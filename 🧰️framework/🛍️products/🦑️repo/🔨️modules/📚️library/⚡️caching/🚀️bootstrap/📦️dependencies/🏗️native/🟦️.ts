@@ -8,7 +8,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { type NativeCallerPhaseV1 } from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import { OwnedCommandFailure } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import { Script, createIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, type ScriptInvocation, findWorkspaceRoot } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { Script, createIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, scriptInvocationEnvironment, type ScriptInvocation, findWorkspaceRoot } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { discoverCargoWorkspaces } from "../../../../🗂️workspaces/🦀️cargo/🟦️.ts";
 import { withRepositoryCargoPreparationV1 } from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
 import { getWorkspaceRoot } from "../../../../🗂️workspaces/🟦️.ts";
@@ -109,7 +110,13 @@ export async function prepareDependencies(kind: string, workspace: string, invoc
 export class NativeDependenciesScript extends Script {
  async run(args:string[]):Promise<void>{
   if(args.length!==1||!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===args[0]))throw new Error("Native dependency synchronization requires one environment and accepts no installer overrides");
-  try{await withRepositoryCargoPreparationV1(findWorkspaceRoot(getWorkspaceRoot()),getWorkspaceRoot(),this.invocation,createIssuedResourceControlV1(this.invocation,"native:dependencies-entry",0),process.env,async(environment,phase,_store,_control,install)=>{
+  return this.runWithControl(args,createIssuedResourceControlV1(this.invocation,"native:dependencies-entry",0));
+ }
+ /** 🎟️ Synchronizes dependencies under the caller's existing phase and cancellation. */
+ async runWithControl(args:string[],control:ResourceLeaseControl):Promise<void>{
+  if(args.length!==1||!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===args[0]))throw new Error("Native dependency synchronization requires one environment and accepts no installer overrides");
+  requireIssuedResourceControlInvocationV1(control,this.invocation);
+  try{await withRepositoryCargoPreparationV1(findWorkspaceRoot(getWorkspaceRoot()),getWorkspaceRoot(),this.invocation,control,scriptInvocationEnvironment(this.invocation,process.env),async(environment,phase,_store,_control,install)=>{
    const kind=args[0]!,installsCargoTools=kind==="wasm"||kind==="trunk"||kind==="browser-wasm";
    const runner:DependencyToolRunner=installsCargoTools?(...request)=>{
     if(request[0]==="cargo"&&request[1][0]==="install")return install(()=>runNativeDependencyToolV1(...request));
@@ -117,6 +124,6 @@ export class NativeDependenciesScript extends Script {
    }:runNativeDependencyToolV1;
    return prepareDependencies(kind,getWorkspaceRoot(),this.invocation,parseCargoPreparationStorageV1(JSON.parse(environment.SEMIO_CARGO_PREPARATION_STORAGE!)),phase,runner,{...environment});
   });}
-  catch(error){this.invocation.control.signal.throwIfAborted();throw error;}
+  catch(error){control.signal.throwIfAborted();throw error;}
  }
 }

@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "lane": {"live": "/w/live", "snapshot": "/c/lane-1"},
+ "paths": [
+  {"name": "a live library file binds to the lane", "mode": "root", "path": "/w/live/lib/a.mjs", "bound": "/c/lane-1/lib/a.mjs"},
+  {"name": "the live root binds to the lane root", "mode": "root", "path": "/w/live", "bound": "/c/lane-1"},
+  {"name": "a path of the lane stays", "mode": "root", "path": "/c/lane-1/lib/a.mjs", "bound": "/c/lane-1/lib/a.mjs"},
+  {"name": "a sibling of the live root stays", "mode": "root", "path": "/w/live-other/a.mjs", "bound": "/w/live-other/a.mjs"},
+  {"name": "a digest run stays live", "mode": "digest", "path": "/w/live/lib/a.mjs", "bound": "/w/live/lib/a.mjs"},
+  {"name": "a run without receipt stays live", "mode": "none", "path": "/w/live/lib/a.mjs", "bound": "/w/live/lib/a.mjs"},
+  {"name": "a run of another workspace root stays live", "mode": "foreign", "path": "/w/live/lib/a.mjs", "bound": "/w/live/lib/a.mjs"}
+ ]
+}

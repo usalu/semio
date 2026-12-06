@@ -7,7 +7,7 @@ use semio_s_plugin_norm_results_config::mutations::NormResultsWindowConfigMutati
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct OraclePayload {
-    index: Option<u32>,
+    id: Option<String>,
 }
 
 #[test]
@@ -17,20 +17,20 @@ fn config_mutation_fixture_matches_serde_and_round_trips() {
     let descriptors = <NormResultsWindowConfigMutation as Mutation<NormResultsWindowConfig>>::DESCRIPTORS;
     assert_eq!(descriptors.len(), 1, "config has exactly one concrete semantic field mutation");
     let descriptor = &descriptors[0];
-    assert_eq!(descriptor.semantic_kind, "change-selected-check-index");
-    assert_eq!(descriptor.text_opcode, Some("change-selected-check-index"));
+    assert_eq!(descriptor.semantic_kind, "change-selected-check-id");
+    assert_eq!(descriptor.text_opcode, Some("change-selected-check-id"));
     assert_eq!(descriptor.binary_tag, Some(0));
     assert!(descriptor.validate().is_ok());
     for case in fixture["cases"].as_array().unwrap() {
         let payload: OraclePayload = serde_json::from_value(case["payload"].clone()).unwrap();
-        let wire = serde_json::json!({ "ChangeSelectedCheckIndex": case["payload"] });
+        let wire = serde_json::json!({ "ChangeSelectedCheckId": case["payload"] });
         let mutation: NormResultsWindowConfigMutation = semio_framework_pack_json::from_json_str(&wire.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-        let base = NormResultsWindowConfig { selected_check_index: serde_json::from_value(case["before"].clone()).unwrap() };
+        let base = NormResultsWindowConfig { selected_check_id: serde_json::from_value(case["before"].clone()).unwrap() };
         let outcome = mutation.diff(&base);
         assert_eq!(!outcome.messages().is_empty(), case["warning"].as_bool().unwrap());
         let next = apply_diff_cold(outcome.diff(), &base).unwrap();
-        assert_eq!(next.selected_check_index, payload.index, "{}", case["id"]);
-        assert_eq!(serde_json::to_value(next.selected_check_index).unwrap(), case["after"]);
+        assert_eq!(next.selected_check_id, payload.id, "{}", case["id"]);
+        assert_eq!(serde_json::to_value(&next.selected_check_id).unwrap(), case["after"]);
         let backwards = mutation.inverse(&base).expect("valid retained mutation inverse fixture");
         let unchanged = !outcome.messages().is_empty();
         assert_eq!(backwards.len(), usize::from(!unchanged), "a no-op has nothing to undo");
@@ -42,13 +42,13 @@ fn config_mutation_fixture_matches_serde_and_round_trips() {
     }
     for payload in fixture["invalid"].as_array().unwrap() {
         assert!(serde_json::from_value::<OraclePayload>(payload.clone()).is_err());
-        let wire = serde_json::json!({ "ChangeSelectedCheckIndex": payload });
+        let wire = serde_json::json!({ "ChangeSelectedCheckId": payload });
         assert!(semio_framework_pack_json::from_json_str::<NormResultsWindowConfigMutation>(&wire.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).is_err());
     }
-    for text in ["snapshot", "selected-check index=5", "unknown-operation"] {
+    for text in ["snapshot", "selected-check id=en1992.a", "unknown-operation"] {
         assert!(NormResultsWindowConfigMutation::parse_op(text).is_err());
     }
-    for wire in ["{}", r#"{"Snapshot":{}}"#, r#"{"SetSelectedCheckIndex":{"index":1}}"#, r#"{"ChangeSelectedCheckIndex":{},"unknown":true}"#] {
+    for wire in ["{}", r#"{"Snapshot":{}}"#, r#"{"SetSelectedCheckId":{"id":"en1992.a"}}"#, r#"{"ChangeSelectedCheckId":{},"unknown":true}"#] {
         assert!(semio_framework_pack_json::from_json_str::<NormResultsWindowConfigMutation>(wire, semio_framework_pack_json::JsonMemberPolicy::Reject).is_err());
     }
     for bytes in [&[][..], &[0][..], &[1][..], &[1, 1][..]] {
@@ -73,18 +73,18 @@ fn config_mutation_fixture_matches_serde_and_round_trips() {
     }
 }
 
-/// 🧾️ The committed `change-selected-check-index` wire witness IS the canonical Rust wire of its aggregate op.
+/// 🧾️ The committed `change-selected-check-id` wire witness IS the canonical Rust wire of its aggregate op.
 #[test]
 fn committed_wire_witness_is_the_canonical_wire() {
-    let witnessed: NormResultsWindowConfigMutation = semio_os_store_test_support::assert_wire_witness(include_str!("../🧫️fixtures/🧬️mutations/☑️change-selected-check-index/🧾️wire-witness/🔣️.mutation.json"));
-    assert_eq!(<NormResultsWindowConfigMutation as Mutation<NormResultsWindowConfig>>::descriptor(&witnessed).semantic_kind, "change-selected-check-index");
-    assert_wire_transition(&witnessed, &serde_json::json!(3));
+    let witnessed: NormResultsWindowConfigMutation = semio_os_store_test_support::assert_wire_witness(include_str!("../🧫️fixtures/🧬️mutations/☑️change-selected-check-id/🧾️wire-witness/🔣️.mutation.json"));
+    assert_eq!(<NormResultsWindowConfigMutation as Mutation<NormResultsWindowConfig>>::descriptor(&witnessed).semantic_kind, "change-selected-check-id");
+    assert_wire_transition(&witnessed, &serde_json::json!("en1992-4.interaction.anc-1"));
 }
 
 fn assert_wire_transition(mutation: &NormResultsWindowConfigMutation, expected: &serde_json::Value) {
-    let base = NormResultsWindowConfig { selected_check_index: Some(17) };
+    let base = NormResultsWindowConfig { selected_check_id: Some("en1992.base".into()) };
     let next = apply_diff_cold(mutation.diff(&base).diff(), &base).unwrap();
-    assert_eq!(serde_json::to_value(next.selected_check_index).unwrap(), *expected);
+    assert_eq!(serde_json::to_value(&next.selected_check_id).unwrap(), *expected);
     let inverse = mutation.inverse(&base).expect("valid retained mutation inverse fixture");
     assert_eq!(inverse.len(), 1);
     assert_eq!(apply_diff_cold(inverse[0].diff(&next).diff(), &next).unwrap(), base);

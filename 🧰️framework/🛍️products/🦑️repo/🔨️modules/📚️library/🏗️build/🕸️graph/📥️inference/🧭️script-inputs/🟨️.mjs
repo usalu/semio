@@ -1340,7 +1340,7 @@ export function genericCommandFallbackInputs(workspaceRoot) {
 }
 
 const sortedJsonV1 = value => Array.isArray(value) ? value.map(sortedJsonV1) : value !== null && typeof value === "object" ? Object.fromEntries(Object.keys(value).filter(key => value[key] !== undefined).sort().map(key => [key, sortedJsonV1(value[key])])) : value;
-const closureHandleSymbolV1 = Symbol.for("semio.closure.handle"), knownClosureRecipesV1 = createBoundedCacheV1({ name: "inference:closure-recipes", maxEntries: 262144, maxBytes: 67108864, sizeOf: recipe => 128 + JSON.stringify(recipe).length });
+const closureHandleSymbolV1 = Symbol.for("semio.closure.handle"), knownClosureRecipesV1 = createBoundedCacheV1({ name: "inference:closure-recipes", maxEntries: INFERENCE_LIMITS_V1.closureRecipeCacheEntries, maxBytes: INFERENCE_LIMITS_V1.closureRecipeCacheBytes, sizeOf: recipe => 128 + JSON.stringify(recipe).length });
 
 /** 📋️ The recipe a symbolic list was made from, by its key. */
 export function closureRecipeByKeyV1(key) { const recipe = knownClosureRecipesV1.get(key); if (!recipe) throw refuseBuildV1("invalid", "closure.key-unknown", { key }); return recipe; }
@@ -1387,8 +1387,8 @@ let closureEntriesV1 = closureEntryCacheV1(INFERENCE_LIMITS_V1.closureEntryCache
 const closureScriptsV1 = createBoundedCacheV1({ name: "inference:closure-scripts", maxEntries: 16, maxBytes: 16 }),
   closureStoresV1 = createBoundedCacheV1({ name: "inference:closure-stores", maxEntries: 16, maxBytes: 16 }),
   closureInflightV1 = createBoundedCacheV1({ name: "inference:closure-inflight", maxEntries: 4096, maxBytes: 4096 }),
-  closureFailuresV1 = createBoundedCacheV1({ name: "inference:closure-failures", maxEntries: 1024, maxBytes: 1024 }),
-  knownClosureInputsV1 = createBoundedCacheV1({ name: "inference:closure-inputs", maxEntries: 65536, maxBytes: 67108864, sizeOf: inputs => 128 + JSON.stringify(inputs).length });
+  closureFailuresV1 = createBoundedCacheV1({ name: "inference:closure-failures", maxEntries: INFERENCE_LIMITS_V1.closureFailureCacheEntries, maxBytes: INFERENCE_LIMITS_V1.closureFailureCacheBytes }),
+  knownClosureInputsV1 = createBoundedCacheV1({ name: "inference:closure-inputs", maxEntries: INFERENCE_LIMITS_V1.closureInputCacheEntries, maxBytes: INFERENCE_LIMITS_V1.closureInputCacheBytes, sizeOf: inputs => 128 + JSON.stringify(inputs).length });
 
 const closureCountsV1 = { derived: 0, loaded: 0, stale: 0, checked: 0, stamped: 0, stampsKept: 0, fetched: 0, reasked: 0, reaskFailed: 0, reaskEqual: 0, reaskDifferent: 0 };
 /** 🔢️ How many closure entries this process derived, loaded from the durable store, found stale there and verified row by row (once per discovery pass, however many owners ask) since the last reset. */
@@ -1398,7 +1398,7 @@ export function closureEntryCountsV1() { return { ...closureCountsV1 }; }
 export function closureEntriesWithLayersV1() { return closureEntriesV1.keys().filter(key => closureEntriesV1.peek(key)?.layers !== undefined).length; }
 const closureEntryBytesV1 = entry => JSON.stringify([entry.value, entry.rows]).length + closureLayerChargeV1(entry.layers);
 const closureSidecarV1 = layers => ({ facts: layers.map(layer => walkFactsV1.get(layer) ?? null) });
-const walkFactsByDigestV1 = createBoundedCacheV1({ name: "inference:closure-walk-facts", maxEntries: 65536, maxBytes: 65536 }), layerListsV1 = new WeakMap();
+const walkFactsByDigestV1 = createBoundedCacheV1({ name: "inference:closure-walk-facts", maxEntries: INFERENCE_LIMITS_V1.closureWalkFactCacheEntries, maxBytes: INFERENCE_LIMITS_V1.closureWalkFactCacheBytes }), layerListsV1 = new WeakMap();
 /** 🌱️ Hands the derived facts of a derived entry's layers to the digest table before the entry drops its parsed arrays, so the stored shape answers the same questions. */
 const seedLayerDigestsV1 = entry => entry.layers.forEach((layer, at) => {
   const digest = entry.digests[at], fact = walkFactsV1.get(layer);
@@ -1466,7 +1466,7 @@ const closureStoreOfV1 = workspaceRoot => {
 };
 
 /** 🚚️ The closure entries of a project record as portable bundles and back: `export` walks the recipes a record names and the shared entries their values refer to and answers the bundles the durable store holds (an entry the store lacks is simply not exported), `import` stores the bundles of another machine in the durable store of this workspace, unless an entry of that recipe is already there; a bundle whose recipe does not hash to its key is refused. Every consumer verifies an entry's rows against its own tree, so a wrong bundle costs a derivation and never a wrong graph. */
-const closureBundlesV1 = createBoundedCacheV1({ name: "inference:closure-bundles", maxEntries: 512, maxBytes: INFERENCE_LIMITS_V1.closureBundleCacheBytes, sizeOf: row => INFERENCE_LIMITS_V1.closureEntryBaseBytes + INFERENCE_LIMITS_V1.closureEntryRowBytes * (row.bundle.rows.length + row.layerCount) });
+const closureBundlesV1 = createBoundedCacheV1({ name: "inference:closure-bundles", maxEntries: INFERENCE_LIMITS_V1.closureBundleCacheEntries, maxBytes: INFERENCE_LIMITS_V1.closureBundleCacheBytes, sizeOf: row => INFERENCE_LIMITS_V1.closureEntryBaseBytes + INFERENCE_LIMITS_V1.closureEntryRowBytes * (row.bundle.rows.length + row.layerCount) });
 /** 🌊️ The entry of a store as a bundle whose layers are read from the store one at a time while it is iterated: nothing of the layers is held, however many there are. */
 const lazyBundleV1 = (store, entry) => ({ version: 1, recipe: entry.recipe, value: entry.value, rows: entry.rows, sidecar: entry.sidecar, layers: { [Symbol.iterator]: () => store.layersSync(entry.digests) } });
 const TRAVEL_DIGEST_V1 = /^[0-9a-f]{64}$/u;

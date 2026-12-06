@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by curve.interpolate-curve.", "de": "Typologie, die von curve.interpolate-curve erzeugt wird." },
     "reuse": { "en": "Typology produced by curve.interpolate-curve.", "de": "Typologie, die von curve.interpolate-curve erzeugt wird." }
   },
-  "actions": ["command.finish"],
+  "actions": ["command.finish", "command.addPoint"],
   "interactions": ["curve.interpolateCurve"],
   "primitiveKinds": ["curve"]
 }

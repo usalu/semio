@@ -1,0 +1,30 @@
+{
+  "maximumBytes": 134217728,
+  "writeBytes": 4194304,
+  "queries": [
+    {
+      "path": ".",
+      "capacity": "volume",
+      "cancelled": false,
+      "result": "observed"
+    },
+    {
+      "path": ".",
+      "capacity": "below-used",
+      "cancelled": false,
+      "result": "unknown"
+    },
+    {
+      "path": ".",
+      "capacity": "volume",
+      "cancelled": true,
+      "result": "unknown"
+    },
+    {
+      "path": "unmounted-child",
+      "capacity": "volume",
+      "cancelled": false,
+      "result": "unknown"
+    }
+  ]
+}

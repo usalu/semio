@@ -1,6 +1,9 @@
 import{test,expect}from"bun:test";
 import Ajv from"ajv";
 import{mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync}from"node:fs";
+import{spawnSync}from"node:child_process";
+import{tmpdir}from"node:os";
+import{pathToFileURL}from"node:url";
 import{dirname,join,resolve,sep}from"node:path";
 import{captureOwnedCommandV1}from"../../../🎛️owned-execution/🟦️.ts";
 import{testScratchRootV1}from"../../🏖️sandbox/🟦️.ts";
@@ -161,4 +164,28 @@ test("a checkout scratch whose parent leaves no room for a short sandbox root yi
   const parent=processTestScratchParentV1(deep,scratch),layout=readTestSandboxProtocolV1().layout;
   expect(parent===undefined||parent.length+layout.sessionRootCharacters+layout.idCharacters+2<=layout.maximumRootLength,deep+" "+scratch+": a sandbox root below the scratch parent never passes the declared maximum").toBe(true);
  }
+});
+
+/** 🧼️ A function suite whose own process prints a test banner, run in a child under the machine flag; the child imports the output contract and the suite runner by file URL and writes the result document last. */
+const resultStreamChildV1=(root:string):string=>[
+ 'const{installOutputContractV1,writeResultLineV1}=await import('+JSON.stringify(pathToFileURL(resolve(import.meta.dir,"../../../🏗️build/📤️output/🟦️.ts")).href)+');',
+ 'const{createScriptProcessEnvelope,withScriptProcessEnvelope}=await import('+JSON.stringify(pathToFileURL(resolve(import.meta.dir,"../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts")).href)+');',
+ 'const{runProcessTestSuiteV1}=await import('+JSON.stringify(pathToFileURL(resolve(import.meta.dir,"../🏃️run/🟦️.ts")).href)+');',
+ 'installOutputContractV1(["--json"]);',
+ 'const table={version:1,suites:[{id:"fn",budgetMs:60000,typecheck:"none",function:{module:"suite.ts",export:"run"}}],codeSuites:[],helpers:[]};',
+ 'await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"suites",maximumElapsedMilliseconds:120000},{owner:"suites"},Date.now()),async invocation=>{await runProcessTestSuiteV1({invocation,root:'+JSON.stringify(root)+',checkout:'+JSON.stringify(root)+',table,suite:"fn",owner:"suites",output:'+JSON.stringify(join(root,"out"))+',environment:{...process.env}});});',
+ 'writeResultLineV1(JSON.stringify({version:1,status:"passed"}));'
+].join("\n");
+
+test("a function suite run under the machine flag leaves the standard output as exactly the result document: the banner of the process it starts goes to the diagnostic stream, read back by an independent Python reader",()=>{
+ const root=mkdtempSync(join(tmpdir(),"semio-result-stream-"));
+ try{
+  writeFileSync(join(root,"suite.ts"),'export async function run(){console.log("bun test v0.0.0 (banner)");process.stdout.write("second line\\n");}\n');
+  const run=spawnSync(process.execPath,["-e",resultStreamChildV1(root),"--","--json"],{encoding:"utf8",env:{...process.env,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},timeout:110000});
+  expect(run.status,run.stderr).toBe(0);
+  expect(JSON.parse(run.stdout)).toEqual({version:1,status:"passed"});
+  expect(run.stderr).toContain("bun test v0.0.0 (banner)");expect(run.stderr).toContain("second line");
+  const reader=spawnSync(python(),["-I","-c","import json,sys\ndata=sys.stdin.read()\ntry:\n json.loads(data);print(json.dumps({'pure':True}))\nexcept ValueError:\n print(json.dumps({'pure':False}))"],{input:run.stdout,encoding:"utf8"});
+  expect(reader.status,reader.stderr).toBe(0);expect(JSON.parse(reader.stdout)).toEqual({pure:true});
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

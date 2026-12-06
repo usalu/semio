@@ -3,7 +3,7 @@ import { testLevelBudgetMs } from "../../../../../../🔨️modules/🏃️proce
 import { REPO_TEST_DOMAIN_REL, REPO_TEST_RUST_PACKAGE_REL, REPO_TEST_PYTHON_HOST_REL, REPO_TEST_DOTNET_PACKAGE_REL, type MaterializedHost } from "../../🧱️contract/🟦️.ts";
 import { type Implementation, type TestRole } from "@semio-tech/framework/test/adapter";
 import { type DiscoveredCase, type OracleHostPackage, agentCacheRoot, digest, loadOracleRegistry, markOutputDir, markRunComplete, oracleHostModule, oracleHostPackagesFor, subjectHostPackagesFor, testCacheDir, testTaxonomy } from "../../📦️packages/🟦️typescript/🟦️.ts";
-import { provisionedPythonV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
+import { provisionedPythonV1, pythonEnvironmentMissingV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
 import { runProbe } from "@semio-tech/repo-lib/process";
 import { writeCanonicalGoWorkspaceOverlay } from "@semio-tech/repo-lib/testing";
 import { rustSubjectPackage } from "../../🕸️dependencies/🟨️.mjs";
@@ -179,9 +179,14 @@ export function materializeGoHost(repoRoot: string, discovered: DiscoveredCase, 
 
 /** 🐍️ The interpreter oracle hosts are provisioned from: `SEMIO_PYTHON`, else the interpreter of the locked workspace
  * environment `repo dependencies ensure` synchronizes (the only one guaranteed to satisfy `pyproject.toml`'s
- * `requires-python`), else the `python3` on `PATH`. */
+ * `requires-python` and the locked oracle libraries). A checkout that declares that environment but has not synchronized it
+ * since its manifest or lock changed has NO oracle interpreter: falling back to the system `python3` would silently drop every oracle
+ * result, so it throws; only a checkout without a locked environment uses the `python3` on `PATH`. */
 export function oracleHostPython(repoRoot: string): string {
-  return process.env.SEMIO_PYTHON || provisionedPythonV1(repoRoot) || "python3";
+  const interpreter = process.env.SEMIO_PYTHON || provisionedPythonV1(repoRoot, "workspace", false);
+  if (interpreter) return interpreter;
+  if (pythonEnvironmentMissingV1(repoRoot)) throw new Error("the locked Python environment of pyproject.toml and uv.lock is not synchronized: run `repo dependencies ensure` (or set SEMIO_PYTHON) so the oracle host uses the locked libraries instead of the system python3");
+  return "python3";
 }
 
 /**
@@ -306,7 +311,8 @@ export function pythonHostArguments(hostPath: string, planPath: string, outPath:
 export function materializePythonHost(repoRoot: string, discovered: DiscoveredCase, role: TestRole, planPath: string, outPath: string): MaterializedHost {
   const dir = hostDirFor(repoRoot, discovered, role, "python");
   const declared = contributedOraclePackages(repoRoot, discovered, "python");
-  const { interpreter, problems } = provisionPythonInterpreter(repoRoot, oracleHostPython(repoRoot), declared);
+  const base = ((): string | Error => { try { return oracleHostPython(repoRoot); } catch (error) { return error as Error; } })();
+  const { interpreter, problems } = base instanceof Error ? { interpreter: "python3", problems: [`python oracle host: ${base.message}`] } : provisionPythonInterpreter(repoRoot, base, declared);
   const localPaths = declared.filter((entry) => entry.path !== undefined).map((entry) => join(repoRoot, entry.path!));
   return {
     command: interpreter,

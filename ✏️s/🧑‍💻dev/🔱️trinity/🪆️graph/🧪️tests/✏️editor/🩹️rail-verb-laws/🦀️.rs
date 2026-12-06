@@ -70,7 +70,7 @@ async fn a_rail_patch_nodes_is_undone_and_redone_as_one_local_edit() {
 /// does: admission, its reserved job, then the typed publication.
 async fn framework_verb(app: &mut JackTestApp, action: &str,cx:&mut semio_framework_job::StepContext<'_>) {
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app,action,None,&meta("local"),&mut semio_plugin::artifact_app_laws::fixture_identity(),cx,jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy().close).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap_or_else(|fault| panic!("{action} reserved job: {fault:?}"));
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap_or_else(|fault| panic!("{action} reserved job: {fault:?}"));
     artifact_app_laws::settle_registered_typed_operation(&mut app.app, JACK_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(),cx).await.unwrap_or_else(|fault| panic!("{action} publication: {fault:?}"));
 }
 

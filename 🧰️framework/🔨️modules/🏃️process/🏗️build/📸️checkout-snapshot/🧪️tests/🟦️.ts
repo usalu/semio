@@ -7,6 +7,7 @@ import {tmpdir} from "node:os";
 import {dirname,join,resolve,sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
+import {concurrentEditV1} from "../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {depInfoSourcesV1,usedRelativeV1} from "../../📋️used-record/🟦️.ts";
 import {makeTestTreeWritableV1,testPythonV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import {registeredToolExecutableV1} from "../../../🧰️tools/🏃️run/🟦️.ts";
@@ -15,10 +16,13 @@ import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import canonical from "./canonical-order.json" with {type:"json"};
 import warm from "./warm-reuse.json" with {type:"json"};
+import exclusiveStage from "./exclusive-stage.json" with {type:"json"};
+import topology from "./topology.json" with {type:"json"};
+import retainedBunLock from "./retained-bun-lock.json" with {type:"json"};
 
-const python=testPythonV1(),protocol=checkoutSnapshotProtocolV1(),environment={SEMIO_LANGUAGE:"en"};
+const python=testPythonV1(),protocol=checkoutSnapshotProtocolV1(),environment:Record<string,string>={SEMIO_LANGUAGE:"en"};
 let sandbox="";
-beforeAll(()=>{sandbox=realpathSync(mkdtempSync(join(tmpdir(),"cs-")));});
+beforeAll(()=>{sandbox=realpathSync(mkdtempSync(join(tmpdir(),"cs-")));environment.SEMIO_LAND_CACHE=join(sandbox,"base");});
 afterAll(()=>{makeTestTreeWritableV1(sandbox);rmSync(sandbox,{recursive:true,force:true});});
 
 const quiet:NonNullable<CheckoutSnapshotRequestV1["observation"]>={now:()=>Date.now()+60_000,sleep:async()=>{},sleepSync:()=>{},onRetry:()=>{},onSettle:()=>{}};
@@ -80,7 +84,7 @@ test("warm reuse matches an independent seal and falls back for distinct source 
   if(vector.kind==="excluded-link")symlinkSync("../src/main",join(live,warm.generatedLink));
   if(vector.kind==="empty-directory")mkdirSync(join(live,"src","empty"));
   if(vector.kind==="retained-extra")write(before.root,"undocumented","extra");
-  rmSync(join(checkoutSnapshotBaseV1(live,state),protocol.holdersName),{recursive:true,force:true});
+  rmSync(join(checkoutSnapshotBaseV1(live,environment),protocol.holdersName),{recursive:true,force:true});
   const after=await capture(live,state,options);
   expect([vector.kind,after.attempts!==0,after.digest===before.digest]).toEqual([vector.kind,vector.copy,vector.sameDigest]);
   expect(independent(after.root).digest).toBe(after.digest);
@@ -94,13 +98,13 @@ test("warm verification and actual retirement cannot cross; cancellation leaves 
  const live=fresh("warm-race"),state=fresh("state");
  write(live,warm.entry,warm.startingBytes);
  const first=await capture(live,state,{fileObserver:physicalObserver});
- rmSync(join(checkoutSnapshotBaseV1(live,state),protocol.holdersName),{recursive:true,force:true});
+ rmSync(join(checkoutSnapshotBaseV1(live,environment),protocol.holdersName),{recursive:true,force:true});
  let pruned=false;
  const during=await capture(live,state,{fileObserver:root=>({maximumFiles:2,async read(paths,signal){
   if(!pruned){
    pruned=true;
-   const child=Bun.spawn([process.execPath,fileURLToPath(new URL("./prune-probe.ts",import.meta.url)),live,state],{cwd:live,stdout:"pipe",stderr:"pipe"});
-   const [status,out,err]=await Promise.all([child.exited,child.stdout.text(),child.stderr.text()]);
+   const child=Bun.spawn([process.execPath,fileURLToPath(new URL("./prune-probe.ts",import.meta.url)),live,state],{cwd:live,env:{...process.env,...environment},stdout:"pipe",stderr:"pipe"});
+   const [status,out,err]=await Promise.all([child.exited,new Response(child.stdout).text(),new Response(child.stderr).text()]);
    expect(status,err).toBe(0);
    expect(JSON.parse(out)).toEqual([]);
    expect(existsSync(first.root)).toBe(true);
@@ -111,9 +115,9 @@ test("warm verification and actual retirement cannot cross; cancellation leaves 
  const stop=new AbortController();
  await expect(capture(live,state,{signal:stop.signal,fileObserver:()=>({maximumFiles:1,async read(){
   stop.abort(Error("stop warm observation"));
-  stop.signal.throwIfAborted();
+  throw stop.signal.reason;
  }})})).rejects.toThrow("stop warm observation");
- expect(readdirSync(checkoutSnapshotBaseV1(live,state)).filter(name=>name.startsWith(".t"))).toEqual([]);
+ expect(readdirSync(checkoutSnapshotBaseV1(live,environment)).filter(name=>name.startsWith(".t"))).toEqual([]);
 });
 
 test("same-size live edits with mtime restored after their hashes were read force a new capture",async()=>{
@@ -176,14 +180,14 @@ test("the language-agnostic fixture yields its recorded rows, digest and id, and
  expect(snapshot.files).toBe(expected.files);
  expect(snapshot.links).toBe(expected.links);
  expect(snapshot.bytes).toBe(expected.bytes);
- expect(snapshot.root).toBe(join(checkoutSnapshotBaseV1(live,state),snapshot.id));
+ expect(snapshot.root).toBe(join(checkoutSnapshotBaseV1(live,environment),snapshot.id));
  expect(snapshot.root.length).toBeLessThanOrEqual(protocol.maximumRootCharacters);
  expect(checkoutRowsDigestV1(rows)).toBe(snapshot.digest);
  for(const row of fixture.tree.files)expect(readFileSync(join(snapshot.root,row.path))).toEqual(Buffer.from(bytesOf(row)));
  expect(lstatSync(join(snapshot.root,"alias.txt")).isSymbolicLink()).toBe(true);
  if(process.platform!=="win32")for(const row of fixture.tree.files)expect(lstatSync(join(snapshot.root,row.path)).mode&0o222).toBe(0);
  if(python){const answer=independent(snapshot.root);expect(answer.digest).toBe(snapshot.digest);expect(answer.text).toBe(checkoutRowsTextV1(rows));}
- expect(readdirSync(checkoutSnapshotBaseV1(live,state)).filter(name=>!name.startsWith(".")).sort()).toEqual([snapshot.id]);
+ expect(readdirSync(checkoutSnapshotBaseV1(live,environment)).filter(name=>!name.startsWith(".")).sort()).toEqual([snapshot.id]);
  expect(JSON.parse(readFileSync(join(snapshot.root,protocol.receiptName),"utf8"))).toEqual({version:1,origin:live,digest:snapshot.digest,files:snapshot.files,links:snapshot.links,bytes:snapshot.bytes,selection:{entries:readdirSync(live).sort(),omitGeneratedOutputLinks:false}});
 });
 
@@ -242,7 +246,7 @@ test("a cancelled capture rejects and leaves no directory behind",async()=>{
  const live=fresh("cancel"),state=fresh("state"),controller=new AbortController();
  fixtureTree(live);
  await expect(capture(live,state,{signal:controller.signal,afterCopy:()=>{controller.abort(Error("stop"));}})).rejects.toThrow("stop");
- expect(readdirSync(checkoutSnapshotBaseV1(live,state))).toEqual([]);
+ expect(readdirSync(checkoutSnapshotBaseV1(live,environment))).toEqual([]);
 });
 
 test("node_modules stay links to the live packages, the state directory is never copied and the environment names the root and the live state",async()=>{
@@ -260,10 +264,17 @@ test("node_modules stay links to the live packages, the state directory is never
 });
 
 test("a root longer than the declared maximum is refused in both languages",async()=>{
- const live=fresh("long"),state=join(fresh("deep"),"x".repeat(protocol.maximumRootCharacters));
+ const live=fresh("long"),state=fresh("state"),long={...environment,SEMIO_LAND_CACHE:join(fresh("deep"),"x".repeat(protocol.maximumRootCharacters))};
  write(live,"a","a");
- await expect(capture(live,state)).rejects.toThrow(/characters/u);
- await expect(capture(live,state,{environment:{SEMIO_LANGUAGE:"de"}})).rejects.toThrow(/Zeichen/u);
+ await expect(capture(live,state,{environment:long})).rejects.toThrow(/characters/u);
+ await expect(capture(live,state,{environment:{...long,SEMIO_LANGUAGE:"de"}})).rejects.toThrow(/Zeichen/u);
+});
+
+
+test("the default snapshot captures and seals the authored Bun lock",async()=>{
+ expect(new Ajv().validate({type:"object",additionalProperties:false,required:["version","lock","changed"],properties:{version:{const:1},lock:{type:"string"},changed:{type:"string"}}},retainedBunLock)).toBe(true);
+ const live=fresh("bun-lock"),state=fresh("state");write(live,"package.json","{}\n");write(live,"bun.lock",retainedBunLock.lock);const snapshot=await captureCheckoutSnapshotV1({workspace:live,state,environment,observation:quiet,retention:{minimumFreeBytes:0}}),rows=await readCheckoutSnapshotRowsV1(snapshot.root);
+ expect(readFileSync(join(snapshot.root,"bun.lock"),"utf8")).toBe(retainedBunLock.lock);expect(rows.get("bun.lock")).toBe(createHash("sha256").update(retainedBunLock.lock).digest("hex"));expect(independent(snapshot.root).digest).toBe(snapshot.digest);write(live,"bun.lock",retainedBunLock.changed);expect(readFileSync(join(snapshot.root,"bun.lock"),"utf8")).toBe(retainedBunLock.lock);const changed=await captureCheckoutSnapshotV1({workspace:live,state,environment,observation:quiet,retention:{minimumFreeBytes:0}});expect(changed.digest).not.toBe(snapshot.digest);
 });
 
 test("only the declared closure of root entries is captured by default",async()=>{
@@ -276,33 +287,33 @@ test("only the declared closure of root entries is captured by default",async()=
 test("a snapshot a live process holds is never removed, whatever the cap or the free floor says; a dead holder protects nothing",async()=>{
  const live=fresh("hold"),state=fresh("state"),ids:string[]=[];
  for(let step=0;step<3;step++){write(live,"a.txt","v"+step);const snapshot=await capture(live,state);ids.push(snapshot.id);const used=new Date(Date.now()-(3-step)*60_000);utimesSync(join(snapshot.root,protocol.receiptName),used,used);}
- const base=checkoutSnapshotBaseV1(live,state);
+ const base=checkoutSnapshotBaseV1(live,environment);
  rmSync(join(base,protocol.holdersName),{recursive:true,force:true});
- await holdCheckoutSnapshotV1(live,ids[0]!,state,process.pid);
- const removed=await pruneCheckoutSnapshotsV1({workspace:live,state,retained:0,maximumTotalBytes:0,minimumFreeBytes:Number.MAX_SAFE_INTEGER,free:()=>0});
+ await holdCheckoutSnapshotV1(live,ids[0]!,environment,process.pid);
+ const removed=await pruneCheckoutSnapshotsV1({workspace:live,state,environment,retained:0,maximumTotalBytes:0,minimumFreeBytes:Number.MAX_SAFE_INTEGER,free:()=>0});
  expect([...removed].sort()).toEqual([ids[1]!,ids[2]!].sort());
  expect(readdirSync(base).filter(name=>!name.startsWith("."))).toEqual([ids[0]!]);
  const holders=join(base,protocol.holdersName,ids[0]!);
  writeFileSync(join(holders,"2147483646"),"");
- await pruneCheckoutSnapshotsV1({workspace:live,state});
+ await pruneCheckoutSnapshotsV1({workspace:live,state,environment});
  expect(readdirSync(holders)).toEqual([String(process.pid)]);
 });
 
 test("the free-space floor and the byte cap remove unprotected snapshots oldest first, with no age protection",async()=>{
  const live=fresh("floor"),state=fresh("state"),ids:string[]=[];
- for(let step=0;step<4;step++){write(live,"a.txt","v"+step);const snapshot=await captureCheckoutSnapshotV1({workspace:live,state,environment,observation:quiet,retention:{minimumFreeBytes:0,retained:10},entries:["a.txt"]});ids.push(snapshot.id);const used=new Date(Date.now()-(4-step)*60_000);utimesSync(join(snapshot.root,protocol.receiptName),used,used);rmSync(join(checkoutSnapshotBaseV1(live,state),protocol.holdersName),{recursive:true,force:true});}
+ for(let step=0;step<4;step++){write(live,"a.txt","v"+step);const snapshot=await captureCheckoutSnapshotV1({workspace:live,state,environment,observation:quiet,retention:{minimumFreeBytes:0,retained:10},entries:["a.txt"]});ids.push(snapshot.id);const used=new Date(Date.now()-(4-step)*60_000);utimesSync(join(snapshot.root,protocol.receiptName),used,used);rmSync(join(checkoutSnapshotBaseV1(live,environment),protocol.holdersName),{recursive:true,force:true});}
  const readings=[0,50,200];
- const removed=await pruneCheckoutSnapshotsV1({workspace:live,state,retained:10,maximumTotalBytes:Number.MAX_SAFE_INTEGER,minimumFreeBytes:100,free:()=>readings.shift()!});
+ const removed=await pruneCheckoutSnapshotsV1({workspace:live,state,environment,retained:10,maximumTotalBytes:Number.MAX_SAFE_INTEGER,minimumFreeBytes:100,free:()=>readings.shift()!});
  expect(removed).toEqual([ids[0]!,ids[1]!]);
- expect(readdirSync(checkoutSnapshotBaseV1(live,state)).filter(name=>!name.startsWith(".")).sort()).toEqual([ids[2]!,ids[3]!].sort());
- const capped=await pruneCheckoutSnapshotsV1({workspace:live,state,retained:10,maximumTotalBytes:1,minimumFreeBytes:0,free:()=>Number.MAX_SAFE_INTEGER});
+ expect(readdirSync(checkoutSnapshotBaseV1(live,environment)).filter(name=>!name.startsWith(".")).sort()).toEqual([ids[2]!,ids[3]!].sort());
+ const capped=await pruneCheckoutSnapshotsV1({workspace:live,state,environment,retained:10,maximumTotalBytes:1,minimumFreeBytes:0,free:()=>Number.MAX_SAFE_INTEGER});
  expect(capped).toEqual([ids[2]!,ids[3]!]);
 });
 
 test("a dead capture's stage directory is removed, a live one is kept",async()=>{
- const live=fresh("stage"),state=fresh("state"),base=checkoutSnapshotBaseV1(live,state);
+ const live=fresh("stage"),state=fresh("state"),base=checkoutSnapshotBaseV1(live,environment);
  mkdirSync(join(base,".t2147483646-dead"),{recursive:true});mkdirSync(join(base,".t"+process.pid+"-live"),{recursive:true});mkdirSync(join(base,".told-legacy"),{recursive:true});
- await pruneCheckoutSnapshotsV1({workspace:live,state});
+ await pruneCheckoutSnapshotsV1({workspace:live,state,environment});
  expect(readdirSync(base).sort()).toEqual([".t"+process.pid+"-live"]);
 });
 
@@ -316,7 +327,7 @@ test("a named step reuses its snapshot only for the live owner that recorded it,
  const fresher=await capture(live,state,{step:"queue:x",owner,fresh:true});
  expect(fresher.digest).not.toBe(first.digest);
  expect((await capture(live,state,{step:"queue:x",owner})).root).toBe(fresher.root);
- await forgetCheckoutSnapshotStepV1(live,"queue:x",state);
+ await forgetCheckoutSnapshotStepV1(live,"queue:x",environment);
  write(live,"a.txt","three");
  expect((await capture(live,state,{step:"queue:x",owner})).digest).not.toBe(fresher.digest);
 });
@@ -325,7 +336,7 @@ test("a reused PID cannot reuse the previous checkout step",async()=>{
  const live=fresh("reused-owner"),state=fresh("state"),owner=process.pid,witness=fixture.reusedOwner;
  write(live,witness.path,witness.before);
  const first=await capture(live,state,{step:"reused",owner});
- const file=join(checkoutSnapshotBaseV1(live,state),protocol.stepPrefix+"reused");
+ const file=join(checkoutSnapshotBaseV1(live,environment),protocol.stepPrefix+"reused");
  const record=JSON.parse(readFileSync(file,"utf8")) as {id:string;owner:number;ownerStartMs?:number};
  writeFileSync(file,JSON.stringify({...record,ownerStartMs:witness.previousStartMs}));
  write(live,witness.path,witness.after);
@@ -342,7 +353,7 @@ test("a reused PID cannot reuse the previous checkout step",async()=>{
 });
 
 test("a step mapping never outlives its owner or crosses owners, and a step without an owner is never reused",async()=>{
- const live=fresh("owner"),state=fresh("state"),base=checkoutSnapshotBaseV1(live,state);
+ const live=fresh("owner"),state=fresh("state"),base=checkoutSnapshotBaseV1(live,environment);
  write(live,"a.txt","one");
  const first=await capture(live,state,{step:"s",owner:process.pid});
  write(live,"a.txt","two");
@@ -358,7 +369,7 @@ test("a step mapping never outlives its owner or crosses owners, and a step with
  writeFileSync(join(base,protocol.stepPrefix+"gone"),JSON.stringify({id:recorded.id,owner:dead}));
  writeFileSync(join(base,protocol.stepPrefix+"legacy"),recorded.id);
  writeFileSync(join(base,protocol.stepPrefix+"mine"),JSON.stringify({id:recorded.id,owner:process.pid}));
- await pruneCheckoutSnapshotsV1({workspace:live,state,retained:10,minimumFreeBytes:0,maximumTotalBytes:Number.MAX_SAFE_INTEGER});
+ await pruneCheckoutSnapshotsV1({workspace:live,state,environment,retained:10,minimumFreeBytes:0,maximumTotalBytes:Number.MAX_SAFE_INTEGER});
  expect(readdirSync(base).filter(name=>name.startsWith(protocol.stepPrefix)).sort()).toEqual([protocol.stepPrefix+"mine",protocol.stepPrefix+"s"].sort());
 });
 
@@ -422,12 +433,80 @@ test("a build inside the snapshot compiles the captured bytes although the live 
  expect(after.digest).not.toBe(snapshot.digest);
 },180_000);
 
+test("generations below the retired location of the machine state are retired by the same prune and a held one stays",async()=>{
+ const live=fresh("retired"),state=fresh("state"),legacy=join(state,protocol.retiredDirectories[0]!),old="0123456789ab",held="ba9876543210";
+ for(const id of [old,held])write(join(legacy,id),"a.txt","a");
+ write(join(legacy,protocol.holdersName,held),String(process.pid),"");
+ const removed=await pruneCheckoutSnapshotsV1({workspace:live,state,environment,minimumFreeBytes:0});
+ expect(removed).toEqual([old]);expect(existsSync(join(legacy,old))).toBe(false);expect(existsSync(join(legacy,held))).toBe(true);
+ expect(protocol.directory).toBe("c");expect(checkoutSnapshotBaseV1(live,environment).startsWith(resolve(environment.SEMIO_LAND_CACHE!,"o"))).toBe(true);
+});
+
 test("a directory is a snapshot of a workspace by its place alone",()=>{
- const origin=fresh("place"),state=join(origin,".cache"),other=fresh("other");
- const valid=join(state,"s","0123456789ab");
- expect(checkoutSnapshotOfV1(valid,origin,state)).toBe(true);
- expect(checkoutSnapshotOfV1(join(valid,"sub"),origin,state)).toBe(false);
- expect(checkoutSnapshotOfV1(join(state,"s","xyz"),origin,state)).toBe(false);
- expect(checkoutSnapshotOfV1(join(other,".cache","s","0123456789ab"),origin,state)).toBe(false);
- expect(checkoutSnapshotOfV1(origin,origin,state)).toBe(false);
+ const origin=fresh("place"),other=fresh("other"),base=checkoutSnapshotBaseV1(origin,environment),valid=join(base,"0123456789ab");
+ expect(checkoutSnapshotOfV1(valid,origin,environment)).toBe(true);
+ expect(checkoutSnapshotOfV1(join(valid,"sub"),origin,environment)).toBe(false);
+ expect(checkoutSnapshotOfV1(join(base,"xyz"),origin,environment)).toBe(false);
+ expect(checkoutSnapshotOfV1(join(checkoutSnapshotBaseV1(other,environment),"0123456789ab"),origin,environment)).toBe(false);
+ expect(checkoutSnapshotOfV1(origin,origin,environment)).toBe(false);
+});
+
+
+
+const topologyOracle = `import json,os,sys
+root=sys.argv[1]
+result=[]
+for base,dirs,files in os.walk(root,followlinks=False):
+ for name in sorted(dirs):
+  path=os.path.join(base,name)
+  result.append(os.path.relpath(path,root).replace(os.sep,"/")+("" if os.path.islink(path) else "/"))
+ for name in sorted(files):
+  path=os.path.relpath(os.path.join(base,name),root).replace(os.sep,"/")
+  if path not in (".snapshot.json",".snapshot.rows"):result.append(path)
+print(json.dumps(sorted(result)))`;
+const physicalRoster=(root:string):string[]=>{const out=Bun.spawnSync([python!,"-I","-c",topologyOracle,root]);expect(out.exitCode,out.stderr.toString()).toBe(0);return JSON.parse(out.stdout.toString());};
+
+test("the topology transition fixture obeys its independent schema",()=>{
+ const validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/TopologyFixture"});
+ expect(validate(topology),JSON.stringify(validate.errors)).toBe(true);
+});
+
+for(const row of topology)test.skipIf(!python)("checkout topology converges: "+row.id,async()=>{
+ const live=fresh("topology"),state=fresh("state"),target=fresh("target");let trigger:string,changed=false,quietSleeps=0,retries=0;
+ write(target,"sentinel","untouched");
+ if(row.mutation==="root-appearance"){write(live,"anchor","anchor");trigger=join(live,"anchor");}
+ else if(row.mutation==="directory-to-file"||row.mutation==="remove-directory"){write(live,"tree/swap/child","old");trigger=join(live,"tree/swap/child");}
+ else if(row.mutation==="link-to-directory"){
+  mkdirSync(join(live,"tree"));trigger=join(live,"tree/swap");
+  try{symlinkSync(target,trigger,"dir");}catch(error){if(process.platform==="win32"&&["EPERM","EACCES","ENOTSUP"].includes((error as NodeJS.ErrnoException).code??""))return;throw error;}
+ }else{write(live,"tree/swap","old");trigger=join(live,"tree/swap");}
+ const snapshot=await capture(live,state,{entries:row.mutation==="root-appearance"?["anchor","new"]:["tree"],fresh:true,readOnly:false,observation:{...quiet,settleMilliseconds:0,concurrency:1,...row.mutation==="quiet-wait-delete"?{modifiedAgeMs:()=>0,sleep:async()=>{quietSleeps++;},onRetry:()=>{retries++;}}:{}},afterCopy:async path=>{
+  if(changed||path!==trigger)return;changed=true;
+  if(row.mutation==="root-appearance")write(live,"new","new");
+  else if(row.mutation==="remove-directory")rmSync(join(live,"tree","swap"),{recursive:true,force:true});
+  else if(row.mutation==="quiet-wait-delete"){rmSync(trigger,{force:true});throw concurrentEditV1("roster",join(live,"tree"),undefined,"snapshot");}
+  else if(row.mutation==="directory-to-file"){rmSync(join(live,"tree","swap"),{recursive:true,force:true});write(live,"tree/swap","new");}
+  else{rmSync(trigger,{force:true});mkdirSync(trigger);write(live,"tree/swap/child","new");}
+ }});
+ expect(changed).toBe(true);
+ if(row.mutation==="quiet-wait-delete"){expect(quietSleeps).toBe(1);expect(retries).toBe(0);expect(snapshot.attempts).toBe(1);}
+ expect(physicalRoster(live)).toEqual(row.expected);
+ expect(physicalRoster(snapshot.root)).toEqual(row.expected);
+ expect(physicalRoster(target)).toEqual(["sentinel"]);
+ expect(readFileSync(join(target,"sentinel"),"utf8")).toBe("untouched");
+});
+
+test("capture refuses a pre-existing leaf in its new private stage",async()=>{
+ const live=fresh("live"),state=fresh("state"),row=exclusiveStage;
+ for(const path of [row.first,row.second])write(live,path,row.content);
+ let planted=false;
+ await expect(capture(live,state,{entries:row.entries,observation:{...quiet,concurrency:1},afterCopy:path=>{
+  if(planted)return;
+  const other=path===join(live,row.first)?row.second:row.first;
+  const base=checkoutSnapshotBaseV1(live,environment),stage=readdirSync(base).find(name=>name.startsWith(".t"));
+  if(!stage)throw Error("Private checkout stage missing");
+  write(join(base,stage),other,row.unexpected);planted=true;
+ }})).rejects.toThrow();
+ expect(planted).toBe(true);
+ expect(readdirSync(checkoutSnapshotBaseV1(live,environment)).filter(name=>/^[0-9a-f]{12}$/u.test(name))).toEqual([]);
 });

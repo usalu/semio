@@ -12,15 +12,16 @@ import selection from "../../⌨️command/🧭️selection/🔣️.json" with {
 import policy from "../🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
-import {landOverlayBaseV1,landDeviceOfV1,landSameDeviceParentV1,landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landRebaseV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
+import {landOverlayBaseV1,landDeviceOfV1,landSameDeviceParentV1,landAreaOfV1,landArgumentsV1,landApplyOrderV1,landApplyV1,landBaseProblemsV1,landChangesetV1,landCheckoutV1,landDeleteV1,landGenerationV1,landHashV1,landOptionNamesV1,landMergeGitV1,landRebaseV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
 import {landBuildOverlayV1,landBindDependenciesV1,landBindNestedDependenciesV1,landManifestFoldersV1,landMirrorDirectoriesV1} from "../🪟️overlay/🟦️.ts";
 import {landFailedTestNamesV1,landTestFilesV1,landTestRowsV1,landDanglingImportsV1,landDeclaredTestsV1,landTouchedCratesV1} from "../🔬️gates/🟦️.ts";
 import {landSpecifiersV1} from "../🔭️scan/🟦️.ts";
-import {landResultProblemsV1,landRunV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
+import {landResultProblemsV1,landRunV1,landSettleBasesV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {renderLandResultV1,runLandCliV1} from "../⌨️command/🟦️.ts";
 import {landRemoveOverlayV1} from "../🪟️overlay/🟦️.ts";
 import {landBatchPlanV1,landBatchV1,landBlameV1,landChainOrderV1,landChainUnionV1,type LandPlanStageV1,type LandPlanVerdictV1} from "../🧺️batch/🟦️.ts";
 import chains from "./🔣️chain-compose.json" with {type:"json"};
+import newFileBases from "./🔣️new-file-bases.json" with {type:"json"};
 import nestedBindings from "./🔣️nested-bindings.json" with {type:"json"};
 import {landBareResolverV1} from "../🧭️resolver/🟦️.ts";
 import {landChangedLiveV1,landClosureV1,landRecheckScopeV1,landSnapshotV1} from "../🔁️recheck/🟦️.ts";
@@ -371,6 +372,46 @@ test("--rebase merges a non-overlapping live change three-way and refuses a conf
  expect(refusedAgain.status).toBe("refused");expect(read(conflict.root,"lib/a.txt")).toContain("line 3 theirs");
  const unavailable=landRebaseV1(conflict.root,conflict.stage,landChangesetV1(conflict.stage,conflict.limits),landBaseProblemsV1(conflict.root,landChangesetV1(conflict.stage,conflict.limits)),()=>undefined);
  expect(unavailable.unavailable).toBe(true);
+}));
+
+type NewFileCaseV1={name:string;staged:string;live:string;chained:boolean;rebase:boolean;expect:Record<string,unknown>};
+const newFileCases=newFileBases.cases as unknown as readonly NewFileCaseV1[];
+const newFileVerdict=(directory:string,row:NewFileCaseV1,language:"en"|"de"):{verdict:Record<string,unknown>;lines:string[]}=>{
+ const env=mini(directory),file="lib/n.txt",lines:string[]=[];
+ stageEdit(env,{[file]:row.staged});
+ if(row.chained){const document=JSON.parse(readFileSync(join(env.stage,"stage.json"),"utf8"));writeFileSync(join(env.stage,"stage.json"),JSON.stringify({...document,after:["P1"]}));}
+ write(env.root,file,row.live);
+ const settled=landSettleBasesV1(env.root,env.stage,landChangesetV1(env.stage,env.limits),row.rebase,landMergeGitV1,line=>lines.push(line),language);
+ const entry=settled.changeset.entries.find(candidate=>candidate.path===file);
+ if(!settled.problems.length&&entry===undefined)return {verdict:{verdict:"present"},lines};
+ if(!settled.problems.length)return {verdict:{verdict:"merged",content:new TextDecoder().decode(settled.changeset.bytes.get(file))},lines};
+ const hunk=lines.map(line=>/line (\d+) \((\d+) .*?(\d+) /u.exec(line)??/Zeile (\d+) \((\d+) .*?(\d+) /u.exec(line)).find(found=>found!==null&&found!==undefined);
+ return {verdict:hunk?{verdict:"conflict",line:Number(hunk[1]),staged:Number(hunk[2]),live:Number(hunk[3])}:{verdict:"refused"},lines};
+};
+
+test("a new file whose live bytes are the staged bytes is already on the live tree; a differing one of a chain merges against an empty base and only a real conflict is refused, as git merge-file and the Python oracle judge",scratch(directory=>{
+ if(spawnSync("git",["--version"]).status!==0)return;
+ const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️new-file-bases.py")],{input:JSON.stringify(newFileBases),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ const judged=JSON.parse(oracle.stdout) as Record<string,unknown>[];
+ expect(judged.length).toBe(newFileCases.length);
+ newFileCases.forEach((row,index)=>{
+  for(const language of ["en","de"] as const){
+   const got=newFileVerdict(join(directory,language+index),row,language);
+   expect(got.verdict,row.name).toEqual(row.expect);expect(judged[index],row.name).toEqual(row.expect);
+   if(row.expect.verdict==="present")expect(got.lines.some(line=>line===textV1(texts as never,"base.present",language,{path:"lib/n.txt"})),row.name).toBe(true);
+  }
+ });
+}));
+
+test("landing a stage whose new file is already live with the same bytes lands without it and says so, in both languages",scratch(async directory=>{
+ const env=mini(directory);
+ stageEdit(env,{"lib/n.txt":"same\n","lib/m.txt":"mine\n"});
+ write(env.root,"lib/n.txt","same\n");
+ const result=await landRunV1(env.root,request(env.stage,{outage:true}),{...stub,cacheDirectory:env.cache,now:inSlot},env.limits);
+ expect(result.status,result.reason).toBe("landed");
+ expect(result.entries.map(entry=>entry.path)).toEqual(["lib/m.txt"]);expect(read(env.root,"lib/n.txt")).toBe("same\n");expect(read(env.root,"lib/m.txt")).toBe("mine\n");
+ for(const language of ["en","de"] as const)expect(textV1(texts as never,"base.present",language,{path:"lib/n.txt"})).toContain("lib/n.txt");
 }));
 
 test("the apply order puts new files first, every imported file before its importer and deletions last",scratch(()=>{

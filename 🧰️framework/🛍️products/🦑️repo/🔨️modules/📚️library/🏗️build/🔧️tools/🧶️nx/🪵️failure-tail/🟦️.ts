@@ -9,25 +9,32 @@ export const NX_FAILURE_TAIL_POLICY_V1=policy;
 /** ✂️ The last characters an Nx process printed. */
 export type NxFailureTailV1=Readonly<{push(chunk:string|Uint8Array,channel?:"stdout"|"stderr"):void;text():string}>;
 /** 🏁️ What one finished Nx invocation left: its exit code and the tail of its output. */
-export type NxRunResultV1=Readonly<{code:number;tail:string}>;
+export type NxRunResultV1=Readonly<{code:number;tail:string;sender?:string}>;
 
 /** 🚨️ Keeps the last `maximumCharacters` characters of every chunk pushed, in arrival order; a byte chunk is decoded as a stream per channel, so a sequence cut between two chunks of the same stream is completed by the next one of that stream and the two streams never corrupt each other. Besides the tail it keeps, bounded by the policy, every complete line that names a refusal class by its own words (decided when the line arrives, per channel, so a line cut between two chunks is decided once it is complete and the unfinished last line is decided when the text is read): `text()` returns the kept lines that the tail no longer holds, then the tail. */
 export function createNxFailureTailV1(maximumCharacters:number=policy.maximumTailCharacters):NxFailureTailV1{
  if(!Number.isSafeInteger(maximumCharacters)||maximumCharacters<1||maximumCharacters>policy.maximumTailCharacters)throw refuseBuildV1("invalid","nx.failure-tail-size-required");
- const decoders={stdout:new TextDecoder("utf-8"),stderr:new TextDecoder("utf-8")},pending={stdout:"",stderr:""},evidence:string[]=[];let kept="";
+ const decoders={stdout:new TextDecoder("utf-8"),stderr:new TextDecoder("utf-8")},pending={stdout:"",stderr:""},evidence:string[]=[],footer:string[]=[],ansi=new RegExp(summaryPolicy.ansiPattern,"gu"),footerHeading=new RegExp(summaryPolicy.footerHeadingPattern,"u");let kept="",footerOpen=false;
  const evidenceOf=(line:string):string|undefined=>declaredRefusalClassOfTextV1(line)===undefined?undefined:line.slice(0,policy.maximumEvidenceLineCharacters);
  const keep=(line:string):void=>{const found=evidenceOf(line);if(found===undefined||evidence.includes(found))return;if(evidence.length>=policy.maximumEvidenceLines)evidence.shift();evidence.push(found);};
+ const keepFooter=(line:string):void=>{
+  const plain=line.replace(ansi,"").replace(/\r$/u,"");
+  if(footerHeading.test(plain))footerOpen=true;else if(!footerOpen||!(plain.startsWith("- ")||plain.trim()===""))footerOpen=false;
+  if(!footerOpen)return;
+  footer.push(plain);if(footer.length>policy.maximumFooterLines)footer.shift();
+ };
  const lines=(channel:"stdout"|"stderr",text:string):void=>{
   const parts=(pending[channel]+text).split("\n");pending[channel]=parts.pop()!;
-  for(const line of parts)keep(line);
+  for(const line of parts){keep(line);keepFooter(line);}
   if(pending[channel].length>policy.maximumPendingLineCharacters){keep(pending[channel]);pending[channel]="";}
  };
  return Object.freeze({
   push(chunk:string|Uint8Array,channel:"stdout"|"stderr"="stdout"):void{const text=typeof chunk==="string"?chunk:decoders[channel].decode(chunk,{stream:true});kept+=text;if(kept.length>maximumCharacters)kept=kept.slice(kept.length-maximumCharacters);lines(channel,text);},
   text:()=>{
    const unfinished=[pending.stdout,pending.stderr].flatMap(line=>{const found=evidenceOf(line);return found===undefined||evidence.includes(found)?[]:[found];});
-   const missing=[...new Set([...evidence,...unfinished])].filter(line=>!kept.includes(line));
-   return missing.length===0?kept:missing.join("\n")+"\n"+kept;
+   const missing=[...new Set([...evidence,...unfinished])].filter(line=>!kept.includes(line)),footerText=footer.join("\n").trim(),lost=footerText===""||kept.includes(footerText)?[]:[footerText];
+   const before=[...lost,...missing];
+   return before.length===0?kept:before.join("\n")+"\n"+kept;
   },
  });
 }
@@ -118,12 +125,49 @@ export function nxFinalStatusV1(input:Readonly<{code:number;signal?:string;cance
  const fill=(language:string,key:string)=>(summaryPolicy.texts as Record<string,Record<string,string>>)[language]![key]!.replace(/\{([a-z]+)\}/gu,(_,name:string)=>String({signal:input.signal,code:input.code,tasks,status}[name as"signal"]));
  return Object.freeze({status,lines:Object.freeze(churnLanguagesV1(environment).map(language=>fill(language,late?"lateSignal":"signal")))});
 }
-/** 🛑️ {@link settleNxRunV1} that also says, when the run ends in a failure that stands or in an exhausted rerun, which tasks failed, why, and whether another rerun is likely to help. */
+/** 🧭️ The signal whose exit status (128 plus the signal number) `code` is, or `undefined`: Nx ends a run it did not complete (a task stopped or without result, or a signal it received itself) with the status of SIGINT, whether or not any signal was sent to the process that started it. */
+export function nxExitSignalV1(code:number):string|undefined{return(summaryPolicy.exitSignals as Record<string,string|undefined>)[String(code)];}
+/** 🤐️ The failed tasks of a transcript that printed nothing of their own under their header (a task stopped by a foreign signal is cut before it prints a line); `undefined` when the transcript has no footer that names a failed task. */
+export function nxSilentFailedTasksV1(tail:string):readonly string[]|undefined{
+ const lines=tail.split("\n").map(plainLine),failed=listOf(lines,/^Failed tasks:\s*$/u);if(failed.length===0)return;
+ const sections=sectionsOf(lines,failed),noise=new RegExp(summaryPolicy.tailNoisePattern,"u");
+ return Object.freeze(failed.filter(task=>(sections.get(task)??[]).every(line=>line.trim()===""||noise.test(line))));
+}
+/** 🪦️ Whether the signal status of a transcript is only Nx's own accounting of a plain task failure: Nx 23 ends a run with the status of SIGINT whenever a task it never started (a dependent skipped after its dependency failed) has no result, so a footer that names failed tasks and not-run dependents but no stopped task describes a failure that stands, not an interruption. */
+export function nxStatusFromSkippedDependentsV1(tail:string):boolean{
+ const lines=tail.split("\n").map(plainLine),summary=nxFailureSummaryOfTailV1(tail);
+ return summary!==undefined&&summary.failed.length>0&&summary.notRun.length>0&&listOf(lines,/^Tasks stopped before they finished/u).length===0;
+}
+/** 🎯️ Whether a run ended with the exit status of a signal that no signal explains and none of its failed tasks says anything of its own: a run that an outside sender interrupted, as opposed to a task that failed (its own output names why), so one rerun is worth its cost (the tasks that finished come from the Nx cache). */
+export function nxInterruptedFromOutsideV1(result:NxRunResultV1):boolean{
+ if(nxExitSignalV1(result.code)===undefined)return false;
+ const silent=nxSilentFailedTasksV1(result.tail),summary=nxFailureSummaryOfTailV1(result.tail);
+ return silent===undefined||silent.length===summary!.failed.length;
+}
+/** 🛰️ The lines that say, in the declared languages, that Nx ended with the exit status of a signal although none reached this run, which tasks failed, and who sent it when known (`sender`, for example the cancel record of the host warden) or that it is unknown; empty for any other status. */
+export function nxUnsignalledStatusLinesV1(input:Readonly<{code:number;tail:string;sender?:string}>,environment:Readonly<Record<string,string|undefined>>=process.env):readonly string[]{
+ const signal=nxExitSignalV1(input.code);if(signal===undefined)return[];
+ const tasks=nxFailureSummaryOfTailV1(input.tail)?.failed.map(row=>row.task).join(", ")||"-",skipped=nxStatusFromSkippedDependentsV1(input.tail);
+ return Object.freeze(churnLanguagesV1(environment).map(language=>{const texts=(summaryPolicy.texts as Record<string,Record<string,string>>)[language]!,values:Record<string,string|number>={signal,code:input.code,tasks,sender:input.sender??texts.senderUnknown!};return(skipped?texts.skippedDependents!:texts.unsignalled!).replace(/\{([a-z]+)\}/gu,(_,name:string)=>String(values[name]));}));
+}
+/** 🛑️ {@link settleNxRunV1} that also says, when the run ends in a failure that stands or in an exhausted rerun, which tasks failed, why, whether another rerun is likely to help, and the last lines of each failed task's own output (or that it printed none). A run that ended with the exit status of a signal that did not reach this process is named so, with its sender when `sender` knows it, and, when none of its failed tasks printed anything of its own, runs again `maximumInterruptionReruns` times before the failure stands. */
 export async function settleNxRunReportedV1(first:NxRunResultV1,label:string,rerun:()=>Promise<NxRunResultV1>,options:ChurnOptionsV1={},write:(line:string)=>void=line=>{process.stderr.write(line+"\n");}):Promise<number>{
- let latest=first.tail,reruns=0;
- const report=():void=>{const summary=nxFailureSummaryOfTailV1(latest);if(summary){for(const line of nxFailureSummaryLinesV1(summary,reruns,options.environment??process.env))write(line);return;}for(const line of nxUnreportedTailLinesV1(latest))write(line);};
+ let latest=first,reruns=0,interruptions=0;
+ const environment=options.environment??process.env,say=(lines:readonly string[]):void=>{for(const line of lines)write(line);};
+ const report=():void=>{
+  say(nxUnsignalledStatusLinesV1(latest,environment));
+  const summary=nxFailureSummaryOfTailV1(latest.tail);
+  if(summary){say(nxFailureSummaryLinesV1(summary,reruns,environment));for(const row of nxFailedTaskTailsV1(latest.tail)){write(`[nx] failed task ${row.task}, its last ${row.lines.length} output lines / Fehlgeschlagene Aufgabe ${row.task}, ihre letzten ${row.lines.length} Ausgabezeilen`);say(row.lines);}return;}
+  say(nxUnreportedTailLinesV1(latest.tail));
+ };
+ let start=first;
+ while(nxInterruptedFromOutsideV1(start)&&interruptions<summaryPolicy.maximumInterruptionReruns){
+  say(nxUnsignalledStatusLinesV1(start,environment));
+  say(churnLanguagesV1(environment).map(language=>(summaryPolicy.texts as Record<string,Record<string,string>>)[language]!.interruptedRerun!));
+  interruptions++;reruns++;start=latest=await rerun();
+ }
  let code:number;
- try{code=await settleNxRunV1(first,label,async()=>{reruns++;const next=await rerun();latest=next.tail;return next;},options);}catch(error){report();throw error;}
+ try{code=await settleNxRunV1(start,label,async()=>{reruns++;latest=await rerun();return latest;},options);}catch(error){report();throw error;}
  if(code!==0)report();
  return code;
 }

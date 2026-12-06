@@ -34,10 +34,18 @@ pub fn handle(payload: &PatchElement, doc: &ArtifactView<'_, Fem2dSnapshot>, _cf
     match payload.field.as_str() {
         "kind" if matches!(value, "bar" | "beam") => patch.kind = Some(value.into()),
         "kind" => return Err(Fault::from("fem2d.patch.element-value")),
-        "start" => patch.start = Some(value.into()),
-        "end" => patch.end = Some(value.into()),
-        "materialId" => patch.material_id = Some(value.into()),
-        "sectionId" => patch.section_id = Some(value.into()),
+        "start" | "end" => {
+            super::add_nodal_load::require(doc.snapshot.nodes.iter().any(|node| node.id.as_str() == value), "fem2d.reference.node-unknown", value)?;
+            if payload.field == "start" { patch.start = Some(value.into()) } else { patch.end = Some(value.into()) }
+        }
+        "materialId" => {
+            super::add_nodal_load::require(doc.snapshot.materials.iter().any(|material| material.id.as_str() == value), "fem2d.reference.material-unknown", value)?;
+            patch.material_id = Some(value.into())
+        }
+        "sectionId" => {
+            super::add_nodal_load::require(doc.snapshot.sections.iter().any(|section| section.id.as_str() == value), "fem2d.reference.section-unknown", value)?;
+            patch.section_id = Some(value.into())
+        }
 
         _ => return Err(Fault::from("fem2d.patch.element-field")),
     }

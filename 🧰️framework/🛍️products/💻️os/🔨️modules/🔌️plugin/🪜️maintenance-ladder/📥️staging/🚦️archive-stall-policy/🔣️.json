@@ -416,5 +416,40 @@
     }
    ]
   }
+ ],
+ "fairness": [
+  {
+   "id": "always-progressing-fixed-unit-then-archive",
+   "stages": 27,
+   "positions": 42,
+   "cursor": 0,
+   "target": 24,
+   "alwaysProgressingFixed": true,
+   "fixedPosition": 6,
+   "everyStageProgresses": true,
+   "maximumPasses": 54
+  },
+  {
+   "id": "cursor-just-past-archive",
+   "stages": 27,
+   "positions": 42,
+   "cursor": 25,
+   "target": 24,
+   "alwaysProgressingFixed": true,
+   "fixedPosition": 0,
+   "everyStageProgresses": true,
+   "maximumPasses": 54
+  },
+  {
+   "id": "no-starver-reaches-archive-in-one-pass",
+   "stages": 27,
+   "positions": 42,
+   "cursor": 24,
+   "target": 24,
+   "alwaysProgressingFixed": false,
+   "fixedPosition": 0,
+   "everyStageProgresses": false,
+   "maximumPasses": 1
+  }
  ]
 }

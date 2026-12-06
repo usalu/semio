@@ -3,6 +3,7 @@ import{mkdir,rename,rm,writeFile}from"node:fs/promises";
 import{availableParallelism,loadavg}from"node:os";
 import{dirname,join}from"node:path";
 import{claimDirectoriesV1,claimPathsOverlapV1,normalizeClaimPathV1}from"../../../../../../../🔨️modules/📁️filesystem/🏷️file-claims/🟦️.ts";
+import{observeDescendantsMegabytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
 import{localPathsV1}from"../../📇️book/🟦️.ts";
 import{replicaLiveClaimsV1,type ReplicaLiveClaimV1}from"../../🏷️claims/🟦️.ts";
 import{BUILD_HOST_CAPACITY_POLICY_V1}from"../../../../📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
@@ -58,9 +59,10 @@ const rustRunnerV1:EditHealthRunnerV1=async(root,files,signal)=>{
 };
 
 type EditHealthReservationV1=Readonly<{granted:Promise<Readonly<{jobs:number;megabytes:number;environment?:Readonly<Record<string,string>>}>|undefined>;release:()=>void;ended:()=>Promise<void>}>;
-/** 🚪️ Holds the lane's actual capacity and refuses to run when admission failed. */
+/** 🚪️ Holds the lane's actual capacity and refuses to run when admission failed; the TypeScript lane is observed by what the descendants of the daemon hold (the compilers it starts), never by the daemon itself, so the retained reservation is charged what the check holds and an idle or waiting check holds nothing against interactive work.
+ * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts `observeDescendantsMegabytesV1` */
 export async function runEditHealthGrantV1<T>(label:string,body:(environment?:NodeJS.ProcessEnv)=>Promise<T>,signal:AbortSignal,reserve:(input:{label:string;megabytes?:number;priority:"batch";retainReservation?:boolean;observe?:(pid:number)=>Promise<number|null>;signal:AbortSignal})=>EditHealthReservationV1):Promise<T>{
- const typescript=label==="edit-health typescript",reservation=reserve({label,priority:"batch",signal,...typescript?{megabytes:Math.max(policy.typescriptCapacityMegabytes,BUILD_HOST_CAPACITY_POLICY_V1.kinds.check.megabytes),retainReservation:true,observe:async()=>null}:{}});
+ const typescript=label==="edit-health typescript",reservation=reserve({label,priority:"batch",signal,...typescript?{megabytes:Math.max(policy.typescriptCapacityMegabytes,BUILD_HOST_CAPACITY_POLICY_V1.kinds.check.megabytes),retainReservation:true,observe:pid=>observeDescendantsMegabytesV1(pid)}:{}});
  try{const grant=await reservation.granted;if(grant===undefined)throw Error("Edit health capacity admission failed");return await body(typescript?grant.environment:undefined);}finally{reservation.release();await reservation.ended();}
 }
 

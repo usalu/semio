@@ -28,9 +28,14 @@ for (const name of ["strict-array-create", "strict-array-fallback"]) {
       if (name.endsWith("fallback")) throw new Error("browser already closed");
     } },
   });
-  const env = { XLSX_REPLAY_OUTPUT: output, XLSX_REPLAY_CORE_SHA256: "a".repeat(64) };
+  const env = {
+    XLSX_REPLAY_OUTPUT: output,
+    XLSX_REPLAY_CORE_SHA256: "a".repeat(64),
+    XLSX_REPLAY_BRIDGE_SHA256: "b".repeat(64),
+    XLSX_REPLAY_COMPONENT_JS_SHA256: "c".repeat(64),
+  };
   await assert.rejects(journey(assert, basename, dirname, join, import.meta.dir, session, { cwd: process.cwd, env }, { log() {} }), error => error === injected);
-  assert.deepEqual(shots, [join(out, `${name}-saved-failure.png`)]);
+  assert.deepEqual(shots, [join(out, `${name}-saved-boot-1-failure.png`)]);
   assert.equal(closed, true);
   results.push(basename(shots[0]));
 }

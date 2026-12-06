@@ -405,6 +405,19 @@
       ]
     },
     {
+      "id": "native-executable-signature",
+      "budgetMs": 60000,
+      "typecheck": "none",
+      "files": [
+        "📦️artifacts/🏗️native-build/🔏️signature/🧪️tests/🟦️.ts"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ]
+    },
+    {
       "id": "native-build-mode",
       "budgetMs": 300000,
       "typecheck": "none",

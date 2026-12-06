@@ -46,6 +46,7 @@ record change-layer-locked tag=15
 field payload bytes
 record change-layer-transform tag=16
 field payload bytes
+# Selections carry optional ordered records of start, length and coverage.
 record paint-stroke tag=17
 field payload bytes
 record fill-region tag=18
@@ -56,5 +57,6 @@ record transform-image tag=20
 field payload bytes
 record fill-selection tag=21
 field payload bytes
+# Pixel samples carry length-prefixed original RGBA8 octets.
 record write-pixel-region tag=22
 field payload bytes

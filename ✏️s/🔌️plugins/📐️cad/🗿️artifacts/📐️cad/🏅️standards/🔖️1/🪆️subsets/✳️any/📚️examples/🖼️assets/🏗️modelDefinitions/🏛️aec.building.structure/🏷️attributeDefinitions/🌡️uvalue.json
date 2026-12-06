@@ -1,6 +1,6 @@
 {
   "schema": "spatial.attribute",
-  "id": "spatial.shape.uvalue",
+  "id": "aec.building.structure.uvalue",
   "version": "1.0.0",
   "label": {
     "native": { "en": "U-Value", "de": "U-Wert" },

@@ -1,0 +1,234 @@
+{
+ "description": "Language-agnostic cases of the compile health tickets: the repository slug rule, the ticket of a crate check, the first errors of a cargo JSON stream (two per crate, primary span, prefix stripped, warnings and the aborting summary skipped) and the ticket plan of a finished job.",
+ "families": {
+  "tests": "Test Build",
+  "wasm": "Wasm Build"
+ },
+ "slugs": [
+  {
+   "title": "Fleet Test Target Compile Watch",
+   "slug": "FLEET-TEST-TARGET-COMPILE-WATCH"
+  },
+  {
+   "title": "Repair Semio Plugin Tests 16 Test Build",
+   "slug": "REPAIR-SEMIO-PLUGIN-TESTS-16-TEST-BUILD"
+  },
+  {
+   "title": "parseHTMLDocument v2",
+   "slug": "PARSE-HTML-DOCUMENT-V2"
+  },
+  {
+   "title": "  --Über die Brücke!--  ",
+   "slug": "BER-DIE-BR-CKE"
+  },
+  {
+   "title": "Straße und Brücke",
+   "slug": "STRA-E-UND-BR-CKE"
+  }
+ ],
+ "keys": [
+  {
+   "crate": "semio-plugin-tests-16",
+   "family": "tests",
+   "title": "Repair Semio Plugin Tests 16 Test Build",
+   "slug": "REPAIR-SEMIO-PLUGIN-TESTS-16-TEST-BUILD"
+  },
+  {
+   "crate": "semio_host_refusal",
+   "family": "wasm",
+   "title": "Repair Semio Host Refusal Wasm Build",
+   "slug": "REPAIR-SEMIO-HOST-REFUSAL-WASM-BUILD"
+  },
+  {
+   "crate": "semio-x",
+   "family": "bench",
+   "title": "Repair Semio X Bench Build",
+   "slug": "REPAIR-SEMIO-X-BENCH-BUILD"
+  }
+ ],
+ "cargo": {
+  "strip": [
+   "/w"
+  ],
+  "errorsPerCrate": 2,
+  "lines": [
+   "{\"reason\": \"compiler-artifact\", \"package_id\": \"path+file:///w/crates/semio-ok#0.1.0\"}",
+   "{\"reason\": \"compiler-message\", \"package_id\": \"path+file:///w/crates/semio-plugin-tests-16#0.1.0\", \"target\": {\"kind\": [\"test\"], \"name\": \"semio_plugin_tests_16\"}, \"message\": {\"level\": \"error\", \"message\": \"failed to resolve: could not find `ArtifactPersistedOperation`\", \"code\": {\"code\": \"E0433\"}, \"rendered\": \"error[E0433]: failed to resolve: could not find `ArtifactPersistedOperation`\\n --> /w/crates/semio-plugin-tests-16/tests/a.rs:12:5\\n\", \"spans\": [{\"is_primary\": false, \"file_name\": \"/w/other.rs\", \"line_start\": 1}, {\"is_primary\": true, \"file_name\": \"/w/crates/semio-plugin-tests-16/tests/a.rs\", \"line_start\": 12}]}}",
+   "{\"reason\": \"compiler-message\", \"package_id\": \"path+file:///w/crates/semio-plugin-tests-16#0.1.0\", \"message\": {\"level\": \"warning\", \"message\": \"unused import\", \"rendered\": \"warning\", \"spans\": []}}",
+   "{\"reason\": \"compiler-message\", \"package_id\": \"path+file:///w/crates/semio-plugin-tests-16#0.1.0\", \"target\": {\"kind\": [\"test\"], \"name\": \"semio_plugin_tests_16\"}, \"message\": {\"level\": \"error\", \"message\": \"the trait bound `Snapshot: Clone` is not satisfied\", \"code\": {\"code\": \"E0277\"}, \"rendered\": \"error[E0277]: the trait bound `Snapshot: Clone` is not satisfied\\n --> /w/crates/semio-plugin-tests-16/tests/b.rs:40:5\\n\", \"spans\": [{\"is_primary\": false, \"file_name\": \"/w/other.rs\", \"line_start\": 1}, {\"is_primary\": true, \"file_name\": \"/w/crates/semio-plugin-tests-16/tests/b.rs\", \"line_start\": 40}]}}",
+   "{\"reason\": \"compiler-message\", \"package_id\": \"path+file:///w/crates/semio-plugin-tests-16#0.1.0\", \"target\": {\"kind\": [\"test\"], \"name\": \"semio_plugin_tests_16\"}, \"message\": {\"level\": \"error\", \"message\": \"no method named `op_binary_receiving`\", \"code\": {\"code\": \"E0599\"}, \"rendered\": \"error[E0599]: no method named `op_binary_receiving`\\n --> /w/crates/semio-plugin-tests-16/tests/c.rs:7:5\\n\", \"spans\": [{\"is_primary\": false, \"file_name\": \"/w/other.rs\", \"line_start\": 1}, {\"is_primary\": true, \"file_name\": \"/w/crates/semio-plugin-tests-16/tests/c.rs\", \"line_start\": 7}]}}",
+   "{\"reason\": \"compiler-message\", \"package_id\": \"path+file:///w/crates/semio-plugin-tests-16#0.1.0\", \"message\": {\"level\": \"error\", \"message\": \"aborting due to 98 previous errors\", \"rendered\": \"error: aborting\", \"spans\": []}}",
+   "not json at all",
+   "{\"reason\": \"compiler-message\", \"package_id\": \"path+file:///w/crates/semio_host_refusal#0.1.0\", \"target\": {\"kind\": [\"lib\"], \"name\": \"semio_host_refusal\"}, \"message\": {\"level\": \"error\", \"message\": \"cannot find macro `refuse` in this scope\", \"code\": null, \"rendered\": \"error[None]: cannot find macro `refuse` in this scope\\n --> /w/crates/semio_host_refusal/src/lib.rs:3:5\\n\", \"spans\": [{\"is_primary\": false, \"file_name\": \"/w/other.rs\", \"line_start\": 1}, {\"is_primary\": true, \"file_name\": \"/w/crates/semio_host_refusal/src/lib.rs\", \"line_start\": 3}]}}",
+   "{\"reason\": \"build-finished\", \"success\": false}"
+  ],
+  "expect": {
+   "semio-plugin-tests-16": [
+    {
+     "code": "E0433",
+     "file": "crates/semio-plugin-tests-16/tests/a.rs",
+     "line": 12,
+     "target": "test:semio_plugin_tests_16",
+     "message": "failed to resolve: could not find `ArtifactPersistedOperation`"
+    },
+    {
+     "code": "E0277",
+     "file": "crates/semio-plugin-tests-16/tests/b.rs",
+     "line": 40,
+     "target": "test:semio_plugin_tests_16",
+     "message": "the trait bound `Snapshot: Clone` is not satisfied"
+    }
+   ],
+   "semio_host_refusal": [
+    {
+     "file": "crates/semio_host_refusal/src/lib.rs",
+     "line": 3,
+     "target": "lib:semio_host_refusal",
+     "message": "cannot find macro `refuse` in this scope"
+    }
+   ]
+  },
+  "renderedFirst": "error[E0433]: failed to resolve: could not find `ArtifactPersistedOperation`\n --> crates/semio-plugin-tests-16/tests/a.rs:12:5"
+ },
+ "plans": [
+  {
+   "id": "new-break-opens",
+   "facts": [
+    [
+     "a",
+     "broken"
+    ]
+   ],
+   "tickets": {},
+   "expect": [
+    [
+     "open",
+     "A"
+    ]
+   ]
+  },
+  {
+   "id": "open-ticket-updates",
+   "facts": [
+    [
+     "a",
+     "broken"
+    ]
+   ],
+   "tickets": {
+    "A": true
+   },
+   "expect": [
+    [
+     "update",
+     "A"
+    ]
+   ]
+  },
+  {
+   "id": "closed-ticket-reopens",
+   "facts": [
+    [
+     "a",
+     "broken"
+    ]
+   ],
+   "tickets": {
+    "A": false
+   },
+   "expect": [
+    [
+     "reopen",
+     "A"
+    ]
+   ]
+  },
+  {
+   "id": "repair-closes",
+   "facts": [
+    [
+     "a",
+     "ok"
+    ]
+   ],
+   "tickets": {
+    "A": true
+   },
+   "expect": [
+    [
+     "close",
+     "A"
+    ]
+   ]
+  },
+  {
+   "id": "ok-without-ticket-nothing",
+   "facts": [
+    [
+     "a",
+     "ok"
+    ],
+    [
+     "b",
+     "ok"
+    ]
+   ],
+   "tickets": {
+    "B": false
+   },
+   "expect": []
+  },
+  {
+   "id": "blocked-never-tickets",
+   "facts": [
+    [
+     "a",
+     "blocked"
+    ]
+   ],
+   "tickets": {
+    "A": true
+   },
+   "expect": []
+  },
+  {
+   "id": "mixed-in-order",
+   "facts": [
+    [
+     "c",
+     "broken"
+    ],
+    [
+     "a",
+     "ok"
+    ],
+    [
+     "b",
+     "blocked"
+    ],
+    [
+     "d",
+     "broken"
+    ]
+   ],
+   "tickets": {
+    "A": true,
+    "D": false
+   },
+   "expect": [
+    [
+     "open",
+     "C"
+    ],
+    [
+     "close",
+     "A"
+    ],
+    [
+     "reopen",
+     "D"
+    ]
+   ]
+  }
+ ]
+}

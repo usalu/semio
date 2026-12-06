@@ -7,7 +7,8 @@
   "required": [
     "objectCount",
     "vertexCount",
-    "bounds"
+    "bounds",
+    "primitiveHashes"
   ],
   "properties": {
     "objectCount": {
@@ -29,6 +30,13 @@
           "type": "null"
         }
       ],
+      "x-semio-derived": true
+    },
+    "primitiveHashes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CadPrimitiveHash"
+      },
       "x-semio-derived": true
     }
   },
@@ -56,6 +64,35 @@
           },
           "minItems": 3,
           "maxItems": 3
+        }
+      }
+    },
+    "CadPrimitiveHash": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "hash"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "vertex",
+            "edge",
+            "wire",
+            "face",
+            "shell",
+            "solid"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
         }
       }
     }

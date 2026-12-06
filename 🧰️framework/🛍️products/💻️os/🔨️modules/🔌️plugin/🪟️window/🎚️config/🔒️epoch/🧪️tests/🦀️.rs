@@ -31,9 +31,10 @@ impl store::ErasedSnapshotRetirement for SelectedBirth{
   let work=u128::from(self.born);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work})
  }
 }
+fn receive_nothing(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner){turn(caller,decoder,crate::original_genesis_tests::grant(),|cx|{let mut scope=None;cx.with_native_receiving(&mut scope,|_,_|Ok(()))?;cx.settle_receiving_scope()?;scope.expect("original receiving scope").into_result()?;Ok(())})}
 #[test]
 fn original_epoch_selected_child_birth_keeps_exact_receipt(){
- let mut caller=caller();caller.retain_dispatch().unwrap();let mut decoder=caller.admitted_decoder();let mut child=SelectedBirth{born:false};
+ let mut caller=caller();caller.retain_dispatch().unwrap();let mut decoder=caller.admitted_decoder();receive_nothing(&mut caller,&mut decoder);let mut child=SelectedBirth{born:false};
  let demand=RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()};let exact=grant(demand);
  let denied=RetainedCloneGrant{maximum_copy_bytes:0,..exact};assert!(turn(&mut caller,&mut decoder,denied,|cx|close_selected_birth(cx,&mut child,4096,denied)));assert!(!child.born);assert_eq!(caller.business_receipt(),Default::default());
  assert!(turn(&mut caller,&mut decoder,exact,|cx|close_selected_birth(cx,&mut child,4096,exact)));assert!(child.born);assert_eq!(caller.business_receipt(),RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()});
@@ -51,7 +52,7 @@ fn original_epoch_defers_semantic_birth_until_displaced_custody_clears(){
   for index in 0..65536{let preview=partition.semantic_preview.as_mut().unwrap();if preview.terminal_is_empty(){break}let d=preview.demand(&partition.store,4096,caller.fuel_remaining()).unwrap();crate::semantic_preview::tests::advance(preview,&partition.store,&mut caller,&mut decoder,grant(d));assert!(index<65535,"epoch order preview closure stalled");}
   let d=partition.preview_retirement_demand(4096).unwrap();effect_turn(&mut caller,&mut decoder,d,|effect|partition.preview_retirement_step(4096,effect).map(|step|step.progress()));assert!(partition.semantic_preview.is_none());
  }
- for index in 0..65536{if typed.terminal_is_empty(){break}let d=typed.retirement_demands(4096).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth.max(1)};turn(&mut caller,&mut decoder,g,|cx|cx.with_original_retirement(|cx|typed.close_step_context(g,cx).map(|_|()).map_err(Into::into)));assert!(index<65535,"epoch order owner closure stalled");}
+ for index in 0..65536{if typed.terminal_is_empty(){break}let d=typed.retirement_demands(4096).unwrap();let g=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth.max(1)};turn(&mut caller,&mut decoder,g,|cx|cx.with_original_retirement(|cx|typed.close_step_context(g,cx).map(|_|()).map_err(Into::into)));assert!(index<65535,"epoch order owner closure stalled; demand {d:?}; partitions {:?}",typed.partitions.values().map(|p|(p.original_terminal(),p.preview_close_pending(),p.returned_read_pending(),p.catalog.is_some(),p.address.is_some(),p.disposer.is_some(),p.store.terminal_is_empty(),p.semantic_epoch,p.prepared_epoch,p.published_epoch,p.address.as_ref().map(|a|(a.terminal_is_empty(),a.next_demand(0).ok(),a.next_computational_work(0).ok())),p.original_close_demands(4096).ok())).collect::<Vec<_>>());}
  while !decoder.terminal_is_empty(){caller.refreshed_turn(crate::original_genesis_tests::grant(),|cx|cx.with_original_retirement(|cx|{decoder.close_on_source(cx)?;Ok(())})).unwrap();}caller.retire(crate::original_genesis_tests::grant());
 }
 #[test]

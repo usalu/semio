@@ -57,7 +57,7 @@ mod subject {
         let mut projected: Vec<(String, Json)> = Vec::new();
         for vector in document.array("vectors") {
             let id = vector.str("id");
-            let filtered = tree::filter_monorepo_tree(&root, Some(&filter_of(&vector)?));
+            let filtered = tree::filter_monorepo_tree(root.clone(), Some(&filter_of(&vector)?));
             let outline = tree::tree_outline(&filtered);
             require(&id, &outline, &strings(&vector, "outline"))?;
             projected.push((id, rows(&outline)));
@@ -69,8 +69,8 @@ mod subject {
         let document = fixture(ctx)?;
         let root = tree_of(&document)?;
         let whole = tree::tree_outline(&root);
-        let without = tree::tree_outline(&tree::filter_monorepo_tree(&root, None));
-        let empty = tree::tree_outline(&tree::filter_monorepo_tree(&root, Some(&tree::TreeFilterSpec::default().to_filter())));
+        let without = tree::tree_outline(&tree::filter_monorepo_tree(root.clone(), None));
+        let empty = tree::tree_outline(&tree::filter_monorepo_tree(root, Some(&tree::TreeFilterSpec::default().to_filter())));
         require("noFilter", &without, &whole)?;
         require("emptyFilter", &empty, &whole)?;
         Ok(Outcome::projection(Json::Object(vec![("noFilter".to_string(), rows(&without)), ("emptyFilter".to_string(), rows(&empty))])))
@@ -82,8 +82,8 @@ mod subject {
         let mut checked: Vec<String> = Vec::new();
         for vector in document.array("vectors") {
             let filter = filter_of(&vector)?;
-            let once = tree::filter_monorepo_tree(&root, Some(&filter));
-            let twice = tree::filter_monorepo_tree(&once, Some(&filter));
+            let once = tree::filter_monorepo_tree(root.clone(), Some(&filter));
+            let twice = tree::filter_monorepo_tree(once.clone(), Some(&filter));
             require(&vector.str("id"), &tree::tree_outline(&twice), &tree::tree_outline(&once))?;
             checked.push(vector.str("id"));
         }

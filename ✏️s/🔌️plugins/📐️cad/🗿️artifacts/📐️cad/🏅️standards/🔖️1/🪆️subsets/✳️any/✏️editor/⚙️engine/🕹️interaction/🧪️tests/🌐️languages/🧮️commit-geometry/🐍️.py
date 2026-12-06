@@ -142,6 +142,118 @@ def hand_cases():
     far_corner = [b[1][axis] for axis in range(3)]
     cases.append({"interaction": "measure.distance", "steps": [select("box-a#0"), select("box-b#7")], "expect": {"outcomes": ["measured"], "quantity": "distance", "value": math.dist(a[0], far_corner)}})
     cases.append({"interaction": "measure.area", "steps": [select("plane-1")], "expect": {"outcomes": ["measured"], "quantity": "area", "value": plane_area}})
+    cases.append({"interaction": "measure.volume", "steps": [select("box-d")], "expect": {"outcomes": ["measured"], "quantity": "volume", "value": volume(d)}})
+    cylinder = next(item for item in OBJECTS if item["id"] == "cyl-a")["extent"]
+    cases.append({"interaction": "measure.volume", "steps": [select("cyl-a")], "expect": {"outcomes": ["measured"], "quantity": "volume", "value": math.pi * (cylinder[0] / 2) ** 2 * cylinder[2], "tolerance": 1e-4}})
+    cases.extend(box_cases())
+    return cases
+
+
+def box_expect(origin, extent):
+    return {"outcomes": ["objects"], "created": 1, "objects": [{"typology": SOLID_PRIMITIVE, "origin": origin, "extent": extent}]}
+
+
+def box_cases():
+    """Every box sub-mode that commits: the footprint arithmetic is closed-form per mode, written out here independently."""
+    down = lambda x, y: event("pointer.down", point=[x, y, 0])
+    start = lambda *modes: [event("start")] + [event(mode) for mode in modes]
+    sign = lambda value: -1 if value < 0 else 1
+    cases = [{"interaction": "primitive.box", "steps": start("mode.diagonal") + [event("pointer.down", point=[1.5, 1, 0]), event("pointer.down", point=[3, 2, 0]), event("set.height", value=2), event("confirm")], "expect": box_expect([1.5, 1, 0], [1.5, 1, 2])}]
+    for anchor, tip in (([1, 1], [4, 2]), ([1, 1], [-1, 2.5])):
+        side = max(abs(tip[0] - anchor[0]), abs(tip[1] - anchor[1]))
+        far = [anchor[0] + side * sign(tip[0] - anchor[0]), anchor[1] + side * sign(tip[1] - anchor[1])]
+        cases.append({"interaction": "primitive.box", "steps": start() + [down(*anchor), event("mode.cube"), event("pointer.move", point=[tip[0], tip[1], 0]), down(*tip)], "expect": box_expect([min(anchor[0], far[0]), min(anchor[1], far[1]), 0], [side, side, side])})
+    a, b = [0, 0], [2, 3]
+    side = max(b[0] - a[0], b[1] - a[1])
+    cases.append({"interaction": "primitive.box", "steps": start("mode.diagonal") + [down(*a), event("mode.cube"), down(*b)], "expect": box_expect([0, 0, 0], [side, side, side])})
+    center = [5, 5]
+    for tip, height in (([7, 6], 2), ([4, 3.5], 1.5)):
+        half = [abs(tip[0] - center[0]), abs(tip[1] - center[1])]
+        cases.append({"interaction": "primitive.box", "steps": start("mode.center") + [down(*center), event("pointer.move", point=[tip[0], tip[1], 0]), down(*tip), event("set.height", value=height), event("confirm")], "expect": box_expect([center[0] - half[0], center[1] - half[1], 0], [2 * half[0], 2 * half[1], height])})
+    tip = [7, 6]
+    half = max(abs(tip[0] - center[0]), abs(tip[1] - center[1]))
+    cases.append({"interaction": "primitive.box", "steps": start("mode.center") + [down(*center), event("mode.cube"), down(*tip)], "expect": box_expect([center[0] - half, center[1] - half, 0], [2 * half] * 3)})
+    cases.extend(oriented_box_cases())
+    cases.extend(concrete_cases())
+    cases.extend(building_cases())
+    return cases
+
+
+PLACE_INTERACTIONS = ["Ceiling", "Column", "Roof", "Railing", "Door", "Wall", "Slab", "Stair", "Window", "Foundation", "Beam"]
+CONSTRUCT_INTERACTIONS = ["structure.structure.constructOneWayReinforcedConcreteSlab", "structure.structure.constructReinforcedConcreteColumn", "structure.structure.constructReinforcedConcreteExternalWall", "structure.structure.constructReinforcedConcreteInternalWall", "structure.linefem.constructLineElement", "structure.solidfem.constructSolidElement", "structure.surfacefem.constructSurfaceElement", "energy.energy.constructExternalWall", "energy.energy.constructHull", "energy.energy.constructRoof", "energy.energy.constructWindows"]
+LINE_MEMBERS = {"building.building.beam": (0.3, 0.3), "building.building.railing": (0.05, 1.0)}
+
+
+def plan_side(delta):
+    return 0.2 if delta == 0 else abs(delta)
+
+
+def placement(typology, p1, p2, height):
+    """The frame a `*From2PointsAndHeight` commit gives `typology`: columns are `0.25` radius cylinders on the first point; walls
+    (`0.2`) and windows (`0.05`) are bars centered on the segment (exact length, frame origin half a thickness to the
+    right of the first point, yaw along the segment); every other typology is the axis-aligned box of the two points (a side of exactly zero
+    becomes `0.2`; no other minimum) at their minimum corner. Beams and railings are line members from `p1` to `p2` (section `across x up`, origin at
+    `p1`) that take no height."""
+    if typology in LINE_MEMBERS:
+        across, up = LINE_MEMBERS[typology]
+        return {"typology": typology, "origin": list(p1), "extent": [math.dist(p1, p2), across, up], "yaw": math.atan2(p2[1] - p1[1], p2[0] - p1[0])}
+    if "column" in typology:
+        return {"typology": typology, "origin": list(p1), "extent": [0.5, 0.5, height]}
+    thickness = 0.05 if "window" in typology else 0.2 if "wall" in typology else None
+    if thickness is None:
+        return {"typology": typology, "origin": [min(p1[0], p2[0]), min(p1[1], p2[1]), p1[2]], "extent": [plan_side(p2[0] - p1[0]), plan_side(p2[1] - p1[1]), height]}
+    span = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+    return {"typology": typology, "origin": [p1[0] + thickness / 2 * (p2[1] - p1[1]) / span, p1[1] - thickness / 2 * (p2[0] - p1[0]) / span, p1[2]], "extent": [span, thickness, height], "yaw": math.atan2(p2[1] - p1[1], p2[0] - p1[0])}
+
+
+def building_cases():
+    """Every `aec.building*` `place*`/`construct*` two-point interaction on two point pairs, geometry from `placement`."""
+    cases = []
+    pairs = (((1.5, 1, 0), (3, 2, 0)), ((3, 4, 0), (0.5, 1, 0)), ((1, 1, 0), (1.3, 1.2, 0)), ((2, 2, 0), (2, 2.4, 0)))
+    entries = [(f"building.building.place{name}", f"building.building.{name.lower()}", 2.7, False) for name in PLACE_INTERACTIONS]
+    for interaction in CONSTRUCT_INTERACTIONS:
+        namespace, name = interaction.rsplit(".", 1)
+        entries.append((interaction, f"{namespace}.{name.removeprefix('construct').lower()}", 2.0, True))
+    for interaction, typology, height, constructed in entries:
+        for p1, p2 in pairs:
+            steps = ([event("mode.2points")] if constructed else [event("start")]) + [event("pointer.down", point=list(p1)), event("pointer.down", point=list(p2))] + ([event("set.height", value=height)] if constructed else [])
+            cases.append({"interaction": interaction, "steps": steps, "expect": {"outcomes": ["objects"], "created": 1, "objects": [placement(typology, p1, p2, height)]}})
+    return cases
+
+
+def concrete_cases():
+    """`aec.building.concrete` placements: a wall is a `0.2` thick bar centered on the segment (its exact length; the
+    frame origin sits half a thickness to the right of the first point), a mushroom column the `0.25` radius column at the first
+    point; both rise `2.7` from the first point."""
+    height, thickness, radius = 2.7, 0.2, 0.25
+    cases = []
+    for p1, p2 in (((0, 0, 0), (4, 3, 0)), ((1, 1, 0), (-2, 5, 0))):
+        span = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+        steps = [event("start"), event("pointer.down", point=list(p1)), event("pointer.down", point=list(p2))]
+        cases.append({"interaction": "building.wall.placeConcreteWall", "steps": steps, "expect": {"outcomes": ["objects"], "created": 1, "objects": [{"typology": "building.wall", "origin": [p1[0] + thickness / 2 * (p2[1] - p1[1]) / span, p1[1] - thickness / 2 * (p2[0] - p1[0]) / span, p1[2]], "extent": [span, thickness, height], "yaw": math.atan2(p2[1] - p1[1], p2[0] - p1[0])}]}})
+        cases.append({"interaction": "building.mushroomcolumn.placeMushroomColumn", "steps": steps, "expect": {"outcomes": ["objects"], "created": 1, "objects": [{"typology": "building.mushroomcolumn", "origin": list(p1), "extent": [2 * radius, 2 * radius, height]}]}})
+    return cases
+
+
+def oriented_box_cases():
+    """Three-point (frame of the first edge), vertical-first and typed length/width boxes; geometry in complex numbers."""
+    point = lambda z, level=0: [z.real, z.imag, level]
+    cases = []
+    p0, p1 = complex(0, 0), complex(4, 3)
+    unit = (p1 - p0) / abs(p1 - p0)
+    for along, across, height in ((2.0, 2.0, 2.0), (1.0, -1.5, 2.0)):
+        pick = p0 + along * unit + across * 1j * unit
+        origin = p0 + min(across, 0) * 1j * unit
+        cases.append({"interaction": "primitive.box", "steps": [event("start"), event("mode.threePoint"), event("pointer.down", point=point(p0)), event("pointer.move", point=point(p1)), event("pointer.down", point=point(p1)), event("pointer.move", point=point(pick)), event("pointer.down", point=point(pick)), event("set.height", value=height), event("confirm")], "expect": {"outcomes": ["objects"], "created": 1, "objects": [{"typology": SOLID_PRIMITIVE, "origin": point(origin), "extent": [abs(p1 - p0), abs(across), height], "yaw": math.atan2(p1.imag - p0.imag, p1.real - p0.real)}]}})
+    base, peak_levels = (1, 1), (3, -2)
+    for level in peak_levels:
+        far = (-1, 0) if level < 0 else (4, 3)
+        steps = [event("start"), event("mode.vertical"), event("pointer.down", point=[*base, 0]), event("pointer.move", point=[*base, level]), event("pointer.down", point=[*base, level]), event("pointer.move", point=[*far, 0]), event("pointer.down", point=[*far, 0]), event("confirm")]
+        low = [min(base[0], far[0]), min(base[1], far[1]), min(0, level)]
+        cases.append({"interaction": "primitive.box", "steps": steps, "expect": box_expect(low, [abs(far[0] - base[0]), abs(far[1] - base[1]), abs(level)])})
+    for length, width in ((4.0, 2.5), (-4.0, 2.5)):
+        steps = [event("start"), event("pointer.down", point=[1, 1, 0]), event("mode.length"), event("set.footprint", payload={"length": length, "width": width}), event("set.height", value=3), event("confirm")]
+        cases.append({"interaction": "primitive.box", "steps": steps, "expect": box_expect([min(1, 1 + length), 1, 0], [abs(length), width, 3])})
     return cases
 
 

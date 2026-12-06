@@ -14,8 +14,8 @@ import importlib.util
 import json
 import math
 import os
-import subprocess
 import sys
+import threading
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -114,20 +114,49 @@ def interpreter() -> str:
     return sys.executable
 
 
+def _run_in_process(script: str, args: List[str], payload: bytes) -> Tuple[int, bytes, bytes]:
+    """⚡️ Runs an oracle script as `__main__` inside this process with its argv and standard streams redirected, so its third-party imports (numpy, scipy, sympy, shapely) load once per run instead of once per row; the script body still re-executes, so no state leaks between calls."""
+    import contextlib
+    import io
+    import runpy
+    import traceback
+
+    out, err = io.TextIOWrapper(io.BytesIO(), encoding="utf8"), io.StringIO()
+    code = 0
+    with _STREAMS, contextlib.redirect_stderr(err):
+        saved = sys.argv, sys.stdin, sys.stdout
+        sys.argv, sys.stdin, sys.stdout = [script, *args], io.TextIOWrapper(io.BytesIO(payload), encoding="utf8"), out
+        try:
+            runpy.run_path(script, run_name="__main__")
+        except SystemExit as stop:
+            code = stop.code if isinstance(stop.code, int) else 0 if stop.code is None else 1
+        except BaseException:
+            code = 1
+            traceback.print_exc(file=err)
+        finally:
+            sys.argv, sys.stdin, sys.stdout = saved
+    out.flush()
+    return code, out.buffer.getvalue(), err.getvalue().encode("utf8")
+
+
+_STREAMS = threading.Lock()
+
+
+def _run(script: str, args: List[str], payload: bytes) -> bytes:
+    code, stdout, stderr = _run_in_process(script, args, payload)
+    if code != 0:
+        raise AssertionError("oracle %s failed: %s" % (script, stderr.decode("utf8", "replace")))
+    return stdout
+
+
 def run_oracle(script: str, args: List[str], request: Optional[Any] = None) -> Any:
-    """🔮️ Runs an independent Python oracle script isolated (`-I`), feeds `request` as JSON on stdin and returns its parsed JSON stdout."""
-    done = subprocess.run([interpreter(), "-I", script, *args], input=None if request is None else json.dumps(request).encode("utf8"), capture_output=True, check=False)
-    if done.returncode != 0:
-        raise AssertionError("oracle %s failed: %s" % (script, done.stderr.decode("utf8", "replace")))
-    return json.loads(done.stdout.decode("utf8"))
+    """🔮️ Runs an independent Python oracle script (`__main__`, own argv and streams), feeds `request` as JSON on stdin and returns its parsed JSON stdout."""
+    return json.loads(_run(script, args, b"" if request is None else json.dumps(request).encode("utf8")).decode("utf8"))
 
 
 def run_oracle_text(script: str, args: List[str], text: str) -> str:
-    """🔮️ Runs an independent Python oracle isolated (`-I`) with a line protocol: `text` on stdin, its stdout returned verbatim."""
-    done = subprocess.run([interpreter(), "-I", script, *args], input=text.encode("utf8"), capture_output=True, check=False)
-    if done.returncode != 0:
-        raise AssertionError("oracle %s failed: %s" % (script, done.stderr.decode("utf8", "replace")))
-    return done.stdout.decode("utf8")
+    """🔮️ Runs an independent Python oracle with a line protocol: `text` on stdin, its stdout returned verbatim."""
+    return _run(script, args, text.encode("utf8")).decode("utf8")
 
 
 def load_module(alias: str, path: str) -> Any:
@@ -142,6 +171,28 @@ def load_module(alias: str, path: str) -> Any:
 def number_map(values: Dict[str, Any]) -> Dict[str, float]:
     """🔢️ The numeric members of an oracle answer in key order, so a projection never carries prose or booleans."""
     return {key: float(value) for key, value in sorted(values.items()) if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value))}
+
+
+def section_row(document: Dict[str, Any], vector: str) -> Dict[str, Any]:
+    """🗂️ The row `<section>/<id>` of a committed vector document, or the whole object `<section>`: the member of the list `section` whose `id` (else whose position) is `id`."""
+    if "/" not in vector:
+        return document[vector]
+    section, key = vector.split("/", 1)
+    rows = [row for index, row in enumerate(document[section]) if row.get("id", str(index)) == key]
+    if len(rows) != 1:
+        raise AssertionError("vector %s names %d rows" % (vector, len(rows)))
+    return rows[0]
+
+
+def dig(row: Dict[str, Any], quantity: str) -> float:
+    """⛏️ The number at the dotted path `quantity` of a vector row, else below its `reference` member; a boolean is 1 or 0."""
+    for prefix in ("", "reference."):
+        node: Any = row
+        for part in (prefix + quantity).split("."):
+            node = node.get(part) if isinstance(node, dict) else node[int(part)] if isinstance(node, list) and part.isdigit() else None
+        if node is not None:
+            return float(node)
+    raise AssertionError("the vector holds no quantity %r" % quantity)
 
 
 @dataclass(frozen=True)

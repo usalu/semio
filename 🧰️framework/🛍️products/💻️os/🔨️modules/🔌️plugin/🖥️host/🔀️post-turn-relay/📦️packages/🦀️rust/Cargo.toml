@@ -4,7 +4,7 @@ name = "semio-plugin-host-post-turn-relay"
 version = "0.1.0"
 edition = "2021"
 rust-version.workspace = true
-description = "Post-turn relay: the guest relay pool, instance slots and leases, cold relay jobs, the mounted registry and the plugin instance handle"
+description = "Post-turn relay: the plugin instance handle, its cold unit flow, native homes, admission and output custody"
 
 [package.metadata.semio]
 role = "product"

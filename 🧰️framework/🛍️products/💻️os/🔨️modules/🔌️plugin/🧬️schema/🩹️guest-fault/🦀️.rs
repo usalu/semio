@@ -5,7 +5,7 @@
 //! @see ../📜️pure.wit — `report-fault`
 //! @see ../../🌐️browser-bundle/🏗️materialization/🪢️host-shim-source/🟦️.ts — the browser host that throws it as a typed error
 
-use semio_framework::{Fault, FaultCode, FaultOrigin};
+use semio_framework_diagnostic::{Fault, FaultCode, FaultOrigin};
 use std::cell::Cell;
 
 /// 🏷️ The fault code every guest panic carries.

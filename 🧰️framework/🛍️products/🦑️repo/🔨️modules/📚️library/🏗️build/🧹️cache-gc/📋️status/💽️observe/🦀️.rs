@@ -7,7 +7,8 @@ use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use serde_json::{json, Value};
 use std::{collections::{BTreeMap,BTreeSet}, fs, path::Path, sync::LazyLock, thread};
 
-static DIRECTORY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🧬️schema/🔣️.json")).expect("authored directory storage schema"));
+pub(super) const DIRECTORY_SOURCE:&str=include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🧬️schema/🔣️.json");
+static DIRECTORY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(DIRECTORY_SOURCE).expect("authored directory storage schema"));
 static BACKENDS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json")).expect("authored native storage backends"));
 static ANCHOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| OwnedJsonSchemaValidator::compile(&json!({"definitions":DIRECTORY["definitions"],"$ref":"#/definitions/Anchor"}).to_string()).expect("authored directory anchor schema"));
 
@@ -80,33 +81,102 @@ fn observe(directory: &Path, now: u64, cancelled: &dyn Fn() -> bool) -> Result<P
     Ok(empty(if image.symlink_metadata().is_ok(){"detached"}else if inside.is_some(){"directory"}else{"absent"}))
 }
 
+struct DirectoryGuard {
+    workspace:Workspace,
+    anchor:anchor::Proof,
+    mount:anchor::Identity,
+    volume:anchor::Identity,
+    attached:bool,
+}
+
+fn pending(directory:&Path)->bool{
+    let swap=&protocol()["swap"];
+    ["intent","temporary"].into_iter().any(|key|!matches!(directory.join(swap[key].as_str().unwrap()).symlink_metadata(),
+        Err(error) if error.kind()==std::io::ErrorKind::NotFound))
+}
+
+impl DirectoryGuard {
+    fn open(directory:&Path,anchor_path:&Path,cancelled:&dyn Fn()->bool)->Result<Self,ProbeError>{
+        if pending(directory){return Err(ProbeError::Unavailable);}
+        let workspace=Workspace::new(directory).map_err(|_|ProbeError::Unavailable)?;
+        let anchor=anchor::read(&workspace,anchor_path,protocol()["maximumAnchorBytes"].as_u64().unwrap(),cancelled)?;
+        let mount=anchor::identity(&directory.join(mount_name())).ok_or(ProbeError::Unavailable)?;
+        let volume=anchor::identity(&directory.join(protocol()["volume"].as_str().unwrap())).ok_or(ProbeError::Unavailable)?;
+        if !mount.same_device(&volume)||mount.same_inode(&volume){return Err(ProbeError::Unavailable);}
+        let attached=volume==anchor.anchor.underlying;
+        if !attached&&mount!=anchor.anchor.underlying{return Err(ProbeError::Unavailable);}
+        let guard=Self{workspace,anchor,mount,volume,attached};
+        guard.current(directory,anchor_path,cancelled)?;
+        Ok(guard)
+    }
+
+    #[cfg(target_os="linux")]
+    fn content(&self,cancelled:&dyn Fn()->bool)->Result<Workspace,ProbeError>{
+        let choice=if self.attached{mount_name()}else{protocol()["volume"].as_str().unwrap()};
+        self.workspace.anchored_directory(choice,cancelled).map_err(|_|ProbeError::Unavailable)
+    }
+
+    fn current(&self,directory:&Path,anchor_path:&Path,cancelled:&dyn Fn()->bool)->Result<(),ProbeError>{
+        if pending(directory)
+            || anchor::read(&self.workspace,anchor_path,protocol()["maximumAnchorBytes"].as_u64().unwrap(),cancelled)?!=self.anchor
+            || anchor::identity(&directory.join(mount_name())).as_ref()!=Some(&self.mount)
+            || anchor::identity(&directory.join(protocol()["volume"].as_str().unwrap())).as_ref()!=Some(&self.volume){
+            return Err(ProbeError::Unavailable);
+        }
+        Ok(())
+    }
+}
+
 fn directory_use(directory: &Path, anchor_path: &Path, now: u64, cancelled:&dyn Fn()->bool) -> Result<Option<(u64,u64)>,ProbeError> {
-    let unavailable = |_| ProbeError::Unavailable;
-    let rules = protocol();
-    let workspace=Workspace::new(directory).map_err(|_|ProbeError::Unavailable)?;
-    let parse_anchor=||anchor::read(&workspace,anchor_path,rules["maximumAnchorBytes"].as_u64().unwrap(),cancelled);
-    let swap=directory.join(rules["swap"]["intent"].as_str().unwrap());
-    let pending=||!matches!(swap.symlink_metadata(),Err(error) if error.kind()==std::io::ErrorKind::NotFound);
-    if pending() { return Err(ProbeError::Unavailable); }
-    let proof=parse_anchor()?;
-    let mount = directory.join(mount_name());
-    let held = directory.join(rules["volume"].as_str().unwrap());
-    let m = anchor::identity(&mount).ok_or(ProbeError::Unavailable)?;
-    let v = anchor::identity(&held).ok_or(ProbeError::Unavailable)?;
-    if !m.same_device(&v) || m.same_inode(&v) { return Err(ProbeError::Unavailable); }
-    let current=||Ok(!pending() && parse_anchor()?==proof && anchor::identity(&mount).as_ref()==Some(&m) && anchor::identity(&held).as_ref()==Some(&v));
-    if m==proof.anchor.underlying { return if current()?{Ok(None)}else{Err(ProbeError::Unavailable)}; }
-    if v!=proof.anchor.underlying { return Err(ProbeError::Unavailable); }
-    let usage = &rules["usage"];
+    let guard=DirectoryGuard::open(directory,anchor_path,cancelled)?;
+    if !guard.attached{return Ok(None);}
+    let usage = &protocol()["usage"];
     let receipt = directory.join(usage["recordDirectory"].as_str().unwrap()).join(usage["recordFile"].as_str().unwrap());
+    let unavailable=|_|ProbeError::Unavailable;
     let value: Value = serde_json::from_str(&read_text(&receipt,4096).map_err(unavailable)?).map_err(|_|ProbeError::Unavailable)?;
     let used = value["bytes"].as_u64().ok_or(ProbeError::Unavailable)?;
     let measured = value["atMs"].as_u64().ok_or(ProbeError::Unavailable)?;
-    if now.saturating_sub(measured)>usage["statusMaximumAgeMilliseconds"].as_u64().unwrap() || !current()? { return Err(ProbeError::Unavailable); }
-    let block = usage["blockBytes"].as_u64().unwrap();
-    let capacity = proof.anchor.filesystem_bytes / block;
-    if capacity==0 { return Err(ProbeError::Unavailable); }
-    Ok(Some((capacity*block,capacity.min(used.div_ceil(block))*block)))
+    if now.saturating_sub(measured)>usage["statusMaximumAgeMilliseconds"].as_u64().unwrap(){return Err(ProbeError::Unavailable);}
+    guard.current(directory,anchor_path,cancelled)?;
+    Ok(Some(directory_blocks(guard.anchor.anchor.filesystem_bytes,used)?))
+}
+
+fn directory_blocks(filesystem:u64,used:u64)->Result<(u64,u64),ProbeError>{
+    let block=protocol()["usage"]["blockBytes"].as_u64().unwrap();
+    let capacity=filesystem/block;
+    if capacity==0{return Err(ProbeError::Unavailable);}
+    Ok((capacity*block,capacity.min(used.div_ceil(block))*block))
+}
+
+#[cfg(target_os="linux")]
+pub(super) fn supports_directory_partition(directory:&Path)->bool{
+    let anchor_path=directory.join(protocol()["anchor"].as_str().unwrap());
+    DirectoryGuard::open(directory,&anchor_path,&||false)
+        .and_then(|guard|guard.content(&||false)).is_ok_and(|content|content.allocation_available())
+}
+
+#[cfg(target_os="linux")]
+pub(super) fn live_directory_space(directory:&Path,until:std::time::Instant,cancelled:&dyn Fn()->bool,
+    progress:&mut dyn FnMut(u64))->Result<super::DirectoryPartitionSpace,ProbeError>{
+    use semio_framework_filesystem_workspace::AllocationBounds;
+    let anchor_path=directory.join(protocol()["anchor"].as_str().unwrap());
+    let guard=DirectoryGuard::open(directory,&anchor_path,cancelled)?;
+    let usage=&protocol()["usage"];
+    let selected=guard.content(cancelled)?;
+    let maximum=guard.anchor.anchor.maximum_physical_bytes;
+    let block=usage["blockBytes"].as_u64().unwrap();
+    let limit=protocol()["maximumEntries"].as_u64().unwrap().max(maximum.div_ceil(block).saturating_mul(usage["entryFactor"].as_u64().unwrap()));
+    let bounds=AllocationBounds{maximum_entries:limit,maximum_depth:protocol()["maximumDepth"].as_u64().unwrap() as usize,
+        maximum_bytes:usage["metadata"]["maximumExactInteger"].as_u64().unwrap(),
+        maximum_links:protocol()["maximumEntries"].as_u64().unwrap() as usize};
+    let check=||cancelled()||std::time::Instant::now()>=until;
+    let used=selected.observe_allocation(bounds,&check,progress);
+    super::check(cancelled)?;
+    let used=used.map_err(|_|ProbeError::Unavailable)?;
+    guard.current(directory,&anchor_path,&check)?;
+    let (capacity,allocated)=directory_blocks(guard.anchor.anchor.filesystem_bytes,used.bytes)?;
+    Ok(super::DirectoryPartitionSpace {attached:guard.attached,declared_bytes:guard.anchor.anchor.filesystem_bytes,
+        capacity_bytes:capacity,free_bytes:capacity-allocated})
 }
 
 #[cfg(unix)]
@@ -124,6 +194,10 @@ fn blocks(path: &Path) -> Option<u64> {
 }
 #[cfg(not(unix))]
 fn blocks(_: &Path) -> Option<u64> { None }
+
+#[cfg(all(test,target_os="linux"))]
+#[path = "🧪️tests/quota.rs"]
+mod quota_tests;
 
 #[cfg(all(test, unix))]
 #[test]

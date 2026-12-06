@@ -1,4 +1,18 @@
 {
+  "probeAccess": [
+    {"codes":[200,404],"probes":[true,true],"aggregate":true},
+    {"codes":[401,403],"probes":[false,false],"aggregate":false},
+    {"codes":[503,503],"probes":[null,null],"aggregate":null},
+    {"codes":[503,404],"probes":[null,true],"aggregate":null},
+    {"codes":[401,503],"probes":[false,null],"aggregate":false},
+    {"codes":[null,null],"probes":[null,null],"aggregate":null}
+  ],
+  "localInventory": {"files":{"v1/main/nx/ab/abcd":"bytes","v1/main/nx/7e/7ef0":"Grüße"}},
+  "casMargins": [
+    {"free":1024,"reserve":2048,"en":"CAS free space is 1.00 KiB, which is 1.00 KiB below its 2.00 KiB reserve.","de":"Im CAS sind 1.00 KiB frei. Zur Reserve von 2.00 KiB fehlen 1.00 KiB."},
+    {"free":2048,"reserve":2048,"en":"CAS free space is 2.00 KiB, leaving 0 B above its 2.00 KiB reserve.","de":"Im CAS sind 2.00 KiB frei. Oberhalb der Reserve von 2.00 KiB bleiben 0 B."},
+    {"free":3072,"reserve":2048,"en":"CAS free space is 3.00 KiB, leaving 1.00 KiB above its 2.00 KiB reserve.","de":"Im CAS sind 3.00 KiB frei. Oberhalb der Reserve von 2.00 KiB bleiben 1.00 KiB."}
+  ],
   "unconfigured": {"version":1,"configured":false},
   "faults": [
     {"reason":"unreachable","status":null,"requestStatus":null},

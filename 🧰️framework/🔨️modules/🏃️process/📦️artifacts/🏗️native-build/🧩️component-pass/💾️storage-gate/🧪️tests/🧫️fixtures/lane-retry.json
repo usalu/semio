@@ -1,0 +1,47 @@
+[
+  {
+    "name": "matching preflight recovered",
+    "device": "lane",
+    "grow": true,
+    "repeat": false,
+    "runs": 2,
+    "recoveries": 1,
+    "success": true
+  },
+  {
+    "name": "foreign lane",
+    "device": "other",
+    "grow": true,
+    "repeat": false,
+    "runs": 1,
+    "recoveries": 0,
+    "success": false
+  },
+  {
+    "name": "unattributed",
+    "device": null,
+    "grow": true,
+    "repeat": false,
+    "runs": 1,
+    "recoveries": 0,
+    "success": false
+  },
+  {
+    "name": "growth refused",
+    "device": "lane",
+    "grow": false,
+    "repeat": false,
+    "runs": 1,
+    "recoveries": 1,
+    "success": false
+  },
+  {
+    "name": "second refusal is terminal",
+    "device": "lane",
+    "grow": true,
+    "repeat": true,
+    "runs": 2,
+    "recoveries": 1,
+    "success": false
+  }
+]

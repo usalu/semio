@@ -2,7 +2,8 @@ import{ensureRepositoryBrowserPathV1}from"../🧰️preparation/🟦️.ts";
 import{repoCacheDirectory}from"../../../⚡️caching/🟦️.ts";
 import {expect,test} from "bun:test";
 import {Script} from "node:vm";
-import {PLAYWRIGHT_MODULE_SPECIFIER,browserExecutableProbeV1,browserLaunchOptionsV1} from "../🟦️.ts";
+import {browserExecutableProbeV1} from "../🩺️executables/🟦️.ts";
+import {PLAYWRIGHT_MODULE_SPECIFIER,browserLaunchOptionsV1} from "../🟦️.ts";
 import corpus from "./🧫️fixtures/🔣️.json";
 
 test("every browser runner uses the portable software GPU policy",()=>{expect(browserLaunchOptionsV1()).toEqual({headless:true,args:corpus.arguments});});

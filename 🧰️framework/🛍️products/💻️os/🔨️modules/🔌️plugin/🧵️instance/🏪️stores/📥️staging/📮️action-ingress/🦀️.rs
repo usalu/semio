@@ -82,6 +82,7 @@ impl ActionIngressCloseScope {
 
 impl ActionIngress {
  const PENDING_BINDING_COPY_BYTES:usize=size_of::<Option<OriginalSourceBinding>>();
+ const RECLAIM_UNITS_PER_TURN:usize=16;
  const CAPTURE_COPY_BYTES:usize=size_of::<ActionIngressSource>()+Self::PENDING_BINDING_COPY_BYTES;
 
  pub fn action_source_pending(&self)->bool{self.pending_action_ingress_identity.is_some()||(0..16).any(|id|self.action_ingress_sources.get(id).is_some_and(|record|!record.ready()))}
@@ -119,11 +120,22 @@ impl ActionIngress {
    let original=self.pending_action_ingress.as_mut().unwrap();let name=original.action.as_mut().unwrap();name.try_reserve_exact(action.len()).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original action name capture allocation refused"))?;name.push_str(action);cx.consume_retained(RetainedCloneProgress{copied_items:0,copied_bytes:action.len(),retained_capacity_bytes:name.capacity(),..Default::default()})?;
   }
   self.pending_action_ingress_caller.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original pending action caller loan is absent"))?.validate_context(cx)?;
-  let Some(slot)=(0..16).find(|index|self.action_ingress_sources.slot_is_vacant(*index))else{return Ok(None)};
+  let Some(slot)=(0..16).find(|index|self.action_ingress_sources.slot_is_vacant(*index))else{self.reclaim_ready_slot(cx)?;return Ok(None)};
   let Some(record)=ActionIngressRecord::receive_with_loan(&mut self.pending_action_ingress,&mut self.pending_action_ingress_caller,cx)?else{return Ok(None)};
   self.action_ingress_sources.insert_admitted(slot as u64,record);
   self.pending_action_ingress_identity=None;
   Ok(Some(slot as u64))
+ }
+
+ /// ♻️ Frees one slot for a waiting action by paying the retirement of the oldest ready parser under this turn's own grant, so a command never waits for the background maintenance ladder (whose grant is a fraction of a command turn's) to return the parsers of the commands before it; bounded by [`Self::RECLAIM_UNITS_PER_TURN`] units however many records precede it.
+ fn reclaim_ready_slot(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
+  for _ in 0..Self::RECLAIM_UNITS_PER_TURN{
+   if cx.should_yield()||self.selected_action_record(ActionIngressCloseScope::Ready).is_none(){break}
+   let grant=cx.retained_grant();
+   self.close_action_ingress(cx,grant,ActionIngressCloseScope::Ready).map_err(semio_framework_job::OriginalTurnFailure::from)?;
+   if (0..16).any(|index|self.action_ingress_sources.slot_is_vacant(index)){break}
+  }
+  Ok(())
  }
 
  pub async fn receive_action_command<A: ArtifactApp>(&mut self,action:&str,args:&mut Option<DslValue>,fault:&mut Option<Fault>,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<A::Command>,semio_framework_job::OriginalTurnFailure>{

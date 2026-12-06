@@ -48,3 +48,7 @@ for (const step of steps) assert.doesNotThrow(() => Function(`return (${step.js}
 assert.equal(steps.filter(step => step.name.includes("remove original")).length, 4);
 assert.ok(steps.find(step => step.name.includes("paste restores ordered steps and original preview")));
 console.log("Viewer clipboard accepts the full ordered Process payload and rejects missing, reordered, partial or duplicate-ID data");
+const opensActions = js => /h\.(actions|form|openActionsPane)\(/.test(js.slice(0, js.indexOf("stepsNow(")));
+const unarmed = steps.filter(step => step.js.includes("stepsNow(") && !opensActions(step.js)).map(step => step.name);
+assert.deepEqual(unarmed, [], "the Steps status line renders only in the Actions pane, so every step that reads it must open the pane first");
+console.log("Every viewer scenario step that reads the Steps status line opens the Actions pane first");

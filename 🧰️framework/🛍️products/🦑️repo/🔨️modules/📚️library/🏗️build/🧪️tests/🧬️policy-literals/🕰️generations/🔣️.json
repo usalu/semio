@@ -22,6 +22,16 @@
    "source": "🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs",
    "value": 1000,
    "reason": "The divisor of a duration in milliseconds that is reported in seconds; it merely shares the value of hintMaximumAgeMilliseconds."
+  },
+  {
+   "source": "🏗️build/🕸️graph/🕰️generations/🟨️.mjs",
+   "value": 1000,
+   "reason": "The factor from seconds to milliseconds of the process uptime; it merely shares the value of progressReportMilliseconds."
+  },
+  {
+   "source": "🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs",
+   "value": 2048,
+   "reason": "The rows of the log read per batch by the streamed claim; it merely shares the value of withheldReasonCharacters."
   }
  ]
 }

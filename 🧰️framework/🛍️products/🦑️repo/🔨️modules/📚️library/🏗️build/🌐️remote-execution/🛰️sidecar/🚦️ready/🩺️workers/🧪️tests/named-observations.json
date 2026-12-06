@@ -1,0 +1,12 @@
+{
+  "nowMs": 1796420000000,
+  "cases": [
+    {"name":"live","origin":"live","age":1000,"expect":"ready"},
+    {"name":"missing","expect":"absent"},
+    {"name":"spoofed","origin":"decoy","age":1000,"expect":"absent"},
+    {"name":"offline","origin":"offline","age":601000,"expect":"offline"},
+    {"name":"heartbeat","origin":"heartbeat","age":601000,"heartbeat":1000,"expect":"ready"},
+    {"name":"linked","origin":"linked","age":1000,"linkedStatus":true,"expect":"refusal"},
+    {"name":"linked-beat","origin":"linked-beat","age":1000,"heartbeat":1000,"linkedHeartbeat":true,"expect":"refusal"}
+  ]
+}

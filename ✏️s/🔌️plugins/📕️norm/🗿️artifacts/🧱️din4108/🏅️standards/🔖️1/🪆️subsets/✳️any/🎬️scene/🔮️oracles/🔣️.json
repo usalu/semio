@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+  "schemaVersion": 2,
+  "_comment": "🧩️ The scene owner's own contribution: the recorded no-oracle decision of its scene projection laws and the packages its generated Rust subject host links.",
+  "oracles": [],
+  "noOracleDecisions": [
+    {
+      "id": "din4108-scene-projection-laws",
+      "capabilities": [
+        "din4108-1-scene"
+      ],
+      "rationale": "The scene model, its entity kinds, drag handles and focused diagrams are this repository's own vocabulary; no third-party library projects a DIN 4108 snapshot. The independent numpy oracle beside the crate verifies the diagram numbers in the crate's unit tests; the per-entity kind, handle count and diagram count are specification vectors written by hand from the entity model.",
+      "substitutes": [
+        "specification-vectors"
+      ],
+      "coversMutations": false
+    }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-din4108-io",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+      "rationale": "📥️ The scene case decodes the committed snapshot JSON with the io crate."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-din4108-inferences",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+      "rationale": "⚖️ The scene projection reads the production check report."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-plugin-norm-structural-scene",
+      "path": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/📦️packages/🦀️rust",
+      "rationale": "🎬️ The scene revision stamp is a type of the structural scene crate."
+    }
+  ]
+}

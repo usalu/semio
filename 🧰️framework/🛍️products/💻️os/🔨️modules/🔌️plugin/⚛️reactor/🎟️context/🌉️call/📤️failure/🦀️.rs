@@ -3,7 +3,7 @@ use semio_framework_job::OriginalDomainProjection;
 use semio_framework_job::{receive_original_retained_work, OriginalTurnFailure, StepContext, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeView};
 use semio_framework_job_payload::{RetainedPayloadBuilder, JobPayloadStream};
 use semio_framework_job_fault_publication::OriginalFaultPayloadStep;
-use semio_os_kernel::record::BorrowedProjectedPackCursor;
+use semio_framework_pack_record_encode_cursor::BorrowedProjectedPackCursor;
 use semio_framework_value::{RetainedAllocationEffect,ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep};
 
 const FAILURE_PUBLICATION_STEPS_PER_TURN:usize=32;
@@ -126,7 +126,7 @@ pub(super) fn fault_publication_batches_paid_original_note_projection(){
  let hex=transcript["packHex"].as_str().unwrap();
  let expected:Vec<u8>=(0..hex.len()).step_by(2).map(|i|u8::from_str_radix(&hex[i..i+2],16).unwrap()).collect();
  assert_eq!(expected.len(),395);
- let decoded:serde_json::Value=semio_os_kernel::os_pack::pack_rt::decode_wire_value(&expected).unwrap().into();
+ let decoded:serde_json::Value=semio_os_pack::pack_rt::decode_wire_value(&expected).unwrap().into();
  let original=OriginalTurnFailure::from(Fault::from_value(serde_json::from_value(decoded["primary"]["original"].clone()).unwrap()).unwrap());
  let stock=RetainedCloneGrant{maximum_items:1_000_000,maximum_copy_bytes:32_000_000,maximum_capacity_bytes:32_000_000,maximum_release_bytes:32_000_000,maximum_depth:64};
  let grant=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:262144,maximum_capacity_bytes:262144,maximum_release_bytes:262144,..stock};

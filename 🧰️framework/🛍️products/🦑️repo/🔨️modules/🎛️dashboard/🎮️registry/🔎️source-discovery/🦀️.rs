@@ -33,8 +33,18 @@ fn source_policy() -> &'static SourcePolicy {
     POLICY.get_or_init(|| { let schema: serde_json::Value = serde_json::from_str(include_str!("../../🧬️schema/🔎️source-discovery/🔣️.json")).expect("source discovery schema"); serde_json::from_value(schema["$defs"]["Policy"]["const"].clone()).expect("source discovery bounds") })
 }
 
-fn source_owner<'a>(projects: &'a [(String, String)], path: &str) -> Option<&'a str> {
-    projects.iter().filter(|(_, root)| root == "." || root.is_empty() || path == root || path.strip_prefix(root).is_some_and(|tail| tail.starts_with('/'))).max_by_key(|(_, root)| if root == "." { 0 } else { root.len() }).map(|(id, _)| id.as_str())
+fn source_owner_index(projects: &[(String, String)]) -> HashMap<&str, &str> {
+    projects.iter().map(|(id, root)| (if root == "." { "" } else { root.as_str() }, id.as_str())).collect()
+}
+
+fn source_owner<'a>(owners: &HashMap<&str, &'a str>, mut path: &str) -> Option<&'a str> {
+    loop {
+        if let Some(owner) = owners.get(path) { return Some(*owner); }
+        match path.rsplit_once('/') {
+            Some((parent, _)) => path = parent,
+            None => return owners.get("").copied(),
+        }
+    }
 }
 
 pub(super) fn source_path(value: &str) -> bool { !value.contains(['\\', ':']) && !value.chars().any(|character| character <= '\u{1f}' || character == '\u{7f}') && !Path::new(value).components().any(|part| !matches!(part, std::path::Component::Normal(_) | std::path::Component::CurDir)) }
@@ -99,6 +109,13 @@ fn source_scan(root: &Path, projects: &[(String, String)], scope: Option<&str>, 
         }
         pending = vec![root.join(owner)];
     }
+    let owners = source_owner_index(projects);
+    let mut directories = HashMap::new();
+    let mut other_roots = HashSet::new();
+    for (id, directory) in projects {
+        directories.entry(id.as_str()).or_insert(directory.as_str());
+        if scope.is_some_and(|scope| scope != id) { other_roots.insert(directory.as_str()); }
+    }
     while let Some(directory) = pending.pop() {
         if cancel.load(Ordering::Relaxed) { break; }
         let facts = match std::fs::symlink_metadata(&directory) { Ok(facts) if facts.is_dir() && physical_source(&facts) => facts, Ok(_) => continue, Err(error) => { state.lock().unwrap().problem = Some(error.to_string()); continue; } };
@@ -117,14 +134,14 @@ fn source_scan(root: &Path, projects: &[(String, String)], scope: Option<&str>, 
             let name = entry.file_name().to_string_lossy().to_string(); if !source_path(&name) { continue; }
             if facts.is_dir() {
                 if boundaries.contains(&name) || excluded.contains(&relative) { continue; }
-                if scope.is_some() && projects.iter().any(|(id, owner)| Some(id.as_str()) != scope && owner == &relative) { continue; }
+                if other_roots.contains(relative.as_str()) { continue; }
                 pending.push(path); continue;
             }
             if !facts.is_file() { continue; }
-            let Some(project) = source_owner(projects, &relative) else { continue };
-            if scope.is_some_and(|scope| project != scope) { continue; }
             let candidate = name == "📜️script.ts" || name.starts_with("tsconfig") && name.ends_with(".json") || [".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs"].iter().any(|suffix| name.ends_with(suffix));
             if !candidate { continue; }
+            let Some(project) = source_owner(&owners, &relative) else { continue };
+            if scope.is_some_and(|scope| project != scope) { continue; }
             let mut source = String::new();
             if name != "📜️script.ts" && !(name.starts_with("tsconfig") && name.ends_with(".json")) {
                 let file = match std::fs::File::open(&path) { Ok(file) => file, Err(error) => { state.lock().unwrap().problem = Some(error.to_string()); continue; } };
@@ -138,7 +155,7 @@ fn source_scan(root: &Path, projects: &[(String, String)], scope: Option<&str>, 
             if let Some(kind) = source_kind(&relative, &source) {
                 let mut snapshot = state.lock().unwrap();
                 if snapshot.rows.len() >= policy.maximum_rows { snapshot.truncated = true; return watched; }
-                let suggestion = Suggestion { value: relative, project: project.into(), directory: projects.iter().find(|(id, _)| id == project).map_or(".", |(_, root)| root.as_str()).to_string() };
+                let suggestion = Suggestion { value: relative, project: project.into(), directory: directories[project].to_string() };
                 let search = format!("{} {}", suggestion.value, suggestion.project).to_lowercase();
                 snapshot.rows.push(SourceRecord { kind, suggestion, search });
             }

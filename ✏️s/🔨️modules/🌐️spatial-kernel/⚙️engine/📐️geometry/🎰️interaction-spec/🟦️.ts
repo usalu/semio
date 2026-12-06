@@ -117,7 +117,7 @@ export type DisplayItemSpec =
   | { readonly kind: "label"; readonly id: string; readonly role?: string; readonly text: LocalizedLabel; readonly position: Expr }
   | { readonly kind: "segment"; readonly id: string; readonly role?: string; readonly from: Expr; readonly to: Expr }
   | { readonly kind: "linear-handle"; readonly id: string; readonly role?: string; readonly axis: Vec3; readonly origin: Expr }
-  | { readonly kind: "box-preview"; readonly id: string; readonly role?: string; readonly cornerA: Expr; readonly cornerB: Expr; readonly height: Expr }
+  | { readonly kind: "box-preview"; readonly id: string; readonly role?: string; readonly cornerA: Expr; readonly cornerB: Expr; readonly height: Expr; readonly yaw?: Expr }
   | {
       readonly kind: "preview";
       readonly id: string;

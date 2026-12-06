@@ -1,5 +1,10 @@
 //! 🧮 Compile the build-policy patterns to byte transition tables for the native argument planner.
 
+#[path = "../../🏗️build-surface/📋️coverage/🦀️.rs"]
+mod coverage;
+use coverage::missing;
+#[path = "../../🏗️build-surface/📋️coverage/documents.rs"]
+mod documents;
 use regex_automata::{dfa::{dense, Automaton}, util::syntax, Input};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{env, fs, path::PathBuf};
@@ -51,6 +56,8 @@ fn main() {
         if let Some(pattern) = control["pattern"].as_str() { patterns.insert(pattern); }
     }
     let catalogue: serde_json::Value = serde_json::from_str(CATALOGUE).expect("remote operation declarations");
+    let missing = documents::missing_in_documents(&catalogue, &policy);
+    assert!(missing.is_empty(), "catalogue rows neither exposed nor excluded: {}", missing.join(", "));
     for operation in catalogue["operations"].as_array().into_iter().flatten() {
         for row in std::iter::once(operation).chain(operation["subcommands"].as_array().into_iter().flatten()) {
             for arg in row["remote"]["arguments"].as_array().into_iter().flatten() {

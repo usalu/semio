@@ -177,7 +177,7 @@ impl Snapshot {
         Ok(())
     }
 
-    fn write_image(&mut self, mut file: &File, count: usize, buffer: &mut [u8], encoded: &mut Vec<u8>, cancelled: &dyn Fn() -> bool) -> io::Result<String> {
+    fn write_image(&mut self, mut file: &File, count: usize, buffer: &mut [u8], encoded: &mut [u8], cancelled: &dyn Fn() -> bool) -> io::Result<String> {
         let mut hash = Sha256::new();
         let mut left = count;
         while left > 0 {
@@ -185,9 +185,9 @@ impl Snapshot {
             let read = left.min(buffer.len());
             file.read_exact(&mut buffer[..read])?;
             hash.update(&buffer[..read]);
-            encoded.clear();
-            for block in buffer[..read].chunks(3) { encoded.extend_from_slice(&semio_framework_io_base64::base64_standard_word(block)); }
-            self.append(encoded)?;
+            let written = semio_framework_io_base64::base64_standard_encode_into(&buffer[..read], encoded)
+                .map_err(io::Error::other)?;
+            self.append(&encoded[..written])?;
             left -= read;
         }
         if file.read(&mut [0])? != 0 { return Err(invalid("Source grew while read")); }
@@ -216,7 +216,7 @@ fn materialize(source: &str, cancelled: &dyn Fn() -> bool) -> io::Result<Value> 
         snapshot.append(format!("{{\"version\":1,\"root\":{},\"entry\":{},\"files\":[", json!(root), json!(entry)).as_bytes())?;
         let chunk = limit("readChunkBytes") / 3 * 3;
         let mut buffer = vec![0; chunk];
-        let mut encoded = Vec::with_capacity(chunk / 3 * 4);
+        let mut encoded = vec![0; chunk / 3 * 4];
         let mut total = 0;
         let mut previous = String::new();
         let mut entry_seen = false;

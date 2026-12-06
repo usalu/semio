@@ -42,3 +42,45 @@ fn first(state:&mut LayoutParagraphState,doc:&LayoutSnapshot)->LayoutParagraphGl
 #[test]fn borrowed_link_labels_match_portable_prefix_and_selected_font_metrics(){let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔗️label.json")).unwrap();let mut state=LayoutParagraphState::new();for row in fixture["cases"].as_array().unwrap(){let mut doc=semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();doc.links[0].artifact_kind=row["text"].as_str().unwrap().into();let b=&row["bounds"];let bounds=semio_s_artifact_layout_layout_model::LayoutBounds{x:b["x"].as_f64().unwrap(),y:b["y"].as_f64().unwrap(),width:b["width"].as_f64().unwrap(),height:b["height"].as_f64().unwrap(),rotation:b["rotation"].as_f64().unwrap()};let source=state.test_source_count();state.begin_link_label(&doc,0,&bounds).unwrap();let changed=doc.clone();assert!(advance(&mut state,&changed,original_font_grant()).is_err());let mut rows=Vec::new();for _ in 0..1000000{match advance(&mut state,&doc,original_font_grant()).unwrap(){LayoutParagraphTurn::Pending=>{},LayoutParagraphTurn::Glyph(glyph)=>rows.push(glyph),LayoutParagraphTurn::Complete=>break}}assert!(!state.has_active());let expected:Vec<_>=row["expected"].as_str().unwrap().chars().collect();assert_eq!(rows.len(),expected.len());let mut actual=String::new();let mut x=bounds.x+4.0;for (published,scalar) in rows.iter().zip(expected){let glyph=state.glyph(source,published.glyph).unwrap();let font=ttf_parser::Face::parse(scene::text_fonts::export_font_source(glyph.face).unwrap(),0).unwrap();let oracle=font.glyph_index(scalar).unwrap();assert_eq!(glyph.glyph,oracle.0);assert!((glyph.origin[0]-x).abs()<0.000001);assert!((glyph.origin[1]-(bounds.y+15.0)).abs()<0.000001);assert_eq!(published.rotation,bounds.rotation as f32);let cluster=state.glyph_cluster(&doc,source,published.glyph).unwrap();assert_eq!(cluster.text.as_ptr(),doc.links[0].artifact_kind[cluster.range.clone()].as_ptr());if cluster.first_glyph{actual.push_str(cluster.text);}x+=f64::from(font.glyph_hor_advance(oracle).unwrap())*11.0/f64::from(font.units_per_em());}assert_eq!(actual,row["expected"].as_str().unwrap());}retire(state);}
 
 #[test]fn story_admission_keeps_source_count_storage_unallocated_until_original_work(){let mut doc=semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();doc.stories[0].content="A".into();doc.stories[0].style_runs=(0..4097).map(|_|TextStyleRun{start:0,end:1,paragraph_style_id:None,character_style_id:None}).collect();let mut state=LayoutParagraphState::new();let(result,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||state.begin_story_box(&doc,0,[0.0,0.0],100.0,0.0,[0.0,0.0]));result.unwrap();assert_eq!(physical.requested_bytes,0);assert_eq!(physical.released_bytes,0);let zero=RetainedCloneGrant{maximum_items:0,..original_font_grant()};let(result,physical)=semio_framework_trace::observe_heap_allocations_on_this_thread(||advance(&mut state,&doc,zero));assert!(matches!(result.unwrap(),LayoutParagraphTurn::Pending));assert_eq!(state.last_receipt(),Default::default());assert_eq!(physical.requested_bytes,0);assert_eq!(physical.released_bytes,0);retire(state);}
+
+#[test]
+fn text_admission_batches_keep_original_item_and_work_receipts() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🎟️admission-batch.json")).unwrap();
+    let doc = semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();
+    let mut previous = None;
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut state = LayoutParagraphState::new();
+        state.begin_label("AB".into(), 0.0, 0.0, 11.0, [0.0, 0.0, 0.0, 1.0], 0.0, [0.0, 0.0], 100.0).unwrap();
+        let mut grant = original_font_grant();
+        grant.maximum_items = row["items"].as_u64().unwrap() as usize;
+        let mut calls = 0usize;
+        let mut witnessed_batch = false;
+        let glyph = loop {
+            calls += 1;
+            assert!(calls <= row["maxCalls"].as_u64().unwrap() as usize);
+            let (turn, receipt, work) = effect_turn(grant, |effect| {
+                let turn = state.advance_one_funded(&doc, None, effect);
+                let receipt = state.last_receipt();
+                ((turn, receipt, effect.performed_work()), receipt)
+            });
+            assert!(receipt.copied_items <= grant.maximum_items);
+            witnessed_batch |= receipt.copied_items >= 8 && work >= (receipt.copied_items - 1) as u128;
+            match turn.unwrap() {
+                LayoutParagraphTurn::Pending => {},
+                LayoutParagraphTurn::Complete => panic!("expected a glyph"),
+                LayoutParagraphTurn::Glyph(glyph) => {
+                    let value = state.glyph(glyph.source, glyph.glyph).unwrap();
+                    break (value.face, value.glyph, value.source_at, value.origin, value.advance);
+                }
+            }
+        };
+        if let Some((expected, single_calls)) = previous {
+            assert_eq!(glyph, expected);
+            assert!(witnessed_batch);
+            assert!(calls * 2 < single_calls);
+        } else {
+            previous = Some((glyph, calls));
+        }
+        retire(state);
+    }
+}

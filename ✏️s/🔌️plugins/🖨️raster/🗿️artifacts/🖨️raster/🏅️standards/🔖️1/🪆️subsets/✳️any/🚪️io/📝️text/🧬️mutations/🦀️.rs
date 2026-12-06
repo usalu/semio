@@ -1,18 +1,13 @@
-//! 🔧️ Raster artifact — OpText/OpBinary codecs for `RasterMutation`. Mutation apply/inverse live in
-//! `🧬️mutations`; this facet only handcrafts the op wire forms. The old hand-written `RasterMutation`
-//! derived `dsl::DslEnum` directly; now that the dispatch enum derives `dsl::Mutations` (one unnamed
-//! field per variant), that path is gone, so this leaf mirrors `din16798`'s bridge pattern: a private
-//! `RasterMutationDsl` enum flattens every real variant into its own keyworded record, converted at
-//! the `OpText`/`OpBinary` boundary only — `RasterMutation` itself is untouched.
+//! 🔧️ Tagged mutation records shared by Raster’s textual and binary codecs.
 
 #[path="image.rs"]
 mod image;
 pub use image::{RasterMutationImageDsl, RasterMutationOctets};
-use semio_s_artifact_raster_raster_mutations_pixels::{write_pixel_region, apply_filter, transform_image, fill_selection, fill_region, paint_stroke, change_layer_mask, change_layer_pixels, add_layer_asset, remove_layer_asset};
+use semio_s_artifact_raster_raster_mutations_pixels::{change_layer_mask, change_layer_pixels, remove_layer_asset, transform_image};
 use semio_s_artifact_raster_raster_mutations_layers::{create_layer, delete_layer, move_layer, rename_layer, reorder_layers, resize_layer};
 use semio_s_artifact_raster_raster_mutations_layer_props::{change_layer_transform, change_layer_locked, change_layer_adjustment_parameter, change_layer_adjustment_kind, change_layer_blend_mode, change_layer_opacity, change_layer_visible};
 pub use crate::{inverse_raster_mutation, RasterEnvelope, RasterMutation, RasterStore};
-use semio_s_artifact_raster_raster_model::RasterLayerNode;
+use semio_s_artifact_raster_raster_model::{RasterLayerNode, RasterSelectionSpan};
 use protocol::OpText;
 
 //#region 📖️SemioGrammar
@@ -143,7 +138,8 @@ pub enum RasterMutationDsl {
         color: Vec<f64>,
         xs: Vec<f64>,
         ys: Vec<f64>,
-        selection: Option<String>,
+        #[dsl(key = "selection")]
+        selection: Option<Vec<RasterSelectionSpan>>,
     },
     FillRegion {
         #[dsl(key = "id")]
@@ -153,14 +149,16 @@ pub enum RasterMutationDsl {
         y: u32,
         tolerance: u32,
         color: Vec<f64>,
-        selection: Option<String>,
+        #[dsl(key = "selection")]
+        selection: Option<Vec<RasterSelectionSpan>>,
     },
     ApplyFilter {
         #[dsl(key = "id")]
         layer_id: String,
         filter: String,
         amount: f64,
-        selection: Option<String>,
+        #[dsl(key = "selection")]
+        selection: Option<Vec<RasterSelectionSpan>>,
     },
     TransformImage {
         #[dsl(key = "id")]
@@ -177,7 +175,8 @@ pub enum RasterMutationDsl {
         layer_id: String,
         target: String,
         color: Vec<f64>,
-        selection: Option<String>,
+        #[dsl(key = "selection")]
+        selection: Option<Vec<RasterSelectionSpan>>,
     },
     WritePixelRegion {
         #[dsl(key = "id")]
@@ -187,7 +186,7 @@ pub enum RasterMutationDsl {
         y: u32,
         width: u32,
         height: u32,
-        samples: String,
+        samples: RasterMutationOctets,
     },
 }
 
@@ -245,7 +244,7 @@ pub fn raster_mutation_to_dsl(mutation: &RasterMutation) -> RasterMutationDsl {
             color: payload.brush.color.clone(),
             xs: payload.points.iter().map(|point| point.x).collect(),
             ys: payload.points.iter().map(|point| point.y).collect(),
-            selection: payload.selection.as_ref().map(semio_framework_pack_json::to_json_string),
+            selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
         },
         RasterMutation::FillRegion(payload) => RasterMutationDsl::FillRegion {
             layer_id: payload.layer_id.clone(),
@@ -254,13 +253,13 @@ pub fn raster_mutation_to_dsl(mutation: &RasterMutation) -> RasterMutationDsl {
             y: payload.seed.y,
             tolerance: payload.tolerance,
             color: payload.color.clone(),
-            selection: payload.selection.as_ref().map(semio_framework_pack_json::to_json_string),
+            selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
         },
         RasterMutation::ApplyFilter(payload) => RasterMutationDsl::ApplyFilter {
             layer_id: payload.layer_id.clone(),
             filter: payload.filter.clone(),
             amount: payload.amount,
-            selection: payload.selection.as_ref().map(semio_framework_pack_json::to_json_string),
+            selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
         },
         RasterMutation::TransformImage(payload) => RasterMutationDsl::TransformImage {
             layer_id: payload.layer_id.clone(),
@@ -275,7 +274,7 @@ pub fn raster_mutation_to_dsl(mutation: &RasterMutation) -> RasterMutationDsl {
             layer_id: payload.layer_id.clone(),
             target: payload.target.clone(),
             color: payload.color.clone(),
-            selection: payload.selection.as_ref().map(semio_framework_pack_json::to_json_string),
+            selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
         },
         RasterMutation::WritePixelRegion(payload) => RasterMutationDsl::WritePixelRegion {
             layer_id: payload.layer_id.clone(),
@@ -284,13 +283,19 @@ pub fn raster_mutation_to_dsl(mutation: &RasterMutation) -> RasterMutationDsl {
             y: payload.y,
             width: payload.width,
             height: payload.height,
-            samples: payload.samples.iter().map(|byte| format!("{byte:02x}")).collect(),
+            samples: RasterMutationOctets::from_slice(&payload.samples),
         },
     }
 }
 
-pub fn raster_mutation_from_dsl(mutation:RasterMutationDsl)->Result<RasterMutation,semio_framework_diagnostic::TextError>{
-    Ok(match mutation {
+/// 🔁️ Converts a decoded wire mutation through the same bounded actions as original receiving.
+pub fn raster_mutation_from_dsl(mutation: RasterMutationDsl) -> Result<RasterMutation, semio_framework_diagnostic::TextError> {
+    crate::binary::receive_decoded_mutation(mutation)
+        .map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, error.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1)))
+}
+
+pub(crate) fn move_plain_mutation(mutation: RasterMutationDsl) -> RasterMutation {
+    match mutation {
         RasterMutationDsl::CreateLayer { parent_id, index, layer } => RasterMutation::CreateLayer(create_layer::mutation::CreateLayer { parent_id, index, layer }),
         RasterMutationDsl::DeleteLayer { layer_id } => RasterMutation::DeleteLayer(delete_layer::mutation::DeleteLayer { layer_id }),
         RasterMutationDsl::ReorderLayers { layer_id, parent_id, index } => RasterMutation::ReorderLayers(reorder_layers::mutation::ReorderLayers { layer_id, parent_id, index }),
@@ -302,57 +307,24 @@ pub fn raster_mutation_from_dsl(mutation:RasterMutationDsl)->Result<RasterMutati
         RasterMutationDsl::MoveLayer { layer_id, new_x, new_y } => RasterMutation::MoveLayer(move_layer::mutation::MoveLayer { layer_id, new_x, new_y }),
         RasterMutationDsl::ResizeLayer { layer_id, new_width, new_height } => RasterMutation::ResizeLayer(resize_layer::mutation::ResizeLayer { layer_id, new_width, new_height }),
         RasterMutationDsl::ChangeLayerAdjustmentKind { layer_id, new_adjustment_kind } => RasterMutation::ChangeLayerAdjustmentKind(change_layer_adjustment_kind::mutation::ChangeLayerAdjustmentKind { layer_id, new_adjustment_kind }),
-        RasterMutationDsl::AddLayerAsset {..}=>return Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"image asset mutation requires original native receiving",semio_framework_diagnostic::TextSpan::at(1,1))),
         RasterMutationDsl::ChangeLayerAdjustmentParameter {layer_id,parameter,expected,value} => RasterMutation::ChangeLayerAdjustmentParameter(change_layer_adjustment_parameter::ChangeLayerAdjustmentParameter {layer_id,parameter,expected,value}),
         RasterMutationDsl::ChangeLayerTransform {layer_id,expected,transform}=>RasterMutation::ChangeLayerTransform(change_layer_transform::ChangeLayerTransform {layer_id,expected,transform}),
         RasterMutationDsl::ChangeLayerMask { layer_id, expected, mask } => RasterMutation::ChangeLayerMask(change_layer_mask::ChangeLayerMask { layer_id, expected, mask }),
         RasterMutationDsl::ChangeLayerPixels { layer_id, expected_image_key, content, transform } => RasterMutation::ChangeLayerPixels(change_layer_pixels::ChangeLayerPixels { layer_id, expected_image_key, content, transform }),
         RasterMutationDsl::RemoveLayerAsset { asset_id } => RasterMutation::RemoveLayerAsset(remove_layer_asset::mutation::RemoveLayerAsset { asset_id }),
-        RasterMutationDsl::PaintStroke { layer_id, target, tool, size, hardness, opacity, color, xs, ys, selection } => RasterMutation::PaintStroke(paint_stroke::PaintStroke {
-            layer_id,
-            target,
-            tool,
-            brush: paint_stroke::RasterBrush { size, hardness, opacity, color },
-            points: xs.into_iter().zip(ys).map(|(x, y)| paint_stroke::RasterStrokePoint { x, y }).collect(),
-            selection: selection.and_then(|spans| semio_framework_pack_json::from_json_str(&spans, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()),
-        }),
-        RasterMutationDsl::FillRegion { layer_id, target, x, y, tolerance, color, selection } => RasterMutation::FillRegion(fill_region::FillRegion {
-            layer_id,
-            target,
-            seed: fill_region::RasterSeed { x, y },
-            tolerance,
-            color,
-            selection: selection.and_then(|spans| semio_framework_pack_json::from_json_str(&spans, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()),
-        }),
-        RasterMutationDsl::ApplyFilter { layer_id, filter, amount, selection } => RasterMutation::ApplyFilter(apply_filter::ApplyFilter {
-            layer_id,
-            filter,
-            amount,
-            selection: selection.and_then(|spans| semio_framework_pack_json::from_json_str(&spans, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()),
-        }),
         RasterMutationDsl::TransformImage { layer_id, operation, x, y, width, height, bilinear } => RasterMutation::TransformImage(transform_image::TransformImage { layer_id, operation, x, y, width, height, bilinear }),
-        RasterMutationDsl::FillSelection { layer_id, target, color, selection } => RasterMutation::FillSelection(fill_selection::FillSelection {
-            layer_id,
-            target,
-            color,
-            selection: selection.and_then(|spans| semio_framework_pack_json::from_json_str(&spans, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()),
-        }),
-        RasterMutationDsl::WritePixelRegion { layer_id, target, x, y, width, height, samples } => RasterMutation::WritePixelRegion(write_pixel_region::WritePixelRegion {
-            layer_id,
-            target,
-            x,
-            y,
-            width,
-            height,
-            samples: (0..samples.len() / 2).filter_map(|at| samples.get(at * 2..at * 2 + 2).and_then(|pair| u8::from_str_radix(pair, 16).ok())).collect(),
-        }),
-    })
+        RasterMutationDsl::AddLayerAsset { .. }
+        | RasterMutationDsl::PaintStroke { .. }
+        | RasterMutationDsl::FillRegion { .. }
+        | RasterMutationDsl::ApplyFilter { .. }
+        | RasterMutationDsl::FillSelection { .. }
+        | RasterMutationDsl::WritePixelRegion { .. } => unreachable!("retained Raster field conversion handles this mutation"),
+    }
 }
 
 impl OpText for RasterMutation {
     fn parse_op(line: &str) -> Result<Self, semio_framework_diagnostic::TextError> {
-        crate::binary::receive_decoded_mutation(<RasterMutationDsl as OpText>::parse_op(line)?)
-            .map_err(|error| semio_framework_diagnostic::TextError::new(error.kind, error.to_string(), semio_framework_diagnostic::TextSpan::at(1, 1)))
+        raster_mutation_from_dsl(<RasterMutationDsl as OpText>::parse_op(line)?)
     }
 
     fn print_op(&self) -> String {

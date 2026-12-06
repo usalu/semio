@@ -25,6 +25,7 @@ export function createSlicePoolV1(options:SlicePoolOptionsV1):Readonly<{
  run(request:SliceLoadRequestV1,observer?:SliceLoadObserverV1):Promise<{graph:unknown;generationPin?:string}>;
  stats():Readonly<Record<string,number>>;
  memory(now?:number):readonly Readonly<Record<string,unknown>>[];
+ workers():readonly Readonly<Record<string,unknown>>[];
  busy():number;
  handover(error:Error):void;
  close():Promise<void>;

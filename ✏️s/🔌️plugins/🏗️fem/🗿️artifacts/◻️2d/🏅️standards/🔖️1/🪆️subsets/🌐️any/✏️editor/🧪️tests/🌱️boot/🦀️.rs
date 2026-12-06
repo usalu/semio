@@ -5,12 +5,13 @@ use semio_framework_value::{DslValue, FromValue};
 use semio_os_kernel::{ActorId, ArtifactDsl, LOCAL_ACTOR_ID};
 use semio_os_kernel::os_store::serialization::ArtifactPackFiles;
 use semio_plugin::artifact_app_laws::{
-    OriginalFixtureScope, close_registered_fixture_app, dispatch_fixture_action,
+    OriginalFixtureScope, close_registered_fixture_app, dispatch_fixture_action, dispatch_original_fixture_command,
     fixture_identity, fixture_mounted_policy, fixture_renew_turn, load_document, meta, new_app_with_registry_boxed,
     settle_framework_reserved_admission, settle_registered_typed_operation,
 };
 use semio_plugin::{ArtifactEditor, EditorApp, Effect, PluginApp, ViewModel, ViewWindowInstance};
-use semio_s_artifact_fem_2d_editor::editor::fem2d::Fem2dPlayApp;
+use semio_s_artifact_fem_2d_editor::editor::fem2d::{Fem2dCommand, Fem2dPlayApp};
+use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::patch_node;
 use semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::windows::model;
 use semio_s_artifact_fem_2d_editor_results_window::editor::fem2d::modes::edit::windows::results;
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::{
@@ -61,7 +62,7 @@ async fn the_editor_boots_on_the_bundled_example_document() {
         .await.expect("settle the bundled example");
     let effects = invoked.requested_effects.into_iter().chain(settled.effects);
     let fixture = effects.filter_map(|effect| match effect {
-        Effect::LoadDocument { pack, spr } => Some(ArtifactPackFiles { pack, spr, ops: String::new() }),
+        Effect::LoadDocument { pack, spr } | Effect::LoadOperationDocument { pack, spr, .. } => Some(ArtifactPackFiles { pack, spr, ops: String::new() }),
         _ => None,
     }).next().expect("the example produces a document load");
     let packed = <Fem2dSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&fixture.pack)
@@ -92,10 +93,9 @@ async fn the_editor_boots_on_the_bundled_example_document() {
         .await.expect("settle the shell panel history entry");
     let unchanged_revision = app.test_document_revision();
     let original_x = app.snapshot_ref().nodes.iter().find(|node| node.id.as_str() == "n1").expect("bundled node n1").x;
-    let args = DslValue::object([("id", "n1"), ("field", "x"), ("value", "1.5")]
-        .map(|(key, value)| (key.to_owned(), DslValue::String(value.into()))));
-    dispatch_fixture_action(
-        &mut *app, "patchNode", Some(args), &action, &mut identity, scope.cx(), policy.maintenance,
+    let edit = Fem2dCommand::PatchNode(patch_node::PatchNode { id: "n1".into(), field: "x".into(), value: "1.5".into() });
+    dispatch_original_fixture_command(
+        &mut *app, &edit, &action, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, scope.cx(),
     ).await.expect("dispatch the inspector edit");
     settle_registered_typed_operation(&mut *app, 1, policy, &mut identity, scope.cx())
         .await.expect("settle the inspector edit");

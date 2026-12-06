@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/hub/catalog/retained-phase.json",
+  "title": "Retained Catalog Phase Authority",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "assets",
+    "hostSha256"
+  ],
+  "properties": {
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceDigest",
+        "fontSha256",
+        "shimSha256",
+        "nativeSha256",
+        "nativeObservationSha256"
+      ],
+      "properties": {
+        "sourceDigest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "fontSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "shimSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "nativeSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "nativeObservationSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "hostSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

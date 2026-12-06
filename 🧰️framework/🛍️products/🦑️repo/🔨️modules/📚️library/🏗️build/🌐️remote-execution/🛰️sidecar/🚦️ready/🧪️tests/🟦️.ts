@@ -277,6 +277,27 @@ test("the status file is replaced atomically, validated, and a document that vio
 });
 
 const posix=process.platform==="win32"?test.skip:test;
+posix("workspace watchdog receives advancing source observations and stops repeated source records",async()=>{
+ const child=(growing:boolean)=>fakeHome(`#!/bin/sh
+ [ "$SEMIO_SOURCE_SNAPSHOT_PROGRESS" = 1 ] || exit 87
+ i=0
+ while [ "$i" -lt 24 ]; do
+  i=$((i+1))
+  printf '[source-snapshot] {"version":1,"completed":%s}\n' ${growing?"$((i*128))":"128"}
+  ${growing?"":"printf '[source-snapshot] {\"version\":1,\"completed\":%s,\"extra\":true}\\n' \"$((i*128))\""}
+  sleep 0.4
+ done
+ exit 0
+ `);
+ const run=async(growing:boolean)=>{
+  const {home,restore}=child(growing);
+  try{return await runReadyStageV1({home,root:temp("source-progress"),environment:{},stage:stageOf("workspace",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,speed:1,tree:{...TREE,stallStopMilliseconds:5000}});}
+  finally{restore();}
+ };
+ const moving=await run(true),stuck=await run(false);
+ expect(moving.exit).toBe(0);expect(moving.stalled).toBe(false);expect(moving.watchdog?.lastActivity).toEqual({resource:"source-snapshot:capture",counter:3072});
+ expect(stuck.stalled).toBe(true);expect(stuck.watchdog?.lastActivity).toEqual({resource:"source-snapshot:capture",counter:128});
+},90000);
 function fakeHome(script:string):{home:string;restore:()=>void}{
  const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});
  writeFileSync(join(bin,"repo"),script);chmodSync(join(bin,"repo"),0o755);

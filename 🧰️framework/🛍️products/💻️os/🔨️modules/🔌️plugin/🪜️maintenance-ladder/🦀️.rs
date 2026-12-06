@@ -78,6 +78,7 @@ enum MaintenanceTool {
 }
 
 const ROTATION_START: usize = 14;
+const _: () = assert!(ladders_archive_stall_policy::FIXED_PRIORITY_POSITIONS == ROTATION_START + 1);
 
 #[doc(hidden)]
 pub const MAINTENANCE_POSITIONS: usize = 1 + ROTATION_START + MAINTENANCE_STAGES as usize;
@@ -713,7 +714,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
     }
 }
 
-pub use ladders_archive_stall_policy::{ArchiveGate, ArchiveStallObservation, ArchiveStallTracker, ArchiveWaitOwner, DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS, DOCUMENT_ARCHIVE_WAIT_CEILING_US, archive_gate, archive_starved_cause, archive_wait_cause, archive_wait_expired, archive_wait_owner};
+pub use ladders_archive_stall_policy::{FIXED_PRIORITY_POSITIONS, ladder_visits_position, ArchiveGate, ArchiveStallObservation, ArchiveStallTracker, ArchiveWaitOwner, DOCUMENT_ARCHIVE_STEP_MINIMUM_ITEMS, DOCUMENT_ARCHIVE_WAIT_CEILING_US, archive_gate, archive_starved_cause, archive_wait_cause, archive_wait_expired, archive_wait_owner};
 
 impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X: InstanceExtension> LadderRef<'v, A, M, X> {
     /// 🌡️ Pressure beats fairness: a displaced-owner or child retirement queue a quarter full is drained out of turn.
@@ -829,6 +830,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
     /// 📏️ Quotes the first unit with work, in the exact order [`Self::maintenance_ladder_step`] visits them.
     pub fn maintenance_ladder_demands(&self, body: usize,maximum_work_units:u64) -> Result<RetirementDemand, ValueError> {
         for position in 0..MAINTENANCE_POSITIONS {
+            if !ladders_archive_stall_policy::ladder_visits_position(self.maintenance.fixed_unit_won_last_pass, position) { continue }
             let Some(unit) = self.maintenance_unit_at(position, self.maintenance.maintenance_stage) else { continue };
             if let Some(demand) = self.maintenance_unit_demand(unit, body,maximum_work_units)?.filter(|demand| *demand != RetirementDemand::default()) {
                 return Ok(demand);
@@ -1011,7 +1013,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
             if let Some((operation, load)) = self.ingest.document_archive_loads.entry(index) {
                 let demand = self.ingest.document_archive_load_demands(load, false, grant.maximum_copy_bytes);
                 let funded = demand.as_ref().ok().map(|demand| semio_plugin_ownership::bounded_ownership::plugin_grant_funds(*demand, grant));
-                lines.push(format!("archive op={operation} state={:?} phase={:?} target={:?} merge={} terminal={} awaits_merge={} replacement={:?} members={} demand={demand:?} funded={funded:?}", load.state, load.phase, load.terminal_target, load.merge, load.terminal(), load.awaits_merge(), load.replacement.map(|handle| handle.operation.0), load.archive.as_ref().map_or(0, |archive| archive.members.len())));
+                lines.push(format!("archive op={operation} state={:?} phase={:?} target={:?} merge={} terminal={} awaits_merge={} replacement={:?} members={} demand={demand:?} funded={funded:?} {}", load.state, load.phase, load.terminal_target, load.merge, load.terminal(), load.awaits_merge(), load.replacement.map(|handle| handle.operation.0), load.archive.as_ref().map_or(0, |archive| archive.members.len()), load.history.as_ref().map_or_else(|| String::from("history[absent]"), |history| history.diagnostic(grant.maximum_copy_bytes))));
             }
             if let Some((operation, replacement)) = self.ingest.store_replacement_jobs.entry(index) {
                 let demand = store_replacement_unit_demands::<A, M>(replacement, false, grant.maximum_copy_bytes);

@@ -53,6 +53,16 @@ fn effected<R>(cx:&mut StepContext<'_>,d:RetirementDemand,run:impl FnOnce(&mut N
   native.with_allocated_effect(d,maximum,run)?.transpose()
  }).map(Option::flatten)
 }
+/// 🪙️ Runs one allocating receiving action inside the decoder's performed-work effect and posts its physical progress as the construction receipt.
+fn effected_posted(cx:&mut StepContext<'_>,d:RetirementDemand,run:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>)->Result<(),OriginalTurnFailure>{
+ if cx.should_yield()||!fits(cx,d){return Ok(())}
+ native_step(cx,|native,units|native.receive_construction_step_typed::<RetainedCloneProgress,OriginalReceivingPrimary>(d,|native,_|{
+  let before=native.actual_work();let maximum=units.saturating_sub(1).saturating_sub(semio_framework_value::ORIGINAL_INVOCATION_WORK);
+  let result=if maximum==0{Ok(Default::default())}else{native.with_allocated_effect(d,maximum,run).and_then(|turn|turn.transpose()).map(Option::unwrap_or_default)};
+  let progress=result.as_ref().map_or_else(|error|error.retained_progress(),|progress|*progress);
+  NativeConstructionStepResult{result:result.map_err(OriginalReceivingPrimary::from),progress,work:1+native.actual_work().saturating_sub(before)}
+ }))
+}
 /// 🧾️ A construction step quotes its demand, runs against the decoder and posts its complete physical receipt.
 fn native_step<T>(cx:&mut StepContext<'_>,run:impl FnOnce(&mut NativeDecodeControl<'_>,u64)->NativeConstructionStepOutcome<T,OriginalReceivingPrimary>)->Result<(),OriginalTurnFailure>{
  let mut scope:Option<OriginalNativeReceivingOutcome>=None;let mut stepped=None;
@@ -194,7 +204,7 @@ impl<P:RetireOwned+Send+Sync+'static,M:RetireOwned+Send+Sync+'static> Sources<P,
 pub struct TypedWindowConfigPackLoad<O:WindowConfigOwner>{
  pub candidate_authority:Option<WindowConfigAuthorityIdentity>,pub candidate:ManuallyDrop<Option<WindowConfigPartition<O>>>,pub displaced:ManuallyDrop<Option<WindowConfigPartition<O>>>,
  pub window_id:ManuallyDrop<Option<String>>,pub window_kind_id:ManuallyDrop<Option<String>>,pub registry_lifetime:u64,pub partition_generation:Option<u64>,pub phase:WindowConfigPackLoadPhase,pub diagnostic:Option<WindowConfigPackLoadDiagnostic>,pub completed_bytes:u64,pub total_bytes:u64,pub registry_address:Option<semio_framework_value::SharedUtf8>,pub registry_inserting:bool,pub committed:bool,
- sources:ManuallyDrop<Sources<O::State,O::Mutation>>,sources_close:Option<ControlledRetirement<Sources<O::State,O::Mutation>>>,pair:Option<Box<dyn WindowConfigNativePairReceiving<O::State>>>,history_source:Option<WindowConfigHistorySource>,fold_job:Option<FoldJob>,initializer:Option<Box<WindowConfigInitialization<O>>>,outcome:JobOutcomeDescriptorSlot,construction:Construction,wire:Option<RetainedCloneSource<Vec<u8>>>,wire_admission:Option<semio_framework_value::retained_clone::RetainedCloneSourceAdmission<Vec<u8>,Vec<u8>,()>>,wire_projection:Option<RetainedOwnedProjection<Vec<u8>>>,wire_projecting:RetainedOwnedProjectionAdmission<Vec<u8>>,wire_reply:ReplyStash<ValueError>,wire_take_reply:ReplyStash<ValueError>,receiver:Option<OperationReceiver<O::Mutation>>,factory:Option<std::sync::Arc<dyn store::ArtifactOwnedValueRetirementFactory<O::Mutation>>>,factory_close:Option<FactoryAuthority>,metadata_close:Option<ControlledRetirement<(Option<String>,Option<String>,Option<semio_framework_value::SharedUtf8>)>>,pair_failure_close:Option<ControlledRetirement<OriginalArtifactPairFailure>>,binding:OriginalSourceBinding,digest:Option<[u8;32]>,stage:u8,edit_index:usize,operation_index:usize,metadata_phase:u8,taking_operation:bool,dependency_index:usize,message_index:usize,ready:bool,closing:bool,terminal:bool,
+ sources:ManuallyDrop<Sources<O::State,O::Mutation>>,sources_close:Option<ControlledRetirement<Sources<O::State,O::Mutation>>>,pair:Option<Box<dyn WindowConfigNativePairReceiving<O::State>>>,history_source:Option<WindowConfigHistorySource>,fold_job:Option<FoldJob>,initializer:Option<Box<WindowConfigInitialization<O>>>,outcome:JobOutcomeDescriptorSlot,construction:Construction,wire:Option<RetainedCloneSource<Vec<u8>>>,wire_admission:Option<semio_framework_value::retained_clone::RetainedCloneSourceAdmission<Vec<u8>,Vec<u8>,()>>,wire_projection:Option<RetainedOwnedProjection<Vec<u8>>>,wire_projecting:RetainedOwnedProjectionAdmission<Vec<u8>>,wire_reply:ReplyStash<ValueError>,wire_take_reply:ReplyStash<ValueError>,receiver:Option<OperationReceiver<O::Mutation>>,factory:Option<std::sync::Arc<dyn store::ArtifactOwnedValueRetirementFactory<O::Mutation>>>,factory_close:Option<FactoryAuthority>,metadata_close:Option<ControlledRetirement<(Option<String>,Option<String>,Option<semio_framework_value::SharedUtf8>)>>,pair_failure_close:Option<ControlledRetirement<OriginalArtifactPairFailure>>,binding:OriginalSourceBinding,digest:Option<[u8;32]>,stage:u8,edit_index:usize,operation_index:usize,metadata_phase:u8,taking_operation:bool,dependency_index:usize,message_index:usize,ready:bool,closing:bool,terminal:bool,stall_note:u64,
 }
 
 /// 🧱️ The frame contains only empty fields until the final paid placement of the original inputs.
@@ -232,6 +242,7 @@ impl<O: WindowConfigOwner> TypedWindowConfigPackLoad<O> {
         pair_failure_close = None,
         digest = None,
         stage = 0,
+        stall_note = 0,
         edit_index = 0,
         operation_index = 0,
         metadata_phase = 0,
@@ -324,6 +335,8 @@ fn captured(cx:&mut StepContext<'_>,fault:&Option<OriginalArtifactPairFailure>,r
 fn vacant_edit()->HistoryEdit{HistoryEdit{id:String::new(),actor:None,started_at:String::new(),finished_at:None,verb:None,line:None,ops:Vec::new(),inverse:Vec::new(),meta:None,lane:None}}
 fn vacant_message()->HistoryMessage{HistoryMessage{level:0,code:String::new(),message:String::new(),target:Vec::new(),op_index:None}}
 impl<O:WindowConfigOwner> TypedWindowConfigPackLoad<O>{
+ pub fn diagnostic_stage(&self)->u64{self.stage as u64}
+ pub fn diagnostic_stall(&self)->String{format!("gate {} copy {} capacity {} flags {}",self.stall_note&0xff,(self.stall_note>>8)&0xffffff,(self.stall_note>>32)&0xfffffff,self.stall_note>>60)}
  pub fn progress_now(&self)->WindowConfigPackLoadProgress{WindowConfigPackLoadProgress{phase:self.phase,completed_bytes:self.completed_bytes.min(self.total_bytes),total_bytes:self.total_bytes}}
  pub fn pending(&self)->WindowConfigPackLoadStep{WindowConfigPackLoadStep::Pending(self.progress_now())}
  pub fn reject_stale(&mut self)->WindowConfigPackLoadStep{self.reject(WindowConfigPackLoadDiagnostic::Stale)}
@@ -367,7 +380,7 @@ impl<O:WindowConfigOwner> TypedWindowConfigPackLoad<O>{
     _=>admission.advance(effect).result,
    };
    if self.closing{retire(cx,demand,|effect|{let result=advance(effect);settle_step(effect,result)})?;}
-   else{effected(cx,demand,|_,effect|advance(effect))?;}
+   else{effected_posted(cx,demand,|_,effect|advance(effect).map(|step|step.progress()))?;}
   }
   if admission.terminal_is_empty(){self.wire_admission=None;}
   Ok(())
@@ -376,8 +389,8 @@ impl<O:WindowConfigOwner> TypedWindowConfigPackLoad<O>{
   if self.construction.resume(){self.settle(cx)?;return Ok(self.pending())}
   match self.stage{
    0=>{let mut d=O::native_pair_demands()?;d.copy_bytes=d.copy_bytes.checked_add(pair_failure_demand().copy_bytes).ok_or_else(||invalid("pair failure capture quote overflow"))?;if !fits(cx,d){return Ok(self.pending())}let sources=&mut*self.sources;let(pack,spr)=sources.wire.as_ref().unwrap().pair()?;let pair=&mut self.pair;let fault=&mut sources.failure;let bytes=u32::try_from(spr.len()).map_err(|_|invalid("saved Window SPR exceeds original file policy"))?;let mut limits=protocol::PackLimits::default();limits.max_file_len=O::MAXIMUM_PUBLICATION_BYTES as u64;receive(cx,d,|native,grant|O::admit_native_pair(pack,spr,limits,window_config_history_limits(bytes),native,pair_child_grant(grant),pair).map_err(|error|pair_error(fault,error)))?;if self.pair.is_some(){self.stage=1;self.phase=WindowConfigPackLoadPhase::PackReplay;}}
-   1=>{let sources=&mut*self.sources;let(pack,spr)=sources.wire.as_ref().unwrap().pair()?;let pair=self.pair.as_mut().unwrap();let fault=&mut sources.failure;let Some(body)=pair_body(cx)else{return Ok(self.pending())};let Some(d)=pair_demand(cx,fault,|native|pair.demands(pack,spr,native,body))?else{return Ok(self.pending())};
-    let ran=effected(cx,d,|native,effect|pair.step(pack,spr,native,body,effect).result.map(|_|()).map_err(|error|pair_error(fault,error))).map(|_|());captured(cx,&sources.failure,ran)?;
+   1=>{let sources=&mut*self.sources;let(pack,spr)=sources.wire.as_ref().unwrap().pair()?;let pair=self.pair.as_mut().unwrap();let fault=&mut sources.failure;let Some(body)=pair_body(cx)else{self.stall_note=1;return Ok(self.pending())};let Some(d)=pair_demand(cx,fault,|native|pair.demands(pack,spr,native,body))?else{self.stall_note=2|(pair_failure_demand().copy_bytes as u64)<<8|u64::from(cx.retirement_should_yield())<<60|u64::from(fault.is_some())<<61;return Ok(self.pending())};self.stall_note=3|(d.copy_bytes as u64)<<8|(d.capacity_bytes as u64)<<32;
+    let ran=effected_posted(cx,d,|native,effect|pair.step(pack,spr,native,body,effect).result.map_err(|error|pair_error(fault,error)));captured(cx,&sources.failure,ran)?;
     if pair.is_ready(){self.digest=pair.pack_digest();self.stage=2;self.completed_bytes=pack.len()as u64+spr.len()as u64;self.phase=WindowConfigPackLoadPhase::HistoryReplay;}}
    2=>{let sources=&mut*self.sources;let(pack,spr)=sources.wire.as_ref().unwrap().pair()?;let pair=self.pair.as_mut().unwrap();let source=&mut self.history_source;native_step(cx,|native,_|pair.admit_history_source(pack,spr,source,native))?;if self.history_source.is_some(){self.stage=3;}}
    3=>{let sources=&mut*self.sources;let(pack,spr)=sources.wire.as_ref().unwrap().pair()?;let pair=self.pair.as_mut().unwrap();let initial=&mut sources.initial;receive(cx,header::<O::State>(),|native,grant|pair.take_genesis_into(pack,spr,initial,&*native,grant))?;if self.sources.initial.is_some(){self.stage=4;}}
@@ -418,7 +431,7 @@ impl<O:WindowConfigOwner> TypedWindowConfigPackLoad<O>{
  fn receive_operation(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
   if let Some(receiver)=self.receiver.as_mut(){
    if !self.taking_operation&&!receiver.ready_for_owned()&&self.sources.operation.is_none(){let d=receiver.demands(4096)?;if fits(cx,d){received(cx,|native,grant,work|match receiver.advance(native,4096,work,grant){RetainedWorkPoll::Pending{..}=>Ok(()),RetainedWorkPoll::Complete(turn)=>turn.result.map(|_|()).map_err(refused)})?;}return Ok(())}
-   if self.sources.operation.is_none(){self.taking_operation=true;let d=receiver.take_owned_demands(4096)?;let output=&mut self.sources.operation;effected(cx,d,|native,effect|Ok(receiver.take_owned_into(output,native,4096,effect).result.map(|_|())?))?;return Ok(())}
+   if self.sources.operation.is_none(){self.taking_operation=true;let d=receiver.take_owned_demands(4096)?;let output=&mut self.sources.operation;effected_posted(cx,d,|native,effect|Ok(receiver.take_owned_into(output,native,4096,effect).result.map(|progress|progress.progress())?))?;return Ok(())}
    return self.close_receiver(cx)
   }
   if self.wire.is_some()&&self.sources.operation.is_some(){return self.close_wire(cx)}
@@ -429,8 +442,8 @@ impl<O:WindowConfigOwner> TypedWindowConfigPackLoad<O>{
   if self.wire.is_none()&&self.wire_admission.is_none(){let source=self.sources.edit.as_mut().ok_or_else(||invalid("native saved Window operation source is absent"))?;let rows=if self.stage==14{&mut source.ops}else{&mut source.inverse};let payload=&mut rows[self.operation_index];let bytes=payload.binary.as_ref().ok_or_else(||invalid("native saved Window operation requires its original binary wire"))?;if bytes.is_empty()||bytes.len()>O::MAXIMUM_PUBLICATION_BYTES{return Err(invalid("saved Window operation exceeds its original vocabulary bound").into())}let original=payload.binary.take().ok_or_else(||invalid("native saved Window operation binary is absent"))?;self.wire_admission=Some(RetainedCloneSource::admission_owned(original,()));return Ok(())}
   if self.wire_admission.is_some(){return self.wire_step(cx)}
   let wire=self.wire.as_ref().unwrap();let admission=&mut self.wire_projecting;
-  if admission.terminal_is_empty(){let source=wire.try_borrow()?;let d=admission.demand(source)?;let stash=&mut self.wire_reply;effected(cx,d,|_,effect|{if let Some(answer)=stash.run(|reply,recover|(if recover{admission.recover_admit(reply)}else{admission.admit(source,effect,reply)}).map(drop))?{answer?;}Ok(())})?;return Ok(())}
-  let d=admission.take_demand()?;let stash=&mut self.wire_take_reply;let output=&mut self.wire_projection;effected(cx,d,|_,effect|{if let Some(answer)=stash.run(|reply,recover|(if recover{admission.recover_take(reply)}else{admission.take(output,effect,reply)}).map(drop))?{answer?;}Ok(())}).map(|_|())
+  if admission.terminal_is_empty(){let source=wire.try_borrow()?;let d=admission.demand(source)?;let stash=&mut self.wire_reply;effected_posted(cx,d,|_,effect|Ok(match stash.run(|reply,recover|(if recover{admission.recover_admit(reply)}else{admission.admit(source,effect,reply)}).map(drop))?{Some(answer)=>answer?.progress(),None=>Default::default()}))?;return Ok(())}
+  let d=admission.take_demand()?;let stash=&mut self.wire_take_reply;let output=&mut self.wire_projection;effected_posted(cx,d,|_,effect|Ok(match stash.run(|reply,recover|(if recover{admission.recover_take(reply)}else{admission.take(output,effect,reply)}).map(drop))?{Some(answer)=>answer?.progress(),None=>Default::default()}))
  }
  fn receive_metadata(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
   if self.sources.metadata.is_none(){let rows=self.sources.edit.as_ref().unwrap().meta.as_ref().unwrap();if self.operation_index==rows.len(){self.stage=17;return Ok(())}return self.paid(cx,header::<HistoryOpMeta>(),|this|{let rows=this.sources.edit.as_mut().unwrap().meta.as_mut().unwrap();this.sources.metadata=Some(std::mem::take(&mut rows[this.operation_index]));this.metadata_phase=0;this.dependency_index=0;this.message_index=0;Ok(())})}

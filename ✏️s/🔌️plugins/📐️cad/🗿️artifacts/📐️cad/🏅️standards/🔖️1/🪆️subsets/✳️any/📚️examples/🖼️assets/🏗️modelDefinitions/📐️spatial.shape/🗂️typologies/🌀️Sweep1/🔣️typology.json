@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by surface.sweep1.", "de": "Typologie, die von surface.sweep1 erzeugt wird." },
     "reuse": { "en": "Typology produced by surface.sweep1.", "de": "Typologie, die von surface.sweep1 erzeugt wird." }
   },
-  "actions": ["command.finish"],
+  "actions": ["command.finish", "command.addSelection"],
   "interactions": ["surface.sweep1"],
   "primitiveKinds": ["surface"]
 }

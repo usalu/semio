@@ -71,6 +71,24 @@
       },
       "published": 1700000000000,
       "now": 1700000000000
+    },
+    {
+      "name": "held back by the host memory guard while nothing runs",
+      "row": {
+        "unit": "serde_derive",
+        "reason": "guard",
+        "predictedMegabytes": 300,
+        "seconds": 12,
+        "place": 1,
+        "count": 1,
+        "running": 0,
+        "heldMegabytes": 0,
+        "budgetMegabytes": 2048,
+        "grantMegabytes": 1536,
+        "foreignMegabytes": 0
+      },
+      "published": 1700000000000,
+      "now": 1700000000000
     }
   ],
   "lines": {
@@ -78,13 +96,15 @@
       "[capacity]   unit wait, pid 4242: unit syn waits in the broker queue (place 2 of 3): it needs about 612 MB, the 3 running unit(s) hold 420 MB of the 512 MB budget; waited 45 s",
       "[capacity]   unit wait, pid 4242: unit serde_derive waits in the broker queue (place 1 of 1) although nothing runs: it needs about 300 MB, the budget is 2048 MB and the grant 1536 MB; waited 95 s",
       "[capacity]   unit wait, pid 4242: unit syn waits for a wider memory grant: it needs about 2617 MB; waited 21 s",
-      "[capacity]   unit wait, pid 4242: unit syn waits in the broker queue (place 8 of 9) behind work the queue does not order: 9216 MB of the compile memory of this machine are held by exclusive units and the other processes of the build, the 1 running unit(s) hold 995 MB; it starts by its place when that work ends, nothing is wrong; waited 305 s"
+      "[capacity]   unit wait, pid 4242: unit syn waits in the broker queue (place 8 of 9) behind work the queue does not order: 9216 MB of the compile memory of this machine are held by exclusive units and the other processes of the build, the 1 running unit(s) hold 995 MB; it starts by its place when that work ends, nothing is wrong; waited 305 s",
+      "[capacity]   unit wait, pid 4242: unit serde_derive waits in the broker queue (place 1 of 1) although nothing runs: the host memory guard or the swap rate of this machine holds it back, it needs about 300 MB and starts by its place when the host calms down, nothing is wrong; waited 12 s"
     ],
     "de": [
       "[capacity]   Einheit wartet, pid 4242: Einheit syn wartet in der Warteschlange des Brokers (Platz 2 von 3): sie braucht etwa 612 MB, die 3 laufenden Einheiten halten 420 MB des Budgets von 512 MB; 45 s gewartet",
       "[capacity]   Einheit wartet, pid 4242: Einheit serde_derive wartet in der Warteschlange des Brokers (Platz 1 von 1), obwohl nichts läuft: sie braucht etwa 300 MB, das Budget beträgt 2048 MB und die Zuteilung 1536 MB; 95 s gewartet",
       "[capacity]   Einheit wartet, pid 4242: Einheit syn wartet auf eine größere Speicherzuteilung: sie braucht etwa 2617 MB; 21 s gewartet",
-      "[capacity]   Einheit wartet, pid 4242: Einheit syn wartet in der Warteschlange des Brokers (Platz 8 von 9) hinter Arbeit, die die Warteschlange nicht ordnet: 9216 MB des Compile-Speichers dieser Maschine halten exklusive Einheiten und die übrigen Prozesse des Baus, die 1 laufenden Einheiten halten 995 MB; sie startet nach ihrem Platz, sobald diese Arbeit endet, es ist nichts defekt; 305 s gewartet"
+      "[capacity]   Einheit wartet, pid 4242: Einheit syn wartet in der Warteschlange des Brokers (Platz 8 von 9) hinter Arbeit, die die Warteschlange nicht ordnet: 9216 MB des Compile-Speichers dieser Maschine halten exklusive Einheiten und die übrigen Prozesse des Baus, die 1 laufenden Einheiten halten 995 MB; sie startet nach ihrem Platz, sobald diese Arbeit endet, es ist nichts defekt; 305 s gewartet",
+      "[capacity]   Einheit wartet, pid 4242: Einheit serde_derive wartet in der Warteschlange des Brokers (Platz 1 von 1), obwohl nichts läuft: der Speicherwächter oder die Swap-Rate dieser Maschine hält sie zurück, sie braucht etwa 300 MB und startet nach ihrem Platz, sobald sich der Host beruhigt, es ist nichts defekt; 12 s gewartet"
     ]
   }
 }

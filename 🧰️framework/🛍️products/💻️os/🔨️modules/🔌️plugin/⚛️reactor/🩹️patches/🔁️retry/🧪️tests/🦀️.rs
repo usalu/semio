@@ -47,8 +47,16 @@ pub fn pending_mounted_render_survives_denied_original_retry_without_heap_or_los
         assert_eq!(cx.retained_progress(), before.checked_add(expected).unwrap());
         assert_eq!(cx.fuel_remaining(), fuel - if expected.copied_items == 0 { 0 } else { 1 });
         assert_eq!(cx.original_recipient_identity(), recipient);
-        assert_eq!([patches.has_publishable_work(), patches.has_drivable_work(), patches.has_work()], [!finished; 3]);
+        assert_eq!([patches.has_publishable_work(), patches.has_drivable_work(), patches.has_work()], [true; 3]);
+        assert!(patches.has_pending_render_on_original(941));
+        assert!(!patches.has_pending_render_on_original(942));
     }
+    assert!(patches.pending_render_matches(941, &ui_contract::SurfaceId::try_from(surface).unwrap()));
+    assert!(!patches.pending_render_matches(941, &ui_contract::SurfaceId::try_from("941:other").unwrap()));
+    let grant = patches.reserve_mounted(ui_contract::SurfaceId::try_from(surface).unwrap(), key).unwrap_or_else(|_|panic!("original continuation reservation"));
+    patches.claim_pending_render(surface);
+    assert!(!patches.has_pending_render_on_original(941));
+    grant.cancel();
     patches.reserve_close_instance(key).unwrap();patches.activate_close_instance(key).unwrap();
     for _ in 0..OriginalFixtureCaller::maximum_turns(){if patches.close_instance_complete(key).unwrap(){break}patches.close_step(&mut cx).unwrap();}
     assert!(patches.close_instance_complete(key).unwrap());patches.release_close_instance(key).unwrap();

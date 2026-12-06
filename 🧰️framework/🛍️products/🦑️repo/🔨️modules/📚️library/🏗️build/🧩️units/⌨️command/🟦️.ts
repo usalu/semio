@@ -1,7 +1,7 @@
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname, isAbsolute, join, resolve} from "node:path";
-import {bazelUnitsV1, nxUnitTargetsV1, UNITS_BZL_V1, unitSpecPathV1, unitSpecsV1, unitTargetNameV1} from "../🏗️emit/🟦️.ts";
+import {bazelUnitsV1, nxUnitTargetsV1, NX_EMISSION_V1, UNITS_BZL_V1, unitSpecPathV1, unitSpecsV1, unitTargetNameV1} from "../🏗️emit/🟦️.ts";
 import {fileUnitsStoreV1, memoryUnitsStoreV1, runUnitsV1, unitsMessageV1, type ExecuteOutcomeV1, type ExecuteRequestV1, type UnitsRunResultV1} from "../🏃️engine/🟦️.ts";
 import {goOverlayInventoryV1, goUnitExecutorV1, planGoUnitsV1, type GoBuildContextV1, type GoWorkspaceSnapshotV1} from "../🐹️go/🟦️.ts";
 import {cmakeReplyToCppProjectV1, cppUnitExecutorV1, planCppUnitsV1, type CppProjectV1} from "../🛠️cpp/🟦️.ts";
@@ -263,14 +263,14 @@ export async function runUnitsCommandV1(live: string, args: readonly string[], p
     return;
   }
   if (parsed.operation === "emit") {
-    const out = absolute(live, parsed.out!), specRoot = "specs";
+    const out = absolute(live, parsed.out!), specRoot = parsed.target === "nx" ? NX_EMISSION_V1.specRoot : "specs";
     await ports.progress("emit");
     ports.check();
     for (const [path, text] of Object.entries(unitSpecsV1(plan, specRoot))) {
       ports.check();
       writeText(join(out, path), text);
     }
-    if (parsed.target === "nx") writeText(join(out, "targets.json"), JSON.stringify(nxUnitTargetsV1(plan, {outputRoot: ".units", specRoot, command: ["repo", "units"]}), null, 2) + "\n");
+    if (parsed.target === "nx") writeText(join(out, NX_EMISSION_V1.document), JSON.stringify(nxUnitTargetsV1(plan, {outputRoot: NX_EMISSION_V1.outputRoot, specRoot, command: NX_EMISSION_V1.launcher}), null, 2) + "\n");
     else {
       const tracked = new Set(planned.files);
       const extraInputs = (unit: UnitV1): readonly string[] => {

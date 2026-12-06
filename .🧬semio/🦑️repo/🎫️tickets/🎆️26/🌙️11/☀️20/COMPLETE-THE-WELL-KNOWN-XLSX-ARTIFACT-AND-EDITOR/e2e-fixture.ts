@@ -1,22 +1,23 @@
 import {createRequire} from "node:module";
-import {join} from "node:path";
+import {join, resolve} from "node:path";
 
-const root = "/Users/ueli/Documents/semio";
+const root = resolve(import.meta.dir, "../../../../../../..");
 const {zipSync, strToU8} = createRequire(join(root, "🌎️hub/package.json"))("fflate") as typeof import("fflate");
 
 const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const smain = "http://purl.oclc.org/ooxml/spreadsheetml/main";
 const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const pkg = "http://schemas.openxmlformats.org/package/2006";
 const ct = "application/vnd.openxmlformats-officedocument.spreadsheetml";
 const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 /** 📒 A formatted two-sheet Transitional budget workbook: bold filled headers (style 1), a `#,##0.00` amount format (style 2), a bold total with that format (style 3), booleans, shared and inline strings, two builtin number formats (style 4 `0%`, style 5 `0.00`), a cached SUM formula, column widths and a merged range. */
-export function budgetWorkbook(): Uint8Array {
+export function budgetWorkbook(unusedStrictNamespace = false): Uint8Array {
   const strings = ["Item", "Amount", "Paid", "Rent", "Food", "Total", "Budget 2026"];
   const parts: Record<string, string> = {
     "[Content_Types].xml": `<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="${ct}.sharedStrings+xml"/></Types>`,
     "_rels/.rels": `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    "xl/workbook.xml": `<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" r:id="rId2"/></sheets><calcPr calcId="191029"/></workbook>`,
+    "xl/workbook.xml": `<workbook xmlns="${main}" xmlns:r="${rel}"${unusedStrictNamespace ? ` xmlns:unused="${smain}"` : ""}><sheets><sheet name="Data" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" r:id="rId2"/></sheets><calcPr calcId="191029"/></workbook>`,
     "xl/_rels/workbook.xml.rels": `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${rel}/styles" Target="styles.xml"/><Relationship Id="rId4" Type="${rel}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`,
     "xl/styles.xml": `<styleSheet xmlns="${main}"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFE699"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"/><xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
     "xl/sharedStrings.xml": `<sst xmlns="${main}" count="${strings.length}" uniqueCount="${strings.length}">${strings.map(s => `<si><t>${s}</t></si>`).join("")}</sst>`,
@@ -42,7 +43,7 @@ export function formulaWorkbook(): Uint8Array {
 
 /** 🔒 A small two-sheet ISO Strict workbook (`conformance="strict"`, `purl.oclc.org` namespaces): `Märkte` holds shared strings, numbers, booleans and a cached SUM formula, `Länder` an inline string. */
 export function strictWorkbook(): Uint8Array {
-  const smain = "http://purl.oclc.org/ooxml/spreadsheetml/main", srel = "http://purl.oclc.org/ooxml/officeDocument/relationships";
+  const srel = "http://purl.oclc.org/ooxml/officeDocument/relationships";
   const strings = ["ID", "Name", "Count", "Alpha", "Beta", "Sum"];
   const parts: Record<string, string> = {
     "[Content_Types].xml": `<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="${ct}.sharedStrings+xml"/></Types>`,

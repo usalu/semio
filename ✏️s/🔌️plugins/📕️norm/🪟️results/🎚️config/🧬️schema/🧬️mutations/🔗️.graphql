@@ -1,7 +1,7 @@
-input ChangeSelectedCheckIndex {
-  index: Int
+input ChangeSelectedCheckId {
+  id: String
 }
 
 input NormResultsWindowConfigMutation @oneOf {
-  changeSelectedCheckIndex: ChangeSelectedCheckIndex
+  changeSelectedCheckId: ChangeSelectedCheckId
 }

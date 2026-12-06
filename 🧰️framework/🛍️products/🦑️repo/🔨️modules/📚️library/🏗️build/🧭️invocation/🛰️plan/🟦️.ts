@@ -123,6 +123,18 @@ export function refusalOfPlanV1(error:unknown,language:string,resident:Readonly<
  return error;
 }
 
+const SEALED_DIGEST_V1=/^[0-9a-f]{64}$/u;
+
+/** 🤝️ What a client does when the service it asks for is not the one it started with: the original implementation is started as asked; a successor of a live tree is started by the same command, which runs the current files and so the successor itself; a successor of a sealed door cannot be started by a client that runs the old seal, so the client joins it instead: it waits as for a service another client started (the lock and the start rows serialise the starters, and a client of the new seal starts it), for `graceMilliseconds` or as long as a start row of the successor names a living process, and then reports the service as lost so the start is tried again, never a refusal for a race.
+ * @see ../../🏡️resident/🧪️tests/🤝️handover/📡️follow.json, ../../🏡️resident/🧾️exit-log/🟨️.mjs `startingServiceV1` */
+export function successorSpawnV1({original,sealed,spawn,starting,graceMilliseconds,now=Date.now}:Readonly<{original:string;sealed:boolean;spawn:(options:any)=>any;starting:(directory:string,tag:string,options:{maximumAge:number})=>{alive:()=>boolean}|undefined;graceMilliseconds:number;now?:()=>number}>):(options:{implementation:string;runtime?:{directory:string;tag:string};[key:string]:unknown})=>any{
+ return options=>{
+  if(options.implementation===original||!sealed)return spawn(options);
+  const began=now(),runtime=options.runtime;
+  return{alive:()=>now()-began<graceMilliseconds||(runtime!==undefined&&starting(runtime.directory,runtime.tag,{maximumAge:2*graceMilliseconds})?.alive()===true)};
+ };
+}
+
 /** 🚦 A foreground run is interactive (1) and is served before agent (5) and background (8) slice reads; the graph background marker lowers it. */
 export const planPriorityV1=(environment:NodeJS.ProcessEnv):number=>environment.SEMIO_GRAPH_BACKGROUND==="1"?8:1;
 
@@ -147,7 +159,7 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
  };
  const askWith=(starting:NodeJS.ProcessEnv,ignorePids:readonly number[]=[],observe:(frame:{observed?:boolean})=>void=()=>undefined)=>{
   const originalSpawn=spawn({command:[process.execPath,script,"repo","service","host","run"],environment:starting,cwd:root});
-  const spawnService=(options:{implementation:string})=>{if(options.implementation!==implementation)throw Error("Verified successor is unavailable; refusing to start it with the original implementation");return originalSpawn(options);};
+  const spawnService=successorSpawnV1({original:implementation,sealed:SEALED_DIGEST_V1.test(environment.SEMIO_SEALED_DOOR_DIGEST??""),spawn:originalSpawn,starting:resident.startingServiceV1,graceMilliseconds:resident.HOST_POLICY_V1.startTimeoutMilliseconds});
   return requestPerTargetPlansV1<any,{message?:Record<string,string>;observed?:boolean;phase?:string}>({targets:request.targets,...signal?{signal}:{},notice:write,onProgress:frame=>{const text=frame.message?.[language]??frame.message?.en;if(text)write(text);},ask:own=>ask({root,implementation,identify:identifyImplementation,settled:async()=>{const next=await followImplementation();return next!==implementation?next:settledHostImplementationV1(root,environment,hostImplementationV1(root,environment));},targets:own.targets,...own.batch?{batch:own.batch}:{},agent,priority:planPriorityV1(environment),language,signal:own.signal,environment,arguments:request.arguments,tool:request.tool,...request.graphPolicy?{graphPolicy:request.graphPolicy}:{},spawnService,...ignorePids.length>0?{ignorePids}:{},onProgress:(frame:{message?:Record<string,string>;observed?:boolean;phase?:string})=>{observe(frame);own.onProgress(frame);}})});
  };
  const handovers=(await import("../../🕸️graph/🕰️generations/🔐️custody/🟨️.mjs")).CUSTODY_POLICY_V1.maximumStalledHandovers;

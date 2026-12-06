@@ -1,0 +1,7 @@
+# Prepared Font Lease Order
+
+The actual owner `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🟦️.ts:32–42` originally entered private artifact scratch before invoking Cargo, producing the reported rank 6 → rank 2 lease inversion. The existing held fixture covers cut custody and forged claims, but did not exercise publication order.
+
+Added the neutral `🧪️tests/ordering.json` vector and `🧪️tests/ordering.test.ts`: execute the real publication function body against isolated scoped ports; require Cargo and captured executable before scratch, execution and publication; check the same Original control throughout; and independently verify ordering with SQLite. The test-first direct `repo tools exec bun --light -- test ./…/ordering.test.ts` run `20261205T102358540Z-60591-visd4l` fails on the actual order (SQLite expected zero inversions, observed one). The normal `repo test-file` route launched unrelated broad Vite discovery; that own invocation was cancelled. No production code was changed by this audit.
+
+After the owner repair, the ordering harness and both adjacent prepared-font custody tests passed: 3 tests, 27 assertions, run `20261205T102437226Z-61935-7787m2`. The first combined attempt passed a relative ticket scratch root and was correctly refused by absolute preparation storage validation; the successful rerun used the authorized short `/private/tmp/rx18` ticket volume. The ordering harness verifies exact invocation and control passed into Cargo, scratch, executable pin and destination.

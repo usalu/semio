@@ -28,6 +28,7 @@
         "publishedEmitterFlag": "--published-emitter",
         "sourceCutFlag": "--source-cut",
         "sourceCutGisFlag": "--source-cut=gis",
+        "sourceCutGisDigestPrefix": "--source-cut=gis@",
         "freshLaneFlag": "--fresh-lane"
       }
     },
@@ -38,6 +39,7 @@
           "hub"
         ],
         "packagesFlag": "--packages",
+        "sourceCutFlag": "--source-cut",
         "profile": "release"
       }
     },
@@ -62,7 +64,9 @@
           "minLength": 1,
           "maxLength": 2048,
           "pattern": "^[a-z0-9, -]+$"
-        }
+        },
+        "sourceCut": {"const": true},
+        "sourceCutDigest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
       }
     },
     "PlaygroundRequest": {
@@ -112,8 +116,12 @@
       },
       "allOf": [
         {
-          "if": {"required": ["sourceCutDigest"], "properties": {"sourceCutDigest": true}},
-          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"const": "generation3d"}}}
+          "if": {"properties": {"sourceCutDigest": true}, "required": ["sourceCutDigest"]},
+          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"enum": ["generation3d", "raster", "gis2d", "s"]}}}
+        },
+        {
+          "if": {"properties": {"sourceCutDigest": true, "variant": {"const": "s"}}, "required": ["sourceCutDigest", "variant"]},
+          "then": {"required": ["sourceCutComponent"], "properties": {"sourceCutComponent": true}}
         },
         {
           "if": {
@@ -151,10 +159,10 @@
             "type": "object",
             "properties": {
               "variant": {
-                "enum": ["s", "generation3d"]
+                "enum": ["s", "generation3d", "process3d", "layout", "raster", "gis2d"]
               },
               "renderer": {
-                "const": "react"
+                "enum": ["react", "wgpu"]
               },
               "profile": {
                 "const": "prototype"
@@ -164,11 +172,20 @@
         },
         {
           "if": {
+            "required": ["sourceCut", "renderer"],
+            "properties": {"sourceCut": true, "renderer": {"const": "wgpu"}}
+          },
+          "then": {
+            "properties": {"variant": {"enum": ["generation3d", "raster"]}}
+          }
+        },
+        {
+          "if": {
             "required": ["sourceCut", "publishedEmitter"],
             "properties": {"sourceCut": true, "publishedEmitter": true}
           },
           "then": {
-            "properties": {"variant": {"const": "generation3d"}}
+            "properties": {"variant": {"enum": ["generation3d", "raster"]}}
           }
         },
         {

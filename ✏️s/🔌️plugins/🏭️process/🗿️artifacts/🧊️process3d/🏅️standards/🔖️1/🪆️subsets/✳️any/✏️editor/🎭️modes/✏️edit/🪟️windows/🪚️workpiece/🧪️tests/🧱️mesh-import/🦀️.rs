@@ -115,3 +115,26 @@ async fn small_centered_mesh_stock_saw_preview() {
         }
     }
 }
+
+/// 🪚 Every export format of a processed stock re-imports as the processed solid, never as the original stock; the saw's own box is cut through the stock, from its corner and as an enclosed void.
+#[semio_framework_async_macros::async_test]
+async fn exported_cut_stock_reimports_cut_in_every_format() {
+    use semio_s_artifact_process_process3d_inferences::processed_volume;
+    use semio_s_artifact_process_process3d_model::snapshot::{process_working_scene_from_snapshot, Pose, ProcessMeasure, ProcessStep, ProcessWorkingScene, Stock, WorkingSolid};
+
+    for (case, tool, position) in [("through slot", [0.05, 0.5, 1.0], [0.5, 0.0, 0.0]), ("corner notch", [0.05, 0.5, 0.5], [0.0, 0.0, 0.0]), ("enclosed void", [0.05, 0.5, 0.5], [0.4, 0.25, 0.25])] {
+        let [width, depth, height] = tool;
+        let step = ProcessStep { id: "saw".into(), label: "saw".into(), enabled: true, origin: None, measure: ProcessMeasure::Cut { tool: WorkingSolid::Box { width, depth, height }, pose: Pose { position, ..Default::default() } } };
+        let scene = ProcessWorkingScene { stock: Stock { solid: WorkingSolid::Box { width: 1.0, depth: 1.0, height: 1.0 }, ..Default::default() }, steps: vec![step] };
+        let cut = processed_volume(&scene, Some(1)).expect("cut previews");
+        assert!(cut < 0.99, "{case}: {cut}");
+        for (format, name, mime) in [("obj", "cut.obj", "text/plain"), ("stl", "cut.stl", "model/stl"), ("step", "cut.step", "text/plain")] {
+            let export = semio_s_artifact_process_process3d_io::export_process3d_model(&scene, Some(1), format).expect("exports").expect("has a solid");
+            let semio_framework::DslValue::String(payload) = export.data else { panic!("{format}: string payload") };
+            let bytes = if export.encoding.is_some() { base64_codec::base64_standard_decode(&payload).expect("base64") } else { payload.into_bytes() };
+            let snapshot = semio_s_artifact_process_process3d_io::import_process3d_model(name, &base64_data_url(mime, &bytes)).unwrap_or_else(|error| panic!("{case} {format}: {error:?}"));
+            let reloaded = processed_volume(&process_working_scene_from_snapshot(&snapshot), Some(0)).expect("reloaded stock previews");
+            assert!((reloaded - cut).abs() < 1e-6, "{case} {format}: reloaded volume {reloaded} != cut volume {cut}");
+        }
+    }
+}

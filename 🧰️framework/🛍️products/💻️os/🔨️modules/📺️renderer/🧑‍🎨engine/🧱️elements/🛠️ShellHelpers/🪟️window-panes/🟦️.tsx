@@ -9,6 +9,7 @@ import { childElementId, Icon, type IconName, Tree, type TreeDataItem, type Tree
 import { type ReactElement, type ReactNode } from "../../⚛️react-port/🟦️.ts";
 import { type ActionPaneState, actionStageKey } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { type ShellAction } from "../../🐚️Shell/🎛️shell-actions/🟦️.ts";
+import { inputActionWithWindowV1, type ShellInputActionV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { actionDescriptionText, EMPTY_APP_LABELS_OVERLAY, resolveActionArgDef, resolveAppLabel, type ResolvedActionDefinition, resolveManifestLabel, ribbonParentLabel, shellLabel } from "../🏷️labels/🟦️.tsx";
 import { FRAMEWORK_RESERVED_ACTION_IDS } from "../🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { actionRequiresStagedForm, stagedArgTreeItem } from "./📝️staged-args/🟦️.tsx";
@@ -148,7 +149,7 @@ export type WindowActionPaneProps = {
  * 🎛️ The per-window Actions rail body (P1/P2), grouped into categories like the command panel. Zero-arg
  * actions fire directly; arg-carrying actions expand a locally-buffered staged form (same inline
  * property-row controls as utility measures) — nothing dispatches on edit, effective value is
- * `staged ?? default ?? unset`, Execute is enabled only when every required arg has an effective value,
+ * `staged ?? default ?? unset` — and the dispatch is stamped with the rail's OWN window id (`inputActionWithWindowV1`), never the focused window's — Execute is enabled only when every required arg has an effective value,
  * fires exactly ONE `ActionDescriptor` with the merged args, and keeps the staged values afterward.
  * When `disabled` (an active utility with `allowsActionsWhileActive === false`), only framework-reserved actions remain available.
  */
@@ -184,7 +185,7 @@ export function windowActionPaneNode(
   windowKind: AppWindowKindDefinition,
   windowId: string,
   actionPane: ActionPaneSlice,
-  onAction: (action: ActionDescriptor) => void,
+  onAction: (action: ShellInputActionV1) => void,
   dispatch: (action: ShellAction) => void,
   appLabelsOverlay: PluginAppLabelsOverlay = EMPTY_APP_LABELS_OVERLAY,
   terminology: string = UI_TERMINOLOGY_NATIVE,
@@ -214,7 +215,7 @@ export function windowActionPaneNode(
       onExpandedChange={(actionId) => dispatch({ type: "SET_ACTION_PANE_EXPANDED", windowId, value: actionId })}
       onStageArg={(actionId, argId, value) => dispatch({ type: "STAGE_ACTION_ARG", windowId, actionId, argId, value })}
       onResetArgs={(actionId) => dispatch({ type: "RESET_ACTION_ARGS", windowId, actionId })}
-      onExecute={onAction}
+      onExecute={(descriptor) => onAction(inputActionWithWindowV1(descriptor, windowId))}
       appLabelsOverlay={appLabelsOverlay}
     />
   );

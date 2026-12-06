@@ -44,9 +44,9 @@ test("a failure that stands is reported once after its reruns, a classified fail
  const tail=fixture.cases[0]!.tail,written:string[][]=[];
  const options={environment:{},sleep:async()=>undefined,onRetry:()=>undefined};
  const code=await settleNxRunReportedV1(run(1,"\n> nx run a:b\nerror: nope\n\nFailed tasks:\n\n- a:b\n"),"label",async()=>{throw Error("no rerun");},options,line=>{written.push([line]);});
- expect(code).toBe(1);expect(written.length).toBeGreaterThan(1);expect(written.some(row=>row[0]!.startsWith("- a:b: error: nope"))).toBe(true);
+ expect(code).toBe(1);expect(written.length).toBeGreaterThan(1);expect(written.some(row=>row[0]!.startsWith("- a:b: error: nope"))).toBe(true);expect(written.some(row=>row[0]==="error: nope")).toBe(true);expect(written.some(row=>row[0]!.startsWith("[nx] failed task a:b, its last "))).toBe(true);
  const quiet:string[]=[];expect(await settleNxRunReportedV1(run(0,tail),"label",async()=>run(0,""),options,line=>quiet.push(line))).toBe(0);expect(quiet).toEqual([]);
- const noFooter:string[]=[];expect(await settleNxRunReportedV1(run(1,"error: nope"),"label",async()=>run(0,""),options,line=>noFooter.push(line))).toBe(1);expect(noFooter).toEqual([]);
+ const noFooter:string[]=[];expect(await settleNxRunReportedV1(run(1,"error: nope"),"label",async()=>run(0,""),options,line=>noFooter.push(line))).toBe(1);expect(noFooter.at(-1)).toBe("error: nope");
  const moved="\n> nx run a:b\nRepoError: unserved build.closure.moving {\"count\":0}\n\nFailed tasks:\n\n- a:b\n";let reruns=0;const lines:string[]=[];
  const failure=await settleNxRunReportedV1(run(1,moved),"label",async()=>{reruns++;return run(1,moved);},options,line=>lines.push(line)).catch(error=>error as Error);
  expect(failure).toBeInstanceOf(Error);expect(reruns).toBeGreaterThan(0);expect(lines.filter(line=>line.startsWith("Nx run failed: 1 task(s) did not succeed after "+reruns+" rerun(s)"))).toHaveLength(1);

@@ -26,6 +26,7 @@ test("200 seeded event sequences: the counters equal the independent Python mode
   const run=spawnSync(python,["-I",oracle],{input:JSON.stringify({events}),encoding:"utf8"});
   expect(run.status,run.stderr).toBe(0);
   expect(JSON.parse(JSON.stringify(counters.counts())),"seed "+seed).toEqual(JSON.parse(run.stdout));
+  const expected=JSON.parse(run.stdout),summary=counters.summary();expect(summary).toEqual(Object.fromEntries(Object.keys(summary).map(key=>[key,expected[key]])));
  }
 });
 

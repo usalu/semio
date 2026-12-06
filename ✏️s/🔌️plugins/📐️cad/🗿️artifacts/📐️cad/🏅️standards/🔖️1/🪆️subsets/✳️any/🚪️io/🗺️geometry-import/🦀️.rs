@@ -112,6 +112,28 @@ pub fn cad_bundled_pane_scene(child_id: &str) -> Option<std::sync::Arc<CadWorkin
         .find(|(id, _)| id == child_id)
         .map(|(_, scene)| scene.clone())
 }
+/// 🧊️ The topology every bundled pane scene is born with, keyed by the stable id of the pane's topology child ([`semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id`]): the scene's raw geometry as the initial content of its brep child, so shipped examples are topology-backed like every pane the user builds.
+static CAD_TOPOLOGY_CATALOGUE: std::sync::OnceLock<Vec<(String, std::sync::Arc<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>)>> = std::sync::OnceLock::new();
+
+/// 🧊️ The bundled topology the topology child `child_id` is born with, when it names one.
+pub fn cad_bundled_pane_topology(child_id: &str) -> Option<std::sync::Arc<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>> {
+    CAD_TOPOLOGY_CATALOGUE
+        .get_or_init(|| {
+            let forest = semio_s_artifact_cad_cad_inferences::forest_play_scene();
+            CadPaneId::all()
+                .into_iter()
+                .filter_map(|pane| {
+                    let model_child = cad_pane_model(&forest, pane)?.child_id.clone();
+                    let scene = cad_bundled_pane_scene(&model_child)?;
+                    let geometry = cad_scene_pane_geometry(&scene, pane)?;
+                    Some((semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&model_child), std::sync::Arc::new(semio_s_artifact_cad_cad_transformation::brep_bridge::brep_of_geometry(geometry))))
+                })
+                .collect()
+        })
+        .iter()
+        .find(|(id, _)| id == child_id)
+        .map(|(_, brep)| brep.clone())
+}
 /// 🌱️ `ArtifactEditor`/`ArtifactViewer::genesis_child_pack`: the pack an owned child the snapshot declares is born with
 /// when no store carries it (design §20.15, §22.36). A pane model child whose stable id names a catalogue scene
 /// ([`cad_bundled_pane_scene`]) is born with that scene's objects; every other declared child — the one a
@@ -123,7 +145,10 @@ pub fn cad_bundled_pane_scene(child_id: &str) -> Option<std::sync::Arc<CadWorkin
 pub fn cad_genesis_child_pack(snapshot: &CadSnapshot, slot: &str, child_id: &str) -> Option<Vec<u8>> {
     use pack::snapshot::ArtifactPack;
     if slot == "breps" {
-        return snapshot.breps.iter().any(|child| child.child_id == child_id).then(|| <semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot as ArtifactPack>::encode_pack(&Default::default()));
+        return snapshot.breps.iter().any(|child| child.child_id == child_id).then(|| match cad_bundled_pane_topology(child_id) {
+            Some(topology) => <semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot as ArtifactPack>::encode_pack(&topology),
+            None => <semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot as ArtifactPack>::encode_pack(&Default::default()),
+        });
     }
     if slot == CAD_DRAWINGS_SLOT {
         return snapshot.drawings.iter().any(|child| child.child_id == child_id).then(|| <SemioDrawingSnapshot as ArtifactPack>::encode_pack(&SemioDrawingSnapshot::default()));
@@ -307,8 +332,13 @@ impl CadComposedPane {
             None => genesis.as_deref().map(|scene| cad_scene_pane_objects(scene, pane).to_vec()).unwrap_or_default(),
         };
         let bound: Vec<_> = snapshot.breps.iter().filter(|child| objects.iter().any(|object| object.solid_handle.as_ref() == Some(&child.child_id))).collect();
-        let owned_geometry = (!bound.is_empty()).then(|| {
+        let topology_id = semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&handle.child_id);
+        let edited_topology = snapshot.breps.iter().find(|child| child.child_id == topology_id).and_then(|child| children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", &child.child_id).ok()).filter(|content| cad_bundled_pane_topology(&topology_id).map_or(true, |born| *born != **content));
+        let owned_geometry = (!bound.is_empty() || edited_topology.is_some()).then(|| {
             let mut geometry = genesis.as_deref().and_then(|scene| cad_scene_pane_geometry(scene, pane)).cloned().unwrap_or_default();
+            if let Some(content) = &edited_topology {
+                semio_s_artifact_cad_cad_transformation::brep_bridge::overlay_brep_on_geometry(&mut geometry, content);
+            }
             for child in bound {
                 geometry.owned_meshes.insert(child.child_id.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(semio_plugin::MeshData::default())));
                 if let Ok(content) = children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", &child.child_id) {

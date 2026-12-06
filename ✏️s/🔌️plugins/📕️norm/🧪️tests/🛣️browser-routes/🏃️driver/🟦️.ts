@@ -1,0 +1,191 @@
+import {createRequire} from "node:module";
+import {existsSync} from "node:fs";
+import {dirname,join,resolve} from "node:path";
+import {NORM_ROUTE_POLICY_V1 as policy,type NormLocaleV1,type NormRemedyEvidenceV1,type NormRemedyRowV1,type NormRouteEvidenceV1,type NormRouteRowV1} from "../⚖️verdict/🟦️.ts";
+
+type Page=import("playwright").Page;
+type Browser=import("playwright").Browser;
+const PLAY=join("🏢️semio-tech","🎡️play","package.json");
+const ACKNOWLEDGE='await this.drive("loadDocumentArchive", new DocumentArchiveLoadHost(archive), [], signal, progress);';
+
+/** 🧭️ The checkout root: the nearest folder above this file that holds the Play package. */
+export function normRouteRootV1(from:string=import.meta.dir):string{
+ for(let at=resolve(from);;at=dirname(at)){if(existsSync(join(at,PLAY)))return at;if(dirname(at)===at)throw Error("The checkout with the Play package was not found");}
+}
+
+/** 🌐️ The Chromium launcher of the Play package (the browsers folder of the checkout unless the environment names one). */
+export function normRouteChromiumV1(root:string=normRouteRootV1(),environment:NodeJS.ProcessEnv=process.env):import("playwright").BrowserType{
+ environment.PLAYWRIGHT_BROWSERS_PATH??=join(root,policy.browsersPath);
+ return createRequire(join(root,PLAY))("playwright").chromium;
+}
+
+/** 🔭️ The origin of the served Play instance: `PLAYWRIGHT_BASE_URL`, the variable the Play acceptance run supplies; `undefined` when none is served. */
+export const normRouteBaseUrlV1=(environment:NodeJS.ProcessEnv=process.env):string|undefined=>{const value=environment[policy.baseUrlVariable];return value===undefined||value===""?undefined:value;};
+
+/** 🎯️ The routes a run covers: the comma separated ids of `NORM_ROUTE_IDS`, else every row of the table. */
+export function selectNormRoutesV1<T extends Readonly<{id:string}>>(rows:readonly T[],environment:NodeJS.ProcessEnv=process.env):readonly T[]{
+ const asked=environment[policy.idsVariable];
+ if(asked===undefined||asked==="")return rows;
+ const ids=asked.split(",").map(id=>id.trim()).filter(Boolean),unknown=ids.filter(id=>!rows.some(row=>row.id===id));
+ if(unknown.length)throw Error("Unknown Norm routes "+unknown.join(", "));
+ return rows.filter(row=>ids.includes(row.id));
+}
+
+const local=(url:string,origin:string):string|undefined=>{try{const value=new URL(url);return policy.localHosts.includes(value.hostname)&&value.origin===new URL(origin).origin?decodeURIComponent(value.pathname):undefined;}catch{return undefined;}};
+
+function watch(page:Page,origin:string){
+ const faults=new Set<string>(),failedRequests=new Set<string>(),pattern=new RegExp(policy.faultPattern,"u");
+ page.on("console",message=>{const text=message.text();if(message.type()==="error"||pattern.test(text))faults.add(text.split("\n")[0]!.slice(0,500));});
+ page.on("pageerror",error=>faults.add(error.message.slice(0,500)));
+ page.on("crash",()=>faults.add("renderer crashed"));
+ page.on("requestfailed",request=>{const path=local(request.url(),origin);if(path!==undefined)failedRequests.add(`${path}: ${request.failure()?.errorText??"unknown"}`);});
+ page.on("response",response=>{const path=local(response.url(),origin);if(path!==undefined&&response.status()>=400)failedRequests.add(`${path}: HTTP ${response.status()}`);});
+ return{faults,failedRequests};
+}
+
+async function waitForDraw(page:Page,id:string,previous:readonly string[],timeout:number){
+ const witness=await page.waitForFunction(({id,previous})=>{
+  const pane=document.querySelector(`[data-layered-pane="${id}"]`),observed=(globalThis as any).__normDrawSurfaces??={ids:new WeakMap(),next:0},drawn:{canvas:Element;key:string}[]=[];
+  for(const canvas of pane?.querySelectorAll<HTMLCanvasElement>("canvas[data-world-geometry-drawn]")??[]){
+   const surface=canvas.closest<HTMLElement>("[data-meshes-json][data-world-geometry-revision]"),vertices=Number(canvas.dataset.worldGeometryVertices);
+   if(!surface||!canvas.getClientRects().length||!(vertices>0)||canvas.dataset.worldGeometryRevision!==surface.dataset.worldGeometryRevision)continue;
+   if(!observed.ids.has(canvas))observed.ids.set(canvas,++observed.next);
+   drawn.push({canvas,key:`${observed.ids.get(canvas)}:${surface.dataset.worldGeometryRevision}`});
+  }
+  const current=drawn.find(row=>!previous.includes(row.key));
+  return current&&{key:current.key,keys:drawn.map(row=>row.key),vertices:Number((current.canvas as HTMLCanvasElement).dataset.worldGeometryVertices)};
+ },{id,previous},{timeout});
+ const value=await witness.jsonValue() as {key:string;keys:string[];vertices:number};
+ await witness.dispose();
+ return value;
+}
+
+/** 🛣️ Opens one standard route of the served Play instance in its own browser and collects the evidence of the route checks: shell state, drawn geometry, the fixture picker round trip (select a distinct example, restore the curated one, each with a new geometry revision and an acknowledged archive load), runtime faults, failed requests and the pane state. A failure of the run itself is evidence too (`error`), never an exception.
+ * @see ../⚖️verdict/🟦️.ts */
+export async function probeNormRouteV1(input:Readonly<{browser:Browser;origin:string;row:Pick<NormRouteRowV1,"id"|"picker">;locale:NormLocaleV1}>):Promise<NormRouteEvidenceV1>{
+ const {id}=input.row,page=await input.browser.newPage({locale:input.locale}),{faults,failedRequests}=watch(page,input.origin);
+ let receipts=0,archiveSite=true;
+ const evidence:{shell:{shellReady?:string;shellError?:string};draw:{revision:string;vertices:number}|null;picker:NormRouteEvidenceV1["picker"];pane:{errors:number;overviewButton:boolean;windows:number};lang:string;texts:string[];unnamed:number;error?:string}={shell:{},draw:null,picker:null,pane:{errors:0,overviewButton:false,windows:0},lang:"",texts:[],unnamed:0};
+ try{
+  await page.route(url=>decodeURIComponent(url.pathname).includes(policy.archiveModule),async route=>{
+   try{
+    const response=await route.fetch(),source=await response.text();
+    if(!source.includes(ACKNOWLEDGE)){archiveSite=false;await route.fulfill({response,body:source});return;}
+    await route.fulfill({response,body:source.replace(ACKNOWLEDGE,`await this.drive("loadDocumentArchive", new DocumentArchiveLoadHost(archive), [], signal, progress); globalThis.__normArchiveReceipts=(globalThis.__normArchiveReceipts??0)+1;`)});
+   }catch{}
+  });
+  await page.goto(new URL("#"+id,input.origin).href,{waitUntil:"commit"});
+  const shell=page.locator(`[data-shell-id="${id}"]`);
+  await shell.locator("xpath=self::*[@data-shell-error or @data-shell-ready or @data-shell-not-found]").waitFor({timeout:policy.shellWaitMs});
+  await page.waitForTimeout(policy.settleMs);
+  const state=await shell.evaluate(element=>({shellReady:element.dataset.shellReady,shellError:element.hasAttribute("data-shell-error")?element.innerText.slice(0,500):undefined}));
+  evidence.shell={...state.shellReady===undefined?{}:{shellReady:state.shellReady},...state.shellError===undefined?{}:{shellError:state.shellError}};
+  const received=async(count:number)=>{await page.waitForFunction(target=>((globalThis as any).__normArchiveReceipts??0)>=target,count,{timeout:policy.pickerWaitMs}).catch(()=>undefined);receipts=await page.evaluate(()=>(globalThis as any).__normArchiveReceipts??0);};
+  await received(1);
+  let paint=await waitForDraw(page,id,[],policy.shellWaitMs);
+  evidence.draw={revision:paint.key,vertices:paint.vertices};
+  const overviewButton=await page.locator("[data-layered-overview-button]").first().isVisible().catch(()=>false);
+  const selector=`[data-layered-pane="${id}"] [id="playground.navbar.fixture"]`,picker=page.locator(selector),initial=(await picker.innerText({timeout:10000})).trim();
+  if(input.row.picker.curatedLabel!==null&&initial!==input.row.picker.curatedLabel)throw Error(`The shell did not commit the curated ${input.row.picker.curatedLabel}`);
+  await picker.click({timeout:10000});
+  const listbox=await picker.getAttribute("aria-controls");
+  if(!listbox)throw Error("The example picker does not name its listbox");
+  const options=page.getByRole("listbox").and(page.locator(`[id=${JSON.stringify(listbox)}]`)).getByRole("option");
+  await options.first().waitFor({timeout:10000});
+  const offered=await options.evaluateAll(nodes=>nodes.map(node=>({value:(node as HTMLElement).dataset.value??"",label:node.textContent?.trim()??"",selected:node.getAttribute("aria-selected")==="true",enabled:node.getAttribute("aria-disabled")!=="true"}))),named=offered.filter(option=>option.value&&option.value!=="__none__");
+  const curated=named.find(option=>option.selected&&option.label===initial),wanted=input.row.picker.geometryAlternative;
+  const alternative=named.find(option=>option.enabled&&option.value!==curated?.value&&(wanted===null||option.value===wanted));
+  if(!curated||!alternative)throw Error("The example picker has no selected curated example and distinct enabled named alternative");
+  const picked:{initial:string;selected:string;restored:string;draws:{selected:string;restored:string}}={initial,selected:"",restored:"",draws:{selected:"",restored:""}};
+  for(const[stage,option,count]of[["selected",alternative,2],["restored",curated,3]]as const){
+   await options.and(page.locator(`[data-value=${JSON.stringify(option.value)}]`)).click({timeout:10000});
+   await page.waitForFunction(([selectorText,text])=>document.querySelector(selectorText!)?.textContent?.trim()===text,[selector,option.label],{timeout:policy.pickerWaitMs});
+   await received(count);
+   picked[stage]=option.label;
+   paint=await waitForDraw(page,id,paint.keys,policy.pickerWaitMs).catch(()=>({key:evidence.draw!.revision,keys:paint.keys,vertices:0}));
+   picked.draws[stage]=paint.key;
+   if(stage==="selected"){await picker.click({timeout:10000});await options.first().waitFor({timeout:10000});}
+  }
+  await page.keyboard.press("Escape");
+  evidence.picker=picked;
+  const pane=page.locator(`[data-layered-pane="${id}"]`);
+  evidence.pane={errors:await pane.locator("[data-layered-pane-error]").count(),overviewButton,windows:await shell.locator('[data-slot="window-body"]').count()};
+  Object.assign(evidence,await page.evaluate(({id})=>{
+   const root=document.querySelector(`[data-shell-id="${id}"]`)??document.body,shown=(element:Element)=>{const style=getComputedStyle(element);return element.getClientRects().length>0&&style.visibility!=="hidden"&&style.display!=="none";},texts=new Set<string>(),clean=(value:string|null|undefined)=>(value??"").replace(/\s+/gu," ").trim();
+   for(const element of [root,...root.querySelectorAll("*")]){
+    if(!shown(element))continue;
+    for(const node of element.childNodes)if(node.nodeType===3&&clean(node.textContent))texts.add(clean(node.textContent));
+    for(const name of ["aria-label","title","placeholder"])if(clean(element.getAttribute(name)))texts.add(clean(element.getAttribute(name)));
+   }
+   const named=(element:Element)=>clean((element as HTMLElement).innerText)||clean(element.getAttribute("aria-label"))||clean(element.getAttribute("title"))||clean(element.getAttribute("aria-labelledby")?.split(" ").map(part=>document.getElementById(part)?.textContent).join(" "))||clean(element.querySelector("img[alt]")?.getAttribute("alt"));
+   const unnamed=[...root.querySelectorAll("button,[role=button],[role=tab],[role=menuitem],[role=option],a[href]")].filter(element=>shown(element)&&!named(element)).length;
+   return{lang:document.documentElement.lang,texts:[...texts].sort(),unnamed};
+  },{id}));
+  if(!archiveSite)throw Error("The archive acknowledgement site is unavailable");
+ }catch(error){evidence.error=String(error).slice(0,500);}
+ finally{receipts=await page.evaluate(()=>(globalThis as any).__normArchiveReceipts??0).catch(()=>receipts);await page.unrouteAll({behavior:"ignoreErrors"}).catch(()=>undefined);await page.close().catch(()=>undefined);}
+ return{id,locale:input.locale,...evidence,archiveReceipts:receipts,faults:[...faults],failedRequests:[...failedRequests]};
+}
+
+/** 🩹 Drives the EN 1992 remedy cycle in the served Play instance: activates the failing fixture, selects the anchor check, applies the remedy, undoes it, and records the utilization and status before, after and after undo, every geometry revision, the outcome of each named action in the input ledger, faults and failed requests.
+ * @see ../⚖️verdict/🟦️.ts */
+export async function probeNormRemedyV1(input:Readonly<{browser:Browser;origin:string;remedy:NormRemedyRowV1}>):Promise<NormRemedyEvidenceV1>{
+ const {remedy}=input,page=await input.browser.newPage({locale:"en-US",viewport:{width:1440,height:1000}}),{faults,failedRequests}=watch(page,input.origin),timeout=policy.shellWaitMs,wait=policy.actionWaitMs;
+ const revisions:string[]=[],actions:Record<string,string>={},numbers={before:{percent:0,status:""},after:{percent:0,status:""},undo:{percent:0,status:""}};
+ let error:string|undefined;
+ try{
+  await page.goto(new URL("#"+remedy.id,input.origin).href,{waitUntil:"commit"});
+  const shell=page.locator(`[data-shell-id="${remedy.id}"]`);
+  await shell.locator("xpath=self::*[@data-shell-ready]").waitFor({timeout});
+  const skip=shell.locator('[id="ui.introduction.skip"]');
+  if(await skip.isVisible())await skip.click({timeout});
+  const issued=()=>page.evaluate(()=>(globalThis as any).__semioInputLedger?.issued as number|undefined);
+  const applied=async(after:number,action:string,windowId?:string)=>{
+   const outcome=await(await page.waitForFunction(({after,action,windowId})=>(globalThis as any).__semioInputLedger?.recent?.find((entry:any)=>entry.inputSeq>after&&entry.action===action&&(windowId===undefined||entry.windowId===windowId)&&entry.outcome)?.outcome,{after,action,windowId},{timeout:wait})).jsonValue() as {kind:string};
+   actions[action]=outcome.kind==="applied"?"applied":"refused";
+  };
+  const model=shell.locator('[data-ui-node-key="norm.en1992.play.viewport"] .semio-world-3d-host').first();
+  const geometry=async(previous?:string)=>{
+   const handle=await page.waitForFunction(({previous})=>{
+    const host=document.querySelector('[data-ui-node-key="norm.en1992.play.viewport"] .semio-world-3d-host') as HTMLElement|null,canvas=host?.querySelector<HTMLCanvasElement>("canvas[data-world-geometry-drawn]");
+    return host&&canvas&&host.dataset.worldGeometryRevision&&host.dataset.worldGeometryRevision===canvas.dataset.worldGeometryRevision&&Number(canvas.dataset.worldGeometryVertices)>0&&host.dataset.worldGeometryRevision!==previous?host.dataset.worldGeometryRevision:false;
+   },{previous},{timeout});
+   const revision=await handle.jsonValue() as string;revisions.push(revision);return revision;
+  };
+  await model.waitFor({timeout});
+  const opening=await geometry();
+  const beforeFixture=await issued()??0;
+  await shell.locator('[id="playground.navbar.fixture"]').click({timeout});
+  await page.getByRole("option",{name:remedy.fixtureOption,exact:true}).click({timeout});
+  await applied(beforeFixture,"setActiveExample");
+  await geometry(opening);
+  const anchor=shell.getByText(new RegExp(remedy.anchorPattern,"u")).first();
+  await anchor.click({timeout});
+  const outliner=shell.locator('[data-ui-node-key="norm-outliner-tree"]').first(),select=outliner.getByText("Select",{exact:true}).filter({visible:true});
+  await select.waitFor({timeout:wait});
+  const beforeSelection=await issued()??0;
+  await select.click({timeout:wait});
+  await applied(beforeSelection,"setSelectedCheckId","norm-en1992-outliner");
+  await page.getByText("Inspection",{exact:true}).filter({visible:true}).click({timeout:wait});
+  const checkId=page.getByText(remedy.checkId,{exact:true}).filter({visible:true});
+  await checkId.waitFor({timeout:wait});
+  const inspection=checkId.locator('xpath=ancestor::*[.//*[normalize-space(.)="Status"] and .//*[normalize-space(.)="Utilization"]][1]');
+  const row=(label:string)=>inspection.getByText(label,{exact:true}).locator('xpath=ancestor::*[@role="treeitem"][1]');
+  const status=row("Status"),utilization=row("Utilization");
+  const read=async()=>{const text=await utilization.innerText({timeout:5000}),number=text.match(/([\d.,]+)\s*%/)?.[1];return{percent:Number((number??"NaN").replaceAll(",","")),status:(await status.innerText({timeout:5000})).replace(/\s+/gu," ")};};
+  const settle=async(done:(value:{percent:number;status:string})=>boolean)=>{const until=Date.now()+timeout;for(;;){const value=await read().catch(()=>undefined);if(value&&done(value))return value;if(Date.now()>until)throw Error("The remedy state did not settle");await page.waitForTimeout(250);}};
+  const initial=revisions.at(-1)!;
+  numbers.before=await settle(value=>new RegExp(remedy.failPattern,"u").test(value.status)&&value.percent>0);
+  const beforeRemedy=await issued()??0;
+  await inspection.getByText(new RegExp(remedy.applyPattern,"u")).first().click({timeout});
+  await applied(beforeRemedy,"applyRemedy");
+  numbers.after=await settle(value=>value.percent<=remedy.limitPercent&&new RegExp(remedy.passPattern,"u").test(value.status));
+  const afterGeometry=await geometry(initial);
+  await status.click({timeout});
+  await page.keyboard.press("ControlOrMeta+z");
+  numbers.undo=await settle(value=>new RegExp(remedy.failPattern,"u").test(value.status)&&value.percent===numbers.before.percent);
+  await geometry(afterGeometry);
+ }catch(cause){error=String(cause).slice(0,500);}
+ finally{await page.close().catch(()=>undefined);}
+ return{...numbers,revisions,actions,faults:[...faults],failedRequests:[...failedRequests],...error===undefined?{}:{error}};
+}

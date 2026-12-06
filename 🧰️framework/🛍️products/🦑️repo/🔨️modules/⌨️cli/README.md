@@ -4,6 +4,10 @@ The repo command surface: the command framework and its verb tree, the engine an
 the NDJSON / human / markdown renderers, the usage text, and the `mcp` verb that serves the protocol.
 The installed `repo` command starts in Rust. Repository verbs, the dashboard, agent sessions, catalogue queries and the MCP server run in process. Plain builds can use the resident service. Scripts, workspace commands and local builds can launch a verified, pinned runtime directly. Rust can install the pinned runtime from the local fleet archive and publish workspace package links on a cold checkout. The adjacent `repo-build` executable handles routes that still need the build bootstrap. `repo --version` reports the launcher, runtime and build implementation.
 
+## 🔌️ MCP workspace and language
+
+`repo --lang=en --repo=. mcp` serves the native MCP protocol over stdio for the selected workspace. The equivalent `repo mcp --repo . --lang=de` selects German for command text. Add `--dry-run` to initialize the workspace server without opening stdio. `--repo` accepts an existing workspace directory; without one, the server discovers the workspace or uses the client’s confirmed roots.
+
 ## 📦️ Packages
 
 - `📦️packages/🦀️rust` — `semio-framework-repo-cli` (binary `repo`): the declared command tree, the process entry and the projections, over the producer crates below

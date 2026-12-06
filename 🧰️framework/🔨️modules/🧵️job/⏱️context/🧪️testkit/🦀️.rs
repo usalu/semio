@@ -69,7 +69,17 @@
     /// 🎫️ Issues the context one fresh initiating-event stock as the host does per native event: the previous event must have stayed within its own, and the stock now issued is recorded under the context's clock binding.
     pub fn issue_initiating_event(cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<(),ValueError>{
         let current=retained_delta(*cx.retained_progress,cx.reserved_return_progress);
-        if !retained_delta(current,cx.issued_start).fits(cx.issued_ceiling.0){return Err(ValueError::invariant("the previous initiating event exceeded its issued stock"))}
+        let spent=retained_delta(current,cx.issued_start);
+        if !spent.fits(cx.issued_ceiling.0){
+            if runtime_diagnostics_enabled(){
+                static REPORTED:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+                if REPORTED.fetch_add(1,std::sync::atomic::Ordering::Relaxed)<8{
+                    let ceiling=cx.issued_ceiling.0;
+                    eprintln!("fixture initiating-event overdraw start={:?} current={:?} raw={:?} reserved={:?} spent={:?} ceiling={:?} excess_items={} excess_copy={} excess_capacity={} excess_release={}",cx.issued_start,current,*cx.retained_progress,cx.reserved_return_progress,spent,ceiling,spent.copied_items.saturating_sub(ceiling.maximum_items),spent.copied_bytes.saturating_sub(ceiling.maximum_copy_bytes),spent.retained_capacity_bytes.saturating_sub(ceiling.maximum_capacity_bytes),spent.released_bytes.saturating_sub(ceiling.maximum_release_bytes));
+                }
+            }
+            return Err(ValueError::invariant("the previous initiating event exceeded its issued stock"))
+        }
         let raw=*cx.retained_progress;let add=|spent:usize,issued:usize|spent.checked_add(issued).ok_or_else(||ValueError::invariant("issued initiating-event stock overflows"));
         let issued=RetainedCloneGrant{maximum_items:add(raw.copied_items,grant.maximum_items)?,maximum_copy_bytes:add(raw.copied_bytes,grant.maximum_copy_bytes)?,maximum_capacity_bytes:add(raw.retained_capacity_bytes,grant.maximum_capacity_bytes)?,maximum_release_bytes:add(raw.released_bytes,grant.maximum_release_bytes)?,maximum_depth:grant.maximum_depth};
         cx.issued_start=current;cx.issued_ceiling.0=grant;

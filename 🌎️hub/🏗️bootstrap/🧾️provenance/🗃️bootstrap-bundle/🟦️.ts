@@ -2,11 +2,13 @@
  * @see ../../../📦️packages/🦀️rust/📜️script.ts
  */
 import { type CompilerAdmissionControl } from "@semio-tech/process/compiler-capacity";
+import type { ScriptInvocation } from "@semio-tech/process/routing";
+import { checkResourceLeaseControl } from "@semio-tech/process/leases";
 import { type FileObservationControlV1 } from "@semio-tech/framework-filesystem/observation";
 import { COMPONENT_MODULE_DIRECTORIES } from "@semio-tech/s-dev-catalog-ts/generated/plugins";
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, rmSync, writeFileSync, writeSync, type Stats } from "node:fs";
-import { dirname, join } from "node:path";
+import { closeSync, copyFileSync, existsSync, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, realpathSync, rmSync, writeFileSync, writeSync, type Stats } from "node:fs";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { captureOwnedCommandResultV1 } from "@semio-tech/process/owned-execution";
 import { blake3Hex } from "@semio-tech/framework-hash";
 import { decodePackValue, encodePackValue, packValueToExactJson } from "@semio-tech/framework-os";
@@ -14,10 +16,11 @@ import { DOCUMENT_EXECUTION_TARGET_COMPONENT_MAX_BYTES } from "@semio-tech/frame
 import { DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES, type DocumentExecutionProtocolV1 } from "@semio-tech/framework/directory/schema";
 import { type FreshBuildControlV1, type FreshComponentReceiptV1 } from "@semio-tech/framework-plugin/describe/source-epoch";
 import { COMPONENT_RECEIPT_FILE, componentReceiptBindsV1, componentReceiptValueV1, encodeComponentReceiptV1, type ComponentReceiptV1 } from "@semio-tech/framework-plugin/describe/component-receipt";
-import { ensureGuestSlimTypstFontsAt } from "@semio-tech/framework-plugin/browser-bundle/materialization/guestslim-fonts";
+import { withInfiniteFontArtifactV1 } from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/👓️reading/🟦️.ts";
+import { FONT_ASSET, validateFontAsset } from "../../../../🧰️framework/🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
 import { ensurePreview2ShimVendorAt } from "@semio-tech/framework-plugin/browser-bundle/materialization/preview2-shim-patches";
 import { hostShimSource } from "@semio-tech/framework-plugin/browser-bundle/materialization/host-shim-source";
-import { PLUGIN_HOST_SHIM_FILE } from "@semio-tech/framework-plugin/browser-bundle/materialization/contract";
+import { GUESTSLIM_FONT_RELATIVE, PLUGIN_HOST_SHIM_FILE } from "@semio-tech/framework-plugin/browser-bundle/materialization/contract";
 import { PREVIEW2_VENDOR_RELATIVE } from "@semio-tech/framework-plugin/browser-bundle/imports";
 import { pluginComponentBridgeSource } from "@semio-tech/framework-plugin/browser-bundle/materialization/component-bridge-source";
 import { transpilePluginComponentAsync } from "@semio-tech/framework-plugin/browser-bundle/materialization";
@@ -25,7 +28,10 @@ import { MODULE_BRIDGE_FILE, moduleDirectoryName } from "@semio-tech/plugin-regi
 import { decodeTrustedPluginModuleBundleV1, encodeTrustedPluginModuleBundleV1, TRUSTED_PLUGIN_MODULE_BUNDLE_MAX_BYTES, TRUSTED_PLUGIN_MODULE_DESCRIPTOR_JSON_FILE, TRUSTED_PLUGIN_MODULE_DESCRIPTOR_PACK_FILE, TRUSTED_PLUGIN_MODULE_FILE_MAX_BYTES, TRUSTED_PLUGIN_MODULE_SCHEMA } from "@semio-tech/plugin-registry/deployment/schema";
 import { utf8OrderV1, type TrustedPluginModuleBundleV1 } from "@semio-tech/framework/plugin-module";
 import { readStableBuildFile } from "@semio-tech/repo-lib/build";
-import { type LocalHubHostV1, withLocalHubHostTaskV1 } from "../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
+import { type LocalHubHostV1, withLocalHubHostTaskV1, withRetainedLocalHubSourceV1 } from "../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
+import {withRetainedHubFontArtifactV1} from "../🚚️bootstrap-publication/📸️retained-font/🟦️.ts";
+import {withRetainedHubPreview2ShimV1} from "../🚚️bootstrap-publication/📸️retained-preview2/🟦️.ts";
+import {withRetainedNativeTranspileV1,type RetainedNativeTranspileV1} from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/📜️script.ts";
 import { documentOpenNeutralObject, trustedBootstrapBrowserActorV1, type TrustedBootstrapBrowserActorV1, type TrustedBootstrapCodec, trustedBootstrapCodecOrder, trustedBootstrapDependencies, trustedBootstrapDependencyEncoding, trustedBootstrapDescriptorClaims, trustedBootstrapExecutionProtocol, trustedBootstrapIdentity, type TrustedBootstrapIdentityV1, type TrustedBootstrapOpenTargetV1, trustedBootstrapPluginModuleBlobPath, trustedBootstrapPluginModuleManifestPath, trustedBootstrapPluginModuleRecordV1, type TrustedBootstrapPluginModuleRecordV1, trustedBootstrapResolveDependencies } from "../🧮️bootstrap-claims/🟦️.ts";
 import { trustedBootstrapReadRegular } from "../🧭️bootstrap-selection/🟦️.ts";
 
@@ -213,27 +219,56 @@ function trustedBootstrapAbortSignal(control: FreshBuildControlV1): { readonly s
   return { signal: abort.signal, close: () => clearInterval(poll) };
 }
 
+/** 📚️ Borrows the managed release font through its validated browser module consumer. */
+export function withTrustedBootstrapFontV1<T>(repoRoot:string,invocation:ScriptInvocation,compiler:CompilerAdmissionControl,consume:(font:Uint8Array,sha256:string)=>Promise<T>):Promise<T>{
+  return withInfiniteFontArtifactV1(repoRoot,"release",invocation,compiler,async artifact=>{
+    if(artifact.files.length!==1||artifact.files[0]!==FONT_ASSET)throw Error("Exact managed Hub font publication required");
+    await artifact.recheck();
+    const font=trustedBootstrapReadRegular(join(artifact.path,FONT_ASSET),TRUSTED_PLUGIN_MODULE_FILE_MAX_BYTES,"managed Hub font publication",()=>{checkResourceLeaseControl(artifact.control); });
+    validateFontAsset(font);
+    const result=await consume(font,createHash("sha256").update(font).digest("hex"));
+    await artifact.recheck();
+    return result;
+  });
+}
+
 /**
  * 🧩️ Materializes one package's browser plugin module from its own fresh component and staged semantic descriptor —
  * host shim, jco component module, core Wasm, bridge, both descriptor forms, the package's canonical component receipt
  * and the vendored imports — and stages it content-addressed in the generation: every file once under
  * `plugin-modules/<sha256>` (shared across packages), the canonical manifest at `packages/<plugin>/plugin-module.json`.
  */
-export async function trustedBootstrapPluginModuleV1(repoRoot: string, request: Readonly<{ pluginId: string; outputName: string }>, stage: string, stageRoot: string, work: string, receipt: FreshComponentReceiptV1, control: FreshBuildControlV1, check: () => void): Promise<TrustedBootstrapPluginModuleRecordV1> {
+export async function trustedBootstrapPluginModuleV1(repoRoot: string, request: Readonly<{ pluginId: string; outputName: string }>, stage: string, stageRoot: string, work: string, receipt: FreshComponentReceiptV1, control: FreshBuildControlV1 & Readonly<{invocation:ScriptInvocation;compiler:CompilerAdmissionControl}>, check: () => void, fontSha256:string): Promise<TrustedBootstrapPluginModuleRecordV1> {
+  return withTrustedBootstrapFontV1(repoRoot,control.invocation,control.compiler,(font,digest)=>{
+    if(digest!==fontSha256)throw Error("Managed Hub font changed during catalog production");
+    return trustedBootstrapPluginModuleOwnedV1(repoRoot,request,stage,stageRoot,work,receipt,control,check,{font});
+  });
+}
+
+type RetainedPluginModuleAssetsV1=Readonly<{font:Uint8Array;shim:Parameters<Parameters<typeof withRetainedHubPreview2ShimV1>[2]>[0];tool:RetainedNativeTranspileV1}>;
+async function trustedBootstrapPluginModuleOwnedV1(repoRoot: string, request: Readonly<{ pluginId: string; outputName: string }>, stage: string, stageRoot: string, work: string, receipt: FreshComponentReceiptV1, control: FreshBuildControlV1, check: () => void, assets:Readonly<{font:Uint8Array}>|RetainedPluginModuleAssetsV1): Promise<TrustedBootstrapPluginModuleRecordV1> {
+  const retained="tool" in assets?assets:undefined;
   const moduleRoot = join(work, "plugin-module");
   const directory = moduleDirectoryName(request.pluginId, COMPONENT_MODULE_DIRECTORIES);
   const moduleDir = join(moduleRoot, directory);
   const vendor = join(moduleRoot, PREVIEW2_VENDOR_RELATIVE);
   mkdirSync(moduleDir, { recursive: true, mode: 0o700 });
-  ensurePreview2ShimVendorAt(vendor, repoRoot);
-  if (!ensureGuestSlimTypstFontsAt(moduleRoot, repoRoot)) throw new Error("trusted plugin module needs the staged guestslim typst font seed");
+  if(retained){
+    mkdirSync(vendor,{recursive:true,mode:0o700});
+    for(const name of retained.shim.files)copyFileSync(join(retained.shim.root,name),join(vendor,name));
+  }else{
+    ensurePreview2ShimVendorAt(vendor, repoRoot);
+  }
+  const font=join(moduleRoot,GUESTSLIM_FONT_RELATIVE);
+  mkdirSync(dirname(font),{recursive:true,mode:0o700});
+  trustedBootstrapWriteNew(font,assets.font,check);
   const descriptor = trustedBootstrapReadRegular(join(stage, "descriptor.semio"), DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES, `fresh ${request.pluginId} descriptor for its plugin module`, check);
   if (descriptor.byteLength !== receipt.descriptor.byteLength || createHash("sha256").update(descriptor).digest("hex") !== receipt.descriptor.sha256) throw new Error("fresh descriptor differs from its receipt before plugin module materialization");
   const componentBase = request.outputName.slice(0, -".wasm".length);
   writeFileSync(join(moduleDir, PLUGIN_HOST_SHIM_FILE), hostShimSource());
   const abort = trustedBootstrapAbortSignal(control);
   try {
-    await transpilePluginComponentAsync(join(stage, "component.wasm"), moduleDir, componentBase, { repoRoot, preview2VendorDir: vendor, signal: abort.signal, optimize: false });
+    await transpilePluginComponentAsync(join(stage, "component.wasm"), moduleDir, componentBase, { repoRoot, preview2VendorDir: vendor, signal: abort.signal, optimize: false,...retained?{environment:{...process.env,SEMIO_NATIVE_TRANSPILE_BIN:retained.tool.path},control:retained.tool.control}:{} });
   } finally {
     abort.close();
   }
@@ -279,6 +314,22 @@ export async function trustedBootstrapPluginModuleV1(repoRoot: string, request: 
   trustedBootstrapFsyncDirectory(blobs);
   rmSync(moduleRoot, { recursive: true, force: true });
   return Object.freeze({ path: trustedBootstrapPluginModuleManifestPath(request.pluginId), byteLength: manifest.byteLength, sha256: createHash("sha256").update(manifest).digest("hex"), blake3: blake3Hex(manifest) });
+}
+
+type RetainedPluginModuleProducerV1=(request:Readonly<{pluginId:string;outputName:string}>,stage:string,stageRoot:string,work:string,receipt:FreshComponentReceiptV1,control:FreshBuildControlV1,check:()=>void)=>Promise<TrustedBootstrapPluginModuleRecordV1>;
+/** 🧰️ Lends the retained Host's actual font, shim and compiler before catalog phase identities are selected. */
+export function withRetainedHubPluginModuleAssetsV1<T>(host:LocalHubHostV1,compiler:CompilerAdmissionControl,consume:(produce:RetainedPluginModuleProducerV1,identity:Readonly<{sourceDigest:string;fontSha256:string;shimSha256:string;nativeSha256:string;nativeObservationSha256:string}>)=>Promise<T>):Promise<T>{
+  return withRetainedLocalHubSourceV1(host,compiler,source=>withLocalHubHostTaskV1(host,compiler,context=>{
+    if(typeof consume!=="function")throw Error("Actual retained module consumer required");
+    return withRetainedHubFontArtifactV1(host,compiler,font=>withRetainedHubPreview2ShimV1(host,compiler,shim=>withRetainedNativeTranspileV1(context.workspace,context.invocation,compiler,source.root,async tool=>{
+      const identity=Object.freeze({sourceDigest:source.digest,fontSha256:createHash("sha256").update(font).digest("hex"),shimSha256:createHash("sha256").update(JSON.stringify(shim.receipt)).digest("hex"),nativeSha256:tool.sha256,nativeObservationSha256:tool.observationSha256});
+      let live=true;const produce:RetainedPluginModuleProducerV1=async(request,stage,stageRoot,work,receipt,control,check)=>{
+        if(!live)throw Error("Retained module asset borrow has settled");const data=realpathSync(context.dataRoot);for(const path of [stage,stageRoot,work]){const distance=relative(data,realpathSync(path));if(!distance||isAbsolute(distance)||distance===".."||distance.startsWith(".."+sep))throw Error("Private Hub module stage required");}
+        await shim.recheck();await tool.recheck();const result=await trustedBootstrapPluginModuleOwnedV1(context.workspace,request,stage,stageRoot,work,receipt,{...control,compiler:tool.control},check,{font,shim,tool});await shim.recheck();await tool.recheck();return result;
+      };
+      try{await shim.recheck();await tool.recheck();const result=await consume(produce,identity);await shim.recheck();await tool.recheck();return result;}finally{live=false;}
+    })));
+  }));
 }
 
 /** 🧷️ Retains the exact metadata needed to rebind every staged descriptor to its bundle. */

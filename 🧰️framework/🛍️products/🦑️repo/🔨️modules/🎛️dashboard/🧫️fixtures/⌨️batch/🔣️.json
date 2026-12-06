@@ -23,5 +23,12 @@
   "pointerCases": [
     { "locale": "en", "field": "parameter", "expectedPlaceholder": "Source path", "initialParameter": "base", "initialArgs": "extra", "typed": "p", "expectedText": "basep" },
     { "locale": "de", "field": "parameter", "expectedPlaceholder": "Quellpfad", "initialParameter": "base", "initialArgs": "extra", "typed": "p", "expectedText": "basep" }
+  ],
+  "pageCases": [
+    {"name": "End follows the complete paged snapshot", "keys": ["end"], "steps": [{"page": ["archive-000", "archive-001"], "more": true, "end": "archive-001"}, {"page": ["archive-002", "archive-003"], "more": true, "end": "archive-003"}, {"page": ["archive-004", "archive-005"], "more": false, "end": "archive-005"}, {"page": ["archive-006"], "more": false, "end": "archive-005"}]},
+    {"name": "Manual navigation supersedes End", "keys": ["end", "up"], "steps": [{"page": ["archive-000", "archive-001"], "more": true, "end": "archive-000"}, {"page": ["archive-002", "archive-003"], "more": false, "end": "archive-000"}]},
+    {"name": "An interrupted listing does not transfer End", "keys": ["end", "disconnect"], "steps": [{"page": ["archive-000", "archive-001"], "more": true, "end": "archive-001"}, {"page": ["archive-002", "archive-003"], "more": false, "end": "archive-001"}]},
+    {"name": "Closing a filter supersedes End", "keys": ["filter", "end", "escape"], "steps": [{"page": ["archive-000", "archive-001"], "more": true, "end": "archive-001"}, {"page": ["archive-002", "archive-003"], "more": false, "end": "archive-001"}]},
+    {"name": "An empty final page settles End", "keys": ["end"], "steps": [{"page": ["archive-000", "archive-001"], "more": true, "end": "archive-001"}, {"page": [], "more": false, "end": "archive-001"}, {"page": ["archive-002"], "more": false, "end": "archive-001"}]}
   ]
 }

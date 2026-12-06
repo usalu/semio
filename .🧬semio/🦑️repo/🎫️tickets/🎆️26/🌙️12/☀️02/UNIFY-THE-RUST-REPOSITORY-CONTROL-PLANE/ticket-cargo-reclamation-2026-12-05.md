@@ -1,0 +1,9 @@
+# Ticket Cargo Reclamation — 5 December 2026
+
+No files were deleted. Current available bytes on the ticket filesystem at audit completion: 3,602,481,152. The earlier sample was 4,153,520,128 bytes; concurrent activity makes a before/after delta unsuitable for attributing reclamation.
+
+The named `entry-backup`, `entry-final`, and `entry-pair` are not Cargo targets: they contain respectively `repo.tar.gz` plus installation records, and two `repo-build.tar.gz` archives. Their physical allocation is 8,593,408, 9,760,768 and 9,760,768 bytes; `entry-standalone` is empty. No paths were symlinks, no files had multiple hard links, and bounded `lsof +D`/process checks found no live users at sampling. The archives were preserved as possible subject/input evidence rather than misclassified as disposable Cargo intermediates.
+
+A limited target-directory inventory outside protected `entry`, `sealed`, `cs`, release, cross and watch release roots found `xe-cancel/debug/incremental` with approximately 999,190,528 bytes in single-link files and 54,001,664 bytes in multiply linked files. Its newest physical files were modified at 20:26 CET, and entry explicitly confirmed `G/xe-cancel` is its current scoped Rust lane; the parent also instructed preservation. Empty `lsof` at one instant does not clear a pending worker or prove that shared blocks would be freed. This tree was not touched.
+
+Other small historical target trees included `help/target` (39,038,976 single-link and 14,991,360 multiply linked bytes), `physical-tests/arm-target` (25,214,976 single-link bytes), `ws/target` (18,145,280), `mcp/target` (7,426,048) and `mcp-tasks/target` (6,950,912). These are not established as superseded regenerable intermediates independently of their compiled witnesses, so no whole-target deletion was attempted. The target scan is bounded to three directory levels and is not a claim about all other storage. No active or protected build tree was modified.

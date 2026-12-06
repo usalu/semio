@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/held-child/v1",
+  "title": "The child of a live retained capacity reservation",
+  "definitions": {
+    "Exit": {
+      "const": {
+        "interrupt": 130,
+        "terminate": 143,
+        "preempt": 75,
+        "abnormal": 1
+      }
+    },
+    "Minimum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memory",
+        "cpu"
+      ],
+      "properties": {
+        "memory": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cpu": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "minimum",
+        "issued",
+        "reservation",
+        "plan",
+        "expected"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minimum": {
+          "$ref": "#/definitions/Minimum"
+        },
+        "issued": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reservation": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "https://semio.tech/framework/process/host-capacity/v1#/definitions/Reservation"
+            }
+          ]
+        },
+        "plan": {
+          "$ref": "https://semio.tech/framework/process/host-capacity/v1#/definitions/Plan"
+        },
+        "stop": {
+          "enum": [
+            "interrupt",
+            "terminate",
+            "preempt"
+          ]
+        },
+        "expected": {
+          "enum": [
+            "spawn",
+            "unavailable",
+            "interrupt",
+            "terminate",
+            "preempt"
+          ]
+        }
+      }
+    }
+  }
+}

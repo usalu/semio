@@ -30,7 +30,7 @@ fn project(node: BuiltNode) -> String {
 #[test]
 fn inspection_shares_the_detail_rows_of_the_window() {
     let report = report();
-    let json = project(render_inspection(&report, Some(1), Locale::De, None).expect("inspection"));
+    let json = project(render_inspection(&report, Some("b"), Locale::De, None).expect("inspection"));
     for row in ["norm-inspection.check.limit", "norm-inspection.check.clause", "norm-inspection.check.remedy-0", "norm-inspection.check.status"] {
         assert!(json.contains(row), "{row}: {json}");
     }

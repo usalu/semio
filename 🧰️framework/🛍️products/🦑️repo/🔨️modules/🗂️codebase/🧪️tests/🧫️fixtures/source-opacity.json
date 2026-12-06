@@ -1,0 +1,16 @@
+{
+  "excluded": [
+    "pkg/lib.rs",
+    "a/sealed/x.rs",
+    "x/.pabcdef01/f.go",
+    "a/.d000011ab/f.ts",
+    "📤️dist/z.ts"
+  ],
+  "included": [
+    "packages/lib.rs",
+    "resealed/x.rs",
+    "a/.pabcdefff0/f.go",
+    "a/.dABCD0000/z.ts",
+    "a/.d01234xyz/f.ts"
+  ]
+}

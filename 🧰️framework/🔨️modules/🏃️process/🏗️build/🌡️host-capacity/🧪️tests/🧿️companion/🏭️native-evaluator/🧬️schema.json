@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Native host-capacity evaluator wire",
+  "description": "stdin: a JSON array of cases; stdout: a JSON array of the evaluations in the same order (null where the evaluation was cancelled). The evaluation is the `Evaluation` of the host-capacity schema; the TypeScript evaluator is the reference (`SEMIO_NATIVE_CAPACITY_EVALUATOR` of the decision tests).",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["policy", "host", "ledger", "waiters", "now"],
+    "properties": {
+      "name": {"type": "string"},
+      "policy": {"$ref": "../../../../🧬️schema/🔣️.json#/definitions/Policy"},
+      "host": {"$ref": "../../../../🧬️schema/🔣️.json#/definitions/Host"},
+      "ledger": {"type": "array", "items": {"$ref": "../../../../🧬️schema/🔣️.json#/definitions/Grant"}},
+      "waiters": {"type": "array", "items": {"$ref": "../../../../🧬️schema/🔣️.json#/definitions/Waiter"}},
+      "now": {"type": "number"}
+    }
+  }
+}

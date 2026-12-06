@@ -3,7 +3,7 @@
 use super::*;
 
 impl ShardLoop {
-    fn ledger_owner(&self) -> usize {
+    pub(crate) fn ledger_owner(&self) -> usize {
         self.replay_seeds.as_ptr() as usize
     }
 
@@ -205,7 +205,7 @@ impl ShardLoop {
                             let operation = self.next_job_operation;
                             self.next_job_operation += 1;
                             let authority =
-                                JobTurn { job, operation: JobOperation { operation, base_revision, generation: u64::from(ActorId(actor_id).generation()) + 1, preview_sequence: 0, seed: operation.rotate_left(17) ^ actor_id ^ job }, step_sequence: 0 };
+                                JobTurn { job, operation: JobOperation { operation, base_revision, generation: u64::from(ActorId(actor_id).generation()) + 1, preview_sequence: 0, seed: operation.rotate_left(17) ^ actor_id ^ job }, step_sequence: 0, crossings: 0 };
                             let request = JobReplayRequest::from_spawn(&kind, &input);
                             let seed_room = admission == ReplaySeedAdmission::Admit;
                             let mounted = if seed_room { MountedReplaySeed::new(actor_id, job, authority, request, placement, kind, input) } else { Err((kind, input)) };

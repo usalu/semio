@@ -1,7 +1,7 @@
 use semio_os_store_canonical_json::{ARTIFACT_CANONICAL_JSON_CHUNK_BYTES, ArtifactCanonicalJson, ArtifactCanonicalJsonCursor, CANONICAL_EDIT_MAXIMUM_BYTES, CANONICAL_EDIT_MAXIMUM_OVERHEAD_BYTES, invalid_path};
 use std::sync::Arc;
 use semio_framework_pack_json::{ArtifactCanonicalJsonNode, ArtifactCanonicalJsonText, ArtifactCanonicalJsonTree, ArtifactCanonicalJsonScalarBytes as ScalarBytes};
-use semio_framework_value::{ArtifactOwnedValueRetirementFactory, DslValue, ErasedSnapshotRetirement, FromValue, SnapshotRetirementFactory, ToValue, ValueError};
+use semio_framework_value::{ArtifactOwnedValueRetirementFactory, DslValue, ErasedSnapshotRetirement, FromValue, RetirementDemand, SnapshotRetirementFactory, ToValue, ValueError};
 use semio_os_store_one_item_publication::native_source::ArtifactStoreCanonicalSource;
 use semio_os_store_one_item::{ArtifactStoreOneItemGrant, ArtifactStoreOneItemPreparationStep};
 use semio_os_store_one_item_publication::ArtifactStoreOneItemLiveAuthority;
@@ -12,19 +12,92 @@ use semio_os_spr::{Edit, HybridLogicalTimestamp, SchemaId};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
 use semio_os_store_test_support as test_support; use super::canonical_edit_tests as tests;
 
+pub(super) fn fixture_bank() -> semio_framework_value_testing_effect_bank::EffectBank {
+    let stock = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 4096 };
+    semio_framework_value_testing_effect_bank::EffectBank::new(semio_framework_value_testing_effect_bank::Wallet::new(stock, 1 << 40))
+}
+
+type FixtureCall<'a, T, E> = dyn for<'e, 'f> FnMut(&'e mut semio_framework_value::RetainedAllocationEffect<'f>) -> semio_framework_value::RetainedWorkPoll<T, E> + 'a;
+struct FixtureContext<'a, T, E>(&'a mut FixtureCall<'a, T, E>);
+struct FixtureProducer<T, E> { source: semio_framework_value_testing_effect_bank::OriginalSourceTurnIdentity, marker: std::marker::PhantomData<fn() -> (T, E)> }
+impl<T: 'static, E: 'static> semio_framework_value_testing_effect_bank::OriginalEffectProducer for FixtureProducer<T, E> {
+    type Output = T; type Failure = E; type Context<'turn, 'source> = FixtureContext<'turn, T, E> where 'source: 'turn;
+    fn validate_context<'turn, 'source>(&self, _: &Self::Context<'turn, 'source>) -> Result<(), ValueError> where 'source: 'turn { Ok(()) }
+    fn source_turn<'turn, 'source>(&self, _: &Self::Context<'turn, 'source>) -> Option<semio_framework_value_testing_effect_bank::OriginalSourceTurnIdentity> where 'source: 'turn { Some(self.source) }
+    fn receive<'reply, 'turn, 'source>(&mut self, context: &mut Self::Context<'turn, 'source>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value_testing_effect_bank::OriginalEffectReply<'reply, T, E>) -> Result<semio_framework_value_testing_effect_bank::OriginalEffectReplyComplete<'reply, T, E>, ValueError> where 'source: 'turn { Ok(match (context.0)(effect) { semio_framework_value::RetainedWorkPoll::Complete(turn) => reply.complete(turn.result), semio_framework_value::RetainedWorkPoll::Pending { .. } => reply.pending() }) }
+    fn recover<'reply, 'turn, 'source>(&mut self, context: &mut Self::Context<'turn, 'source>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value_testing_effect_bank::OriginalEffectReply<'reply, T, E>) -> Result<semio_framework_value_testing_effect_bank::OriginalEffectReplyComplete<'reply, T, E>, ValueError> where 'source: 'turn { self.receive(context, effect, reply) }
+}
+
+pub(super) fn fixture_try_pump<T: 'static, E: std::fmt::Debug + 'static>(bank: &mut semio_framework_value_testing_effect_bank::EffectBank, grant: RetainedCloneGrant, mut operation: impl FnMut(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkPoll<T, E>, progress: impl Fn(&Result<T, E>) -> RetainedCloneProgress) -> Result<T, E> {
+    use semio_framework_value_testing_effect_bank::{OriginalEffectAuthority, RetainedWorkOutcome, RetainedWorkPoll};
+    type Authority<T, E> = OriginalEffectAuthority<FixtureProducer<T, E>>;
+    let source = bank.source_witness().identity();
+    let mut authority = Some(Authority::new(FixtureProducer { source, marker: std::marker::PhantomData }));
+    let mut action = None;
+    let mut heap = (0usize, 0usize);
+    let call: &mut FixtureCall<'_, T, E> = &mut operation;
+    for _ in 0..100_000 {
+        let ((poll, _), measured) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| bank.run(grant, 1 << 16, |effect| {
+            let before = effect.performed_work();
+            let result = authority.as_mut().unwrap().drive(&mut FixtureContext(&mut *call), effect, &mut action);
+            let work = effect.performed_work() - before;
+            match result { Ok(true) => RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Ok::<(), ValueError>(()), work }), Ok(false) => RetainedWorkPoll::Pending { work }, Err(error) => RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Err(error), work }) }
+        }));
+        heap.0 += measured.requested_bytes; heap.1 += measured.released_bytes;
+        if let RetainedWorkPoll::Complete(turn) = poll { assert_ne!(bank.take_admitted(), Some(false)); turn.result.expect("fixture producer drive"); break; }
+    }
+    let demand = Authority::<T, E>::transfer_reply_demand().unwrap();
+    let transfer = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+    let mut output = None;
+    let (poll, _) = bank.run(transfer, 1, |effect| RetainedWorkPoll::Complete(authority.as_mut().unwrap().transfer_reply_into(&FixtureContext(&mut *call), &mut action, &mut output, effect)));
+    let transfer_progress = match poll { RetainedWorkPoll::Complete(turn) => turn.result.unwrap().expect("fixture reply transfer"), RetainedWorkPoll::Pending { .. } => panic!("fixture reply transfer pending") };
+    assert_ne!(bank.take_admitted(), Some(false)); bank.post(transfer_progress, transfer, (0, 0));
+    let value = output.expect("fixture original reply");
+    bank.post(progress(&value), grant, heap);
+    let demand = Authority::<T, E>::producer_transfer_demand().unwrap();
+    let transfer = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+    let mut producer = None;
+    let (poll, _) = bank.run(transfer, 1, |effect| RetainedWorkPoll::Complete(Authority::transfer_producer(&mut authority, &FixtureContext(&mut *call), &mut producer, effect)));
+    let transfer_progress = match poll { RetainedWorkPoll::Complete(turn) => turn.result.unwrap().expect("fixture producer transfer"), RetainedWorkPoll::Pending { .. } => panic!("fixture producer transfer pending") };
+    assert_ne!(bank.take_admitted(), Some(false)); bank.post(transfer_progress, transfer, (0, 0));
+    assert!(authority.is_none() && producer.is_some());
+    value
+}
+
+pub(super) fn fixture_pump<T: 'static, E: std::fmt::Debug + 'static>(bank: &mut semio_framework_value_testing_effect_bank::EffectBank, grant: RetainedCloneGrant, operation: impl FnMut(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkPoll<T, E>, progress: impl Fn(&T) -> RetainedCloneProgress) -> T {
+    fixture_try_pump(bank, grant, operation, |result| result.as_ref().map(&progress).unwrap_or_default()).unwrap()
+}
+
+pub(super) fn fixture_turn<E: std::fmt::Debug + 'static>(bank: &mut semio_framework_value_testing_effect_bank::EffectBank, grant: RetainedCloneGrant, operation: impl FnMut(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::RetainedWorkPoll<RetainedCloneStep, E>) -> RetainedCloneStep {
+    fixture_pump(bank, grant, operation, |step| step.progress())
+}
+
+pub(super) fn fixture_shared<T: Send + Sync + 'static>(value: T) -> semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<T> {
+    use semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage;
+    let mut bank = fixture_bank();
+    let mut source = Some(value);
+    let mut output = None;
+    let demand = SharedOriginalStorage::<T>::source_admission_demand().unwrap();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+    fixture_turn(&mut bank, grant, |effect| semio_framework_value::RetainedWorkPoll::Complete(SharedOriginalStorage::admit_from(&mut source, &mut output, effect)));
+    assert!(source.is_none());
+    output.expect("funded shared original admission")
+}
+
 #[test]
 fn canonical_sealer_constructor_refusal_keeps_every_original_owner_without_heap_work() {
     let demand = ArtifactStoreOneItemSealer::<u64, FixtureMutation>::constructor_demand();
     assert_eq!(demand.capacity_bytes, ArtifactStoreCanonicalSource::<FixtureMutation>::source_constructor_demand().capacity_bytes);
-    assert!(demand.capacity_bytes <= 4096);
+    assert_eq!(demand.capacity_bytes, std::mem::size_of::<ArtifactStoreCanonicalSource<FixtureMutation>>() + std::mem::size_of::<Edit<FixtureMutation>>());
+    let copy = ArtifactStoreOneItemSealer::<u64, FixtureMutation>::constructor_copy_byte_demand();
     let mut original = (authority(), fixture().0, Arc::new(17u64), Arc::new(FixtureMutationRetirement) as Arc<dyn ArtifactOwnedValueRetirementFactory<FixtureMutation>>, Arc::new(FixtureSnapshotRetirement) as Arc<dyn SnapshotRetirementFactory<u64>>);
     let authority_address = Arc::as_ptr(&original.0);
     let post_address = Arc::as_ptr(&original.2);
     let id_address = original.1.id.as_ptr();
     for grant in [
-        RetainedCloneGrant { maximum_items: 0, maximum_capacity_bytes: demand.capacity_bytes, maximum_depth: demand.depth, ..Default::default() },
-        RetainedCloneGrant { maximum_items: 1, maximum_capacity_bytes: demand.capacity_bytes - 1, maximum_depth: demand.depth, ..Default::default() },
-        RetainedCloneGrant { maximum_items: 1, maximum_capacity_bytes: demand.capacity_bytes, maximum_depth: 0, ..Default::default() },
+        RetainedCloneGrant { maximum_items: 0, maximum_copy_bytes: copy, maximum_capacity_bytes: demand.capacity_bytes, maximum_depth: demand.depth, ..Default::default() },
+        RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: demand.capacity_bytes - 1, maximum_depth: demand.depth, ..Default::default() },
+        RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: demand.capacity_bytes, maximum_depth: 0, ..Default::default() },
     ] {
         let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| ArtifactStoreOneItemSealer::admit(original.0, original.1, original.2, original.3, original.4, grant));
         assert_eq!((heap.requested_bytes, heap.released_bytes), (0, 0));
@@ -159,18 +232,22 @@ fn canonical_edit_large_unicode_bytes_match_serde_and_language_neutral_oracle() 
 
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
 struct FixtureMutationRetirement;
-impl ArtifactOwnedValueRetirementFactory<FixtureMutation> for FixtureMutationRetirement {fn retire_owned_work_demand(&self,_:&FixtureMutation)->Result<u64,semio_framework_value::ValueError>{Ok(1)}
-    fn retirement_birth_bytes(&self, _: &FixtureMutation) -> usize { semio_framework_value::retirement::controlled::controlled_retirement_birth_bytes::<FixtureMutation>() }
-    fn retire_owned(&self, value: FixtureMutation, grant: RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<(Box<dyn ErasedSnapshotRetirement>, RetainedCloneProgress),(semio_framework_value::OriginalRetirementFailure, FixtureMutation)> {let turn=semio_framework_value::retirement::controlled::admit_typed_controlled_retirement(value, grant);semio_framework_value::RetainedWorkOutcome{result:turn.result.map(|(owner,progress)|(owner as Box<dyn ErasedSnapshotRetirement>,progress)).map_err(|(error,value)|(error.into(),value)),work:turn.work}}
+impl ArtifactOwnedValueRetirementFactory<FixtureMutation> for FixtureMutationRetirement {
+    fn retirement_birth_bytes(&self, value: &FixtureMutation) -> usize { semio_framework_value::OwnedValueRetirementFactory::<FixtureMutation>::default().retirement_birth_bytes(value) }
+    fn retire_owned_work_demand(&self, value: &FixtureMutation) -> Result<u64, ValueError> { semio_framework_value::OwnedValueRetirementFactory::<FixtureMutation>::default().retire_owned_work_demand(value) }
+    fn retire_owned_demands(&self, value: &FixtureMutation) -> Result<RetirementDemand, ValueError> { semio_framework_value::OwnedValueRetirementFactory::<FixtureMutation>::default().retire_owned_demands(value) }
+    fn retire_owned<'reply>(&self, value: &mut Option<FixtureMutation>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { semio_framework_value::OwnedValueRetirementFactory::<FixtureMutation>::default().retire_owned(value, effect, reply) }
+    fn recover_retire_owned<'reply>(&self, _: &mut Option<FixtureMutation>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { reply.pending() }
 }
 
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
 pub(super) struct FixtureSnapshotRetirement;
 impl SnapshotRetirementFactory<u64> for FixtureSnapshotRetirement {
-    fn retirement_birth_bytes(&self, _: &Arc<u64>) -> usize { semio_framework_value::retirement::arc_custody::shared_retirement_birth_bytes::<u64>() }
-    fn retire(&self, snapshot: Arc<u64>, grant: RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<(Box<dyn ErasedSnapshotRetirement>, RetainedCloneProgress), (ValueError, Arc<u64>)> {
-        semio_framework_value::retirement::arc_custody::admit_shared_retirement(snapshot, grant, false)
-    }
+    fn retirement_birth_bytes(&self, value: &semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<u64>) -> usize { semio_framework_value::SharedValueRetirementFactory::<u64>::default().retirement_birth_bytes(value) }
+    fn retire_demands(&self, value: &semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<u64>) -> Result<RetirementDemand, ValueError> { semio_framework_value::SharedValueRetirementFactory::<u64>::default().retire_demands(value) }
+    fn retire_work_demand(&self, value: &semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<u64>) -> Result<u64, ValueError> { semio_framework_value::SharedValueRetirementFactory::<u64>::default().retire_work_demand(value) }
+    fn retire<'reply>(&self, value: &mut Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<u64>>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { semio_framework_value::SharedValueRetirementFactory::<u64>::default().retire(value, effect, reply) }
+    fn recover_retire<'reply>(&self, _: &mut Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<u64>>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { reply.pending() }
 }
 
 pub(super) fn authority() -> Arc<ArtifactStoreOneItemLiveAuthority> {
@@ -190,7 +267,7 @@ pub(super) fn authority() -> Arc<ArtifactStoreOneItemLiveAuthority> {
 
 pub(super) fn admit_sealer<P, M:semio_framework_value::retirement::RetireOwned+Sync+ArtifactCanonicalJsonTree>(authority: Arc<ArtifactStoreOneItemLiveAuthority>, edit: Edit<M>, post: Arc<P>, mutation: Arc<dyn ArtifactOwnedValueRetirementFactory<M>>, snapshot: Arc<dyn SnapshotRetirementFactory<P>>) -> ArtifactStoreOneItemSealer<P, M> {
     let demand = ArtifactStoreOneItemSealer::<P, M>::constructor_demand();
-    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes:4096, maximum_capacity_bytes: demand.capacity_bytes, maximum_depth: demand.depth, ..Default::default() };
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: ArtifactStoreOneItemSealer::<P, M>::constructor_copy_byte_demand(), maximum_capacity_bytes: demand.capacity_bytes, maximum_depth: demand.depth, ..Default::default() };
     let (result, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| authority.begin_one_item_seal(edit, post, mutation, snapshot, grant));
     let (owner, receipt) = result.unwrap_or_else(|_| panic!("canonical sealer exact constructor admission"));
     assert_eq!((heap.requested_bytes, heap.released_bytes), (receipt.retained_capacity_bytes, 0));
@@ -204,13 +281,14 @@ fn sealer(authority: &Arc<ArtifactStoreOneItemLiveAuthority>) -> ArtifactStoreOn
 }
 
 fn close(sealer: &mut ArtifactStoreOneItemSealer<u64, FixtureMutation>, bytes: usize) {
+    let mut bank = fixture_bank();
     sealer.begin_close();
-    assert_eq!(sealer.close_step(RetainedCloneGrant::default()).unwrap().progress(), RetainedCloneProgress::default());
+    assert_eq!(fixture_turn(&mut bank, RetainedCloneGrant::default(), |effect| sealer.close_step(effect)).progress(), RetainedCloneProgress::default());
     let mut last = None;
     for _ in 0..100_000 {
         let demand = sealer.retirement_demands(bytes).unwrap();
         let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: bytes.max(demand.copy_bytes), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
-        let step = sealer.close_step(grant).unwrap();
+        let step = fixture_turn(&mut bank, grant, |effect| sealer.close_step(effect));
         last = Some((demand, step));
         assert!(step.progress().fits(grant));
         if matches!(step, RetainedCloneStep::Complete(_)) {
@@ -228,10 +306,17 @@ fn funded(sealer: &ArtifactStoreOneItemSealer<u64, FixtureMutation>, bytes: usiz
 }
 
 fn finish(sealer: &mut ArtifactStoreOneItemSealer<u64, FixtureMutation>, bytes: usize) -> [u8; 32] {
+    finish_with_limit(sealer, bytes, 100_000)
+}
+
+fn finish_with_limit(sealer: &mut ArtifactStoreOneItemSealer<u64, FixtureMutation>, bytes: usize, maximum_turns: usize) -> [u8; 32] {
     let mut previous = sealer.completed_bytes;
-    for _ in 0..100_000 {
+    let source_grant = semio_framework_value::testing::physical_test_close_grant();
+    let mut source = semio_os_store_testing_prelude::FixtureStoreReceiving::new(source_grant);
+    for _ in 0..maximum_turns {
         let grant = funded(sealer, bytes);
-        let step = with_receiving(|receiving| {
+        let step = source.receive_with_work(|receiving| {
+            receiving.admit_turn_capacity(source_grant.maximum_capacity_bytes).expect("fixture decoder capacity");
             let before = receiving.actual_work();
             let step = sealer.advance(grant, receiving);
             assert_eq!(u128::from(sealer.last_turn_work()), receiving.actual_work() - before);
@@ -243,7 +328,7 @@ fn finish(sealer: &mut ArtifactStoreOneItemSealer<u64, FixtureMutation>, bytes: 
             return sealer.prepared().unwrap().edit_digest();
         }
     }
-    panic!("positive byte grant failed to seal");
+    panic!("positive byte grant failed to seal: checkpoint={:?}, next={:?}, grant={:?}", sealer.checkpoint(), sealer.preparation_demands(), funded(sealer, bytes));
 }
 
 #[test]
@@ -385,7 +470,8 @@ fn canonical_sealer_preserves_large_domains_and_all_wire_metadata_origins() {
             let digest = CursorRevisionAccumulator::edit_digest(&edit);
             let authority = authority();
             let mut owner = admit_sealer(Arc::clone(&authority), edit, Arc::new(17), Arc::new(FixtureMutationRetirement), Arc::new(FixtureSnapshotRetirement));
-            assert_eq!(finish(&mut owner, 4096), digest);
+            let maximum_turns = 100_000usize.checked_add(expected.len().checked_mul(3).unwrap()).unwrap();
+            assert_eq!(finish_with_limit(&mut owner, 4096, maximum_turns), digest);
             close(&mut owner, 4096);
         }
     }
@@ -415,19 +501,20 @@ fn canonical_authority_final_unicode_strings_retire_under_single_byte_grants() {
     let (owner, receipt) = result.unwrap_or_else(|_| panic!("original authority frame admission"));
     assert_eq!((allocated, released), (receipt.retained_capacity_bytes, 0)); assert!(receipt.fits(grant));
     let mut owner = Some(owner); let mut physical_release = 0;
+    let mut bank = fixture_bank();
     for _ in 0..1000 {
         if owner.is_none() { assert!(physical_release >= payload_bytes + birth.capacity_bytes);  return; }
         let demand = factory_ticket_demands(owner.as_ref().unwrap(), grant.maximum_copy_bytes).unwrap();
-        let actual = RetainedCloneGrant { maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth, ..grant };
-        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| close_factory_ticket(&mut owner, RetainedCloneGrant { maximum_items: 0, ..actual }).result.unwrap());
-        assert_eq!((allocated, released), (0, 0)); assert_eq!(step.progress(), RetainedCloneProgress::default());
+        let actual = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth, ..grant };
+        let step = fixture_turn(&mut bank, RetainedCloneGrant { maximum_items: 0, ..actual }, |effect| close_factory_ticket(&mut owner, grant.maximum_copy_bytes, effect));
+        assert_eq!(step.progress(), RetainedCloneProgress::default());
         if demand.release_bytes > 0 {
-            let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| close_factory_ticket(&mut owner, RetainedCloneGrant { maximum_release_bytes: demand.release_bytes - 1, ..actual }).result.unwrap());
-            assert_eq!((allocated, released), (0, 0)); assert_eq!(step.progress(), RetainedCloneProgress::default());
+            let step = fixture_turn(&mut bank, RetainedCloneGrant { maximum_release_bytes: demand.release_bytes - 1, ..actual }, |effect| close_factory_ticket(&mut owner, grant.maximum_copy_bytes, effect));
+            assert_eq!(step.progress(), RetainedCloneProgress::default());
             assert_eq!(factory_ticket_demands(owner.as_ref().unwrap(), grant.maximum_copy_bytes).unwrap(), demand);
         }
-        let (step, allocated, released) = semio_framework_trace_memory_testing::observe_backing(|| close_factory_ticket(&mut owner, actual).result.unwrap());
-        assert!(step.progress().fits(actual)); assert_eq!((allocated, released), (step.progress().retained_capacity_bytes, step.progress().released_bytes)); physical_release += released;
+        let step = fixture_turn(&mut bank, actual, |effect| close_factory_ticket(&mut owner, grant.maximum_copy_bytes, effect));
+        assert!(step.progress().fits(actual)); physical_release += step.progress().released_bytes;
     }
     panic!("final authority strings did not retire");
 }
@@ -518,4 +605,4 @@ fn canonical_json_original_supplied_depth_and_prefix_conserve_every_real_turn() 
     }
 }
 
-fn with_receiving<R>(operation: impl FnOnce(&mut semio_framework_value::NativeDecodeControl<'_>) -> R) -> R { semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant()).receive(operation) }
+fn with_receiving<R>(operation: impl FnOnce(&mut semio_framework_value::NativeDecodeControl<'_>) -> R) -> R { let grant=semio_framework_value::testing::physical_test_close_grant(); semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant).receive_with_work(|receiving| { receiving.admit_turn_capacity(grant.maximum_capacity_bytes).expect("fixture decoder capacity"); operation(receiving) }) }

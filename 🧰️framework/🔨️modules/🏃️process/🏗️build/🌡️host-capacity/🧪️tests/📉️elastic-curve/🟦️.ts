@@ -20,10 +20,10 @@ const expected=(()=>{const done=Bun.spawnSync([python,"-I",script]);if(done.exit
 const now=1_000_000_000_000,policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),{memory:{elastic:_,...rigidMemory}}=buildPolicy.hostCapacity,rigid=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:rigidMemory} as never);
 type Row=(typeof fixture)["grants"][number]&{curveMegabytes?:number};
 type Case={name?:string;elastic?:boolean;ages?:Record<string,number>;overrides?:Record<string,Partial<Row>>};
-const grantOf=(row:Row,ageSeconds:number):HostGrantV1=>({id:row.id,operation:row.operation,jobs:1,cpu:1,reservedMegabytes:row.reservedMegabytes,observedMegabytes:row.observedMegabytes,admittedAtMs:now-ageSeconds*1000,pid:100,bootAtMs:0,label:row.operation,priority:row.priority,session:`a3fba9d52db0.${row.session}`,retainReservation:true,peakMegabytes:row.peakMegabytes,observations:row.observations,riseMegabytes:row.riseMegabytes,...row.curveMegabytes===undefined?{}:{curveMegabytes:row.curveMegabytes}}) as HostGrantV1;
+const grantOf=(row:Row,ageSeconds:number):HostGrantV1=>({id:row.id,operation:row.operation,jobs:1,cpu:1,reservedMegabytes:row.reservedMegabytes,observedMegabytes:row.observedMegabytes,admittedAtMs:now-ageSeconds*1000,pid:100,startMs:1,bootAtMs:0,label:row.operation,priority:row.priority,session:`a3fba9d52db0.${row.session}`,retainReservation:true,peakMegabytes:row.peakMegabytes,observations:row.observations,riseMegabytes:row.riseMegabytes,...row.curveMegabytes===undefined?{}:{curveMegabytes:row.curveMegabytes}}) as HostGrantV1;
 const ledgerOf=(row:Case):HostGrantV1[]=>fixture.grants.map(each=>{const over=row.overrides?.[each.id]??{};return grantOf({...each,...over} as Row,row.ages?.[each.id]??each.ageSeconds);});
 const hostOf=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:fixture.host.cores,totalMegabytes:fixture.host.totalMegabytes,availableMegabytes,pressure:"normal",swapUsedMegabytes:fixture.host.swapUsedMegabytes,swapOutMegabytesPerSecond:fixture.host.swapOutMegabytesPerSecond,load:fixture.host.load,openFiles:6000,openFilesMaximum:122880,attachedImages:21,compressedMegabytes:fixture.host.compressedMegabytes}) as HostSampleV1;
-const waiterOf=(row:(typeof fixture)["waiters"][number]):HostWaiterV1=>({arrivedAtMs:now-row.waitedSeconds*1000,pid:1,session:`a3fba9d52db0.${row.session}`,request:{id:row.id,operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:row.megabytes,perJobMegabytes:0,cpuPerJob:1,label:"command",retainReservation:true}}) as never;
+const waiterOf=(row:(typeof fixture)["waiters"][number]):HostWaiterV1=>({arrivedAtMs:now-row.waitedSeconds*1000,pid:1,startMs:1,session:`a3fba9d52db0.${row.session}`,request:{id:row.id,operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:row.megabytes,perJobMegabytes:0,cpuPerJob:1,label:"command",retainReservation:true}}) as never;
 const decide=(ledger:HostGrantV1[],waiters:HostWaiterV1[],use:typeof policy,availableMegabytes=fixture.host.availableMegabytes)=>evaluateHostCapacityV1(use,withUnmanagedHostV1(hostOf(availableMegabytes),ledger),ledger,waiters,now);
 const alone=(ledger:HostGrantV1[],use:typeof policy,id:string)=>decide(ledger,[waiterOf(fixture.waiters.find(row=>row.id===id)!)],use).decisions[0]!.verdict;
 
@@ -63,7 +63,7 @@ test("the timeline: the first waiter is admitted when the ramp window and the co
 });
 
 test("the charge: whole reservation during the ramp window, what it holds plus the margin of its curve after, never under what it holds, never over the reservation, no floor from its past peak",()=>{
- const grant=(over:Partial<HostGrantV1>):HostGrantV1=>({id:"g".repeat(8),operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,observedMegabytes:1557,admittedAtMs:now-600000,pid:1,bootAtMs:0,retainReservation:true,peakMegabytes:3500,observations:26,riseMegabytes:0,...over} as never);
+ const grant=(over:Partial<HostGrantV1>):HostGrantV1=>({id:"g".repeat(8),operation:"command",jobs:1,cpu:1,reservedMegabytes:3600,observedMegabytes:1557,admittedAtMs:now-600000,pid:1,startMs:1,bootAtMs:0,retainReservation:true,peakMegabytes:3500,observations:26,riseMegabytes:0,...over} as never);
  expect(elasticHostMegabytesV1(policy,grant({}),now),"a peak long past is no floor: 1557 held plus the floor margin").toBe(1557+256);
  expect(elasticHostMegabytesV1(policy,grant({riseMegabytes:300}),now),"twice the steepest rise").toBe(1557+600);
  expect(elasticHostMegabytesV1(policy,grant({curveMegabytes:3000}),now),"a quarter of what the curve of the class still adds").toBe(1557+Math.ceil(1443/4));
@@ -81,7 +81,7 @@ test("the charge: whole reservation during the ramp window, what it holds plus t
 });
 
 test("a graph plan keeps its own rule: its charge follows what it holds and never falls under its share of the peak",()=>{
- const plan:HostGrantV1={id:"plan____",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:7536,observedMegabytes:3560,admittedAtMs:now-600000,pid:1,bootAtMs:0,retainReservation:true,peakMegabytes:4939,observations:39,riseMegabytes:1183,deviationMegabytes:1183} as never;
+ const plan:HostGrantV1={id:"plan____",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:7536,observedMegabytes:3560,admittedAtMs:now-600000,pid:1,startMs:1,bootAtMs:0,retainReservation:true,peakMegabytes:4939,observations:39,riseMegabytes:1183,deviationMegabytes:1183} as never;
  expect(elasticHostMegabytesV1(policy,plan,now)).toBe(Math.ceil(4939*0.8)+Math.ceil((7536-Math.ceil(4939*0.8))*0.15));
  expect(hostRegrowMegabytesV1(policy,plan,9000,now),"a plan grows through its own growth request").toBeUndefined();
 });
@@ -102,7 +102,7 @@ test("the in-place growth of a decayed grant is admitted when the host carries i
  for(const [at,row] of fixture.growth.entries()){
   const ledger=ledgerOf({}),mine=ledger.find(grant=>grant.id===row.grant)!,ask=hostRegrowMegabytesV1(policy,mine,mine.observedMegabytes!+400,now)!;
   expect(ask).toBe(row.ask);
-  const waiter={arrivedAtMs:now-1000,pid:100,upgrade:true,request:{id:row.grant,operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:ask,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:ask,label:"command",retainReservation:true}} as unknown as HostWaiterV1;
+  const waiter={arrivedAtMs:now-1000,pid:100,startMs:1,upgrade:true,request:{id:row.grant,operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:ask,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:ask,label:"command",retainReservation:true}} as unknown as HostWaiterV1;
   expect(decide(ledger,[waiter],policy,row.availableMegabytes).decisions[0]!.verdict,row.name).toBe(expected.growth[at]!.verdict);
  }
 });
@@ -112,8 +112,8 @@ test("when every grant waits for its growth the lowest-priority youngest grant i
  expect(limit).toBe(spec.deadlockMilliseconds);
  expect(expected.preemption.length).toBe(spec.cases.length);
  for(const [at,row] of spec.cases.entries()){
-  const ledger=row.grants.map(each=>({id:each.id,operation:"command",jobs:1,cpu:1,reservedMegabytes:each.reserved,observedMegabytes:each.observed,admittedAtMs:now-each.admittedSecondsAgo*1000,pid:1,bootAtMs:0,priority:each.priority,label:"command",retainReservation:true}) as unknown as HostGrantV1);
-  const waiters=row.asks.map(ask=>({arrivedAtMs:now-limit-1000,pid:1,upgrade:true,request:{id:ask.grant,operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:ask.megabytes,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:ask.megabytes,label:"command"}}) as unknown as HostWaiterV1);
+  const ledger=row.grants.map(each=>({id:each.id,operation:"command",jobs:1,cpu:1,reservedMegabytes:each.reserved,observedMegabytes:each.observed,admittedAtMs:now-each.admittedSecondsAgo*1000,pid:1,startMs:1,bootAtMs:0,priority:each.priority,label:"command",retainReservation:true}) as unknown as HostGrantV1);
+  const waiters=row.asks.map(ask=>({arrivedAtMs:now-limit-1000,pid:1,startMs:1,upgrade:true,request:{id:ask.grant,operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:ask.megabytes,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:ask.megabytes,label:"command"}}) as unknown as HostWaiterV1);
   const verdict=resolveHostHoldAndWaitV1(policy,{ledger,waiters,decisions:waiters.map(waiter=>({id:waiter.request.id,verdict:"wait" as const})),spareMegabytes:row.spareMegabytes,nowMs:now}),want=expected.preemption[at]!;
   expect(verdict.kind,row.name).toBe(want.kind);
   if(verdict.kind==="preempt"){expect(verdict.victims,row.name).toEqual(want.victims!);expect(verdict.releasedMegabytes,row.name).toBe(want.releasedMegabytes!);}

@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","$id":"semio.component.retained-source/v1","type":"object","additionalProperties":false,"required":["sourceRoot","sourceDigest"],"properties":{"sourceRoot":{"type":"string","minLength":1,"maxLength":256},"sourceDigest":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}

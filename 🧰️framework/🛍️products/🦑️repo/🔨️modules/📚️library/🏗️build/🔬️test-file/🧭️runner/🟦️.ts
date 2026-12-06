@@ -200,17 +200,17 @@ const conventionalTestRoot=(directory:string,name:string,read:(path:string)=>str
  const roots=[unix.join(directory,"tests",name+".rs"),unix.join(directory,"tests",name,"main.rs")].filter(path=>read(path)!==null);
  return roots.length===1?roots[0]:undefined;
 };
-const cargoTestRoots=(directory:string,doc:CargoManifest,read:(path:string)=>string|null,file?:string):readonly {name:string;root:string}[]=>{
- const declared:Array<{name:string;path?:unknown}>=Array.isArray(doc.test)?doc.test.filter(row=>typeof row?.name==="string"):[];
- const roots=declared.flatMap(({name,path})=>{
+const cargoTestRoots=(directory:string,doc:CargoManifest,read:(path:string)=>string|null,file?:string):readonly {name:string;root:string;conditional:boolean}[]=>{
+ const declared:Array<{name:string;path?:unknown;"required-features"?:unknown}>=Array.isArray(doc.test)?doc.test.filter(row=>typeof row?.name==="string"):[];
+ const roots=declared.flatMap(({name,path,"required-features":features})=>{
   const root=typeof path==="string"?unix.normalize(unix.join(directory,path)):conventionalTestRoot(directory,name,read);
-  return root===undefined?[]:[{name,root}];
+  return root===undefined?[]:[{name,root,conditional:Array.isArray(features)&&features.length>0}];
  });
  if(file!==undefined){
   const implicit=conventionalTestName(unix.relative(directory,file));
   if(implicit!==undefined&&!implicit.startsWith(".")&&!declared.some(row=>row.name===implicit)&&!roots.some(row=>row.root===file)
    &&(doc.package?.autotests===true||doc.package?.autotests===undefined&&(declared.length===0||modernEdition(directory,doc,read)))
-   &&conventionalTestRoot(directory,implicit,read)===file)roots.push({name:implicit,root:file});
+   &&conventionalTestRoot(directory,implicit,read)===file)roots.push({name:implicit,root:file,conditional:false});
  }
  return roots;
 };
@@ -301,14 +301,14 @@ const libraryTestModules=(manifest:string,doc:CargoManifest,read:(path:string)=>
 export function testFileCargoTargetManifestsV1(manifests:readonly string[],read:(path:string)=>string|null):TestFileCargoIndexV1{
  const index={certain:new Map<string,Set<string>>(),uncertain:new Map<string,Set<string>>()},resolve=cargoModuleResolver(read);
  const add=(kind:"certain"|"uncertain",file:string,manifest:string)=>{let owners=index[kind].get(file);if(owners===undefined){owners=new Set();index[kind].set(file,owners);}owners.add(manifest);};
- const addPaths=(paths:CargoModulePaths,manifest:string)=>{for(const kind of ["certain","uncertain"] as const)for(const file of paths[kind])add(kind,file,manifest);};
+ const addPaths=(paths:CargoModulePaths,manifest:string,conditional=false)=>{for(const kind of ["certain","uncertain"] as const)for(const file of paths[kind])add(conditional?"uncertain":kind,file,manifest);};
  for(const manifest of manifests){
   const text=read(manifest);if(text===null)continue;
   const doc=cargoManifest(text);if(typeof doc.package?.name!=="string")continue;
   addPaths(libraryTestModules(manifest,doc,read,resolve),manifest);
-  for(const {root} of cargoTestRoots(unix.dirname(manifest),doc,read)){
-   add("certain",root,manifest);
-   addPaths(resolve(root,true),manifest);
+  for(const {root,conditional} of cargoTestRoots(unix.dirname(manifest),doc,read)){
+   add(conditional?"uncertain":"certain",root,manifest);
+   addPaths(resolve(root,true),manifest,conditional);
   }
  }
  const values=(map:Map<string,Set<string>>)=>new Map([...map].map(([file,owners])=>[file,[...owners]] as const));
@@ -326,10 +326,10 @@ export function testFileCargoSelectionV1(file:string,read:(path:string)=>string|
   const library=libraryTestModules(manifest,doc,read,resolve,file),lib:TestFileCargoSelectionV1=Object.freeze({crate,kind:"lib",target:null,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--lib"])});
   if(library.certain.includes(file))included.push(lib);
   if(library.uncertain.includes(file))uncertain.push(lib);
-  for(const {root,name} of cargoTestRoots(candidate,doc,read,file)){
+  for(const {root,name,conditional} of cargoTestRoots(candidate,doc,read,file)){
    const selection:TestFileCargoSelectionV1=Object.freeze({crate,kind:"test",target:name,manifest,program:"repo",arguments:Object.freeze([...rules.native.cargo.arguments,"test","-p",crate,"--test",name])});
-   if(root===file){direct.push(selection);continue;}
-   const paths=resolve(root,true,file);if(paths.certain.includes(file))included.push(selection);if(paths.uncertain.includes(file))uncertain.push(selection);
+   if(root===file){(conditional?uncertain:direct).push(selection);continue;}
+   const paths=resolve(root,true,file);if(paths.uncertain.includes(file)||conditional&&paths.certain.includes(file))uncertain.push(selection);else if(paths.certain.includes(file))included.push(selection);
   }
  };
  for(let directory=unix.dirname(file);;directory=unix.dirname(directory)){

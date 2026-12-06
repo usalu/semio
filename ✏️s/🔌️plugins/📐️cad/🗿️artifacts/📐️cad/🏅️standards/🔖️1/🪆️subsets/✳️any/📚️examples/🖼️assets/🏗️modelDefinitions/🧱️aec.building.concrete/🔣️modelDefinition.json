@@ -10,5 +10,5 @@
     "native": { "en": "Concrete construction model definition assets.", "de": "Assets der Modelldefinition für den Betonbau." },
     "reuse": { "en": "Concrete construction model definition assets.", "de": "Assets der Modelldefinition für den Betonbau." }
   },
-  "kinds": ["action"]
+  "kinds": ["action", "interaction", "typology"]
 }

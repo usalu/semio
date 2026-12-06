@@ -4,7 +4,7 @@ import {spawnSync} from "node:child_process";
 import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {snapshotDoorRequestV1,snapshotDoorV1} from "../🚪️door/🟦️.ts";
+import {snapshotAdmitsFirstV1,snapshotAdmissionArgumentsV1,snapshotDoorRequestV1,snapshotDoorV1,type SnapshotAdmitV1} from "../🚪️door/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
 import inventoryProtocol from "../📋️inventory/🔣️.json" with {type:"json"};
 import sourceObservation from "../../📥️source/🔬️observation/🔣️.json" with {type:"json"};
@@ -32,6 +32,7 @@ const live=(directory:string)=>{
  write(root,"package.json","{}");
  return root;
 };
+const admitted:SnapshotAdmitV1=async(_args,_environment,body)=>body({});
 const oracle=(root:string,paths:readonly string[]):string=>{
  const script="import hashlib,sys\nrows=[]\nfor p in sys.argv[2:]:\n rows.append((p,hashlib.sha256(open(sys.argv[1]+'/'+p,'rb').read()).hexdigest()))\nrows.sort()\nh=hashlib.sha256()\nfor p,d in rows:\n h.update((p+'\\0'+d+'\\n').encode())\nprint('sha256:'+h.hexdigest())";
  return spawnSync("python3",["-I","-c",script,root,...paths],{encoding:"utf8"}).stdout.trim();
@@ -241,6 +242,7 @@ test("a lane another live command holds yields the first free numbered lane of t
  expect(second.busy).toBe(false);
  const other=spawnSync(process.execPath,["-e","setTimeout(()=>{},1500)"],{timeout:1}).pid;
  write(join(base,"dead.lock"),"owner","999999");
+ write(join(base,"dead.lock"),"started-at",String(Date.now()-3600_000));
  const dead=await snapshotTakeLaneV1(base,"dead");expect(dead.busy).toBe(false);dead.release();
  write(join(base,"live.lock"),"owner",String(process.ppid));
  const busy=await snapshotTakeLaneV1(base,"live");
@@ -259,6 +261,24 @@ test("a lane another live command holds yields the first free numbered lane of t
  expect(readFileSync(join(base,`tiny-${process.pid}.lock`,"owner"),"utf8")).toBe(String(process.ppid));
  busy.release();second.release();first.release();
  expect(other===undefined||typeof other==="number").toBe(true);
+}));
+
+test("among the free lanes the one pinned at the newest generation wins, so a refresh replays the log instead of cloning a cold lane whole; lanes without a pin keep the numbered order",scratch(async directory=>{
+ const base=join(directory,"base");
+ await Bun.write(join(base,"pool.lane.json"),JSON.stringify({generation:2,cutGeneration:2}));
+ await Bun.write(join(base,"pool-3.lane.json"),JSON.stringify({generation:9,cutGeneration:9}));
+ await Bun.write(join(base,"pool-4.lane.json"),"{torn");
+ const best=await snapshotTakeLaneV1(base,"pool");
+ expect([best.lane,best.busy]).toEqual(["pool-3",true]);
+ best.release();
+ write(join(base,"pool-3.lock"),"owner",String(process.ppid));
+ const next=await snapshotTakeLaneV1(base,"pool");
+ expect(next.lane).toBe("pool");next.release();
+ write(join(base,"pool.lock"),"owner",String(process.ppid));
+ const cold=await snapshotTakeLaneV1(base,"pool");
+ expect(cold.lane).toBe("pool-2");cold.release();
+ const fresh=await snapshotTakeLaneV1(join(directory,"empty"),"pool");
+ expect([fresh.lane,fresh.busy]).toEqual(["pool",false]);fresh.release();
 }));
 
 test("old unheld snapshots are pruned, held and young ones stay",scratch(async directory=>{
@@ -377,6 +397,7 @@ test("the root snapshot waits for live edit health before capturing and shares t
  const entered=Promise.withResolvers<void>(),healed=Promise.withResolvers<void>(),observed:string[]=[];
  const command=["cargo","--","check"],environment={};
  const running=snapshotDoorV1(process.cwd(),["repo",...command],command,environment,undefined,{
+  admit:admitted,
   wait:async input=>{
    expect(input.operation).toBe("cargo");
    expect(input.signal?.aborted).toBe(false);
@@ -397,11 +418,103 @@ test("the root snapshot waits for live edit health before capturing and shares t
  await running;
  expect(observed).toEqual(["waiting","healthy","capture"]);
  const cancelled=await snapshotDoorV1(process.cwd(),["repo",...command],command,{},undefined,{
+  admit:admitted,
   wait:async()=> "cancelled",
   capture:async()=>{throw Error("cancelled snapshot capture started");},
  });
  expect(cancelled).toBe(130);
 });
+
+test("an admission that never ran the body because another agent's identical shared run served it ends with that run's exit and a bilingual notice instead of crashing",async()=>{
+ const command=["cargo","--store=shared","--","check"],write=process.stderr.write.bind(process.stderr);
+ for(const [exit,expected] of [["ok",0],["failed",1],["cancelled",130]] as const){
+  const lines:string[]=[];let captured=false;
+  process.stderr.write=((chunk:string|Uint8Array)=>{lines.push(String(chunk));return true;}) as typeof process.stderr.write;
+  try{
+   const code=await snapshotDoorV1(process.cwd(),["repo",...command],command,{},undefined,{
+    admit:async()=>({kind:"joined",exit,jobId:"job-7"}),
+    capture:async()=>{captured=true;return {kind:"inline"};},
+   });
+   expect(code).toBe(expected);
+   expect(captured).toBe(false);
+  }finally{process.stderr.write=write;}
+  const text=lines.join("");
+  expect(text).toContain("job-7");expect(text).toContain("Der identische Lauf");expect(text).toContain("identical run");expect(text).toContain(exit);
+ }
+});
+
+test("the root snapshot of a full-route command is captured after the capacity admission, so it holds a file edited while the command queued",scratch(async directory=>{
+ const root=live(directory),command=["cargo","--","check"],events:string[]=[],stopped=new AbortController();
+ let seen="",gave:unknown;
+ const code=await snapshotDoorV1(root,["repo",...command],command,{},undefined,{
+  admit:async(args,_environment,body,admission)=>{
+   expect(args).toEqual(command);expect(admission.repositoryRoot).toBe(root);
+   events.push("queued");write(root,"🧰️framework/a/x.ts","export const x=99;\n");events.push("edited");
+   const result=await body({handle:{preempted:stopped.signal}});events.push("released");return result;
+  },
+  wait:async()=>{events.push("health");return "healthy";},
+  capture:async(request,received)=>{
+   events.push("capture");gave=received?.stop;
+   const receipt=await snapshotCaptureV1({root:request.root,lane:"h95"},ports(directory));
+   seen=read(receipt.snapshotRoot,"🧰️framework/a/x.ts");
+   return {kind:"spawned",code:7,receipt};
+  },
+ });
+ expect(code).toBe(7);
+ expect(events).toEqual(["queued","edited","health","capture","released"]);
+ expect(seen).toBe("export const x=99;\n");
+ expect(gave).toBe(stopped.signal);
+}));
+
+test("a preempted admission captures again from the tree of the new admission",scratch(async directory=>{
+ const root=live(directory),command=["cargo","--","check"],seen:string[]=[];
+ await snapshotDoorV1(root,["repo",...command],command,{},undefined,{
+  admit:async(_args,_environment,body)=>{await body({});write(root,"🧰️framework/a/x.ts","export const x=2;\n");return body({});},
+  wait:async()=>"healthy",
+  capture:async request=>{const receipt=await snapshotCaptureV1({root:request.root,lane:"h95"},ports(directory));seen.push(read(receipt.snapshotRoot,"🧰️framework/a/x.ts"));return {kind:"inline"};},
+ });
+ expect(seen).toEqual(["export const x=1;\n","export const x=2;\n"]);
+}));
+
+test("a cancelled wait for admission captures nothing and ends with 130",async()=>{
+ const command=["cargo","--","check"];
+ const code=await snapshotDoorV1(process.cwd(),["repo",...command],command,{},undefined,{
+  admit:async(_args,_environment,body)=>{const aborted=new AbortController();aborted.abort();return body({signal:aborted.signal});},
+  wait:async input=>input.signal?.aborted?"cancelled":"healthy",
+  capture:async()=>{throw Error("captured after a cancelled admission");},
+ });
+ expect(code).toBe(130);
+});
+
+test("only a root command of the full route waits for admission before its capture",()=>{
+ expect(snapshotAdmitsFirstV1(["cargo","--","check"],"root")).toBe(true);
+ for(const light of ["test-file","test","typecheck"])expect(snapshotAdmitsFirstV1([light,"a.ts"],"root")).toBe(false);
+ expect(snapshotAdmitsFirstV1(["run","@x/p:build"],"digest")).toBe(false);
+ expect(snapshotAdmissionArgumentsV1(["repo","cargo","--","check"])).toEqual(["cargo","--","check"]);
+});
+
+test("the root snapshot waits for an unrelated broken lane when no reach is proven",async()=>{
+ const {waitForHealthyTreeV1}=await import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/⏳️wait/🟦️.ts");
+ const {foldEditHealthV1}=await import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🟦️.ts");
+ let reads=0,captured=false,clock=1000;
+ const broken=foldEditHealthV1(undefined,"m1","typescript",{status:"broken",files:["unrelated/a.ts"]},"H1",clock);
+ const command=["cargo","--","check"];
+ await snapshotDoorV1(process.cwd(),["repo",...command],command,{},undefined,{
+  admit:admitted,
+  wait:input=>waitForHealthyTreeV1({...input,read:async()=>reads++===0?[broken]:[],now:()=>clock,sleep:async milliseconds=>{expect(captured).toBe(false);clock+=milliseconds;},say:()=>{}}),
+  capture:async()=>{captured=true;return {kind:"inline"};},
+ });
+ expect(reads).toBe(2);expect(captured).toBe(true);
+});
+
+test("the root snapshot applies the exact offline workspace lock scope before marking the wait",scratch(async directory=>{
+ const {waitForHealthyTreeV1}=await import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/⏳️wait/🟦️.ts");
+ const {foldEditHealthV1}=await import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🟦️.ts");
+ const root=live(directory),manifest=join(root,"Cargo.toml"),command=["cargo","--store=shared","--","update","--workspace","--offline","--manifest-path",manifest];writeFileSync(manifest,"[workspace]\nmembers=[]\n");
+ let reads=0,captured=false;const environment:NodeJS.ProcessEnv={},broken=foldEditHealthV1(undefined,"m1","typescript",{status:"broken",files:["unrelated/a.ts"]},"H1",1000);
+ await snapshotDoorV1(root,["repo",...command],command,environment,undefined,{admit:admitted,wait:input=>waitForHealthyTreeV1({...input,read:async()=>{reads++;return [broken];},now:()=>1000,sleep:async()=>{throw Error("unexpected unrelated wait");},say:()=>{}}),capture:async()=>{captured=true;return {kind:"inline"};}});
+ expect(reads).toBe(1);expect(captured).toBe(true);expect(environment.SEMIO_EDIT_HEALTH_WAITED).toBe("1");
+}));
 
 test("the closure rule covers every root of the land overlay, so a lane never lacks a directory the tool closure imports",async()=>{
  const {readLandPolicyV1}=await import("../../🚉️land/🟦️.ts"),overlay=readLandPolicyV1().overlay;

@@ -1,0 +1,9 @@
+# GIS2D Retained Cut Parent
+
+The dev request schema admits GIS2D React prototype for a new source cut and an exact retained digest; incompatible renderer, release, scoped-GIS selector and fresh-lane combinations remain refused. The existing root request and received-child route is reused. English and German command help name GIS2D and the digest option. Neutral request fixtures are checked against Ajv and a SQLite digest law.
+
+The prepared parent obtains the renderer owner selections only for GIS2D React from the renderer contract, adds them to the same component/emitter preparation batch before capture, and invokes the renderer producer with the sealed proof and same resource control before component activation and overlay. The selected GIS2D boot and full closures were independently checked against the live catalog using SQLite: both contain GIS and Stdio. An AST-level integration check verifies the batch, capture and producer ordering and proof arguments.
+
+Focused request tests passed 6 tests / 134 assertions; GIS2D selection and parent integration tests passed 2 tests / 11 assertions. Renderer production and held-source propagation are concurrent work by their owners; these checks do not claim a complete retained build, Vite serve, browser acceptance, or signed Hub run. No heavy build was started.
+
+The pre-existing cut lifetime fixture was stale: its requests lacked the now-required source-cut flag and expected a release request to be admitted. It now covers valid s and GIS2D React prototype requests and invalid release, wrong variant and renderer requests, with an independent SQLite law. All four real cut lifecycle tests pass with 38 assertions, including captured bytes, original identity, forged objects, cancellation, real child pipe and parent pipe loss. The parent and new renderer producer also import together successfully; this is not an end-to-end build verdict.

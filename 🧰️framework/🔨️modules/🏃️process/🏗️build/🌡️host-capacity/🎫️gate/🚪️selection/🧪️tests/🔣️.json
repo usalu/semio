@@ -1,0 +1,133 @@
+[
+  {
+    "name": "light ordinary fits",
+    "need": 256,
+    "operation": "command",
+    "now": 100001,
+    "warden": {
+      "atMs": 100000,
+      "hold": true,
+      "level": "guard",
+      "guardMegabytes": 2048,
+      "host": {
+        "availableMegabytes": 4096
+      },
+      "suspended": []
+    },
+    "hold": false
+  },
+  {
+    "name": "focused operation cannot fit guard",
+    "need": 3072,
+    "operation": "run",
+    "now": 100001,
+    "warden": {
+      "atMs": 100000,
+      "hold": true,
+      "level": "guard",
+      "guardMegabytes": 2048,
+      "host": {
+        "availableMegabytes": 4096
+      },
+      "suspended": []
+    },
+    "hold": true
+  },
+  {
+    "name": "guard can let a small run pass",
+    "need": 256,
+    "operation": "run",
+    "now": 100001,
+    "warden": {
+      "atMs": 100000,
+      "hold": true,
+      "level": "guard",
+      "guardMegabytes": 2048,
+      "host": {
+        "availableMegabytes": 4096
+      },
+      "suspended": []
+    },
+    "hold": false
+  },
+  {
+    "name": "danger holds focused operation",
+    "need": 256,
+    "operation": "run",
+    "now": 100001,
+    "warden": {
+      "atMs": 100000,
+      "hold": true,
+      "level": "danger",
+      "guardMegabytes": 2048,
+      "host": {
+        "availableMegabytes": 4096
+      },
+      "suspended": []
+    },
+    "hold": true
+  },
+  {
+    "name": "suspended rows defeat guard exception",
+    "need": 256,
+    "operation": "run",
+    "now": 100001,
+    "warden": {
+      "atMs": 100000,
+      "hold": true,
+      "level": "guard",
+      "guardMegabytes": 2048,
+      "host": {
+        "availableMegabytes": 4096
+      },
+      "suspended": [
+        {
+          "pid": 1
+        }
+      ]
+    },
+    "hold": true
+  },
+  {
+    "name": "expired guard is historical",
+    "need": 3072,
+    "operation": "run",
+    "now": 140001,
+    "warden": {
+      "atMs": 100000,
+      "hold": true,
+      "level": "guard",
+      "guardMegabytes": 2048,
+      "host": {
+        "availableMegabytes": 4096
+      },
+      "suspended": []
+    },
+    "hold": false
+  },
+  {
+    "name": "normal fresh",
+    "need": 3072,
+    "operation": "run",
+    "now": 100001,
+    "warden": {
+      "atMs": 100000,
+      "hold": false,
+      "level": "guard",
+      "guardMegabytes": 2048,
+      "host": {
+        "availableMegabytes": 4096
+      },
+      "suspended": []
+    },
+    "hold": false
+  },
+  {
+    "name": "unpublished private state",
+    "need": 3072,
+    "operation": "run",
+    "now": 100001,
+    "warden": null,
+    "hold": false
+  }
+]

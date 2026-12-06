@@ -6,7 +6,7 @@
 use super::client::{Connection, Message};
 use super::control;
 use super::ipc::{self, ClientMsg, ServerMsg};
-use super::lease::{write_pid, WorkspaceLease};
+use super::lease::WorkspaceLease;
 use super::supervisor::Supervisor;
 use super::transport::Listener;
 use dashboard_labels::DashboardLabels;
@@ -23,12 +23,17 @@ pub fn connect_or_start(root: &Path, executable: &Path) -> std::io::Result<Conne
 
 /// 🌀 Serves the workspace until `running` is cleared or a view asks the daemon to shut down.
 pub fn serve(root: &Path, running: &AtomicBool) -> std::io::Result<()> {
-    let _lease = WorkspaceLease::acquire(root)?;
-    write_pid(root)?;
-    let listener = Listener::bind(root)?;
+    let lease = WorkspaceLease::acquire(root)?;
+    let watcher = lease.observe()?;
+    let listener = Listener::bind_leased(&lease)?;
     let mut supervisor = Supervisor::new(root, Some(listener))?;
+    let mut pid = lease.publish_pid()?;
     let interrupts = semio_ui_tui_terminal::pty::interrupts();
     while running.load(Ordering::SeqCst) && !supervisor.is_shutdown() {
+        if watcher.lost() {
+            pid.disarm();
+            supervisor.retire_workspace();
+        }
         if interrupts.load(Ordering::SeqCst) > 0 { supervisor.shut_down(); }
         supervisor.turn(Duration::from_millis(250))?;
     }

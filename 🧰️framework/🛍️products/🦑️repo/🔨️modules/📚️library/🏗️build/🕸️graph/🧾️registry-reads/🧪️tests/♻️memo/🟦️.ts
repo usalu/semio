@@ -60,6 +60,6 @@ test("neither the key of the pass memo nor the key of the project farm names the
  expect(context).not.toContain("context.registry");
  const key=farm.slice(farm.indexOf("function hubKeyV1"),farm.indexOf("/** 🏗️ Creates the shared state of one hub"));
  expect(key).not.toContain("registry");
- expect(farm).toContain("pool.farm.run({ ...job, registryDigest }, { signal })");
- expect(farm).toContain("pool.farm.run({ ...job, registryDigest }, { signal: jobSignal })");
+ expect(farm).toContain("pool.farm.run({ ...job, ...registryAsk() }, { signal })");
+ expect(farm).toContain("pool.farm.run({ ...job, ...registryAsk() }, { signal: jobSignal })");
 });

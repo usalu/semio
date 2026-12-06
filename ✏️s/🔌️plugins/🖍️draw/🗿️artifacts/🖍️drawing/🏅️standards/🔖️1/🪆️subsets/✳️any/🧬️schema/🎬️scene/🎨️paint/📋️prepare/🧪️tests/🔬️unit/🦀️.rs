@@ -30,6 +30,8 @@ fn painted_scene_owns_refused_input_and_admits_exact_counts_and_work(){let(scene
 
 #[path="../🎟️work/🦀️.rs"]
 mod funded;
+#[path="../🩹️patch/🦀️.rs"]
+mod patch;
 
 #[test]
 fn exact_semantic_ceiling_keeps_final_metadata_fundable_after_a_denied_turn(){

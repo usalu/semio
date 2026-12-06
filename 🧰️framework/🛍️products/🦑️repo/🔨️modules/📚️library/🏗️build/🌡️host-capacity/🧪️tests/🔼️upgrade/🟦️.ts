@@ -10,7 +10,8 @@ import {buildCapacityAskV1,upgradeBuildCapacityV1,withBuildCapacityV1} from "../
 
 const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"hq-"));roots.push(root);return root;};
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
-const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
+let resident=0;
+const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000-resident,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
 const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
 const strip=(args:readonly string[])=>args.filter(argument=>!argument.startsWith("--tool")&&!argument.startsWith("--workers"));
 const args=["run","@x/y:build","--parallel=2"],leaf=buildCapacityAskV1(strip(args),{},policy)!.lineage.at(-1)!;
@@ -21,8 +22,8 @@ const seed=async(directory:string,runs:readonly boolean[])=>{
  for(const [index,executed] of runs.entries())await updateHostEstimateStoreV1(directory,policy,store=>recordHostForecastV1(policy,store,leaf,{executed,peakMegabytes:executed?9000:1200,activeMilliseconds:8000,peakAtMilliseconds:4000,endedAtMs:base+index*60_000}));
 };
 const holdMachine=(directory:string)=>{
- let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});
- const done=withHostCapacityV1({directory,policy,request:{id:newHostCapacityIdV1(),operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:13500,perJobMegabytes:0,cpuPerJob:1},control:control(),environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample},async()=>hold);
+ let release!:()=>void;const hold=new Promise<void>(resolve=>{release=()=>{resident=0;resolve();};});
+ const done=withHostCapacityV1({directory,policy,request:{id:newHostCapacityIdV1(),operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:14000,perJobMegabytes:0,cpuPerJob:1},control:control(),environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample,observe:async()=>14000},async()=>{resident=14000;return hold;});
  return{release,done};
 };
 const ports=(directory:string,over:object={})=>({directory,policy,strip,tool:"bazel",sample,observe:async()=>1100,write:()=>undefined,exitCode:()=>0,...over});

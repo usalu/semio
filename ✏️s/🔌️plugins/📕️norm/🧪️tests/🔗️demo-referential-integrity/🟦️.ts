@@ -8,7 +8,8 @@
  *
  * @see ../../🗿️artifacts — the families whose `🧪️tests/🧫️fixtures/🧬️mutations/<leaf>/✅apply` vectors this law reads.
  */
-import { describe, expect, test } from "bun:test";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { describe, expect, runLaws, test } from "../🧰️law-harness/🟦️.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,3 +69,10 @@ for (const family of families) {
     }
   });
 }
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "applied-vector-references-existing-rows": { subject: () => runLaws([]) },
+  },
+});

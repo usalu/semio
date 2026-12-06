@@ -4,6 +4,7 @@ import {join} from "node:path";
 import type {ScriptInvocation} from "@semio-tech/process/routing";
 import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {FONT_ASSET} from "../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
+import {requireOwnedPlaygroundSourceCutRequestV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {withPreparedInfiniteFontArtifactV1} from "../../../♾️infinite/🔤️fonts/📸️prepared/🟦️.ts";
 import {requirePreparedComponentCutV1,type PreparedComponentCutV1} from "../../../🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import {stagePreparedCutPlaygroundSessionV1} from "../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts";
@@ -18,7 +19,10 @@ import {ACTIVATION_RECEIPT_FILE,activationSourceFreshnessDirectory,builtPluginMo
 /** 📸️ Publishes the selected session and activation receipt from one prepared source cut. */
 export async function publishPreparedPlaygroundActivationV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,proof:PreparedComponentCutV1,variant:string,profile:"prototype"|"release",catalogDirectory:string,selected:ReadonlySet<string>):Promise<void>{
  const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,workspace)||authority.original.buildMode!==profile)throw Error("Exact prepared activation workspace and mode required");
- const check=()=>requirePreparedComponentCutV1(proof,invocation,control),cut=check(),identity={version:1 as const,sourceDigest:cut.sourceDigest},runtime=developmentRuntimeRoot(workspace,variant,profile,"react",identity),moduleRoot=builtPluginModulesRootIn(workspace,profile,identity),receiptRoot=join(runtime,"activation");
+ const check=()=>requirePreparedComponentCutV1(proof,invocation,control);
+ const cut=check(),request=requireOwnedPlaygroundSourceCutRequestV1(invocation,cut);
+ if(request.renderer==="native"||request.variant!==variant||request.profile!==profile)throw Error("Exact prepared browser activation request required");
+ const identity={version:1 as const,sourceDigest:cut.sourceDigest},runtime=developmentRuntimeRoot(workspace,variant,profile,request.renderer,identity),moduleRoot=builtPluginModulesRootIn(workspace,profile,identity),receiptRoot=join(runtime,"activation");
  const {session,projection}=await stagePreparedCutPlaygroundSessionV1(workspace,invocation,control,proof,variant,catalogDirectory,selected);check();const catalog=new Map(projection.entries.map(row=>[row.pluginId,row]));
  const verdicts=session.plugins.map(row=>preparedComponentVerdict(stagedComponentFacts(moduleRoot,row.pluginId,cut.sourceRoot))),healthy=healthyPreparedComponents(verdicts,session.registryPluginId);if(healthy.refusal)throw Error(healthy.refusal);
  const support=new Map<string,string>();for(const directory of [PREVIEW2_VENDOR_RELATIVE,MODULE_SHARD_DIRECTORY])for(const[name,path]of artifactFiles(join(moduleRoot,directory)))support.set(join(directory,name),path);

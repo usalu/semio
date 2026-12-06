@@ -1,0 +1,259 @@
+{
+  "scenarios": [
+    {
+      "name": "write add delete",
+      "base": {
+        "lib/a.ts": "1\n",
+        "lib/b/c.ts": "2\n",
+        "lib/d.ts": "3\n"
+      },
+      "excludedNames": [],
+      "staged": [],
+      "interruptAfter": null,
+      "gate": [],
+      "ops": [
+        {
+          "op": "write",
+          "path": "lib/a.ts",
+          "content": "10\n"
+        },
+        {
+          "op": "write",
+          "path": "lib/b/new.ts",
+          "content": "n\n"
+        },
+        {
+          "op": "delete",
+          "path": "lib/d.ts"
+        }
+      ]
+    },
+    {
+      "name": "rename file and folder, remove a subfolder",
+      "base": {
+        "lib/a.ts": "a\n",
+        "lib/x/y.ts": "y\n",
+        "lib/x/z/w.ts": "w\n",
+        "lib/keep.ts": "k\n"
+      },
+      "excludedNames": [],
+      "staged": [],
+      "interruptAfter": null,
+      "gate": [],
+      "ops": [
+        {
+          "op": "rename",
+          "from": "lib/a.ts",
+          "to": "lib/b.ts"
+        },
+        {
+          "op": "renamedir",
+          "from": "lib/x",
+          "to": "lib/q"
+        },
+        {
+          "op": "rmdir",
+          "path": "lib/q/z"
+        }
+      ]
+    },
+    {
+      "name": "folders the journal never reports",
+      "base": {
+        "lib/keep.ts": "k\n",
+        "lib/node_modules/m.js": "m\n",
+        "lib/node_modules/n/o.js": "o\n",
+        "lib/gone/node_modules/g.js": "g\n"
+      },
+      "excludedNames": [
+        "node_modules"
+      ],
+      "staged": [],
+      "interruptAfter": null,
+      "gate": [],
+      "ops": [
+        {
+          "op": "write",
+          "path": "lib/node_modules/m.js",
+          "content": "m2\n"
+        },
+        {
+          "op": "delete",
+          "path": "lib/node_modules/n/o.js"
+        },
+        {
+          "op": "write",
+          "path": "lib/p/node_modules/new.js",
+          "content": "new\n"
+        },
+        {
+          "op": "write",
+          "path": "lib/keep.ts",
+          "content": "k2\n"
+        },
+        {
+          "op": "rmdir",
+          "path": "lib/gone"
+        }
+      ]
+    },
+    {
+      "name": "staged files of the last landing are reverted",
+      "base": {
+        "lib/a.ts": "a\n",
+        "lib/b.ts": "b\n"
+      },
+      "excludedNames": [],
+      "staged": [
+        "lib/a.ts",
+        "lib/new.ts"
+      ],
+      "interruptAfter": null,
+      "gate": [],
+      "ops": [
+        {
+          "op": "write",
+          "path": "lib/b.ts",
+          "content": "b2\n"
+        }
+      ]
+    },
+    {
+      "name": "interruption inside the rows",
+      "base": {
+        "lib/a.ts": "a\n",
+        "lib/b.ts": "b\n",
+        "lib/c.ts": "c\n",
+        "lib/d.ts": "d\n"
+      },
+      "excludedNames": [],
+      "staged": [
+        "lib/a.ts"
+      ],
+      "interruptAfter": 3,
+      "gate": [],
+      "ops": [
+        {
+          "op": "write",
+          "path": "lib/a.ts",
+          "content": "a2\n"
+        },
+        {
+          "op": "write",
+          "path": "lib/b.ts",
+          "content": "b2\n"
+        },
+        {
+          "op": "delete",
+          "path": "lib/c.ts"
+        },
+        {
+          "op": "write",
+          "path": "lib/e.ts",
+          "content": "e\n"
+        },
+        {
+          "op": "write",
+          "path": "lib/d.ts",
+          "content": "d2\n"
+        }
+      ]
+    },
+    {
+      "name": "interruption inside a folder rename",
+      "base": {
+        "lib/x/a.ts": "a\n",
+        "lib/x/b.ts": "b\n",
+        "lib/y.ts": "y\n"
+      },
+      "excludedNames": [
+        "node_modules"
+      ],
+      "staged": [],
+      "interruptAfter": 2,
+      "gate": [],
+      "ops": [
+        {
+          "op": "renamedir",
+          "from": "lib/x",
+          "to": "lib/z"
+        },
+        {
+          "op": "write",
+          "path": "lib/z/node_modules/dep.js",
+          "content": "dep\n"
+        },
+        {
+          "op": "write",
+          "path": "lib/y.ts",
+          "content": "y2\n"
+        }
+      ]
+    },
+    {
+      "name": "a gate writes, replaces and deletes files in the overlay",
+      "base": {
+        "lib/a.ts": "a\n",
+        "lib/b/c.ts": "c\n",
+        "lib/d.ts": "d\n",
+        "lib/keep.ts": "k\n"
+      },
+      "excludedNames": [],
+      "staged": [],
+      "interruptAfter": null,
+      "gate": [
+        {
+          "path": "lib/b/c.ts",
+          "content": "GATE\n"
+        },
+        {
+          "path": "lib/gen/sub/out.js",
+          "content": "out\n"
+        },
+        {
+          "path": "lib/d.ts",
+          "content": null
+        }
+      ],
+      "ops": [
+        {
+          "op": "write",
+          "path": "lib/a.ts",
+          "content": "a2\n"
+        }
+      ]
+    },
+    {
+      "name": "a gate writes into an unreported folder and the refresh is interrupted",
+      "base": {
+        "lib/a.ts": "a\n",
+        "lib/node_modules/m.js": "m\n",
+        "lib/keep.ts": "k\n"
+      },
+      "excludedNames": [
+        "node_modules"
+      ],
+      "staged": [
+        "lib/a.ts"
+      ],
+      "interruptAfter": 2,
+      "gate": [
+        {
+          "path": "lib/node_modules/m.js",
+          "content": "GATE\n"
+        },
+        {
+          "path": "lib/tsbuild.info",
+          "content": "cache\n"
+        }
+      ],
+      "ops": [
+        {
+          "op": "write",
+          "path": "lib/keep.ts",
+          "content": "k2\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-capacity-estimates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Native host capacity estimate history outcomes, publication and sizing"
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-estimates"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-capacity-schema = { path = "../../../🧬️schema/📦️packages/🦀️rust", features = ["validation"] }
+semio-framework-filesystem-workspace = { path = "../../../../../../📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { path = "../../../../../../🧬️schema/✅️validator/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -19,15 +19,16 @@ export function snapshotDigestRowsV1(paths:string[],value:(path:string)=>string)
 }
 
 /** 🪪️ Computes a closed physical cut's digest through its bound repository executable. */
-export async function snapshotSealedDigestV1(file:string,entries:Record<string,[string,string|null]>,signal?:AbortSignal):Promise<DigestV1>{
+export async function snapshotSealedDigestV1(file:string,entries:Record<string,[string,string|null]>|(()=>Record<string,[string,string|null]>),signal?:AbortSignal):Promise<DigestV1>{
  const row=await snapshotWorkerReplyV1(protocol,{version:schema.definitions.Request.properties.version.const,cut:file},signal);
  if(row!==undefined){
   if(!row||typeof row!=="object"||!("version" in row)||row.version!==1||!("files" in row)||typeof row.files!=="number"||!Number.isSafeInteger(row.files)||row.files<0||!("digest" in row)||typeof row.digest!=="string"||!/^sha256:[a-f0-9]{64}$/u.test(row.digest))throw Error("Invalid source snapshot digest / Ungültige Quellprüfsumme");
   profileMarkV1("snapshot.native-digest",String(row.files));return {files:row.files,digest:row.digest};
  }
- return snapshotDigestRowsV1(Object.keys(entries),path=>{
+ const rows=typeof entries==="function"?entries():entries;
+ return snapshotDigestRowsV1(Object.keys(rows),path=>{
   signal?.throwIfAborted();
-  const [fingerprint,hash]=entries[path]!;
+  const [fingerprint,hash]=rows[path]!;
   if(hash===null)throw Error("Source content digest required / Quellprüfsumme erforderlich");
   return snapshotDigestValueV1(hash,snapshotFingerprintExecutableV1(fingerprint));
  });

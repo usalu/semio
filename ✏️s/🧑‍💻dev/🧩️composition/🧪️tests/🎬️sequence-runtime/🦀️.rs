@@ -82,7 +82,7 @@ async fn function_steps_use_data_ports_without_visible_execution_pins() {
     installed();
     let mut host = neural_engine::ColdOwner::new(SequenceHost::default());
     let id = host.add_step("math.add", 0.0, 0.0);
-    let node = host.dag.host_snapshot.nodes.iter().find(|node| node.id == id).expect("projected step node");
+    let node = host.dag.graph.host_snapshot.nodes.iter().find(|node| node.id == id).expect("projected step node");
     assert!(node.inputs().iter().any(|port| port.id == "a" && port.visible));
     assert!(node.inputs().iter().any(|port| port.id == "prev" && !port.visible));
     assert!(node.outputs().iter().any(|port| port.id == "next" && !port.visible));
@@ -95,7 +95,7 @@ async fn text_steps_use_data_ports_without_visible_execution_pins() {
     installed();
     let mut host = neural_engine::ColdOwner::new(SequenceHost::default());
     let id = host.add_step("text.concat", 0.0, 0.0);
-    let node = host.dag.host_snapshot.nodes.iter().find(|node| node.id == id).expect("projected step node");
+    let node = host.dag.graph.host_snapshot.nodes.iter().find(|node| node.id == id).expect("projected step node");
     assert!(node.inputs().iter().any(|port| port.id == "left" && port.visible));
     assert!(node.inputs().iter().any(|port| port.id == "into" && port.visible));
     assert!(node.inputs().iter().any(|port| port.id == "prev" && !port.visible));

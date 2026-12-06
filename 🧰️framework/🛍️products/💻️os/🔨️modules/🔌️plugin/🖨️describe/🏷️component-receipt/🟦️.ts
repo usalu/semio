@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { cargoBuildRunLeafV1, cargoProvenanceMerkleRootV1, cargoProvenanceRowsDigestV1, cargoProvenanceSourceV1, cargoUnitLeafV1, type CargoArtifactObservationV1, type CargoInputObservationV1, type CargoProvenanceRootsV1, type CargoResourceWitnessV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
+import { cargoComponentInvocationInputsV1, cargoInvocationLeafV1, cargoBuildRunLeafV1, cargoProvenanceMerkleRootV1, cargoProvenanceRowsDigestV1, cargoProvenanceSourceV1, cargoUnitLeafV1, type CargoArtifactObservationV1, type CargoInputObservationV1, type CargoProvenanceRootsV1, type CargoResourceWitnessV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 import { runToolSyncV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 export type { CargoProvenanceRootsV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 import { COMPONENT_PROFILE_POLICIES, COMPONENT_RECEIPT_FILE, componentToolchainV1, encodeComponentReceiptV1, parseComponentReceiptV1 } from "./🧬️schema/🟦️.ts";
@@ -80,7 +80,7 @@ export function rustToolchainIdentityV1(repoRoot: string): string {
 
 /** 🧬️ The observed units and build-script runs a component's provenance is derived from: exactly the units of its build (a narrow build's whole receipt, or the
  * unit-graph closure of the component inside a release pass). */
-export type ComponentProvenanceObservationV1 = Readonly<{ units: readonly Readonly<{ inputs: readonly CargoInputObservationV1[]; artifacts: readonly CargoArtifactObservationV1[] }>[]; buildResources: readonly Readonly<{ path: string; sha256: string; resources: readonly CargoResourceWitnessV1[] }>[] }>;
+export type ComponentProvenanceObservationV1 = Readonly<{ invocationInputs?: readonly Readonly<{ path: string; sha256: string | null }>[]; manifest?: string; cwd?: string; args?: readonly string[]; units: readonly Readonly<{ message?: Readonly<Record<string, unknown>>; inputs: readonly CargoInputObservationV1[]; artifacts: readonly CargoArtifactObservationV1[] }>[]; buildResources: readonly Readonly<{ path: string; sha256: string; resources: readonly CargoResourceWitnessV1[] }>[] }>;
 
 /** #️⃣ Derives a receipt's `sourceTreeDigest` and `provenanceSha256` from the units of one component's build: the first is every in-repository file input
  * outside the build directory as sorted `[repo-relative path, sha256]` rows; the second is the RFC 6962 Merkle root over one leaf per unit (its path-normalized
@@ -88,10 +88,12 @@ export type ComponentProvenanceObservationV1 = Readonly<{ units: readonly Readon
  * sources and outputs give equal digests in every implementation, and a release driver that observed each unit once derives every component's root from
  * the same leaves. */
 export function componentProvenanceDigestsV1(observed: ComponentProvenanceObservationV1, roots: CargoProvenanceRootsV1): Readonly<{ sourceTreeDigest: string; provenanceSha256: string }> {
-  const sources = new Map<string, string>();
+  const sources = new Map<string, string | null>();
   for (const unit of observed.units) for (const input of unit.inputs) { const path = input.kind === "file" && input.sha256 !== null ? cargoProvenanceSourceV1(input.path, roots) : null; if (path) sources.set(path, input.sha256!); }
+  const invocationInputs = cargoComponentInvocationInputsV1(observed, roots);
+  for (const input of invocationInputs) { const path = cargoProvenanceSourceV1(input.path, roots); if (path) sources.set(path, input.sha256); }
   if (sources.size === 0) throw new Error("cargo provenance names no in-repository source");
-  return Object.freeze({ sourceTreeDigest: cargoProvenanceRowsDigestV1([...sources]), provenanceSha256: cargoProvenanceMerkleRootV1([...observed.units.map((unit) => cargoUnitLeafV1(unit, roots)), ...observed.buildResources.map((run) => cargoBuildRunLeafV1(run, roots))]) });
+  return Object.freeze({ sourceTreeDigest: cargoProvenanceRowsDigestV1([...sources]), provenanceSha256: cargoProvenanceMerkleRootV1([...observed.units.map((unit) => cargoUnitLeafV1(unit, roots)), ...observed.buildResources.map((run) => cargoBuildRunLeafV1(run, roots)), ...(invocationInputs.length ? [cargoInvocationLeafV1(invocationInputs, roots)] : [])]) });
 }
 
 /** 🔎️ Every way one receipt disagrees with the bytes it is read beside: identity, profile, component bytes and the committed

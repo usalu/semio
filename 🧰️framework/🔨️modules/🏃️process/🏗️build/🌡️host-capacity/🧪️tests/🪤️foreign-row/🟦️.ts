@@ -2,6 +2,7 @@
  * @see ./🧫️fixtures/🔣️.json
  * @see ../../📏️decision/🟦️.ts */
 import {createHash} from "node:crypto";
+import {ownProcessIdentityV1} from "../../../../🔖️identity/🟦️.ts";
 import {afterAll,expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -53,8 +54,8 @@ test("the stand-in of every foreign row equals the independent model",()=>{
 test("a live foreign row beside a current one is counted, never refuses the ledger and `repo capacity status` lists it with its holder",async()=>{
  const directory=prepare(fresh()),now=Date.now(),boot=hostBootAtV1(directory,now),grants=join(directory,"grants");
  mkdirSync(grants,{recursive:true});
- fixture.rows.forEach((item,index)=>{const id=`foreignrow${index}`;if(item.format!==null)writeFileSync(join(grants,`${id}.format`),JSON.stringify({format:item.format}));writeFileSync(join(grants,`${id}.json`),JSON.stringify(Array.isArray(item.row)?item.row:{...item.row,id,pid:process.pid,bootAtMs:boot,admittedAtMs:now}));});
- writeFileSync(join(grants,"currentrow0.format"),JSON.stringify({format:protocol.grantFormat}));writeFileSync(join(grants,"currentrow0.json"),JSON.stringify({id:"currentrow0",operation:"run",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:now,observedMegabytes:null,pid:process.pid,bootAtMs:boot}));
+ fixture.rows.forEach((item,index)=>{const id=`foreignrow${index}`;if(item.format!==null)writeFileSync(join(grants,`${id}.format`),JSON.stringify({format:item.format}));writeFileSync(join(grants,`${id}.json`),JSON.stringify(Array.isArray(item.row)?item.row:{...item.row,id,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:boot,admittedAtMs:now}));});
+ writeFileSync(join(grants,"currentrow0.format"),JSON.stringify({format:protocol.grantFormat}));writeFileSync(join(grants,"currentrow0.json"),JSON.stringify({id:"currentrow0",operation:"run",jobs:1,cpu:1,reservedMegabytes:1000,admittedAtMs:now,observedMegabytes:null,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:boot}));
  const rows=readGrants(directory,now,policy,undefined,undefined,false);
  expect(rows).toHaveLength(fixture.rows.length+1);
  expect(rows.filter(row=>row.foreign===undefined).map(row=>row.id)).toEqual(["currentrow0"]);
@@ -67,16 +68,27 @@ test("a live foreign row beside a current one is counted, never refuses the ledg
   expect(line).toContain(`pid ${process.pid}`);
   expect(line).toContain(language==="en"?"older format":"älteres Format");
  }
- expect(formatHostCapacityV1("en","foreignGrant",{id:"a",pid:7,reserved:1,...describeForeignHostGrantV1("en",foreignHostGrantV1({id:"a",value:{},format:4,modifiedAtMs:1}).foreign!)})).toContain("newer format 4 (this reader: 3)");
+ expect(formatHostCapacityV1("en","foreignGrant",{id:"a",pid:7,reserved:1,...describeForeignHostGrantV1("en",foreignHostGrantV1({id:"a",value:{},format:5,modifiedAtMs:1}).foreign!)})).toContain("newer format 5 (this reader: 4)");
 });
 
 test("a foreign row is released when its owner ends and a row without an owner when its heartbeat is stale",()=>{
  const directory=prepare(fresh()),now=Date.now(),boot=hostBootAtV1(directory,now),grants=join(directory,"grants"),dead=join(grants,"deadowner001.json"),orphan=join(grants,"ownerless001.json");
- writeFileSync(dead,JSON.stringify({...fixture.rows[0]!.row,id:"deadowner001",pid:2147483647,bootAtMs:boot,admittedAtMs:now}));
+ writeFileSync(dead,JSON.stringify({...fixture.rows[0]!.row,id:"deadowner001",pid:2147483647,startMs:now-3600000,bootAtMs:boot,admittedAtMs:now}));
  writeFileSync(orphan,"{");
  expect(readGrants(directory,now,policy).map(row=>row.id)).toEqual(["ownerless001"]);
  expect(existsSync(dead)).toBe(false);
  utimesSync(orphan,new Date(now-policy.wait.staleMilliseconds-1000),new Date(now-policy.wait.staleMilliseconds-1000));
  expect(readGrants(directory,now,policy)).toEqual([]);
  expect(existsSync(orphan)).toBe(false);
+});
+
+test("a grant row of the previous format is accounted like a current row while its holder lives (its start recorded or else resolved from the process table), and released when the holder ended or the pid was reused",()=>{
+ const directory=prepare(fresh()),now=Date.now(),boot=hostBootAtV1(directory,now),grants=join(directory,"grants"),own=ownProcessIdentityV1().startMs;
+ mkdirSync(grants,{recursive:true});
+ const put=(id:string,over:object)=>{writeFileSync(join(grants,`${id}.format`),JSON.stringify({format:protocol.grantFormat-1}));writeFileSync(join(grants,`${id}.json`),JSON.stringify({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:768,admittedAtMs:own+1000,observedMegabytes:40,pid:process.pid,bootAtMs:boot,retainReservation:true,...over}));};
+ put("previouslive",{});put("previousstart",{startMs:own,admittedAtMs:own+1000});put("previousdead",{pid:2147483647});put("previousreuse",{admittedAtMs:own-3_600_000});
+ const rows=readGrants(directory,now,policy,pid=>pid===process.pid?own:undefined);
+ expect(rows.map(row=>row.id)).toEqual(["previouslive","previousstart"]);
+ expect(rows[0]!.foreign).toBeUndefined();expect(rows[0]).toMatchObject({reservedMegabytes:768,observedMegabytes:40,startMs:own});
+ expect(existsSync(join(grants,"previousdead.json"))).toBe(false);expect(existsSync(join(grants,"previousreuse.json"))).toBe(false);expect(existsSync(join(grants,"previouslive.json"))).toBe(true);
 });

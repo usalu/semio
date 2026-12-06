@@ -1,0 +1,9 @@
+{
+ "cases":[
+  {"name":"verified cohort","regenerate":[".","tool"],"remove":["retired"],"stop":"none","calls":["update:Cargo.toml","update:tool/Cargo.toml","verify:Cargo.toml","verify:tool/Cargo.toml"],"outcome":"ready"},
+  {"name":"second update fails","regenerate":[".","tool"],"remove":["retired"],"stop":"update","calls":["update:Cargo.toml","update:tool/Cargo.toml"],"outcome":"update"},
+  {"name":"second verification fails","regenerate":[".","tool"],"remove":["retired"],"stop":"verify","calls":["update:Cargo.toml","update:tool/Cargo.toml","verify:Cargo.toml","verify:tool/Cargo.toml"],"outcome":"verify"},
+  {"name":"cancellation wins over a child failure","regenerate":[".","tool"],"remove":[],"stop":"cancel","calls":["update:Cargo.toml"],"outcome":"cancelled"},
+  {"name":"removed workspace needs no Cargo process","regenerate":[],"remove":["retired"],"stop":"none","calls":[],"outcome":"ready"}
+ ]
+}

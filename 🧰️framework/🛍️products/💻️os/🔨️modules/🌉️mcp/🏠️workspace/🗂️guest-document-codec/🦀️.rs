@@ -21,9 +21,31 @@ use semio_framework_value::{native_decoding::NativeCallFailure, native_encoding:
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const DOCUMENT_BACKBONE_BINDING_GENERATION: u64 = 1;
 
+/// 🎚️ The ceiling of one pure codec call on the owned interpreter, read from the `interpreted` class of `codec-budget-classes.json`.
 #[cfg(not(target_arch = "wasm32"))]
-fn headless_codec_budget() -> semio_framework::kernel::Budget {
-    semio_framework::kernel::Budget { fuel: u64::MAX, deadline_us: 60_000_000, ..semio_plugin_host::GUEST_CODEC_BUDGET }
+pub(crate) fn headless_codec_budget() -> semio_framework::kernel::Budget {
+    use semio_framework_value::DslValue;
+    fn member<'a>(value: &'a DslValue, key: &str) -> Option<&'a DslValue> { match value { DslValue::Object(members) => members.iter().find(|(name, _)| name == key).map(|(_, value)| value), _ => None } }
+    static INTERPRETED: std::sync::LazyLock<(Option<u64>, u64)> = std::sync::LazyLock::new(|| {
+        let classes: DslValue = semio_framework_pack_json::from_json_str(include_str!("codec-budget-classes.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("schema-checked codec budget classes");
+        let class = member(&classes, "classes").and_then(|classes| member(classes, "interpreted")).expect("interpreted codec class");
+        (member(class, "fuel").and_then(DslValue::as_u64), member(class, "deadlineMicroseconds").and_then(DslValue::as_u64).expect("interpreted deadline"))
+    });
+    semio_framework::kernel::Budget { fuel: INTERPRETED.0.unwrap_or(u64::MAX), deadline_us: INTERPRETED.1, ..semio_plugin_host::GUEST_CODEC_BUDGET }
+}
+
+/// 🔎️ Prints `pack`/`spr` through one compiled component under the interpreted class, polling `scope` for cancellation at every fuel observation. A budget or a cancellation is a fault of the call, never a verdict on the document, so it is answered as a typed gateway fault and only the guest's own refusal is returned as the diagnostic.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn print_mirror_verdict(runtime: &GuestRuntimes, compiled: &semio_plugin_host::CompiledHandle, schema: &str, pack: &[u8], spr: &[u8], scope: &semio_os_mcp_port::channel_port::ActivationScope) -> Result<Result<(), String>, GatewayError> {
+    use semio_plugin_guest_contract::{GuestCallCancellation, TurnFault};
+    let cancellation = GuestCallCancellation::default();
+    let outcome = semio_framework_async::block_on(runtime.codec_print_mirror_observed(compiled, schema, pack, spr, headless_codec_budget(), |_, _| { if scope.checkpoint().is_err() { cancellation.cancel(); } }, &cancellation));
+    scope.checkpoint().map_err(crate::compiled_components::activation_fault)?;
+    match outcome {
+        Ok(_) => Ok(Ok(())),
+        Err(TurnFault::DeadlineExceeded | TurnFault::FuelExhausted | TurnFault::Cancelled) => Err(GatewayError::new(GatewayErrorCode::BudgetExceeded, format!("printing the `{schema}` document reached its codec budget before it settled; this is a budget fault, not a verdict on the document")).retryable()),
+        Err(fault) => Ok(Err(fault.to_string())),
+    }
 }
 
 /// 🌐️ The process's document-socket I/O reactor, for the hub DOCUMENT SOCKET and nothing else: the one [`store::sync::DocumentSocketReactor`] the native artifact actors poll their own socket against, so this gateway owns no runtime of its own.
@@ -442,3 +464,17 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
 }
 
 //#endregion 🗂️GuestDocumentCodec
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn the_interpreted_codec_class_is_unbounded_in_fuel_and_walls_at_the_document_load_budget() {
+    let classes: serde_json::Value = serde_json::from_str(include_str!("codec-budget-classes.json")).unwrap();
+    let hub = &classes["classes"]["hub"];
+    let budget = headless_codec_budget();
+    assert!(classes["classes"]["interpreted"]["fuel"].is_null());
+    assert_eq!(budget.fuel, u64::MAX);
+    assert_eq!(budget.deadline_us, classes["classes"]["interpreted"]["deadlineMicroseconds"].as_u64().unwrap());
+    assert_eq!(semio_plugin_host::GUEST_CODEC_BUDGET.fuel, hub["fuel"].as_u64().unwrap());
+    assert_eq!(semio_plugin_host::GUEST_CODEC_BUDGET.deadline_us, hub["deadlineMicroseconds"].as_u64().unwrap());
+    assert!(budget.deadline_us > semio_plugin_host::GUEST_CODEC_BUDGET.deadline_us);
+}

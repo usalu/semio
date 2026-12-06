@@ -1,0 +1,140 @@
+[
+  {
+    "path": "",
+    "base": ".",
+    "extension": ".",
+    "directory": "."
+  },
+  {
+    "path": ".",
+    "base": ".",
+    "extension": ".",
+    "directory": "."
+  },
+  {
+    "path": "./",
+    "base": ".",
+    "extension": ".",
+    "directory": "."
+  },
+  {
+    "path": "././",
+    "base": ".",
+    "extension": ".",
+    "directory": "."
+  },
+  {
+    "path": "/",
+    "base": "/",
+    "extension": "",
+    "directory": "/"
+  },
+  {
+    "path": "//",
+    "base": "/",
+    "extension": "",
+    "directory": "/"
+  },
+  {
+    "path": "/a/../",
+    "base": "/",
+    "extension": "",
+    "directory": "/"
+  },
+  {
+    "path": "a/b/..",
+    "base": "a",
+    "extension": "",
+    "directory": "."
+  },
+  {
+    "path": "../..",
+    "base": "..",
+    "extension": ".",
+    "directory": ".."
+  },
+  {
+    "path": "/../../",
+    "base": "/",
+    "extension": "",
+    "directory": "/"
+  },
+  {
+    "path": "././/..",
+    "base": "/",
+    "extension": "",
+    "directory": "/"
+  },
+  {
+    "path": "a/.",
+    "base": "a",
+    "extension": "",
+    "directory": "."
+  },
+  {
+    "path": "a/b.",
+    "base": "b.",
+    "extension": ".",
+    "directory": "a"
+  },
+  {
+    "path": "a/.gitignore",
+    "base": ".gitignore",
+    "extension": ".gitignore",
+    "directory": "a"
+  },
+  {
+    "path": "abc/文件.界",
+    "base": "文件.界",
+    "extension": ".界",
+    "directory": "abc"
+  },
+  {
+    "path": "a...",
+    "base": "a...",
+    "extension": ".",
+    "directory": "."
+  },
+  {
+    "path": "../c/a.b.c",
+    "base": "a.b.c",
+    "extension": ".c",
+    "directory": "../c"
+  },
+  {
+    "path": "a/../b/",
+    "base": "b",
+    "extension": "",
+    "directory": "."
+  },
+  {
+    "path": "🐙/😀.rs",
+    "base": "😀.rs",
+    "extension": ".rs",
+    "directory": "🐙"
+  },
+  {
+    "path": "C:\\a\\b.rs",
+    "base": "b.rs",
+    "extension": ".rs",
+    "directory": "C:/a"
+  },
+  {
+    "path": "foo\\..\\leaf.ts",
+    "base": "leaf.ts",
+    "extension": ".ts",
+    "directory": "."
+  },
+  {
+    "path": "\\dir\\..\\",
+    "base": "/",
+    "extension": "",
+    "directory": "/"
+  },
+  {
+    "path": "a\\\\b\\\\",
+    "base": "b",
+    "extension": "",
+    "directory": "a"
+  }
+]

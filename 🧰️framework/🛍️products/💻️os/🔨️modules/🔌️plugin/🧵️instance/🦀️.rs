@@ -98,17 +98,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory> Drop for VcsArtifa
 
 #[path = "📥️staging/📨️dispatch/🦀️.rs"]
 mod app_dispatch;
-#[path="📥️staging/📣️host-event-routing/🦀️.rs"]
-mod app_host_event_routing;
-
-#[path = "📥️staging/🔒️close-ladder/🦀️.rs"]
-mod app_close_ladder;
 
 #[path = "📥️staging/🚪️ingress/🦀️.rs"]
 mod app_ingress;
-
-#[path = "📥️staging/🪜️maintenance-ladder/🦀️.rs"]
-mod app_maintenance_ladder;
 
 #[path = "🔌️plugin-app-impl/🦀️.rs"]
 #[doc(hidden)]

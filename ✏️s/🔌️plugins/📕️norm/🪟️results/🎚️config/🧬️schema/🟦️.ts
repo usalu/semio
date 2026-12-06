@@ -1,7 +1,7 @@
 /** 🧬️ NormResultsWindowConfig */
 export interface NormResultsWindowConfig {
   /** 👉️ @state windowConfig */
-  selectedCheckIndex?: number;
+  selectedCheckId?: string;
 }
 
 //#region 🚪️Parsers
@@ -56,8 +56,8 @@ export const normNormResultsWindowConfigGuardConstant = <T extends string | numb
 //#endregion 🚪️Parsers
 
 export function parseNormResultsWindowConfig(value: unknown, at = "$"): NormResultsWindowConfig {
-  const row = normNormResultsWindowConfigGuardClosed(normNormResultsWindowConfigGuardObject(value, at), at, ["selectedCheckIndex"]);
+  const row = normNormResultsWindowConfigGuardClosed(normNormResultsWindowConfigGuardObject(value, at), at, ["selectedCheckId"]);
   return {
-    selectedCheckIndex: row["selectedCheckIndex"] === undefined ? undefined : normNormResultsWindowConfigGuardInteger(row["selectedCheckIndex"], `${at}.selectedCheckIndex`, {"minimum": 0, "maximum": 4294967295}),
+    selectedCheckId: row["selectedCheckId"] === undefined ? undefined : normNormResultsWindowConfigGuardString(row["selectedCheckId"], `${at}.selectedCheckId`),
   };
 }

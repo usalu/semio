@@ -518,6 +518,26 @@ test("selecting only unit-cache still reclaims the rust image once: the first im
  expect(seen).toEqual([["cargo","rest",15<<30,true]]);
 });
 
+test("a delegated reclaim refusal is structured, preserves completed owners and exits nonzero",async()=>{
+ reset();
+ const output:string[]=[];
+ const code=await runCacheLedgerCommandV1(["gc","--json","--area=rest,inner","--reclaim=4GiB"],
+  {workspace,environment:{SEMIO_LANGUAGE:"en"},write:line=>output.push(line),ledger,partitions},
+  ports({delegate:async owner=>{
+   if(owner==="cargo")throw Object.assign(Error("No space for the owner claim"),{code:"ENOSPC"});
+   return "owner settled";
+  }}));
+ const report=JSON.parse(output.join("\n")) as {failed:Array<{target:string;name:string;message:string}>;delegated:unknown[]};
+ expect(report.failed).toEqual([{target:"rest",name:"cargo",message:"No space for the owner claim"}]);
+ expect(report.delegated).toEqual([{owner:"nx",text:"owner settled"}]);
+ const sqlite=new Database(":memory:");
+ try{
+  expect(code).toBe(1);
+  expect(sqlite.query("select case when json_array_length(?) > 0 then 1 else 0 end as code")
+   .get(JSON.stringify(report.failed))).toEqual({code});
+ }finally{sqlite.close();}
+});
+
 test("a collection that touched an image returns its blocks to the host: the images of the selected areas are compacted in the fixed order, none selected means every image",()=>{
  const real=cacheLedgerV1();
  expect(cacheSelectedImagesV1(real,new Set(["unit-cache","rust-tmp"]))).toEqual(["rust"]);

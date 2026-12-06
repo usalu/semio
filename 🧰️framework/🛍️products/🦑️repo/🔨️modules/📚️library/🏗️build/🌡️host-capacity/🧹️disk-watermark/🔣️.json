@@ -81,7 +81,8 @@
     "pollMilliseconds": 1000,
     "progressMilliseconds": 5000,
     "startGraceMilliseconds": 15000,
-    "maximumWaitMilliseconds": 1800000
+    "maximumWaitMilliseconds": 1800000,
+    "hostEmergencyBytes": 4294967296
   },
   "images": {
     "partitions": [
@@ -131,5 +132,22 @@
     "maximum": 8,
     "minimumBytes": 1073741824
   },
-  "priorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY"
+  "priorityEnvironment": "SEMIO_HOST_CAPACITY_PRIORITY",
+  "inodes": {
+    "hard": {
+      "files": 60000,
+      "percent": 2
+    },
+    "maximumPercent": 10,
+    "softMultiplier": 2,
+    "hysteresisPercentOfHard": 50,
+    "heavyNeedFiles": 40000,
+    "areas": [
+      "unit-cache",
+      "cargo-store",
+      "source-snapshots"
+    ],
+    "minimumReclaimFiles": 100000,
+    "usefulFiles": 20000
+  }
 }

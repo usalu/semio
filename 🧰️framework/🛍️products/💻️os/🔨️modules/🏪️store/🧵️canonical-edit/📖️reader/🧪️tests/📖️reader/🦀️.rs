@@ -20,8 +20,11 @@ use std::sync::atomic::Ordering;
 #[derive(semio_framework_value::FactoryPayloadRetirement)]
 struct RootRetirementFactory;
 impl SnapshotRetirementFactory<Edit<MapMutation>> for RootRetirementFactory {
- fn retirement_birth_bytes(&self, root: &Arc<Edit<MapMutation>>) -> usize { semio_framework_value::factory::SharedValueRetirementFactory::<Edit<MapMutation>>::default().retirement_birth_bytes(root) }
- fn retire(&self, root: Arc<Edit<MapMutation>>, grant: RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<(Box<dyn ErasedSnapshotRetirement>, RetainedCloneProgress), (ValueError, Arc<Edit<MapMutation>>)> { semio_framework_value::factory::SharedValueRetirementFactory::<Edit<MapMutation>>::default().retire(root, grant) }
+ fn retirement_birth_bytes(&self, root: &semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<Edit<MapMutation>>) -> usize { semio_framework_value::SharedValueRetirementFactory::<Edit<MapMutation>>::default().retirement_birth_bytes(root) }
+ fn retire_demands(&self, root: &semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<Edit<MapMutation>>) -> Result<semio_framework_value::RetirementDemand, ValueError> { semio_framework_value::SharedValueRetirementFactory::<Edit<MapMutation>>::default().retire_demands(root) }
+ fn retire_work_demand(&self, root: &semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<Edit<MapMutation>>) -> Result<u64, ValueError> { semio_framework_value::SharedValueRetirementFactory::<Edit<MapMutation>>::default().retire_work_demand(root) }
+ fn retire<'reply>(&self, root: &mut Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<Edit<MapMutation>>>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { let done = semio_framework_value::SharedValueRetirementFactory::<Edit<MapMutation>>::default().retire(root, effect, reply); done }
+ fn recover_retire<'reply>(&self, _: &mut Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<Edit<MapMutation>>>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { reply.pending() }
 }
 /// 🧱️ The smallest copy grant a kind-0 canonical frame starts under (`ArtifactCanonicalJsonCursor::next_encode_demand`).
 const FRAME_COPY_FLOOR: usize = 64;
@@ -32,7 +35,7 @@ fn encoding_grant(items: usize, copy: usize) -> ArtifactStoreOneItemGrant {
 
 fn make_reader() -> (ArtifactCanonicalJsonReader<Edit<MapMutation>>, serde_json::Value, Arc<MapLifetime>) {
     let (edit, fixture, lifetime) = fixture();
-    (ArtifactCanonicalJsonReader::new(Arc::new(edit), Arc::new(RootRetirementFactory)), fixture, lifetime)
+    (ArtifactCanonicalJsonReader::new(super::canonical_edit_tests::fixture_shared(edit), Arc::new(RootRetirementFactory)), fixture, lifetime)
 }
 
 fn finish(reader: &mut ArtifactCanonicalJsonReader<Edit<MapMutation>>, bytes: usize) -> Vec<u8> {
@@ -59,18 +62,28 @@ fn reader_close_grant(reader: &ArtifactCanonicalJsonReader<Edit<MapMutation>>) -
 }
 
 fn close(reader: &mut ArtifactCanonicalJsonReader<Edit<MapMutation>>) {
+ let mut bank = super::canonical_edit_tests::fixture_bank();
  reader.begin_close();
- assert_eq!(reader.close_step(RetainedCloneGrant { maximum_items: 0, ..*RETIREMENT_POLICY }).unwrap().progress(), RetainedCloneProgress::default());
+ assert_eq!(super::canonical_edit_tests::fixture_turn(&mut bank, RetainedCloneGrant { maximum_items: 0, ..*RETIREMENT_POLICY }, |effect| reader.close_step(effect)).progress(), RetainedCloneProgress::default());
  for _ in 0..100_000 {
-  let (step, heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||reader.close_step(*RETIREMENT_POLICY).unwrap());let receipt=step.progress();assert!(receipt.fits(*RETIREMENT_POLICY));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));
+  let demand = reader.retirement_demands(RETIREMENT_POLICY.maximum_copy_bytes).unwrap();
+  let grant = RetainedCloneGrant { maximum_copy_bytes: RETIREMENT_POLICY.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: RETIREMENT_POLICY.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: RETIREMENT_POLICY.maximum_release_bytes.max(demand.release_bytes), maximum_depth: RETIREMENT_POLICY.maximum_depth.max(demand.depth), ..*RETIREMENT_POLICY };
+  let step = super::canonical_edit_tests::fixture_turn(&mut bank, grant, |effect| reader.close_step(effect));
+  assert!(step.progress().fits(grant));
   if matches!(step,RetainedCloneStep::Complete(_)) { assert!(reader.terminal_is_empty());return; }
  }
  panic!("canonical reader did not retire");
 }
-fn retire(root: Arc<Edit<MapMutation>>, lifetime: &MapLifetime) {
- let (owner,progress)=RootRetirementFactory.retire(root,*RETIREMENT_POLICY).result.unwrap_or_else(|_|panic!("original reader root was refused"));assert!(progress.fits(*RETIREMENT_POLICY));let mut owner=Some(owner);
+fn retire(root: semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<Edit<MapMutation>>, lifetime: &MapLifetime) {
+ let mut bank = super::canonical_edit_tests::fixture_bank();
+ let mut root = Some(root);
+ let (owner, progress) = super::canonical_edit_tests::fixture_pump(&mut bank, *RETIREMENT_POLICY, |effect| semio_framework_value::factory_retire_snapshot(&RootRetirementFactory, &mut root, effect), |(_, progress)| *progress);
+ assert!(root.is_none());assert!(progress.fits(*RETIREMENT_POLICY));let mut owner=Some(owner);
  for _ in 0..100_000 {
-  let (step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_framework_value_snapshot_read::artifact_retirement_box_close_step(&mut owner,*RETIREMENT_POLICY).result.unwrap());let receipt=step.progress();assert!(receipt.fits(*RETIREMENT_POLICY));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));
+  let demand = semio_framework_value_snapshot_read::artifact_retirement_box_demands(owner.as_ref().unwrap(), RETIREMENT_POLICY.maximum_copy_bytes).unwrap();
+  let grant = RetainedCloneGrant { maximum_copy_bytes: RETIREMENT_POLICY.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: RETIREMENT_POLICY.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: RETIREMENT_POLICY.maximum_release_bytes.max(demand.release_bytes), maximum_depth: RETIREMENT_POLICY.maximum_depth.max(demand.depth), ..*RETIREMENT_POLICY };
+  let step = super::canonical_edit_tests::fixture_turn(&mut bank, grant, |effect| semio_framework_value_snapshot_read::artifact_retirement_box_close_step(&mut owner, RETIREMENT_POLICY.maximum_copy_bytes, effect));
+  assert!(step.progress().fits(grant));
   if owner.is_none() { assert_eq!(lifetime.root_drops.load(Ordering::SeqCst),1);return; }
  }
  panic!("transferred reader root did not retire");
@@ -83,8 +96,8 @@ fn canonical_reader_large_borrowed_map_matches_serde_and_transfers_exact_root() 
     let reader_fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📖️canonical-reader.json")).unwrap();
     for bytes in [FRAME_COPY_FLOOR, 100, 4096] {
         let (mut reader, fixture, lifetime) = make_reader();
-        let address = Arc::as_ptr(reader.owned.root.as_ref().unwrap());
-        let expected = serde_json::to_vec(&test_support::SerdeValue(&semio_os_store_ledger::CursorRevisionAccumulator::revision_value(reader.owned.root.as_ref().unwrap().as_ref()))).unwrap();
+        let address = reader.owned.root.as_ref().unwrap().identity();
+        let expected = serde_json::to_vec(&test_support::SerdeValue(&semio_os_store_ledger::CursorRevisionAccumulator::revision_value(reader.owned.root.as_ref().unwrap().get()))).unwrap();
         assert_eq!(expected, fixture["expectedJson"].as_str().unwrap().as_bytes());
         assert_eq!(expected.len() as u64, reader_fixture["expectedByteLength"].as_u64().unwrap());
         assert!(reader.take_root().is_none());
@@ -98,7 +111,7 @@ fn canonical_reader_large_borrowed_map_matches_serde_and_transfers_exact_root() 
         hash.update(&actual);
         assert_eq!(hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect::<String>(), reader_fixture["expectedJsonSha256"].as_str().unwrap());
         let root = reader.take_root().unwrap();
-        assert_eq!(Arc::as_ptr(&root), address);
+        assert_eq!(root.identity(), address);
         assert_eq!(lifetime.active_iterators.load(Ordering::SeqCst), 0);
         assert_eq!(lifetime.root_drops.load(Ordering::SeqCst), 0);
         close(&mut reader);
@@ -142,7 +155,7 @@ fn canonical_reader_rebound_root_rejected_before_borrowed_reference_use() {
         reader.encode_chunk(encoding_grant(1, FRAME_COPY_FLOOR), &mut [0; FRAME_COPY_FLOOR]).unwrap().written_bytes;
     }
     let (replacement, _, replacement_lifetime) = fixture();
-    let original = reader.owned.root.replace(Arc::new(replacement)).unwrap();
+    let original = reader.owned.root.replace(super::canonical_edit_tests::fixture_shared(replacement)).unwrap();
     let failure = match reader.encode_chunk(encoding_grant(1, FRAME_COPY_FLOOR), &mut [0; FRAME_COPY_FLOOR]) { Err(error) => error, Ok(_) => panic!("rebound root must be refused before borrowed reference use") };
     assert_eq!(failure, ArtifactCanonicalJsonEncodeError { written_bytes: 0, reason: semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"canonical-edit.borrowed-root-rebound") });
     let replacement = reader.owned.root.replace(original).unwrap();
@@ -156,10 +169,13 @@ fn canonical_reader_rebound_root_rejected_before_borrowed_reference_use() {
     }
     reader.cancel();
     reader.begin_close();
+    let mut bank = super::canonical_edit_tests::fixture_bank();
     while !reader.owned.encoder.terminal_is_empty() {
         assert!(!reader.is_complete());
         assert!(reader.take_root().is_none());
-        reader.close_step(*RETIREMENT_POLICY).unwrap();
+        let demand = reader.retirement_demands(RETIREMENT_POLICY.maximum_copy_bytes).unwrap();
+        let grant = RetainedCloneGrant { maximum_copy_bytes: RETIREMENT_POLICY.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: RETIREMENT_POLICY.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: RETIREMENT_POLICY.maximum_release_bytes.max(demand.release_bytes), maximum_depth: RETIREMENT_POLICY.maximum_depth.max(demand.depth), ..*RETIREMENT_POLICY };
+        super::canonical_edit_tests::fixture_turn(&mut bank, grant, |effect| reader.close_step(effect));
     }
     let root = reader.take_root().unwrap();
     assert_eq!(lifetime.active_iterators.load(Ordering::SeqCst), 0);
@@ -220,14 +236,18 @@ impl ArtifactCanonicalJson for ErrorRoot {
 }
 
 impl SnapshotRetirementFactory<ErrorRoot> for ErrorRootRetirement {
- fn retirement_birth_bytes(&self,root:&Arc<ErrorRoot>)->usize {semio_framework_value::factory::SharedValueRetirementFactory::<ErrorRoot>::default().retirement_birth_bytes(root)}
- fn retire(&self,root:Arc<ErrorRoot>,grant:RetainedCloneGrant)->semio_framework_value::RetainedWorkOutcome<(Box<dyn ErasedSnapshotRetirement>,RetainedCloneProgress), (ValueError,Arc<ErrorRoot>)> {
-  let unique=Arc::strong_count(&root)==1;let admitted=semio_framework_value::factory::SharedValueRetirementFactory::<ErrorRoot>::default().retire(root,grant);if admitted.result.is_ok()&&unique{self.0.fetch_add(1,Ordering::SeqCst);}admitted
- }
+ fn retirement_birth_bytes(&self, root: &semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<ErrorRoot>) -> usize { semio_framework_value::SharedValueRetirementFactory::<ErrorRoot>::default().retirement_birth_bytes(root) }
+ fn retire_demands(&self, root: &semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<ErrorRoot>) -> Result<semio_framework_value::RetirementDemand, ValueError> { semio_framework_value::SharedValueRetirementFactory::<ErrorRoot>::default().retire_demands(root) }
+ fn retire_work_demand(&self, root: &semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<ErrorRoot>) -> Result<u64, ValueError> { semio_framework_value::SharedValueRetirementFactory::<ErrorRoot>::default().retire_work_demand(root) }
+ fn retire<'reply>(&self, root: &mut Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<ErrorRoot>>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { let unique = root.as_ref().is_some_and(|value| value.physically_unique()); let done = semio_framework_value::SharedValueRetirementFactory::<ErrorRoot>::default().retire(root, effect, reply); if unique && root.is_none() { self.0.fetch_add(1, Ordering::SeqCst); } done }
+ fn recover_retire<'reply>(&self, _: &mut Option<semio_framework_value::retirement::arc_custody::original::SharedOriginalStorage<ErrorRoot>>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { reply.pending() }
 }
-impl ArtifactOwnedValueRetirementFactory<ErrorRoot> for ErrorRootRetirement {fn retire_owned_work_demand(&self,_:&ErrorRoot)->Result<u64,semio_framework_value::ValueError>{Ok(1)}
- fn retirement_birth_bytes(&self,root:&ErrorRoot)->usize {semio_framework_value::factory::OwnedValueRetirementFactory::<ErrorRoot>::default().retirement_birth_bytes(root)}
- fn retire_owned(&self,root:ErrorRoot,grant:RetainedCloneGrant)-> semio_framework_value::RetainedWorkOutcome<(Box<dyn ErasedSnapshotRetirement>,RetainedCloneProgress),(semio_framework_value::OriginalRetirementFailure,ErrorRoot)> {let admitted=semio_framework_value::factory::OwnedValueRetirementFactory::<ErrorRoot>::default().retire_owned(root,grant);if admitted.result.is_ok(){self.0.fetch_add(1,Ordering::SeqCst);}admitted}
+impl ArtifactOwnedValueRetirementFactory<ErrorRoot> for ErrorRootRetirement {
+ fn retirement_birth_bytes(&self, root: &ErrorRoot) -> usize { semio_framework_value::OwnedValueRetirementFactory::<ErrorRoot>::default().retirement_birth_bytes(root) }
+ fn retire_owned_work_demand(&self, root: &ErrorRoot) -> Result<u64, ValueError> { semio_framework_value::OwnedValueRetirementFactory::<ErrorRoot>::default().retire_owned_work_demand(root) }
+ fn retire_owned_demands(&self, root: &ErrorRoot) -> Result<semio_framework_value::RetirementDemand, ValueError> { semio_framework_value::OwnedValueRetirementFactory::<ErrorRoot>::default().retire_owned_demands(root) }
+ fn retire_owned<'reply>(&self, root: &mut Option<ErrorRoot>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { let done = semio_framework_value::OwnedValueRetirementFactory::<ErrorRoot>::default().retire_owned(root, effect, reply); if root.is_none() { self.0.fetch_add(1, Ordering::SeqCst); } done }
+ fn recover_retire_owned<'reply>(&self, _: &mut Option<ErrorRoot>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { reply.pending() }
 }
 impl ArtifactCanonicalJsonTree for ErrorLeaf {
  fn canonical_tree_node(&self)->Result<ArtifactCanonicalJsonNode<'_>,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"canonical-reader.fixture-child"))}
@@ -249,7 +269,7 @@ fn canonical_reader_error_after_partial_unicode_output_accounts_every_initialize
             let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
             let root = ErrorRoot { text: fixture["text"].as_str().unwrap().into(), borrowed: mode == "borrowed", error: ErrorLeaf };
             let snapshot_bytes = root.text.as_bytes().len();
-            let mut reader = ArtifactCanonicalJsonReader::new(Arc::new(root), Arc::new(ErrorRootRetirement(count.clone())));
+            let mut reader = ArtifactCanonicalJsonReader::new(super::canonical_edit_tests::fixture_shared(root), Arc::new(ErrorRootRetirement(count.clone())));
             let sentinel = fixture["sentinel"].as_u64().unwrap() as u8;
             let mut actual = Vec::new();
             let mut failure = None;
@@ -279,12 +299,14 @@ fn canonical_reader_error_after_partial_unicode_output_accounts_every_initialize
             assert!(empty.iter().all(|byte| *byte == sentinel));
             reader.begin_close();
             let retired=snapshot_bytes;let mut physical_released=0;
+            let mut bank = super::canonical_edit_tests::fixture_bank();
             for _ in 0..256 {
-                let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| reader.close_step(*RETIREMENT_POLICY).unwrap());
-                assert_eq!((heap.requested_bytes, heap.released_bytes), (step.progress().retained_capacity_bytes, step.progress().released_bytes));
+                let demand = reader.retirement_demands(RETIREMENT_POLICY.maximum_copy_bytes).unwrap();
+                let grant = RetainedCloneGrant { maximum_copy_bytes: RETIREMENT_POLICY.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: RETIREMENT_POLICY.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: RETIREMENT_POLICY.maximum_release_bytes.max(demand.release_bytes), maximum_depth: RETIREMENT_POLICY.maximum_depth.max(demand.depth), ..*RETIREMENT_POLICY };
+                let step = super::canonical_edit_tests::fixture_turn(&mut bank, grant, |effect| reader.close_step(effect));
                 match step {
-                    RetainedCloneStep::Progress(progress) => { assert!(progress.fits(*RETIREMENT_POLICY));physical_released+=progress.released_bytes; }
-                    RetainedCloneStep::Complete(progress) => { assert!(progress.fits(*RETIREMENT_POLICY));physical_released+=progress.released_bytes;break; },
+                    RetainedCloneStep::Progress(progress) => { assert!(progress.fits(grant));physical_released+=progress.released_bytes; }
+                    RetainedCloneStep::Complete(progress) => { assert!(progress.fits(grant));physical_released+=progress.released_bytes;break; },
                 }
             }
             assert!(reader.terminal_is_empty());
@@ -357,7 +379,9 @@ fn canonical_reader_sealer_failed_prefix_is_accounted_without_minting_authority(
             let grant = ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 262144, maximum_depth: 4096 };
             let mut failure = None;
             for _ in 0..100_000 {
-                match with_receiving(|receiving| owner.advance(grant, receiving)) {
+                let demand = owner.preparation_demands().unwrap();
+                let current = ArtifactStoreOneItemGrant { maximum_copy_bytes: grant.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: grant.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.max(demand.release_bytes), maximum_depth: grant.maximum_depth.max(demand.depth), ..grant };
+                match with_receiving(|receiving| owner.advance(current, receiving)) {
                     Err(error) => {
                         failure = Some(error);
                         break;
@@ -370,8 +394,11 @@ fn canonical_reader_sealer_failed_prefix_is_accounted_without_minting_authority(
             assert!(owner.prepared().is_none() && owner.take_prepared().is_none());
             assert_eq!(with_receiving(|receiving| owner.advance(grant, receiving)).unwrap(), ArtifactStoreOneItemPreparationStep::Blocked);
             owner.begin_close();
+            let mut bank = super::canonical_edit_tests::fixture_bank();
             for _ in 0..100_000 {
-                if matches!(owner.close_step(*RETIREMENT_POLICY).unwrap(), RetainedCloneStep::Complete(_)) {
+                let demand = owner.retirement_demands(RETIREMENT_POLICY.maximum_copy_bytes).unwrap();
+                let grant = RetainedCloneGrant { maximum_copy_bytes: RETIREMENT_POLICY.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: RETIREMENT_POLICY.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: RETIREMENT_POLICY.maximum_release_bytes.max(demand.release_bytes), maximum_depth: RETIREMENT_POLICY.maximum_depth.max(demand.depth), ..*RETIREMENT_POLICY };
+                if matches!(super::canonical_edit_tests::fixture_turn(&mut bank, grant, |effect| owner.close_step(effect)), RetainedCloneStep::Complete(_)) {
                     break;
                 }
             }
@@ -382,4 +409,4 @@ fn canonical_reader_sealer_failed_prefix_is_accounted_without_minting_authority(
 }
 //#endregion ⚠️ErrorProgress
 
-fn with_receiving<R>(operation: impl FnOnce(&mut semio_framework_value::NativeDecodeControl<'_>) -> R) -> R { semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant()).receive(operation) }
+fn with_receiving<R>(operation: impl FnOnce(&mut semio_framework_value::NativeDecodeControl<'_>) -> R) -> R { let grant=semio_framework_value::testing::physical_test_close_grant(); semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant).receive_with_work(|receiving| { receiving.admit_turn_capacity(grant.maximum_capacity_bytes).expect("fixture decoder capacity"); operation(receiving) }) }

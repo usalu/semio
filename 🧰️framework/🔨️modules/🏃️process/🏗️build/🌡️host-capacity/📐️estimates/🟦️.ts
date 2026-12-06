@@ -100,11 +100,16 @@ export function recordHostOutcomeV1(policy:HostCapacityPolicyV1,store:HostEstima
  return Object.freeze({version:1,classes:Object.freeze(Object.fromEntries(kept.map(key=>[key,Object.freeze({samples:Object.freeze(classes[key]!.samples)})])))});
 }
 
-/** 📐️ Sizes a request at its learned share: the reservation (fixed block and per job) shrinks or grows with the ratio, never under `minimumMegabytes` (or the constant `floorMegabytes` the learned assembly and plan phases need, which does not scale with the jobs) in total and never over `maximumShareBasisPoints` of the memory above the floor (`capacityMegabytes`), so a learned peak can never ask for more than an idle machine could ever grant; the envelope the build tool may use per job stays at the default, so a tool is never starved by an estimate. */
-export function scaleHostRequestV1(policy:HostCapacityPolicyV1,request:HostRequestV1,ratioBasisPoints:number,capacityMegabytes:number,floorMegabytes:number=0):HostRequestV1{
- const rules=policy.estimates,perJob=round(request.perJobMegabytes*ratioBasisPoints/10000);
- let fixed=round(request.fixedMegabytes*ratioBasisPoints/10000);
+/** 📐️ Sizes a request at its learned share: the reservation (fixed block and per job) shrinks or grows with the ratio, never under `minimumMegabytes` (or the constant `floorMegabytes` the learned assembly and plan phases need, which does not scale with the jobs) in total ; `planFloorMegabytes` is the least a run that plans a graph itself must hold in total: a request that may take more jobs reaches it by moving megabytes from its per-job share into its fixed block, so that floor never raises the preferred total, which stays what the class ceiling allows) and never over `maximumShareBasisPoints` of the memory above the floor (`capacityMegabytes`), so a learned peak can never ask for more than an idle machine could ever grant; the envelope the build tool may use per job stays at the default, so a tool is never starved by an estimate. */
+export function scaleHostRequestV1(policy:HostCapacityPolicyV1,request:HostRequestV1,ratioBasisPoints:number,capacityMegabytes:number,floorMegabytes:number=0,planFloorMegabytes:number=0):HostRequestV1{
+ const rules=policy.estimates;
+ let perJob=round(request.perJobMegabytes*ratioBasisPoints/10000),fixed=round(request.fixedMegabytes*ratioBasisPoints/10000);
  fixed+=Math.max(0,Math.max(rules.minimumMegabytes,floorMegabytes)-(fixed+request.minimumJobs*perJob));
+ const widest=request.preferredJobs-request.minimumJobs,lacking=Math.max(0,planFloorMegabytes-(fixed+request.minimumJobs*perJob));
+ if(lacking>0&&widest>0){
+  const rebalanced=Math.floor((Math.max(fixed+request.preferredJobs*perJob,planFloorMegabytes)-planFloorMegabytes)/widest);
+  if(rebalanced<perJob){perJob=rebalanced;fixed=planFloorMegabytes-request.minimumJobs*perJob;}else fixed+=lacking;
+ }else fixed+=lacking;
  const ceiling=Math.floor(capacityMegabytes*rules.maximumShareBasisPoints/10000),need=fixed+request.minimumJobs*perJob,shrink=need>ceiling?(value:number)=>Math.floor(value*ceiling/need):(value:number)=>value;
  return requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({...request,fixedMegabytes:shrink(fixed),perJobMegabytes:shrink(perJob),envelopePerJobMegabytes:request.perJobMegabytes}));
 }

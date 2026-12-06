@@ -36,7 +36,7 @@ export const readyStageHoldV1=(claim:ReadyStageClaimV1|undefined,nowMs:number,po
 
 /** 🪪️ The stage as one grant of the machine's own work: it books a core and the memory it holds now, observed, so it is counted once.
  * @see readyStageHoldV1 */
-export const readyStageGrantV1=(claim:ReadyStageClaimV1|undefined,nowMs:number,policy:typeof P=P):HostGrantV1|undefined=>claim===undefined||!readyStageClaimFreshV1(claim,nowMs,policy)?undefined:{id:"ready-stage",operation:"ready-stage",jobs:1,cpu:1,reservedMegabytes:claim.observedMegabytes,admittedAtMs:claim.atMs,observedMegabytes:claim.observedMegabytes,pid:claim.pid,bootAtMs:0,label:"ready-stage"};
+export const readyStageGrantV1=(claim:ReadyStageClaimV1|undefined,nowMs:number,policy:typeof P=P):HostGrantV1|undefined=>claim===undefined||!readyStageClaimFreshV1(claim,nowMs,policy)?undefined:{id:"ready-stage",operation:"ready-stage",jobs:1,cpu:1,reservedMegabytes:claim.observedMegabytes,admittedAtMs:claim.atMs,observedMegabytes:claim.observedMegabytes,pid:claim.pid,startMs:0,bootAtMs:0,label:"ready-stage"};
 
 /** 🧷️ A host view with the running stage added, so the puller and the agent read one machine whose stage will still grow: the stage is a grant, and the memory it has not grown into yet (its measured use plus the margin, nothing while it waits, see {@link readyStageReserveV1}) is taken from the available memory of the host (the used memory of the sample is what the machine holds now, the hold is what it will hold soon). Every admission built on the view (the pool's children, the agent's offloads, the load report) then leaves the stage its room without any rule of its own. A view without a fresh claim is returned as it is.
  * @see ../../🧪️tests/🪑️stage-claim/🐍️.py */

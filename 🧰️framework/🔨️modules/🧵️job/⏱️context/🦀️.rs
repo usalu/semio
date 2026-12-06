@@ -253,7 +253,7 @@ impl<'a> StepContext<'a> {
     /// 🎯️ Like [`Self::with_native_receiving_quoted`], but the quote is the caller's whole indivisible need on every axis, work included: a held scope credit that cannot cover all of it is topped up from fresh stock (or the call waits) instead of serving a shrunken grant whose first action nobody can fund.
     pub fn with_native_receiving_exact(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
         self.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;
-        let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::Receive(&mut |native,grant|operation.take().unwrap()(native,grant)),true,None)
+        let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::Receive(&mut |native,grant|operation.take().unwrap()(native,grant)),true,None,None)
     }
     /// ⏰️ Reports the actual deadline refusal of this invocation's native readiness predicate.
     pub fn with_native_receiving_exact_interruption(
@@ -278,6 +278,7 @@ impl<'a> StepContext<'a> {
             ),
             true,
             Some(&witness),
+            None,
         )?;
         Ok(witness.interruption())
     }
@@ -285,6 +286,23 @@ impl<'a> StepContext<'a> {
     pub fn with_native_receiving_quoted_work(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,u64)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
         self.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;
         let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);self.original_receiving_outcome(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::ReceiveWithWork(&mut |native,grant,units|operation.take().unwrap()(native,grant,units)))
+    }
+    /// ⛽️ Offers at most the quoted Work from the actual fresh and held Source credit, and passes the admitted amount to the callback.
+    pub fn with_native_receiving_adaptive_work(&mut self,out:&mut Option<OriginalNativeReceivingOutcome>,quote:(RetainedCloneGrant,u64),work_refusal:&mut Option<(u64,bool)>,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,u64)->Result<(),ValueError>)->Result<bool,OriginalTurnFailure>{
+        self.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;
+        *work_refusal=None;
+        let source_credit = self.adaptive_native_receiving_work(quote.1)?;
+        let work = source_credit.map_or(quote.1, |(offered, _)| offered);
+        if work == 0 {
+            if source_credit.is_some_and(|(_, maximum)| maximum == 0) {
+                return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "original native receiving Source has no spendable work").into());
+            }
+            return Ok(false);
+        }
+        let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);let mut refused=None;
+        let result=self.original_receiving_outcome_exact(out,Some((quote.0,work)),floor,semio_framework_job_receiving::OriginalReceivingOperation::ReceiveWithWork(&mut |native,grant,units|operation.take().unwrap()(native,grant,units)),false,None,Some(&mut refused));
+        *work_refusal = refused.map(|required| (required, source_credit.is_some_and(|(_, maximum)| required > maximum)));
+        result
     }
     /// 🛫️ Loans and commits this original Job caller’s work to the supplied encoder without replacing its physical owner.
     pub fn with_native_encoder_work<T,E:From<ValueError>>(&mut self,native:&mut semio_framework_value::NativeEncodeControl<'_>,operation:impl FnOnce(&mut semio_framework_value::NativeEncodeControl<'_>)->Result<T,E>)->Result<T,E>{

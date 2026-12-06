@@ -90,6 +90,12 @@ for case in FIXTURE["materialisationProgress"]:
     expired=any(end-start>=case["deadlineMs"] for start,end in zip(times,times[1:]))
     check(("stalled" if expired else "done")==case["status"],"materialisation progress "+case["name"])
 
+for case in FIXTURE["publicationProgress"]:
+    limit=case["files"] if case["abortAfter"] is None else min(case["abortAfter"],case["files"])
+    aborted=case["abortAfter"] is not None and case["abortAfter"]<=case["files"]
+    outcome=(False,"aborted") if aborted else (False,"present") if case["present"] else (True,None)
+    check((case["published"],case["reason"],case["beats"],case["leftovers"])==(outcome[0],outcome[1],limit,0),"publication progress "+case["name"])
+
 from collections import Counter
 
 BLOCKED_REASONS=set(SCHEMA["definitions"]["BlockedReasons"]["const"])

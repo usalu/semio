@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "source": "version = 4\n",
+  "diverged": "version = 3\n",
+  "cases": [
+    {
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "change": "before",
+      "accepted": false
+    },
+    {
+      "change": "during",
+      "accepted": false
+    }
+  ]
+}

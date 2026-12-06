@@ -1,0 +1,43 @@
+{
+  "_comment": "Inputs hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript implementation. `foreignMegabytes` is what the warden measured outside every grant (footprint, including compressed and swapped pages): it is a guard signal and must not change one number below. Grants are settled (older than their ramp), so each counts what it observably holds.",
+  "host": {"cores": 10, "pressure": "normal", "load": 0},
+  "grantAgeSeconds": 120,
+  "cases": [
+    {
+      "name": "live stall of 2026-12-05: 6930 MB available, 12671 MB foreign footprint, five grants holding 9119 MB",
+      "totalMegabytes": 16384, "availableMegabytes": 6930, "foreignMegabytes": 12671,
+      "grants": [[1536, 1388], [1536, 1420], [1638, 4239], [1536, 1291], [768, 781]],
+      "requests": [598, 1536]
+    },
+    {
+      "name": "the same host without a warden figure gives the same numbers",
+      "totalMegabytes": 16384, "availableMegabytes": 6930, "foreignMegabytes": 0,
+      "grants": [[1536, 1388], [1536, 1420], [1638, 4239], [1536, 1291], [768, 781]],
+      "requests": [598, 1536]
+    },
+    {
+      "name": "idle host, large foreign footprint, no grants: the kernel's available memory above the floor is the room",
+      "totalMegabytes": 16384, "availableMegabytes": 9000, "foreignMegabytes": 12000,
+      "grants": [],
+      "requests": [1536, 6952, 7000]
+    },
+    {
+      "name": "plenty available, small foreign footprint",
+      "totalMegabytes": 16384, "availableMegabytes": 12000, "foreignMegabytes": 800,
+      "grants": [[1536, 1400]],
+      "requests": [1536, 8000, 9000]
+    },
+    {
+      "name": "tight host: 2500 MB available leaves 452 MB above the floor, whatever is foreign",
+      "totalMegabytes": 16384, "availableMegabytes": 2500, "foreignMegabytes": 11000,
+      "grants": [],
+      "requests": [400, 598]
+    },
+    {
+      "name": "32 GiB host, 3 GB of foreign footprint, two grants",
+      "totalMegabytes": 32768, "availableMegabytes": 20000, "foreignMegabytes": 3000,
+      "grants": [[4096, 3000], [2048, 2000]],
+      "requests": [2000, 12000, 16000]
+    }
+  ]
+}

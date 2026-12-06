@@ -1,0 +1,7 @@
+# Native scheduled command identity
+
+The standard scheduled-command session now has a typed native resolver. It prefers a usable inherited address, falls back to the same selected worktree and client identity as the retained implementation, and delegates physical attachment and opening to the existing session store. The caller receives the scheduler agent ID, capacity address and budget weight. The returned child environment contains one inherited session binding. The helper does not mutate process-global environment variables.
+
+The independent macOS comparison ran the actual retained TypeScript and native Rust functions against separate real registries. All ten physical cases matched, including live process ancestry, configured-agent and competing client environment priority, a stored inherited weight of seven, missing and malformed addresses, an unwritable registry, an unmarked cwd, and cache retention after the underlying session row was removed. Every successfully initialized registry contained one open accounting event. Five neutral directory-selection cases matched for nested, standalone, and absent worktrees. The companion suite passed all nine tests, and the standalone worktree test passed.
+
+The frozen companion actor was a7e27069121cd5094963a80feabf20cf22b19c29711502621ed6f32beb0de647. Sources and receipts are listed by the ticket material witness. Public supervisor qualification is tracked by its owner.

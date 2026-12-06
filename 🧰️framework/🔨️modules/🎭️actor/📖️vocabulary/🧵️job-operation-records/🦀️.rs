@@ -132,13 +132,14 @@ impl JobStepOutcome {
     }
 }
 
-/// 🎫️ One explicitly-addressed bounded job turn.
+/// 🎫️ One explicitly-addressed bounded job turn. `crossings` is `0` for a live turn, which lets the shard run consecutive guest crossings within its attempt budget, and the exact recorded count `n >= 1` for a replay turn, which runs exactly `n` crossings regardless of any clock; a publication reports the crossings it actually ran.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ToValue, FromValue, serde::Serialize, serde::Deserialize)]
 #[value(crate = "::semio_framework_value")]
 pub struct JobTurn {
     pub job: u64,
     pub operation: JobOperation,
     pub step_sequence: u64,
+    pub crossings: u32,
 }
 
 impl JobTurn {
@@ -146,10 +147,21 @@ impl JobTurn {
         semio_framework_actor_pack::write_u64(out, self.job).await;
         self.operation.pack_encode(out).await;
         semio_framework_actor_pack::write_u64(out, self.step_sequence).await;
+        semio_framework_actor_pack::write_u32(out, self.crossings).await;
     }
 
     pub async fn pack_decode(bytes: &[u8], pos: &mut usize) -> Result<Self, semio_framework_actor_pack::PackError> {
-        Ok(Self { job: semio_framework_actor_pack::read_u64(bytes, pos, "JobTurn::job").await?, operation: JobOperation::pack_decode(bytes, pos).await?, step_sequence: semio_framework_actor_pack::read_u64(bytes, pos, "JobTurn::step_sequence").await? })
+        Ok(Self {
+            job: semio_framework_actor_pack::read_u64(bytes, pos, "JobTurn::job").await?,
+            operation: JobOperation::pack_decode(bytes, pos).await?,
+            step_sequence: semio_framework_actor_pack::read_u64(bytes, pos, "JobTurn::step_sequence").await?,
+            crossings: semio_framework_actor_pack::read_u32(bytes, pos, "JobTurn::crossings").await?,
+        })
+    }
+
+    pub const fn live(mut self) -> Self {
+        self.crossings = 0;
+        self
     }
 }
 

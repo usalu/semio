@@ -58,7 +58,7 @@ export async function withRepositoryDeclaredCargoArtifactV1<T>(workspace:string,
      });
      laneSettled=true;release.resolve();if(!reader)throw Error("Actual qualified Cargo reader handoff required");return await reader;
     }catch(error){cancel.abort(error);release.reject(error);if(reader)try{await reader;}catch(secondary){if(secondary!==error)throw new AggregateError([error,secondary],"Cargo handoff and reader retirement failed");}throw error;}
-   });
+   },true);
   }catch(error){failed=true;failure=error;throw error;}
   finally{if(!published)try{await settleStoreReceiptV1(receiptDeclaration,issued,{succeeded:false,startedAtMs});}catch(error){if(failed)throw new AggregateError([failure,error],"Cargo acquisition and receipt retirement failed");throw error;}}
  }));

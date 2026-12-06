@@ -1,0 +1,560 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "EN: The case table of the Norm browser route suite: one row per standard route (the checks each must pass against a served Play instance), the EN 1992 remedy case, and synthetic evidence rows with the verdict they must receive, so any language can re-derive the verdicts. DE: Die Falltabelle der Norm-Browser-Routen-Suite: eine Zeile je Normroute (die Prüfungen gegen eine laufende Play-Instanz), der Abhilfe-Fall für EN 1992 und synthetische Belege mit dem erwarteten Urteil.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "baseUrlVariable": "PLAYWRIGHT_BASE_URL",
+        "idsVariable": "NORM_ROUTE_IDS",
+        "browsersPath": ".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright",
+        "shellWaitMs": 240000,
+        "pickerWaitMs": 30000,
+        "settleMs": 3000,
+        "actionWaitMs": 20000,
+        "faultPattern": "semantic failure|cleanup job body unreachable|authority failure|boot failed|input #\\d+ .*refused|load-failed|plugin\\.internal\\.zero-progress",
+        "launchArgs": [
+          "--in-process-gpu",
+          "--enable-unsafe-swiftshader",
+          "--disable-renderer-backgrounding"
+        ],
+        "checks": [
+          "route-loads",
+          "canvas-draws",
+          "picker-roundtrip",
+          "archive-receipts",
+          "zero-faults",
+          "pane",
+          "locale"
+        ],
+        "remedyCheck": "remedy-apply-undo",
+        "receiptsPerPicker": 3,
+        "archiveModule": "/🧾️app-channel/🧳️archive-transfer/",
+        "localHosts": [
+          "127.0.0.1",
+          "localhost"
+        ],
+        "locales": [
+          "en",
+          "de"
+        ],
+        "rawKeyPatterns": [
+          "^[a-z][a-z0-9_-]*(\\.[a-z0-9_-]+){2,}$",
+          "\\{\\{|\\}\\}",
+          "^%[a-z_.]+%$",
+          "missing translation|translation missing|^undefined$|^null$|\\[object object\\]|^nan$|^__"
+        ],
+        "sharedPatterns": [
+          "^[^a-z]*$",
+          "^[a-z]{1,3}$",
+          "(^|[ (])[a-z0-9]+(-[a-z0-9]+)+($|[ ),·])",
+          "^[a-z0-9-]+ \\([a-z0-9-]+\\)$",
+          "^[a-z0-9-]+ · [^a-z]*[0-9.,]+ %$",
+          "^semio\\b",
+          "^[✓?✗] gmodg\\b",
+          "^[✓?✗] vdi \\d+ blatt \\d+$",
+          "^[a-z_ /:,.-]+ = [0-9.,]+( [a-z%/]{1,4})?(, [a-z_,]+ = [0-9.,]+( [a-z%/]{1,4})?)*( \\([^)]*\\))?$",
+          "^e_d = [0-9.]+ n \\("
+        ],
+        "wordPattern": "[a-z]{4,}",
+        "sharedTexts": [
+          "Chat",
+          "Editor",
+          "Status",
+          "Demo"
+        ]
+      }
+    },
+    "Shell": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shellReady": {
+          "type": "string"
+        },
+        "shellError": {
+          "type": "string"
+        }
+      }
+    },
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "shell",
+        "archiveReceipts",
+        "faults",
+        "failedRequests",
+        "pane",
+        "locale",
+        "lang",
+        "texts",
+        "unnamed"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "shell": {
+          "$ref": "#/definitions/Shell"
+        },
+        "draw": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "revision",
+                "vertices"
+              ],
+              "properties": {
+                "revision": {
+                  "type": "string"
+                },
+                "vertices": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          ]
+        },
+        "archiveReceipts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "picker": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "initial",
+                "selected",
+                "restored",
+                "draws"
+              ],
+              "properties": {
+                "initial": {
+                  "type": "string"
+                },
+                "selected": {
+                  "type": "string"
+                },
+                "restored": {
+                  "type": "string"
+                },
+                "draws": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "selected",
+                    "restored"
+                  ],
+                  "properties": {
+                    "selected": {
+                      "type": "string"
+                    },
+                    "restored": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "faults": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "failedRequests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "error": {
+          "type": "string"
+        },
+        "pane": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "errors",
+            "overviewButton",
+            "windows"
+          ],
+          "properties": {
+            "errors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "overviewButton": {
+              "type": "boolean"
+            },
+            "windows": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "locale": {
+          "$ref": "#/definitions/Locale"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "texts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unnamed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "RemedyEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before",
+        "after",
+        "undo",
+        "revisions",
+        "actions",
+        "faults",
+        "failedRequests"
+      ],
+      "properties": {
+        "before": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "percent",
+            "status"
+          ],
+          "properties": {
+            "percent": {
+              "type": "number"
+            },
+            "status": {
+              "type": "string"
+            }
+          }
+        },
+        "after": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "percent",
+            "status"
+          ],
+          "properties": {
+            "percent": {
+              "type": "number"
+            },
+            "status": {
+              "type": "string"
+            }
+          }
+        },
+        "undo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "percent",
+            "status"
+          ],
+          "properties": {
+            "percent": {
+              "type": "number"
+            },
+            "status": {
+              "type": "string"
+            }
+          }
+        },
+        "revisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "actions": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "applied",
+              "refused"
+            ]
+          }
+        },
+        "faults": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "failedRequests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "Route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "checks",
+        "minimumWindows",
+        "picker",
+        "shared"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "din4108",
+            "din16798",
+            "din18599",
+            "en1990",
+            "en1991",
+            "en1992",
+            "en1993",
+            "en1994",
+            "en1995",
+            "en1996",
+            "en1997",
+            "en1998",
+            "en1999",
+            "iso16757",
+            "vdi3805"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 7,
+          "items": {
+            "enum": [
+              "route-loads",
+              "canvas-draws",
+              "picker-roundtrip",
+              "archive-receipts",
+              "zero-faults",
+              "pane",
+              "locale"
+            ]
+          }
+        },
+        "minimumWindows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "picker": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "geometryAlternative",
+            "curatedLabel"
+          ],
+          "properties": {
+            "geometryAlternative": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "curatedLabel": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "shared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Remedy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "fixtureOption",
+        "checkId",
+        "anchorPattern",
+        "applyPattern",
+        "failPattern",
+        "passPattern",
+        "limitPercent",
+        "actions"
+      ],
+      "properties": {
+        "id": {
+          "const": "en1992"
+        },
+        "fixtureOption": {
+          "type": "string"
+        },
+        "checkId": {
+          "type": "string"
+        },
+        "anchorPattern": {
+          "type": "string"
+        },
+        "applyPattern": {
+          "type": "string"
+        },
+        "failPattern": {
+          "type": "string"
+        },
+        "passPattern": {
+          "type": "string"
+        },
+        "limitPercent": {
+          "type": "number"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "evidence",
+        "failed"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/definitions/Evidence"
+        },
+        "failed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "route-loads",
+              "canvas-draws",
+              "picker-roundtrip",
+              "archive-receipts",
+              "zero-faults",
+              "pane",
+              "locale"
+            ]
+          }
+        },
+        "english": {
+          "$ref": "#/definitions/Evidence"
+        }
+      }
+    },
+    "RemedyVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "evidence",
+        "failed"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/definitions/RemedyEvidence"
+        },
+        "failed": {
+          "type": "array",
+          "items": {
+            "const": "remedy-apply-undo"
+          }
+        }
+      }
+    },
+    "Table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "routes",
+        "remedy",
+        "verdicts",
+        "remedyVerdicts",
+        "locales"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "routes": {
+          "type": "array",
+          "minItems": 15,
+          "maxItems": 15,
+          "items": {
+            "$ref": "#/definitions/Route"
+          }
+        },
+        "remedy": {
+          "$ref": "#/definitions/Remedy"
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Verdict"
+          }
+        },
+        "remedyVerdicts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/RemedyVerdict"
+          }
+        },
+        "locales": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/definitions/Locale"
+          }
+        }
+      }
+    },
+    "Locale": {
+      "enum": [
+        "en",
+        "de"
+      ]
+    }
+  }
+}

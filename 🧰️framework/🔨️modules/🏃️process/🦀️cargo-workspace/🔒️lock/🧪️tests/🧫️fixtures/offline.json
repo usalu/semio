@@ -1,0 +1,1 @@
+{"version":1,"crate":"serde_json","stderr":"error: no matching package named `serde_json` found\nlocation searched: crates.io index\n","command":"repo run workspace:deps-cargo","obsolete":"repo dependencies sync --all","target":"deps-cargo"}

@@ -54,10 +54,12 @@ fn requests_are_validated_and_clamped() {
 
 #[test]
 fn every_declared_metric_is_in_the_catalogue_with_both_languages() {
-    let mut ids: Vec<String> = overview_ids().into_values().collect();
-    for (_, label, metrics) in group_table() {
-        assert!(label.contains_key("en") && label.contains_key("de"));
-        ids.extend(metrics);
+    assert!(std::ptr::eq(overview_ids(), overview_ids()));
+    assert!(std::ptr::eq(group_table(), group_table()));
+    let mut ids: Vec<String> = overview_ids().values().cloned().collect();
+    for group in group_table() {
+        assert!(group.label.contains_key("en") && group.label.contains_key("de"));
+        ids.extend(group.metrics.iter().cloned());
     }
     for id in ids {
         assert!(metric_unit(&id).is_some(), "{id} is not in the metrics catalogue");
@@ -204,6 +206,30 @@ fn a_ready_origin_without_rings_falls_back_to_its_memory_record() {
 }
 
 #[test]
+fn memory_fallback_refreshes_as_records_appear_change_and_disappear() {
+    let origins = scratch("remembered-memory");
+    let worker = origins.join("worker");
+    std::fs::create_dir_all(&worker).unwrap();
+    let mut reader = Reader::default();
+    let ask = request(Range::Hour1, 16, None);
+    let cases: serde_json::Value = serde_json::from_str(include_str!("memory-refresh.json")).unwrap();
+    for (index, case) in cases.as_array().unwrap().iter().enumerate() {
+        let path = worker.join("memory.json");
+        if !case["record"].is_null() {
+            std::fs::write(path, serde_json::to_vec(&case["record"]).unwrap()).unwrap();
+        } else if path.exists() {
+            std::fs::remove_file(path).unwrap();
+        }
+        let now = AT + index as u64;
+        let actual = read_snapshot_with(&mut reader, Some(&origins), &ask, now);
+        assert_eq!(actual, read_snapshot(Some(&origins), &ask, now));
+        assert_eq!(actual.rows[0].memory, case["percent"].as_f64());
+        assert_eq!(reader.metric_read_ms("worker"), Some(AT));
+    }
+    std::fs::remove_dir_all(origins).unwrap();
+}
+
+#[test]
 fn a_torn_readiness_file_leaves_verified_readiness_without_metrics() {
     let origins = scratch("torn");
     std::fs::create_dir_all(origins.join("g1-m06/metrics")).unwrap();
@@ -225,6 +251,16 @@ fn folding_keeps_min_max_weighted_mean_and_last_and_leaves_gaps_out() {
     assert_eq!(columns.len(), 2);
     assert_eq!(columns[0], [0.0, 2000.0, 0.0, 9.0, 3.0, 2.0]);
     assert_eq!(columns[1], [4000.0, 2000.0, 7.0, 7.0, 7.0, 7.0]);
+}
+
+#[test]
+fn folding_overlapping_and_unsorted_buckets_matches_the_portable_vectors() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("fold-columns.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let rows: Vec<_> = case["rows"].as_array().unwrap().iter().map(|r| bucket(r[0].as_u64().unwrap(), r[1].as_u64().unwrap(), 0, r[2].as_f64().unwrap())).collect();
+        let wanted: Vec<[f64; 6]> = serde_json::from_value(case["points"].clone()).unwrap();
+        assert_eq!(fold_columns(&rows, 0, case["to"].as_u64().unwrap(), case["columns"].as_u64().unwrap() as usize), wanted);
+    }
 }
 
 #[test]
@@ -300,11 +336,39 @@ fn a_metric_the_platform_cannot_measure_is_an_unsupported_series_not_a_gap() {
 fn an_overview_metric_unsupported_on_the_platform_is_listed_and_never_read() {
     let origins = scratch("unsupported-overview");
     copy_origin("g1-m01", &origins, "g1-m01", "linux");
-    let mut catalogue_probe = overview_ids();
+    let mut catalogue_probe = overview_ids().clone();
     catalogue_probe.retain(|_, id| !metric_supported(id, "linux"));
     assert!(catalogue_probe.is_empty(), "the overview of today reads only metrics every platform has: {catalogue_probe:?}");
     let snapshot = read_snapshot(Some(&origins), &request(Range::Hour1, 16, None), AT);
     assert!(snapshot.rows[0].unsupported.is_empty() && snapshot.rows[0].cpu.is_some());
+}
+
+#[test]
+fn separate_record_updates_reuse_the_metric_window_and_match_a_cold_read() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("row-refresh.json")).unwrap();
+    let origins = scratch("record-refresh");
+    copy_origin("g1-m01", &origins, "worker", "macos");
+    let mut reader = Reader::default();
+    let ask = request(Range::Hour1, 16, None);
+    read_snapshot_with(&mut reader, Some(&origins), &ask, AT);
+    for (index, case) in cases.as_array().unwrap().iter().enumerate() {
+        let path = origins.join("worker").join(case["file"].as_str().unwrap());
+        if case["remove"] == true {
+            std::fs::remove_file(path).unwrap();
+        } else {
+            std::fs::write(path, serde_json::to_vec(&case["record"]).unwrap()).unwrap();
+        }
+        let now = AT + index as u64 + 1;
+        let actual = read_snapshot_with(&mut reader, Some(&origins), &ask, now);
+        assert_eq!(actual, read_snapshot(Some(&origins), &ask, now));
+        assert_eq!(serde_json::json!(actual.rows[0].host_name), case["host"]);
+        assert_eq!(serde_json::json!(actual.rows[0].duplicates), case["duplicates"]);
+        assert_eq!(reader.metric_read_ms("worker") == Some(now), case["ringsRead"].as_bool().unwrap());
+    }
+    let now = AT + cases.as_array().unwrap().len() as u64 + Policy::get().remember_ms + 1;
+    read_snapshot_with(&mut reader, Some(&origins), &ask, now);
+    assert_eq!(reader.metric_read_ms("worker"), Some(now));
+    std::fs::remove_dir_all(origins).unwrap();
 }
 
 #[test]
@@ -378,7 +442,7 @@ fn live_overhead() {
             text += &format!("| {} | {label} | {rows} | {bytes} | {cold:.1} | {cpu:.1} | {wall:.1} | {} s | {:.2} | {:.0} |\n", range.id(), refresh / 1000.0, cpu / refresh * 100.0, bytes as f64 / refresh * 1000.0);
         }
     }
-    let names: Vec<String> = overview_ids().into_values().filter(|id| !id.starts_with("exec.queue") && id != "exec.offload.in").collect();
+    let names: Vec<String> = overview_ids().values().cloned().filter(|id| !id.starts_with("exec.queue") && id != "exec.offload.in").collect();
     let dirs: Vec<PathBuf> = std::fs::read_dir(&origins).unwrap().flatten().map(|entry| entry.path().join("metrics")).filter(|path| path.is_dir()).collect();
     let to = now() / 1000 * 1000;
     let mut phase = |label: &str, body: &dyn Fn()| { body(); let (before, started) = (cpu_ms(), std::time::Instant::now()); for _ in 0..20 { body(); } text += &format!("\nphase {label}: wall {:.1} ms, CPU {:.1} ms per refresh ({} origins)", started.elapsed().as_secs_f64() * 50.0, (cpu_ms() - before) / 20.0, dirs.len()); };
@@ -387,6 +451,41 @@ fn live_overhead() {
     phase("raw reader 1 h, 10 overview ids", &|| for dir in &dirs { let _ = semio_framework_process_metrics::read_series(dir, to - 3_600_000, to, Some(&names)); });
     match std::env::var("FLEET_LIVE_OUT") { Ok(directory) => { std::fs::create_dir_all(&directory).unwrap(); std::fs::write(PathBuf::from(directory).join("overhead.md"), &text).unwrap(); } Err(_) => {} }
     println!("{text}");
+}
+
+#[test]
+fn the_preview_requires_a_physical_worker_record() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("preview-record.json")).unwrap();
+    let source = scratch("preview-record");
+    let origin = fixture["origin"].as_str().unwrap();
+    let worker = source.join(origin);
+    std::fs::create_dir(&worker).unwrap();
+    let path = worker.join("ready.json");
+    let target = source.join("publication.json");
+    let bytes = fixture["record"].to_string();
+    std::fs::write(&target, &bytes).unwrap();
+    for step in fixture["steps"].as_array().unwrap() {
+        match step["kind"].as_str().unwrap() {
+            "regular" => std::fs::write(&path, &bytes).unwrap(),
+            "directory" => std::fs::create_dir(&path).unwrap(),
+            "linked" => {
+                #[cfg(unix)]
+                std::os::unix::fs::symlink(&target, &path).unwrap();
+                #[cfg(windows)]
+                if let Err(error) = std::os::windows::fs::symlink_file(&target, &path) {
+                    if error.raw_os_error() == Some(1314) { continue; }
+                    panic!("{error}");
+                }
+            }
+            unknown => panic!("{unknown}"),
+        }
+        let mut observed = false;
+        read_snapshot_with_control(&mut Reader::default(), Some(&source), &request(Range::Minutes5, 16, None), AT,
+            &std::sync::atomic::AtomicBool::new(false), Some(&mut |snapshot| observed |= snapshot.row(origin).is_some()));
+        assert_eq!(observed, step["preview"].as_bool().unwrap(), "{step}");
+        if path.is_dir() { std::fs::remove_dir(&path).unwrap(); } else { std::fs::remove_file(&path).unwrap(); }
+    }
+    std::fs::remove_dir_all(source).unwrap();
 }
 
 #[test]
@@ -475,4 +574,25 @@ fn the_selected_worker_reports_its_stage_journal_and_updates_without_reopening()
     let diagnostics = missing.detail.as_ref().unwrap().readiness.as_ref().unwrap();
     assert!(diagnostics.recent.is_none() && diagnostics.refusal.is_some());
     std::fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn origin_census_cancels_between_entries_and_returns_no_partial_names() {
+    use std::cell::Cell;
+    use std::io::ErrorKind;
+    let case: serde_json::Value = serde_json::from_str(include_str!("origin-census.json")).unwrap();
+    let root = scratch("cancel-census");
+    for name in case["directories"].as_array().unwrap() { std::fs::create_dir(root.join(name.as_str().unwrap())).unwrap(); }
+    for name in case["files"].as_array().unwrap() { std::fs::write(root.join(name.as_str().unwrap()), []).unwrap(); }
+    let inspected = Cell::new(0);
+    let cancel_after = case["cancelAfter"].as_u64().unwrap();
+    let answer = super::store::origin_names_until(&root, usize::MAX, |_| { inspected.set(inspected.get()+1); true }, || inspected.get() >= cancel_after);
+    assert_eq!(answer.unwrap_err().kind(), ErrorKind::Interrupted);
+    assert_eq!(inspected.get(), cancel_after);
+    let (names, complete) = super::store::origin_names(&root, usize::MAX, |_| true).unwrap();
+    assert!(complete);
+    assert_eq!(serde_json::json!(names), case["expected"]);
+    std::fs::remove_dir_all(&root).unwrap();
+    let answer = super::store::origin_names_until(&root, usize::MAX, |_| true, || true);
+    assert_eq!(answer.unwrap_err().kind(), ErrorKind::Interrupted);
 }

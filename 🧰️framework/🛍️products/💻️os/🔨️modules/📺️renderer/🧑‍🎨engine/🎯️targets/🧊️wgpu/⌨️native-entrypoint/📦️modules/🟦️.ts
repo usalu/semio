@@ -1,4 +1,5 @@
 import {readComponentSourceVerdictV1} from "../../../../../../🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+import {staleComponentPolicyV1} from "../../../../../../🧑‍💻dev/♻️activation/🟦️.ts";
 import {withPlaygroundSessionV1} from "../../../../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts";
 import {withArtifactDescriptorSlotV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🟦️.ts";
 import nativeSchema from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/🧬️schema/🔣️json/🟦️.ts";
@@ -27,7 +28,7 @@ export function nativeRuntimeDirectory(workspace:string,variant:string,mode:stri
 }
 function actual(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl){requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual Native product workspace required");return authority.original.buildMode;}
 async function verifyModel(root:string,pluginId:string,mode:"prototype"|"release",control:ResourceLeaseControl,sourceRoot:string){
- const verdict=readComponentSourceVerdictV1(root,sourceRoot);if(verdict.kind!=="current")throw Error("Native model source evidence is "+verdict.kind);
+ const verdict=readComponentSourceVerdictV1(root,sourceRoot);if(verdict.kind==="stale"&&staleComponentPolicyV1(process.env)==="serve")console.warn("Native model "+pluginId+" serves stale source evidence by SEMIO_DEV_STALE_COMPONENT_POLICY=serve");else if(verdict.kind!=="current")throw Error("Native model source evidence is "+verdict.kind);
  const expectedHeader=Buffer.from(nativeSchema.definitions.Policy.const.componentHeader),header=await readArtifactPrefixV1(join(root,names.component),expectedHeader.length,policy.maximumOutputBytes,control.signal);if(!Buffer.from(header).equals(expectedHeader))throw Error("Actual component-model Wasm required");const json=await readArtifactBytesV1(join(root,names.descriptor),CATALOG_DESCRIPTOR_MAX_BYTES,control.signal),pack=await readArtifactBytesV1(join(root,names.descriptorPack),CATALOG_DESCRIPTOR_MAX_BYTES,control.signal),receipt=parseComponentReceiptV1(new TextDecoder("utf-8",{fatal:true}).decode(await readArtifactBytesV1(join(root,names.receipt),COMPONENT_RECEIPT_MAX_BYTES,control.signal))),pair=verifySemanticDescriptorPairBytesV1(json,pack),wasm=join(root,names.component),digest=await fileDigest(wasm,control.signal),size=(await lstat(wasm)).size;
  if(pair.pluginId!==pluginId||pair.packageId!==receipt.packageId||receipt.profile!==mode||!componentReceiptBindsV1(receipt,{profile:mode,pluginId,packageId:pair.packageId,wasmSha256:digest,semanticDescriptorSha256:pair.semanticSha256})||receipt.wasmBytes!==size)throw Error("Actual model bytes, descriptor and receipt must agree");return digest;
 }

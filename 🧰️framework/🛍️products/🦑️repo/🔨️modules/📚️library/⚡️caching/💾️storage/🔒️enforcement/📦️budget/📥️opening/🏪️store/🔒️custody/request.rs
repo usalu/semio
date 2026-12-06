@@ -214,3 +214,53 @@ pub(crate) fn read_budgeted_repository_charge<R>(budget: &semio_framework_repo_c
         Ok(result)
     })
 }
+
+pub(crate) fn read_compiler_partition<R>(budget_root:&Path,backend:GraphStoreBackend,deadline:Instant,
+    cancelled:&dyn Fn()->bool,progress:&dyn Fn(&str),
+    body:impl FnOnce(&semio_framework_filesystem_workspace::Workspace,&dyn Fn()->bool)->Result<R,GraphReservationError>
+)->Result<R,GraphReservationError>{
+    use GraphReservationError::{Cancelled,Changed,Invalid,Unavailable};
+    use semio_framework_filesystem_workspace::Workspace;
+    let cancelled=||cancelled()||Instant::now()>=deadline;
+    let budget=Workspace::new(budget_root).map_err(crate::observation_error)?;
+    let partition=|selected:&str|{
+        let (_,directory)=semio_framework_repo_cache_budget::RepositoryBudget::image_directories().find(|(id,_)|*id==selected).ok_or(Invalid)?;
+        let relative=directory.strip_prefix(".cache/b/").ok_or(Invalid)?;
+        let path=format!("{relative}/image.json");
+        let facts=budget.entry_facts(&path,&cancelled).map_err(crate::observation_error)?.ok_or(Unavailable)?;
+        let bytes=crate::reservation::read(&budget,&path,4096,&facts,&cancelled)?;
+        let text=std::str::from_utf8(&bytes).map_err(|_|Invalid)?;
+        let receipt=semio_framework_schema_validator::parse_bounded_buffer(text,
+            semio_framework_schema_validator::JsonBufferBounds::for_bytes(4096),&cancelled).map_err(|_|if cancelled(){Cancelled}else{Invalid})?;
+        let filesystem=receipt["filesystemBytes"].as_u64().ok_or(Invalid)?;
+        let ceiling=receipt["maximumPhysicalBytes"].as_u64().ok_or(Invalid)?;
+        Ok::<_,GraphReservationError>((budget_root.join(relative),filesystem,ceiling,path,facts))
+    };
+    let (lease,lease_size,lease_ceiling,lease_receipt,lease_facts)=partition("leases")?;
+    let (rust,rust_size,rust_ceiling,rust_receipt,rust_facts)=partition("rust")?;
+    let control=budget_root.join("c");
+    let lease=LeaseNamespaceRequest{backend,image:&lease,control_directory:&control,filesystem_bytes:lease_size,capacity_bytes:lease_ceiling};
+    let checked=||{
+        for (path,expected) in [(&lease_receipt,&lease_facts),(&rust_receipt,&rust_facts)]{
+            if budget.entry_facts(path,&cancelled).map_err(crate::observation_error)?.as_ref()!=Some(expected){return Err(Changed);}
+        }
+        Ok(())
+    };
+    lease.read(deadline,&cancelled,progress,|namespace|{
+        let keys=GraphStoreLeaseKeys::for_image(&rust)?;
+        let queue=Queue {directory:namespace,owner:format!("compiler-{}",SERIAL.fetch_add(1,Ordering::Relaxed)),cancelled:&cancelled,progress};
+        with_namespace_identity(namespace,&cancelled,||queue.with_read(keys.image(),|image|queue.with_read(keys.mapping(),|mapping|{
+            let grants=keys.bind(namespace,image,mapping)?;
+            progress("compiler-held-mapping");
+            let attachment=backend.observe(&grants,rust_size,rust_ceiling,deadline,&cancelled)?;
+            progress("compiler-attached-volume");
+            checked()?;
+            let anchor=Workspace::new(attachment.root()).map_err(crate::observation_error)?;
+            let value=body(&anchor,&cancelled)?;
+            attachment.recheck(&cancelled)?;
+            grants.recheck()?;
+            checked()?;
+            Ok(value)
+        })))
+    })
+}

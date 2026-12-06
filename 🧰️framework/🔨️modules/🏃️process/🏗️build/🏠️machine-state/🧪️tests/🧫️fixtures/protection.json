@@ -1,0 +1,30 @@
+{
+ "home": "/Users/ada",
+ "cases": [
+  {"platform": "darwin", "path": "/Users/ada/Documents/semio", "protected": true},
+  {"platform": "darwin", "path": "/Users/ada/Documents", "protected": true},
+  {"platform": "darwin", "path": "/Users/ada/documents/semio/.cache", "protected": true},
+  {"platform": "darwin", "path": "/Users/ada/Desktop/work/tree", "protected": true},
+  {"platform": "darwin", "path": "/Users/ada/Downloads/x", "protected": true},
+  {"platform": "darwin", "path": "/Users/ada/Library/Mobile Documents/com~apple~CloudDocs/semio", "protected": true},
+  {"platform": "darwin", "path": "/Users/ada/Library/CloudStorage/Dropbox/semio", "protected": true},
+  {"platform": "darwin", "path": "/Volumes/Backup/semio", "protected": true},
+  {"platform": "darwin", "path": "/Users/ada/Documentsx/semio", "protected": false},
+  {"platform": "darwin", "path": "/Users/ada/.l/hpilot", "protected": false},
+  {"platform": "darwin", "path": "/Users/ada/Library/Caches/semio/state/ab12cd34", "protected": false},
+  {"platform": "darwin", "path": "/Users/ada/dev/Documents/semio", "protected": false},
+  {"platform": "darwin", "path": "/private/tmp/work", "protected": false},
+  {"platform": "linux", "path": "/Users/ada/Documents/semio", "protected": false},
+  {"platform": "linux", "path": "/Volumes/Backup/semio", "protected": false},
+  {"platform": "win32", "path": "C:/Users/ada/Documents/semio", "protected": false}
+ ],
+ "default": {"root": "/Users/ada/Documents/semio", "platform": "darwin", "prefix": "/Users/ada/Library/Caches/semio/state/", "hashCharacters": 8},
+ "unprotectedDefault": {"root": "/Users/ada/dev/semio", "platform": "darwin"},
+ "provisioned": [
+  {"directories": [], "files": [], "provisioned": false},
+  {"directories": [".cache"], "files": [], "provisioned": false},
+  {"directories": [".cache/b"], "files": [], "provisioned": true},
+  {"directories": [".cache"], "files": [".cache/b"], "provisioned": false},
+  {"directories": [".cache/c"], "files": [], "provisioned": false}
+ ]
+}

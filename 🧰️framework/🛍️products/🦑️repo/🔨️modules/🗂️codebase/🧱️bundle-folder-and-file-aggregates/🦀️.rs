@@ -31,7 +31,7 @@ impl<'a> CodebaseContext<'a> {
                 continue;
             }
             *file_counts.entry(bundle_name.clone()).or_default() += 1;
-            let folder = normalize_path(&dir_of(file));
+            let folder = dir_of(file).into_owned();
             if folder != "." {
                 folder_sets.entry(bundle_name.clone()).or_default().insert(folder);
             }
@@ -93,7 +93,7 @@ impl<'a> CodebaseContext<'a> {
         let mut breach_counts: BTreeMap<String, i64> = BTreeMap::new();
 
         for file in &self.files {
-            let folder = normalize_path(&dir_of(file));
+            let folder = dir_of(file).into_owned();
             if folder == "." {
                 continue;
             }
@@ -108,7 +108,7 @@ impl<'a> CodebaseContext<'a> {
             if file_path.is_empty() {
                 continue;
             }
-            let folder = normalize_path(&dir_of(&file_path));
+            let folder = dir_of(&file_path).into_owned();
             if folder != "." {
                 *breach_counts.entry(folder).or_default() += 1;
             }
@@ -120,7 +120,7 @@ impl<'a> CodebaseContext<'a> {
                 id: self.codebase.build_folder_id(folder),
                 path: folder.clone(),
                 uri: self.codebase.file_uri(folder),
-                name: base_of(folder),
+                name: base_of(folder).to_owned(),
                 parent_id: match dir_of(folder) {
                     parent if parent != "." && !parent.is_empty() => Some(self.codebase.build_folder_id(&parent)),
                     _ => None,

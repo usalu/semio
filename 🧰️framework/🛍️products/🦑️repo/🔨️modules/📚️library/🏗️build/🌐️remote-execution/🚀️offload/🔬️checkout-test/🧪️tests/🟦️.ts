@@ -1,3 +1,4 @@
+import immediateRevision from "./zero-wait-revision.json" with {type:"json"};
 import {afterEach,expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
@@ -16,12 +17,15 @@ import type {OffloadSessionV1} from "../../🟦️.ts";
 import type {executeOffloadV1} from "../../🔌️client/🟦️.ts";
 import type {TestFileNeedsOutcomeV1} from "../../../../🔬️test-file/🧰️needs/🟦️.ts";
 import {checkoutTestFaultOfV1,checkoutTestUnmetOfV1,followCheckoutTestChunksV1,offloadCheckoutTestV1} from "../🔌️client/🟦️.ts";
+import {openNativeCheckoutOutputV1} from "../🌊️stream/🟦️.ts";
 import {checkoutTestGateV1,checkoutTestLoadPerCoreV1,checkoutTestLoadVerdictV1,readCheckoutTestMeasuresV1,recordCheckoutTestMeasureV1} from "../🚦️gate/🟦️.ts";
 import {checkoutTestForwardedV1,CHECKOUT_TEST_POLICY_V1,checkoutTestBothV1,checkoutTestCoversV1,checkoutTestModeV1,checkoutTestPathIsV1,checkoutTestPlatformV1,checkoutTestProblemV1,checkoutTestTextV1,validateCheckoutTestActionV1,checkoutTestChunkKeyV1,decodeCheckoutTestChunkV1,encodeCheckoutTestChunkV1,type CheckoutTestChunkV1,type CheckoutTestCutV1} from "../📐️policy/🟦️.ts";
 import {awaitCheckoutRevisionV1,fleetCheckoutReplicaV1,type CheckoutTestReplicaV1} from "../🧭️replica/🟦️.ts";
 import {checkoutTestFaultV1,createCheckoutTestChunkWriterV1,createCheckoutTestsV1,type CheckoutTestOverlayPortV1} from "../👷️worker/🟦️.ts";
 import {checkoutTestOverlayInputV1,type CheckoutTestOverlayEntryV1,type CheckoutTestUnmetV1} from "../📐️policy/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import streamSession from "../🌊️stream/🧬️session.json" with {type:"json"};
+import offsetAckSchema from "./🌊️stream/offset-ack.schema.json" with {type:"json"};
 import observationCases from "./replica-observation.json" with {type:"json"};
 import vectors from "./🔣️.json" with {type:"json"};
 
@@ -50,6 +54,7 @@ const python=(input:unknown):{cover:{covered:boolean;behind:string[]}[];path:boo
 
 const cut=(segment:number,bytes:number):CheckoutTestCutV1=>({"g1-m01":{segment,bytes}});
 const replica=(own:Partial<CheckoutTestReplicaV1>&{origin:string}):CheckoutTestReplicaV1=>({cut:async()=>cut(2,50),ready:async()=>({ready:true,detail:"ready"}),digest:()=>sha("file"),...own});
+const singleObservation={waitMilliseconds:1000,pollMilliseconds:1001};
 
 test("the policy satisfies its closed schema under the in-repo validator and under Ajv, and both reject the same mutations",()=>{
  const check=validator("Policy");
@@ -159,6 +164,17 @@ test("an action is accepted only as the bare program: no arguments, environment,
  }
 });
 
+test("zero revision wait observes the current cut exactly once without polling",async()=>{
+ for(const row of immediateRevision){
+  let reads=0;
+  const local=replica({origin:"g1-test",cut:async()=>{reads++;return row.bytes===null?undefined:cut(1,row.bytes);}});
+  const found=await awaitCheckoutRevisionV1({replica:local,need:cut(1,10),file:"f.ts",fileSha256:sha("file"),waitMilliseconds:0,
+   sleep:async()=>{throw Error("unexpected poll");}});
+  expect<unknown>(found).toEqual(row.expected);
+  expect(reads).toBe(1);
+ }
+});
+
 test("a replica is awaited until it holds the cut and the file of the requester, and is never guessed",async()=>{
  let polls=0,clock=0;
  const sleep=async(milliseconds:number)=>{clock+=milliseconds;},now=()=>clock;
@@ -181,7 +197,7 @@ test("a replica is awaited until it holds the cut and the file of the requester,
 const request=(extra:object={})=>new TextEncoder().encode(JSON.stringify({version:1,nonce:"1".repeat(32),file:"a/b.ts",fileSha256:sha("file"),cut:cut(2,40),language:"de",budgetSeconds:60,...extra}));
 
 test("a worker runs a request only on a Ready machine whose replica holds the revision: not Ready, behind, a different file, an unreadable request and a path out of the checkout are each answered, never run",async()=>{
- const tests=(own:Partial<CheckoutTestReplicaV1>,wait=0)=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06",...own}),repo:"/bin/repo",environment:{PATH:"/bin",KEEP:"1",DROP:undefined},waitMilliseconds:wait,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})()}),signal=new AbortController().signal;
+ const tests=(own:Partial<CheckoutTestReplicaV1>)=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06",...own}),repo:"/bin/repo",environment:{PATH:"/bin",KEEP:"1",DROP:undefined},...singleObservation}),signal=new AbortController().signal;
  expect(tests({}).properties).toEqual([{name:CHECKOUT_TEST_POLICY_V1.property.format,value:CHECKOUT_TEST_POLICY_V1.property.formatValue}]);
  const ready=await tests({}).begin(request(),signal);
  expect(ready.kind).toBe("run");
@@ -229,10 +245,10 @@ const RESULT=(file:string,failed:boolean)=>JSON.stringify({version:1,status:fail
 const program=(file:string,body:string)=>[process.execPath,"-e",`const file=${JSON.stringify(file)};${body}`];
 const PASS_OR_FAIL=(file:string):readonly string[]=>program(file,`process.stderr.write('progress '+file+' offload='+process.env.SEMIO_TEST_FILE_OFFLOAD+' language='+process.env.SEMIO_LANGUAGE+'\\n');process.stdout.write('bun test v1.4.2\\n');require('fs').writeFileSync(process.env.SEMIO_TEST_FILE_RESULT,${JSON.stringify(RESULT(file,file.includes('fail')))});process.exit(${file.includes('fail')?1:0});`);
 
-function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Partial<CheckoutTestReplicaV1>;argv?:(repo:string,file:string)=>readonly string[];actions?:"any"|"none";mount?:boolean;wait?:number;peers?:readonly string[];spread?:string;busyFor?:number;timeoutSeconds?:number;needsFor?:Readonly<Record<string,()=>Promise<TestFileNeedsOutcomeV1>>>;others?:Readonly<Record<string,Partial<CheckoutTestReplicaV1>>>}>={}){
+function fixture(input:Readonly<{overlay?:CheckoutTestOverlayPortV1;worker?:Partial<CheckoutTestReplicaV1>;argv?:(repo:string,file:string)=>readonly string[];actions?:"any"|"none";mount?:boolean;peers?:readonly string[];spread?:string;busyFor?:number;timeoutSeconds?:number;needsFor?:Readonly<Record<string,()=>Promise<TestFileNeedsOutcomeV1>>>;others?:Readonly<Record<string,Partial<CheckoutTestReplicaV1>>>}>={}){
  const verdicts=temporary(),memory=new Memory(),log:{properties:readonly {name:string;value:string}[];stage:string[];actions:string[];pins:(string|undefined)[];pauses:number[]}={properties:[],stage:[],actions:[],pins:[],pauses:[]},directory=temporary(),root=temporary();
  const requester=replica({origin:"g1-server",cut:async()=>cut(2,50),digest:()=>sha("file"),...input.peers===undefined?{}:{peers:async()=>input.peers!}}),worker=replica({origin:"g1-m06",cut:async()=>cut(2,60),...input.worker});
- const build=(own:CheckoutTestReplicaV1)=>createCheckoutTestsV1({root,replica:own,repo:process.execPath,environment:{...process.env},argv:input.argv??((_,file)=>PASS_OR_FAIL(file)),waitMilliseconds:input.wait??0,pollMilliseconds:1,scratch:verdicts,sleep:async()=>{},...input.overlay?{overlay:input.overlay}:{},...input.needsFor?.[own.origin]===undefined?{}:{needs:input.needsFor[own.origin]!}}),tests=build(worker),machines:Record<string,ReturnType<typeof build>>={"g1-m06":tests,...Object.fromEntries(Object.entries(input.others??{}).map(([origin,overrides])=>[origin,build(replica({origin,cut:async()=>cut(2,60),...overrides}))]))};
+ const build=(own:CheckoutTestReplicaV1)=>createCheckoutTestsV1({root,replica:own,repo:process.execPath,environment:{...process.env},argv:input.argv??((_,file)=>PASS_OR_FAIL(file)),...singleObservation,scratch:verdicts,...input.overlay?{overlay:input.overlay}:{},...input.needsFor?.[own.origin]===undefined?{}:{needs:input.needsFor[own.origin]!}}),tests=build(worker),machines:Record<string,ReturnType<typeof build>>={"g1-m06":tests,...Object.fromEntries(Object.entries(input.others??{}).map(([origin,overrides])=>[origin,build(replica({origin,cut:async()=>cut(2,60),...overrides}))]))};
  const execute=(async(call:Parameters<typeof executeOffloadV1>[0])=>{
   const actionBytes=memory.blobs.get(call.action.hash)!,action=decodeProtobufV1(REAPI_V1.action,actionBytes) as {platform:{properties:{name:string;value:string}[]}};
   log.properties=action.platform.properties;log.actions.push(call.action.hash);
@@ -525,7 +541,7 @@ const SLOW=(file:string,milliseconds=1500):readonly string[]=>program(file,`proc
 
 test("H44: a running test file shows its output live: the first line arrives long before the file ends, live text and the remainder add up to the whole output, and a store that refuses the pieces only means the output comes at the end",async()=>{
  const {ask}=fixture({argv:(_,file)=>SLOW(file,3000)}),received:{text:string;origin:string;at:number}[]=[],start=Date.now();
- const done=await ask("a/slow.ts",{onOutput:(text,origin)=>{received.push({text,origin,at:Date.now()});}});
+ const done=await ask("a/slow.ts",{environment:fleetOutputActor?{SEMIO_FLEET_NATIVE_READER:fleetOutputActor,SEMIO_TOOL_REPO:fleetOutputActor}:{},onOutput:(text,origin)=>{received.push({text,origin,at:Date.now()});}});
  const end=Date.now();
  expect(done.kind).toBe("done");
  if(done.kind==="done"){
@@ -571,7 +587,7 @@ const overlayRequest=(kind:"typecheck"|"tests",entries:readonly object[]=OVERLAY
 test("a worker builds the overlay of a changeset delta only on a replica that holds every base, refuses a mismatch with a typed bilingual fault, and runs the gate in the overlay",async()=>{
  const held:Record<string,string|undefined>={"x/a.ts":sha("old"),"x/gone.ts":sha("g")},built:string[]=[],disposed:string[]=[],signal=new AbortController().signal;
  const port:CheckoutTestOverlayPortV1=async asked=>{built.push(asked.entries.map(row=>row.path).join(","));return{directory:"/overlay/"+asked.nonce.slice(0,4),dispose:()=>{disposed.push(asked.nonce);}};};
- const make=(overlay:CheckoutTestOverlayPortV1|null=port)=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06",digest:file=>held[file]}),repo:"/bin/repo",environment:{PATH:"/bin"},waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),...overlay?{overlay}:{}});
+ const make=(overlay:CheckoutTestOverlayPortV1|null=port)=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06",digest:file=>held[file]}),repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,...overlay?{overlay}:{}});
  const typecheck=await make().begin(overlayRequest("typecheck"),signal,async()=>new Uint8Array());
  expect(typecheck.kind).toBe("run");
  if(typecheck.kind==="run"){
@@ -603,7 +619,7 @@ test("a cargo gate runs `repo cargo` for the crates its manifests name in the wo
  const signal=new AbortController().signal,directory=temporary(),put=(path:string,text:string)=>{mkdirSync(dirname(join(directory,path)),{recursive:true});writeFileSync(join(directory,path),text);};
  put("Cargo.toml","[workspace]\nmembers=[]\n");put("hub/Cargo.toml","[workspace]\nmembers=[\"api\",\"core\"]\n");
  put("hub/api/Cargo.toml","[package]\nname=\"hubapi\"\nversion=\"0.1.0\"\n");put("hub/core/Cargo.toml","[package]\nname=\"hubcore\"\nversion=\"0.1.0\"\n");put("lone/Cargo.toml","[package]\nname=\"lone\"\nversion=\"0.1.0\"\n");
- const make=()=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06",digest:file=>({"hub/api/Cargo.toml":sha("old")} as Record<string,string|undefined>)[file]}),repo:"/bin/repo",environment:{PATH:"/bin"},waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{},now:(()=>{let at=0;return()=>at+=1;})(),overlay:async()=>({directory,dispose:()=>{}})});
+ const make=()=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06",digest:file=>({"hub/api/Cargo.toml":sha("old")} as Record<string,string|undefined>)[file]}),repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,overlay:async()=>({directory,dispose:()=>{}})});
  const ask=(paths:readonly string[])=>make().begin(request({overlay:{entries:[{path:"hub/api/Cargo.toml",op:"write",base:sha("old"),after:sha("new")}],gate:{kind:"cargo",paths}}}),signal,async()=>new Uint8Array());
  const run=await ask(["hub/api/Cargo.toml","hub/core/Cargo.toml"]);
  expect(run.kind).toBe("run");
@@ -637,7 +653,7 @@ test("a gate of a changeset goes through the scheduler: the delta travels as inp
  const {ask}=fixture({overlay:port,worker:{digest:file=>({"x/a.ts":sha("old"),"x/gone.ts":sha("g")} as Record<string,string|undefined>)[file]},argv:(_,file)=>program(file,"process.stdout.write('x/a.ts(1,1): error TS2322\\n');process.exit(1);")});
  const value={entries:OVERLAY_ENTRIES,gate:{kind:"typecheck" as const,paths:["x/a.ts"]}};
  const done=await ask("x/a.ts",{overlay:{value,bytes}});
- expect(done.kind).toBe("done");
+ expect(done.kind,JSON.stringify(done)).toBe("done");
  if(done.kind==="done"){expect(done.origin).toBe("g1-m06");expect(done.exitCode).toBe(1);expect(done.result).toMatchObject({kind:"typecheck",exitCode:1,tail:expect.stringContaining("TS2322")});}
  expect(reads).toEqual(["x/a.ts=new","x/new.ts=n2","disposed"]);
  const drift=fixture({overlay:port,worker:{digest:()=>sha("other")}}),refused=await drift.ask("x/a.ts",{overlay:{value,bytes}});
@@ -686,7 +702,8 @@ test("H159: the typed answer of a machine that lacks a need satisfies its closed
 
 test("the action declares the need of its file: the megabytes of its budget row, the class megabytes for a file nobody measured",async()=>{
  const sized=fixture(),plain=fixture();
- expect((await sized.ask("a/ok.ts",{needMegabytes:1400})).kind).toBe("done");
+ const outcome=await sized.ask("a/ok.ts",{needMegabytes:1400});
+ expect(outcome.kind,JSON.stringify(outcome)).toBe("done");
  expect(sized.log.properties).toContainEqual({name:"semio-peak-mb",value:"1400"});
  expect(sized.log.properties).toContainEqual({name:"semio-need-class",value:"test-file"});
  expect((await plain.ask("a/ok.ts")).kind).toBe("done");
@@ -715,15 +732,156 @@ test.skipIf(!process.env.SEMIO_TEST_FLEET_READER)("checkout selection reads the 
  for(const [name,platform,ready] of [["g1-self","windows",true],["g1-peer","windows",true],["g1-other","linux",true],["g1-busy","windows",false]] as const){
   const directory=join(store,"v1","origins",name);
   mkdirSync(directory,{recursive:true});
-  writeFileSync(join(directory,"ready.json"),JSON.stringify({origin:name,platform,ready,state:ready?"ready":"running",updatedMs:now,stage:"tools"}));
+  writeFileSync(join(directory,"ready.json"),JSON.stringify({version:1,origin:name,platform,ready,state:ready?"ready":"running",updatedMs:now,stage:"tools"}));
  }
  const view=fleetCheckoutReplicaV1(root,()=>now,process.env.SEMIO_TEST_FLEET_READER)!;
  expect(await view.ready()).toEqual({ready:true,detail:"ready"});
  expect(await view.peers!("win32-x64")).toEqual(["g1-peer"]);
  expect(await view.peers!("linux-x64")).toEqual(["g1-other"]);
+ expect(await view.peers!("win32-x64",undefined,"g1-peer")).toEqual(["g1-peer"]);
+ expect(await view.peers!("win32-x64",undefined,"g1-other")).toEqual([]);
+ expect(await view.peers!("win32-x64",undefined,"g1-missing")).toEqual([]);
+ const stop=AbortSignal.abort(Error("named observation cancelled"));
+ await expect(view.peers!("win32-x64",stop,"g1-peer")).rejects.toThrow("named observation cancelled");
 });
 
 test("an unavailable worker observation keeps the requested test local",async()=>{
  const gate=await checkoutTestGateV1({mode:"always",host:async()=>"admit",idle:async()=>{throw Error("store unavailable");}});
  expect(gate).toEqual({offload:false,reason:"no-idle-machine"});
+});
+
+test("neutral checkout output stream vectors match independent Python and the follower",async()=>{
+ const corpus=JSON.parse(readFileSync(fileURLToPath(new URL("./🌊️stream/🔣️.json",import.meta.url)),"utf8")) as {version:number;nonce:string;cases:{name:string;frames:Record<string,unknown>[];rest:string;expected:{streamed:string;remainder:string;bytes:number}}[]};
+ const streamSchema=JSON.parse(readFileSync(fileURLToPath(new URL("./🌊️stream/🧬️.json",import.meta.url)),"utf8"));
+ expect(ajv.validate(streamSchema,corpus),JSON.stringify(ajv.errors)).toBe(true);
+ const oracle=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🌊️stream/🐍️.py",import.meta.url))],{input:JSON.stringify(corpus),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toEqual(corpus.cases.map(item=>item.expected));
+ for(const item of corpus.cases){
+  const values=new Map(item.frames.map((frame,index)=>{
+   const raw=typeof frame.raw==="string"?new TextEncoder().encode(frame.raw):new TextEncoder().encode(JSON.stringify(frame));
+   return [checkoutTestChunkKeyV1(corpus.nonce,index),encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:raw})] as const;
+  }));
+  let streamed="";
+  const follower=followCheckoutTestChunksV1({nonce:corpus.nonce,signal:new AbortController().signal,pollMilliseconds:1,read:async key=>values.get(key),onText:text=>{streamed+=text;}});
+  await follower.stop();
+  expect({streamed,remainder:follower.finish(Buffer.from(item.rest,"base64")),bytes:follower.bytes()},item.name).toEqual(item.expected);
+ }
+});
+
+
+const fleetOutputActor=process.env.SEMIO_TEST_FLEET_OUTPUT_ACTOR;
+
+test.skipIf(!fleetOutputActor)("selected native output follows the independent checkout stream vectors",async()=>{
+ const corpus=JSON.parse(readFileSync(fileURLToPath(new URL("./🌊️stream/🔣️.json",import.meta.url)),"utf8")) as {nonce:string;cases:{name:string;frames:Record<string,unknown>[];rest:string;expected:{streamed:string;remainder:string;bytes:number}}[]};
+ const typed=(frame:Record<string,unknown>)=>new TextEncoder().encode(typeof frame.raw==="string"?frame.raw:JSON.stringify(frame));
+ const first=corpus.cases[0]!.frames[0]!;
+ const actor=openNativeCheckoutOutputV1(fleetOutputActor!,corpus.nonce,new AbortController().signal);
+ try{expect(await actor.accept(typed(first))).toMatchObject({accepted:true,index:1,offset:2,ended:false,text:"a",origin:"worker-a",checkpoint:{pending:[226],started:true}});}
+ finally{await actor.close();}
+ for(const item of corpus.cases){
+  const values=new Map(item.frames.map((frame,index)=>[checkoutTestChunkKeyV1(corpus.nonce,index),encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:typed(frame)})] as const));
+  let streamed="";
+  const follower=followCheckoutTestChunksV1({nonce:corpus.nonce,signal:new AbortController().signal,pollMilliseconds:1,
+   read:async key=>values.get(key),onText:text=>{streamed+=text;}},fleetOutputActor);
+  await follower.stop();
+  expect(streamed,item.name).toBe(item.expected.streamed);
+  expect(follower.bytes(),item.name).toBe(item.expected.bytes);
+  expect(follower.finish(Buffer.from(item.rest,"base64")),item.name).toBe(item.expected.remainder);
+ }
+});
+
+test("selected native output can fall back before text and stops on parent cancellation",async()=>{
+ const nonce="0123456789abcdef0123456789abcdef";
+ const frames=[{version:1,nonce,index:0,offset:0,origin:"worker-a",data:"YQ==",last:false},
+  {version:1,nonce,index:1,offset:1,origin:"worker-a",data:"Yg==",last:true}] as const;
+ const values=new Map(frames.map(frame=>[checkoutTestChunkKeyV1(nonce,frame.index),
+  encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:encodeCheckoutTestChunkV1(frame)})] as const));
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"stream-missing-"));
+ try{
+  for(const cancel of [false,true]){
+   const controller=new AbortController(),displayed:string[]=[];
+   const follower=followCheckoutTestChunksV1({nonce,signal:controller.signal,pollMilliseconds:1,
+    read:async key=>values.get(key),onText:piece=>{displayed.push(piece);if(cancel)controller.abort();}},
+   cancel&&fleetOutputActor?fleetOutputActor:join(root,"absent-effector"));
+   await follower.stop();
+   expect(displayed.join("")).toBe(cancel?"a":"ab");
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test.skipIf(process.platform==="win32")("selected native output never repeats delivered text on transport exit and resumes partial initial bytes",async()=>{
+ const nonce="0123456789abcdef0123456789abcdef";
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"stream-exit-"));
+ try{
+  const corpus=JSON.parse(readFileSync(fileURLToPath(new URL("./🌊️stream/🔣️checkpoint.json",import.meta.url)),"utf8")) as {cases:{name:string;first:string;second:string;rest:string;shown:string;checkpoint:{pending:number[];started:boolean};pieces:string[];remainder:string}[]};
+  for(const item of corpus.cases){
+   const first=Buffer.from(item.first,"hex"),second=Buffer.from(item.second,"hex");
+   const frames=[{version:1,nonce,index:0,offset:0,origin:"worker-a",data:first.toString("base64"),last:false},
+    {version:1,nonce,index:1,offset:first.length,origin:"worker-a",data:second.toString("base64"),last:true}] as const;
+   const values=new Map(frames.map(frame=>[checkoutTestChunkKeyV1(nonce,frame.index),
+    encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:encodeCheckoutTestChunkV1(frame)})] as const));
+   const binary=join(root,item.name);
+   const acknowledgement=JSON.stringify({accepted:true,index:1,offset:first.length,ended:false,text:item.shown,origin:"worker-a",checkpoint:item.checkpoint});
+   writeFileSync(binary,`#!/bin/sh\nIFS= read -r open\nprintf '%s\\n' '{"ready":true}'\nIFS= read -r first\nprintf '%s\\n' '${acknowledgement}'\nIFS= read -r second\nexit 7\n`,{mode:0o700});
+   const displayed:string[]=[],reads:string[]=[];
+   const follower=followCheckoutTestChunksV1({nonce,signal:new AbortController().signal,pollMilliseconds:1,
+    read:async key=>{reads.push(key);return values.get(key);},onText:piece=>{displayed.push(piece);}},binary);
+   await follower.stop();
+   expect(displayed,item.name).toEqual(item.pieces);
+   expect(follower.bytes(),item.name).toBe(first.length+second.length);
+   expect(follower.finish(Buffer.from(item.rest,"hex")),item.name).toBe(item.remainder);
+   const ordered=frames.map(frame=>checkoutTestChunkKeyV1(nonce,frame.index));
+   expect(reads.filter((key,index)=>index===0||key!==reads[index-1])).toEqual(ordered);
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("checkout output bounds accepted bytes before delivery on either reader",async()=>{
+ const limits=JSON.parse(readFileSync(fileURLToPath(new URL("./🌊️stream/🔣️limits.json",import.meta.url)),"utf8")) as {cases:{index:number;bytes:number;accepted:boolean}[]};
+ const key=checkoutTestChunkKeyV1(NONCE,0);
+ for(const item of limits.cases.filter(row=>row.index===0)){
+  const data=Buffer.alloc(item.bytes,120),raw=Buffer.from(JSON.stringify({version:1,nonce:NONCE,index:0,offset:0,origin:"worker",last:false,data:data.toString("base64")}));
+  const wire=encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:raw});
+  for(const executable of fleetOutputActor?[undefined,fleetOutputActor]:[undefined]){
+   let shown=0;
+   const follow=followCheckoutTestChunksV1({nonce:NONCE,pollMilliseconds:1,signal:new AbortController().signal,
+    read:async hash=>hash===key?wire:undefined,onText:text=>{shown+=text.length;}},executable);
+   await follow.stop();
+   expect(shown).toBe(item.accepted?item.bytes:0);
+   expect(follow.bytes()).toBe(shown);
+  }
+ }
+});
+
+const offsetAckCases=JSON.parse(readFileSync(fileURLToPath(new URL("./🌊️stream/offset-ack.json",import.meta.url)),"utf8")) as {version:number;nonce:string;rest:string;cases:{name:string;frames:CheckoutTestChunkV1[];acks:Record<string,unknown>[];expected:{streamed:string;remainder:string;bytes:number}}[]};
+
+test("neutral offset acknowledgment vectors agree with independent decoding and closed schemas",()=>{
+ const validCorpus=ajv.compile({...offsetAckSchema,definitions:{Chunk:schema.definitions.Chunk,Ack:streamSession.definitions.accepted}});
+ expect(validCorpus(offsetAckCases),JSON.stringify(validCorpus.errors)).toBe(true);
+ const validChunk=validator("Chunk"),validAck=ajv.compile(streamSession.definitions.accepted);
+ const input={version:offsetAckCases.version,nonce:offsetAckCases.nonce,cases:offsetAckCases.cases.map(item=>({...item,rest:offsetAckCases.rest}))};
+ const oracle=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🌊️stream/🐍️.py",import.meta.url))],{input:JSON.stringify(input),encoding:"utf8"});
+ expect(oracle.status,oracle.stderr).toBe(0);
+ expect(JSON.parse(oracle.stdout)).toEqual(offsetAckCases.cases.map(item=>item.expected));
+ for(const item of offsetAckCases.cases){
+  expect(item.frames.length,item.name).toBe(item.acks.length);
+  for(const frame of item.frames)expect(validChunk(frame),item.name).toBe(true);
+  for(const ack of item.acks)expect(validAck(ack),item.name).toBe(true);
+ }
+});
+
+test.skipIf(process.platform==="win32")("bad native offsets restore the acknowledged decoder without publishing incorrect text",async()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"offset-ack-"));
+ try{
+  for(const item of offsetAckCases.cases){
+   const binary=join(root,item.name),steps=item.acks.map(ack=>`IFS= read -r frame\nprintf '%s\\n' '${JSON.stringify(ack)}'\n`).join("");
+   writeFileSync(binary,`#!/bin/sh\nIFS= read -r open\nprintf '%s\\n' '{"ready":true}'\n${steps}sleep 1\n`,{mode:0o700});
+   const values=new Map(item.frames.map((frame,index)=>[checkoutTestChunkKeyV1(offsetAckCases.nonce,index),encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:encodeCheckoutTestChunkV1(frame)})] as const));
+   let streamed="";
+   const follower=followCheckoutTestChunksV1({nonce:offsetAckCases.nonce,signal:new AbortController().signal,pollMilliseconds:1,read:async key=>values.get(key),onText:text=>{streamed+=text;}},binary);
+   await follower.stop();
+   expect({streamed,remainder:follower.finish(Buffer.from(offsetAckCases.rest,"base64")),bytes:follower.bytes()},item.name).toEqual(item.expected);
+  }
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

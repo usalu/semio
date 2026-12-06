@@ -1,0 +1,7 @@
+# React Prepared Storage Retry Audit
+
+The prepared boot path calls `buildComponentClosureV1` in `🎮️playground/📸️prepared/🟦️.ts:89–92`. That function wraps its rooted driver in `retryComponentBuildStorageV1` (`🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts:283–297`). A typed lane-device shortfall causes the helper to call the same driver again with the minimum free bytes (`🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts:92–101`).
+
+The 12:46 log shows a first snapshot at line 1356 and one native build generation at 1389, then first storage-gate refusal at 10551–10552. A second snapshot line at 10553 confirms driver re-entry. Line 10554 identifies the subsequent refusal as `Original process admission closed - first failure: Native build storage refused...`; no second native generation or gate appears. The terminal typed shortfall is the first attempt, with a second admission-closed consequence, not evidence that the second lane was selected and failed capacity.
+
+The failure must be contained at the phase that owns the anticipated recoverable preflight failure before its first thrown rejection closes the shared Original; then the retry can retain the real cut/control and issue the next charged lane request. The scope must still propagate nonrecoverable failures, original cancellation and final failure, and it must not fabricate a new Original. No production edits or tests were made in this audit.

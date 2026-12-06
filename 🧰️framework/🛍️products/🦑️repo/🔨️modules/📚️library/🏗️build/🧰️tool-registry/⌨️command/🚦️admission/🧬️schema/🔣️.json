@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/repo/build/tools/exec/admission/v1",
+  "title": "Native ordinary registered tool admission",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "mode": "admit",
+        "heavyMode": "inherit",
+        "defaultOperation": "command",
+        "defaultKind": "build"
+      }
+    },
+    "Route": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operation",
+            "kind"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -522,6 +522,18 @@ def at(node, path):
     return node
 
 
+def named_read(field, reads):
+    """🏷️ The one read among several equal scalars whose own key is the best spelling of `field` (`productId` reads `id` or `productId` before `articleNumber`: an exact key beats a key the field name ends with or starts with); `None` when two reads tie."""
+    wanted = normalised(field)
+
+    def affinity(read):
+        key = normalised(str(read[1][-1])) if read[1] else ""
+        return 3 if key == wanted else 2 if key and wanted.endswith(key) else 1 if key and wanted.startswith(key) else 0
+
+    ranked = sorted(reads, key=affinity, reverse=True)
+    return ranked[0] if ranked and affinity(ranked[0]) > 0 and (len(ranked) == 1 or affinity(ranked[1]) < affinity(ranked[0])) else None
+
+
 def projection_recipe(source, entry):
     """🧾 How one derived entry is projected from its source record: a path per scalar field, and for a
     list field the path to a list plus the member key it collects. Read off the document itself rather
@@ -534,7 +546,7 @@ def projection_recipe(source, entry):
                                   if [member.get(key) for member in node] == value), None)
         else:
             reads = [("read", path) for path, node in walk(source) if node == value and type(node) is type(value) and not isinstance(node, (dict, list))]
-            recipe[field] = reads[0] if len(reads) == 1 else None
+            recipe[field] = reads[0] if len(reads) == 1 else named_read(field, reads)
         if recipe[field] is None:
             return None
     return recipe

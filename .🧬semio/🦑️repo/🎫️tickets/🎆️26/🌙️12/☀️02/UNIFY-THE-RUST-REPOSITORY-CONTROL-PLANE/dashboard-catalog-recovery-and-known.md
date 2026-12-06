@@ -1,0 +1,9 @@
+# Dashboard command discovery and catalog recovery
+
+A missing configured playground file previously panicked during inventory seed and discovery. The updated Rust inventory reports a localized problem for the affected source, omits its unusable commands, and keeps independent workspace commands available. A persisted failed catalog is retried. Replacing the same file with healthy bytes restores the commands and clears its diagnostic.
+
+A separate warm-start test reproduced a stale first projection. The first Known publication exposed a command from the earlier catalog when the file disappeared, when it became malformed, and when the configured catalog changed to a different directory. The discovery worker now checks the selected path and fingerprint before publishing the cached registry. When they differ it refreshes the catalog contribution while retaining the cached workspace inventory. The independent probe observed the selected catalog's unique playground in the first projection.
+
+The current inventory suite passed all 61 tests. The standalone dashboard command binary `eb62857220d4` passed bilingual noninteractive CLI checks on missing, malformed, wrong-top-level-type and repaired files. Its dry-run refused the absent command. The English and German diagnostics identify the catalog; nested parser and OS details can still appear in English. The three warm-stage cases ran separately through the actual library discovery job. These checks exercised command discovery without starting an interactive dashboard.
+
+[Language-neutral fixture and public check](verify-dashboard-catalog-failure.py) · [Warm job check](verify-dashboard-known.py) · [Standalone source receipt](🗑️generated/routes/dashboard-catalog-known-actor.json) · [Warm probe receipt](🗑️generated/routes/dashboard-known-dashboard-known-after.json)

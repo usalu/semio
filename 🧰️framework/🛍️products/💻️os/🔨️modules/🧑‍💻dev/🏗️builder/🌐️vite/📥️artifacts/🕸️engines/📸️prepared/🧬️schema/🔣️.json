@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.os.prepared-renderer-engine/v1",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "variants": ["gis2d", "layout", "raster"],
+        "renderer": "react",
+        "profile": "prototype",
+        "facet": "renderer",
+        "engines": [
+          {
+            "id": "surface",
+            "sourceOwner": "🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust",
+            "manifest": "🧰️framework/🔨️modules/🗺️surface/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+            "package": "semio-framework-surface-component"
+          },
+          {
+            "id": "editor",
+            "sourceOwner": "🧰️framework/🔨️modules/✍️editor/📦️packages/🦀️rust",
+            "manifest": "🧰️framework/🔨️modules/✍️editor/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+            "package": "semio-framework-editor-component"
+          },
+          {
+            "id": "graph",
+            "sourceOwner": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📦️packages/🦀️rust",
+            "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+            "package": "semio-os-node-graph-component"
+          }
+        ],
+        "sourceCut": true
+      }
+    }
+  }
+}

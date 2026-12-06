@@ -19,7 +19,7 @@ const waiterOf=(row:(typeof fixture)["waiters"][number],at:number):HostWaiterV1=
 const decide=(at:number,use=policy)=>{
  const row=fixture.cases[at] as (typeof fixture)["cases"][number]&{grantAgeSeconds?:number;extraGrants?:Row[];settle?:boolean},ledger=[...fixture.grants.map(each=>grantOf(each,(each as {retain?:boolean}).retain&&each.operation!=="graph-plan"&&row.grantAgeSeconds!==undefined?row.grantAgeSeconds:each.ageSeconds)),...(row.extraGrants??[]).map(each=>grantOf(each,each.ageSeconds))];
  const host={version:1,atMs:now,platform:"darwin",cores:fixture.cores,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:fixture.swapUsedMegabytes,swapOutMegabytesPerSecond:fixture.swapOutMegabytesPerSecond,load:fixture.load,openFiles:6000,openFilesMaximum:122880,attachedImages:21,compressedMegabytes:fixture.compressedMegabytes} as HostSampleV1;
- const queue=row.waiters.map((id,at)=>waiterOf(fixture.waiters.find(each=>each.id===id)!,at));
+ const queue=row.waiters.map((id,at)=>{const each=fixture.waiters.find(entry=>entry.id===id)!;return waiterOf({...each,waitedSeconds:(row as {waitedSeconds?:Record<string,number>}).waitedSeconds?.[id]??each.waitedSeconds},at);});
  return evaluateHostCapacityV1(row.settle===false?unsettled:use,withUnmanagedHostV1(host,ledger),ledger,queue,now);
 };
 

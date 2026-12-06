@@ -1,6 +1,9 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import cancellations from "./cancellation.json" with {type:"json"};
+import managedProgress from "./managed-progress.json" with {type:"json"};
+import managedProgressSchema from "./managed-progress.schema.json" with {type:"json"};
+import {testFileTextV1} from "../../📖️texts/🟦️.ts";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
@@ -183,4 +186,51 @@ test("an active system tool probe can be cancelled while the command is still ru
   controller.abort(Error("stopped by developer"));
   await expect(probe).rejects.toThrow("stopped by developer");
  }finally{controller.abort();await probe.catch(()=>{});rmSync(directory,{recursive:true,force:true});}
+});
+
+test("managed tool progress is visible while verification waits and stops when it ends",async()=>{
+ expect(new Ajv({strict:false}).compile(managedProgressSchema)(managedProgress)).toBe(true);
+ const events:string[]=[], wake: {done?:()=>void}={}, release: {done?:()=>void}={};
+ const waiting=new Promise<void>(resolve=>{wake.done=resolve;}), gate=new Promise<void>(resolve=>{release.done=resolve;});
+ const ports:TestFileNeedsPortsV1={...machine().ports,present:async ids=>{await gate;return ids;}};
+ const run=ensureTestFileNeedsV1({file:managedProgress.file,managed:managedProgress.tools},ports,signal,rules,{intervalMilliseconds:5,report:event=>{events.push(event.phase+":"+event.state);if(event.state==="waiting")wake.done?.();}});
+ try{await Promise.race([waiting,Bun.sleep(500).then(()=>{throw Error("managed progress did not arrive");})]);}finally{release.done?.();}
+ expect(await run).toEqual({met:true,provisioned:[]});
+ expect(events).toEqual(managedProgress.events.map(event=>event.phase+":"+event.state));
+ for(const language of ["en","de"] as const)expect(testFileTextV1(language,"run.needs-verify",{file:managedProgress.file,tools:managedProgress.tools.join(", ")})).toBe(managedProgress.languages[language]);
+});
+
+test("managed prerequisite progress stops on cancellation",async()=>{
+ const controller=new AbortController(),events:string[]=[],reason=new Error("cancelled prerequisite");
+ const ports:TestFileNeedsPortsV1={...machine().ports,present:async(_ids,signal)=>new Promise((_resolve,reject)=>{signal.addEventListener("abort",()=>reject(signal.reason),{once:true});})};
+ const run=ensureTestFileNeedsV1({file:managedProgress.file,managed:managedProgress.tools},ports,controller.signal,rules,{intervalMilliseconds:5,report:event=>{events.push(event.phase+":"+event.state);if(event.state==="waiting")controller.abort(reason);}});
+ await expect(run).rejects.toThrow(reason.message);
+ const count=events.length;await Bun.sleep(20);
+ expect(events).toEqual(managedProgress.events.map(event=>event.phase+":"+event.state));expect(events.length).toBe(count);
+});
+
+test("the test-file runner reports managed verification before capacity in both languages",async()=>{
+ const {runTestFileRoutesV1}=await import("../../🏃️run/🟦️.ts");
+ for(const language of ["en","de"] as const){
+  const controller=new AbortController(),reason=new Error("stop verification"),notices:string[]=[],wakeup:{done?:()=>void}={};let admitted=0;
+  const started=new Promise<void>(resolve=>{wakeup.done=resolve;});
+  const ports:TestFileNeedsPortsV1={...machine().ports,present:async(_ids,signal)=>new Promise((_resolve,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true}))};
+  const route={file:managedProgress.file,mode:"go",table:null,suite:"go-test",runsOnHost:true,budgetMs:1000,runner:"go-test"};
+  const run=runTestFileRoutesV1(root,[route] as never,{bail:false,json:true,language},{tables:new Map(),needs:ports,capacitySignal:controller.signal,notice:line=>{notices.push(line);wakeup.done?.();},capacity:async()=>{admitted++;throw Error("unexpected admission");}});
+  await started;expect(notices[0]).toBe(managedProgress.languages[language]);expect(admitted).toBe(0);controller.abort(reason);await expect(run).rejects.toThrow(reason.message);
+ }
+});
+
+test("managed prerequisite progress distinguishes verification and provisioning",async()=>{
+ const events:string[]=[],fixture=machine({provisionable:managedProgress.tools});
+ expect(await ensureTestFileNeedsV1({file:managedProgress.file,managed:managedProgress.tools},fixture.ports,signal,rules,{report:event=>events.push(event.phase+":"+event.state)})).toEqual({met:true,provisioned:managedProgress.tools});
+ expect(events).toEqual(managedProgress.provisionEvents.map(event=>event.phase+":"+event.state));
+});
+
+test("managed prerequisite wait notices are bounded",async()=>{
+ const events:string[]=[], wake:{done?:()=>void}={}, release:{done?:()=>void}={};
+ const ready=new Promise<void>(resolve=>{wake.done=resolve;}),gate=new Promise<void>(resolve=>{release.done=resolve;});
+ const ports:TestFileNeedsPortsV1={...machine().ports,present:async ids=>{await gate;return ids;}};
+ const run=ensureTestFileNeedsV1({file:managedProgress.file,managed:managedProgress.tools},ports,signal,rules,{intervalMilliseconds:5,report:event=>{events.push(event.state);if(events.length===9)wake.done?.();}});
+ try{await Promise.race([ready,Bun.sleep(1000).then(()=>{throw Error("bounded notices did not arrive");})]);await Bun.sleep(20);expect(events).toEqual(["started",...Array(8).fill("waiting")]);}finally{release.done?.();await run;}
 });

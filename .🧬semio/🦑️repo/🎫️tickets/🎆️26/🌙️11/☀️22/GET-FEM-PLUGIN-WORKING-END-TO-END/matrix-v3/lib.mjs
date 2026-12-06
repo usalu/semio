@@ -34,8 +34,10 @@ export class Ctx {
     const closeProbe = /^(?:\[worker\] )?\[PROBE native\.begin_close stage=\w+ unsupported backtrace\]$/;
     const errors = rows.filter(r => r.type === "pageerror" || (/error/.test(r.type) && !noise.test(r.text) && !closeProbe.test(r.text)));
     const fatal = errors.filter(r => /panic|wasm trap|unreachable|RuntimeError|pageerror|stale|native-return-refused|cleanup faulted|Unsupported/i.test(r.text) || r.type === "pageerror");
-    return { errors: errors.length, fatal: fatal.length, noise: rows.length - errors.length, first: errors.slice(0, 4).map(r => r.text.slice(0, 220)), fatalFirst: fatal.slice(0, 3).map(r => r.text.slice(0, 220)) };
+    const stalled = rows.find(r => /command stalled|command-stalled/.test(r.text));
+    return { errors: errors.length, fatal: fatal.length, noise: rows.length - errors.length, first: errors.slice(0, 4).map(r => r.text.slice(0, 220)), fatalFirst: fatal.slice(0, 3).map(r => r.text.slice(0, 220)), stall: stalled?.text.slice(0, 200) };
   }
+  async stallBand() { const band = this.page.getByText(/has not answered ["“”„].*["“”] for \d+ s/).first(); return (await this.visible(band)) ? band.textContent().catch(() => undefined) : undefined; }
   async text() { return this.page.locator("body").innerText().catch(() => ""); }
   async aria() { return this.page.locator("body").ariaSnapshot().catch(() => ""); }
   async until(fn, ms = 30000, step = 400) {
@@ -105,7 +107,7 @@ export class Ctx {
   }
   async healthy() {
     const t = await this.text();
-    if (/Loading plugins/.test(t)) return false;
+    if (/Loading plugins/.test(t) || await this.stallBand()) return false;
     return (await this.page.locator(`[aria-label="${this.app.viewLabel}"]`).count()) > 0;
   }
   async boot(maxMs = 180000, url = this.app.url) {

@@ -36,6 +36,8 @@ pub struct MaintenanceCursors {
     pub maintenance_envelope_completed_record_cursor: usize,
     /// ⏳️ How long the ladder has ended turns with a pending whole-document load and no archive progress, and the resource that starved the archive or replacement unit in the last ladder pass, so a stalled load names it.
     pub archive_stall: crate::ladders_archive_stall_policy::ArchiveStallTracker,
+    /// 🎡️ Whether a fixed-priority unit ended the previous ladder pass with progress, so the next pass visits only the rotating stages.
+    pub fixed_unit_won_last_pass: bool,
     /// 🔎️ What the last refused store-replacement commit waits on, so a stalled load names its blocker.
     pub replacement_wait: Option<&'static str>,
 }
@@ -63,6 +65,7 @@ impl MaintenanceCursors {
             maintenance_envelope_field_decoder_cursor: 0,
             maintenance_envelope_completed_record_cursor: 0,
             archive_stall: Default::default(),
+            fixed_unit_won_last_pass: false,
             replacement_wait: None,
         }
     }

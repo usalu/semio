@@ -1,0 +1,6 @@
+[
+  { "id": "cold-source-replaced-after-inspection", "linkedBeforeInspection": false, "replaceSourceAfterInspection": true, "outcome": "published" },
+  { "id": "linked-source-replaced-after-inspection", "linkedBeforeInspection": true, "replaceSourceAfterInspection": true, "outcome": "published" },
+  { "id": "linked-source-stable", "linkedBeforeInspection": true, "replaceSourceAfterInspection": false, "outcome": "published" },
+  { "id": "link-names-another-source", "linkedBeforeInspection": "foreign", "replaceSourceAfterInspection": false, "outcome": "names another source" }
+]

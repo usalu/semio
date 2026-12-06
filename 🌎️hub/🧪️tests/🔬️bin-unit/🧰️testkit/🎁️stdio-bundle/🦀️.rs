@@ -149,7 +149,7 @@ pub fn native_openable_stdio_bundle() -> std::path::PathBuf {
         }]
     });
     bundle["packages"][0]["browserActor"] = serde_json::json!({
-        "kind":"closed-browser-actor", "schema":"semio.os.closed-browser-actor.v1", "codegenPolicy":"semio.os.browser-jco-1.34.0-jspi.v1",
+        "kind":"closed-browser-actor", "schema":"semio.os.closed-browser-actor.v1", "codegenPolicy":"semio.os.browser-jco-1.39.0-jspi.v1",
         "path":"closed-actor.mjs", "byteLength":component.len(), "sha256":component_sha256,
         "sourceComponentSha256":component_sha256, "sourceDescriptorByteSha256":descriptor_sha256, "policySha256":"41".repeat(32), "importInterfaces":[]
     });

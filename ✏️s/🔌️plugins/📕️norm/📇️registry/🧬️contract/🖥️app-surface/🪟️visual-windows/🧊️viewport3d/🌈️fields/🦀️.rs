@@ -121,10 +121,26 @@ pub fn domain(scene: &StructuralScene, selection: &FieldSelection) -> Option<(f6
     range.map(|(lo, hi)| if hi - lo > 1e-12 { (lo, hi) } else { let pad = 0.5 * lo.abs().max(1.0); (lo - pad, hi + pad) })
 }
 
-/// 🔤️ Display title of a field id in English and German; unknown ids are humanised.
+/// 🔤️ Display title of a field id in English and German: the known fields, the parametrised ones (`fire-theta@600`, `distribution-3`, `wind-net-0.3`: the parameter replaces `{}` in the title), and the load combinations (`combination:equ:6.10:Q-office`); an unknown id is humanised and shown alike in both languages, which the Norm browser locale check reports.
 pub fn title(id: &str) -> LocalizedCopy {
-    let key = id.split('@').next().unwrap_or(id).to_lowercase();
-    let known = match key.as_str() {
+    if let Some(rest) = id.strip_prefix("combination:") {
+        return combination_title(rest);
+    }
+    let lower = id.to_lowercase();
+    let (key, at) = lower.split_once('@').map_or((lower.as_str(), None), |(key, parameter)| (key, Some(parameter)));
+    for (prefix, signed, en, de) in PARAMETRISED {
+        let Some(rest) = key.strip_prefix(prefix) else { continue };
+        let numeric = |text: &str| !text.is_empty() && text.chars().all(|c| c.is_ascii_digit() || c == '.');
+        let parameter = match (at, rest) {
+            (Some(parameter), "") => parameter.to_string(),
+            (None, rest) if signed && rest.strip_prefix(['+', '-']).is_some_and(numeric) => rest.to_string(),
+            (None, rest) if !signed && rest.strip_prefix('-').is_some_and(numeric) => rest[1..].to_string(),
+            _ => continue,
+        };
+        return LocalizedCopy::new(en.replace("{}", &parameter), de.replace("{}", &parameter));
+    }
+    let stem = key;
+    let known = match stem {
         "utilisation" | "utilization" => Some(("Utilisation", "Ausnutzung")),
         "settlement" => Some(("Settlement", "Setzung")),
         "temperature" | "section-temperature" => Some(("Temperature", "Temperatur")),
@@ -139,6 +155,26 @@ pub fn title(id: &str) -> LocalizedCopy {
         "creep" => Some(("Creep", "Kriechen")),
         "shrinkage" => Some(("Shrinkage", "Schwinden")),
         "moisture" => Some(("Moisture", "Feuchte")),
+        "wind-external" => Some(("Wind external", "Wind außen")),
+        "fatigue-ratio" => Some(("Fatigue ratio", "Ermüdungsverhältnis")),
+        "grade-fck" => Some(("Grade fck", "Güte fck")),
+        "grade-fyk" => Some(("Grade fyk", "Güte fyk")),
+        "punching-perimeter" => Some(("Punching perimeter", "Durchstanz-Rundschnitt")),
+        "fastener-force" => Some(("Fastener force", "Verbindungsmittelkraft")),
+        "wall-phi" => Some(("Wall reduction factor φ", "Wand-Abminderungsfaktor φ")),
+        "wall-stress" => Some(("Wall stress", "Wandspannung")),
+        "wall-yield-deflection" => Some(("Wall yield deflection", "Wand-Fließverformung")),
+        "contact-pressure" => Some(("Contact pressure", "Sohlpressung")),
+        "earth-pressure" => Some(("Earth pressure", "Erddruck")),
+        "hydraulic-gradient" => Some(("Hydraulic gradient", "Hydraulisches Gefälle")),
+        "pile-deflection" => Some(("Pile deflection", "Pfahlverformung")),
+        "pile-moment" => Some(("Pile moment", "Pfahlmoment")),
+        "pore-pressure" => Some(("Pore pressure", "Porenwasserdruck")),
+        "drift-utilisation" => Some(("Drift utilisation", "Verschiebungsausnutzung")),
+        "drift-x" => Some(("Drift x", "Verschiebung x")),
+        "drift-y" => Some(("Drift y", "Verschiebung y")),
+        "spectrum-ordinate" => Some(("Spectrum ordinate", "Spektralordinate")),
+        "storey-force" => Some(("Storey force", "Geschosskraft")),
         _ => None,
     };
     known.map_or_else(|| {
@@ -147,6 +183,31 @@ pub fn title(id: &str) -> LocalizedCopy {
         let text = chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default();
         LocalizedCopy::new(text.clone(), text)
     }, |(en, de)| LocalizedCopy::new(en, de))
+}
+
+/// 🔢️ Field families whose id continues with a parameter (prefix, whether the parameter keeps its sign, English and German title with `{}` for the parameter): fire times in minutes or seconds, a distribution level, an internal pressure coefficient.
+const PARAMETRISED: [(&str, bool, &str, &str); 5] = [
+    ("fire-theta", false, "Fire temperature θ at {} s", "Brandtemperatur θ bei {} s"),
+    ("fire-temp", false, "Fire temperature at {} min", "Brandtemperatur bei {} min"),
+    ("fire-demand", false, "Fire demand at {} min", "Brandbeanspruchung bei {} min"),
+    ("distribution", false, "Distribution {}", "Verteilung {}"),
+    ("wind-net", true, "Wind net, c_pi {}", "Wind netto, c_pi {}"),
+];
+
+fn combination_title(rest: &str) -> LocalizedCopy {
+    let mut parts = rest.splitn(3, ':');
+    let (state, equation, lead) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""), parts.next().unwrap_or("").replace(['-', '_'], " "));
+    let (en_state, de_state) = match state.to_lowercase().replace('_', "-").as_str() {
+        "equ" => ("EQU".to_string(), "EQU".to_string()),
+        "str" => ("STR".to_string(), "STR".to_string()),
+        "geo" => ("GEO".to_string(), "GEO".to_string()),
+        "sls-char" => ("SLS characteristic".to_string(), "GZG charakteristisch".to_string()),
+        "sls-freq" => ("SLS frequent".to_string(), "GZG häufig".to_string()),
+        "sls-qp" => ("SLS quasi-permanent".to_string(), "GZG quasi-ständig".to_string()),
+        other => { let text = other.replace('-', " ").to_uppercase(); (text.clone(), text) }
+    };
+    let suffix = if lead.is_empty() { String::new() } else { format!(" · {lead}") };
+    LocalizedCopy::new(format!("Combination {en_state} {equation}{suffix}"), format!("Kombination {de_state} {equation}{suffix}"))
 }
 
 /// 📋️ Distinct fields of a scene in first-seen order, the toolbar's field menu.

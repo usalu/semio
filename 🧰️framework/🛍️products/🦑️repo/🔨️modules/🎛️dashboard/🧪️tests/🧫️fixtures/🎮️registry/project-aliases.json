@@ -1,0 +1,127 @@
+{
+  "graph": [
+    [
+      "beta",
+      "app"
+    ],
+    [
+      "alpha",
+      "app"
+    ],
+    [
+      "taken",
+      "other"
+    ],
+    [
+      "untouched",
+      "outside"
+    ]
+  ],
+  "cases": [
+    {
+      "manifests": [
+        [
+          "",
+          "app"
+        ]
+      ],
+      "expected": [
+        [
+          "alpha",
+          "app"
+        ],
+        [
+          "taken",
+          "other"
+        ],
+        [
+          "untouched",
+          "outside"
+        ]
+      ],
+      "conflicts": 0
+    },
+    {
+      "manifests": [
+        [
+          "taken",
+          "app"
+        ],
+        [
+          "",
+          "app"
+        ],
+        [
+          "renamed",
+          "app"
+        ],
+        [
+          "",
+          "app"
+        ],
+        [
+          "alpha",
+          "new"
+        ]
+      ],
+      "expected": [
+        [
+          "alpha",
+          "new"
+        ],
+        [
+          "renamed",
+          "app"
+        ],
+        [
+          "taken",
+          "other"
+        ],
+        [
+          "untouched",
+          "outside"
+        ]
+      ],
+      "conflicts": 1
+    },
+    {
+      "manifests": [
+        [
+          "",
+          "."
+        ],
+        [
+          "",
+          "deep/leaf"
+        ]
+      ],
+      "expected": [
+        [
+          "alpha",
+          "app"
+        ],
+        [
+          "beta",
+          "app"
+        ],
+        [
+          "leaf",
+          "deep/leaf"
+        ],
+        [
+          "taken",
+          "other"
+        ],
+        [
+          "untouched",
+          "outside"
+        ],
+        [
+          "workspace",
+          "."
+        ]
+      ],
+      "conflicts": 0
+    }
+  ]
+}

@@ -42,14 +42,14 @@ pub fn sqlite_refusal_kind(value: semio_framework_value::ValueRefusalKind) -> ex
 }
 
 /// 🧯️ Converts a framework fault into the generated actor-world error type.
-pub fn plugin_error(fault: &semio_framework::Fault) -> semio::framework::types::PluginError {
+pub fn plugin_error(fault: &semio_framework_diagnostic::Fault) -> semio::framework::types::PluginError {
     semio::framework::types::PluginError::Fault(semio_framework_diagnostic::encode_fault_bytes(fault))
 }
 
 /// 🤝️ The app-channel version this guest was compiled for — what `reactor.channel-version` and its owned twin answer, and
 /// what every host admits before any frame (`protocol::admit_guest_channel_version`).
 pub fn channel_version() -> u32 {
-    semio_os_kernel::CHANNEL_VERSION
+    semio_os_channel::CHANNEL_VERSION
 }
 
 #[doc(hidden)]

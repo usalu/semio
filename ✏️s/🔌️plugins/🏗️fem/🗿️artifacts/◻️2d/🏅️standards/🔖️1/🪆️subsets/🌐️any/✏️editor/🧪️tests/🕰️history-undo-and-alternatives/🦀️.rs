@@ -84,20 +84,21 @@ async fn undo_and_redo_of_a_cascading_delete_restore_and_remove_the_same_entitie
     use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::remove_selection::RemoveSelection;
     use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::fem2d_entity_target_id;
     use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemElement;
+    use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotRetiring;
     let mut app = fem2d_mounted_app();
-    let before = app.snapshot().expect("snapshot");
+    let before = Fem2dSnapshotRetiring::new(app.snapshot().expect("snapshot"));
     let node = before.nodes.iter().find(|node| before.elements.iter().any(|element| matches!(element, FemElement::Bar { start, .. } | FemElement::Beam { start, .. } if *start == *node.id))).expect("a node with elements").id.to_string();
     let elements: Vec<String> = before.elements.iter().filter_map(|element| match element { FemElement::Bar { id, start, end, .. } | FemElement::Beam { id, start, end, .. } if *start == node || *end == node => Some(id.clone()), _ => None }).collect();
     let mut ids: Vec<String> = elements.iter().map(|id| fem2d_entity_target_id("element", id).expect("element target")).collect();
     ids.push(fem2d_entity_target_id("node", &node).expect("node target"));
     dispatch(&mut app, Fem2dCommand::RemoveSelection(RemoveSelection { ids })).await;
-    let deleted = app.snapshot().expect("snapshot");
+    let deleted = Fem2dSnapshotRetiring::new(app.snapshot().expect("snapshot"));
     assert!(deleted.nodes.len() < before.nodes.len(), "the delete removed the node");
     for round in 0..2 {
         history_verb(&mut app, "undo").await;
-        assert_eq!(app.snapshot().expect("snapshot"), before, "undo restores the document exactly (round {round})");
+        assert_eq!(app.snapshot().expect("snapshot"), *before, "undo restores the document exactly (round {round})");
         history_verb(&mut app, "redo").await;
-        assert_eq!(app.snapshot().expect("snapshot"), deleted, "redo deletes the same entities again (round {round})");
+        assert_eq!(app.snapshot().expect("snapshot"), *deleted, "redo deletes the same entities again (round {round})");
     }
     close(&mut app);
 }

@@ -1,15 +1,16 @@
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
-import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join,posix,relative} from "node:path";
 import fixture from "./🔣️.json" with {type:"json"};
 import policy from "../../🔣️.json" with {type:"json"};
 import {snapshotInClosureV1} from "../../⏩️advance/🟦️.ts";
-import {snapshotEffectiveLimitsV1,snapshotEnumerateV1,snapshotWorkspaceRootsV1,type SnapshotPolicyV1} from "../../🟦️.ts";
+import {snapshotDependencyScopeRootsV1,snapshotEffectiveLimitsV1,snapshotEnumerateV1,snapshotWorkspaceRootsV1,type SnapshotPolicyV1} from "../../🟦️.ts";
+import {readJavascriptLockScopesV1,requireJavascriptLocksInSyncV1} from "../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts";
 
 const limits={...policy,...fixture.policy} as unknown as SnapshotPolicyV1;
-const oracle=JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"}).stdout) as {members:boolean[];missing:string[]};
+const oracle=JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"}).stdout) as {members:boolean[];missing:string[];scopeRoots:string[];lockInputs:string[]};
 
 test("the closure rule answers every case as the declared fixture and as an independent Python implementation do",()=>{
  const mine=fixture.cases.map(row=>snapshotInClosureV1(row.path,fixture.policy.heavyMembers,limits));
@@ -103,4 +104,41 @@ test("every Cargo path dependency and workspace member of a checkout has its man
   for(const file of ["🧰️framework/a/src/deep/x.rs","🌎️hub/w/src/main.rs","🧱️lib/l/src/lib.rs"])expect(listing.has(file)).toBe(true);
   expect(listing.has("🙈️unrelated/src/lib.rs")).toBe(false);
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+const tree=(directory:string,files:Readonly<Record<string,string>>)=>{for(const [path,text] of Object.entries(files)){mkdirSync(join(directory,path,".."),{recursive:true});writeFileSync(join(directory,path),text);}};
+const capture=(live:string,into:string)=>{
+ const listing=snapshotEnumerateV1(live,[],limits);
+ for(const path of listing.keys()){mkdirSync(join(into,path,".."),{recursive:true});copyFileSync(join(live,path),join(into,path));}
+ return [...listing.keys()];
+};
+const english={SEMIO_LANGUAGE:"en"};
+
+test("every dependency scope the lock check reads is a source root, so a snapshot holds the scope manifest, its lock and every member manifest and passes the lock check the live tree passes",()=>{
+ const live=mkdtempSync(join(tmpdir(),"semio-scope-")),snapshot=mkdtempSync(join(tmpdir(),"semio-scope-snapshot-")),scopes=fixture.dependencyScopes;
+ try{
+  tree(live,scopes.files);
+  expect(snapshotDependencyScopeRootsV1(live,limits)).toEqual(scopes.roots);
+  expect([...snapshotDependencyScopeRootsV1(live,limits)]).toEqual(oracle.scopeRoots);
+  expect(snapshotEffectiveLimitsV1(live,limits).roots).toEqual(expect.arrayContaining(scopes.roots));
+  const listed=capture(live,snapshot);
+  expect(listed.filter(path=>oracle.lockInputs.includes(path)).sort()).toEqual([...oracle.lockInputs].sort());
+  expect(oracle.lockInputs.sort()).toEqual([...scopes.lockInputs].sort());
+  expect(listed).not.toContain("s1/node_modules/p/package.json");
+  expect(listed).not.toContain("plain/readme.md");
+  expect(()=>requireJavascriptLocksInSyncV1(live,undefined,english)).not.toThrow();
+  expect(()=>requireJavascriptLocksInSyncV1(snapshot,undefined,english)).not.toThrow();
+  const members=(root:string)=>readJavascriptLockScopesV1(root).map(scope=>[scope.scope,[...scope.manifests.keys()]]);
+  expect(members(snapshot)).toEqual(members(live));
+ }finally{rmSync(live,{recursive:true,force:true});rmSync(snapshot,{recursive:true,force:true});}
+});
+
+test("a lock that really drifted is still refused from the snapshot of the scope, naming the member",()=>{
+ const live=mkdtempSync(join(tmpdir(),"semio-scope-")),snapshot=mkdtempSync(join(tmpdir(),"semio-scope-snapshot-")),scopes=fixture.dependencyScopes;
+ try{
+  tree(live,{...scopes.files,[scopes.drift.path]:scopes.drift.text});
+  capture(live,snapshot);
+  expect(()=>requireJavascriptLocksInSyncV1(live,undefined,english)).toThrow(scopes.drift.refusal);
+  expect(()=>requireJavascriptLocksInSyncV1(snapshot,undefined,english)).toThrow(scopes.drift.refusal);
+ }finally{rmSync(live,{recursive:true,force:true});rmSync(snapshot,{recursive:true,force:true});}
 });

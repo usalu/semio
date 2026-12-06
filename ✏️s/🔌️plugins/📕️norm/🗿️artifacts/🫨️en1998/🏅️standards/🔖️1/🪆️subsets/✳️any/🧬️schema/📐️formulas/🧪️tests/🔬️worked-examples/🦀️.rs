@@ -55,7 +55,7 @@ mod liquefaction_hazard {
 
 #[path = "."]
 mod case_catalogue {
-    pub use semio_s_artifact_norm_en1998_schema_formulas::case_catalogue::*;
+    pub use semio_s_artifact_norm_en1998_schema_formulas_catalogue::*;
     use semio_s_plugin_norm_compliance::design_case::{self, CaseCatalogue, CaseEntry, CaseRow, DesignCase, InputSpec};
     use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, SubjectRef};
 

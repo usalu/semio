@@ -1,0 +1,17 @@
+[
+  {
+    "name": "ResolveMessage",
+    "message": "Cannot find package 'playwright' imported from /workspace/browser",
+    "owner": "loader"
+  },
+  {
+    "name": "SyntaxError",
+    "message": "Export named 'updated' not found in module '/workspace/shared.ts'",
+    "owner": "loader"
+  },
+  {
+    "name": "Error",
+    "message": "task failed",
+    "owner": "scheduler"
+  }
+]

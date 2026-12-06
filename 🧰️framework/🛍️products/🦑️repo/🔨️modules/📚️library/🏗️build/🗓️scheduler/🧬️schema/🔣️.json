@@ -41,6 +41,7 @@
     "extraPlansPerAgent": 1,
     "maxQueued": 512,
     "maxAttached": 64,
+    "maxMergedParts": 16,
     "maxFinished": 256,
     "maxAgents": 256,
     "heartbeatTimeoutMs": 90000,
@@ -89,6 +90,7 @@
     "extraPlansPerAgent",
     "maxQueued",
     "maxAttached",
+    "maxMergedParts",
     "maxFinished",
     "maxAgents",
     "heartbeatTimeoutMs",
@@ -146,6 +148,11 @@
     "maxAttached": {
      "type": "integer",
      "minimum": 1
+    },
+    "maxMergedParts": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "The most requests of one merge group that one queued job serves with one invocation."
     },
     "maxFinished": {
      "type": "integer",
@@ -240,6 +247,7 @@
    "enum": [
     "plan",
     "compile",
+    "script",
     "test",
     "generate",
     "service"
@@ -275,10 +283,21 @@
   "TicketProcess": {
    "type": "object",
    "additionalProperties": false,
-   "required": ["pid", "start"],
+   "required": [
+    "pid",
+    "start"
+   ],
    "properties": {
-    "pid": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
-    "start": { "type": "string", "minLength": 1, "maxLength": 128 }
+    "pid": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 4294967295
+    },
+    "start": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
+    }
    }
   },
   "JobRequest": {
@@ -336,10 +355,33 @@
     "estimate": {
      "$ref": "#/definitions/Estimate"
     },
-    "process": { "$ref": "#/definitions/TicketProcess" },
+    "process": {
+     "$ref": "#/definitions/TicketProcess"
+    },
     "deadlineMs": {
      "type": "integer",
      "minimum": 1
+    },
+    "merge": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "group",
+      "part"
+     ],
+     "description": "Joins a queued job of the same group: one invocation serves every part (see decideSubmitV1).",
+     "properties": {
+      "group": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 512
+      },
+      "part": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 4096
+      }
+     }
     }
    }
   },
@@ -372,8 +414,10 @@
     "cancelled",
     "memory-exceeded",
     "runner-lost",
-    "expired"
-   ]
+    "expired",
+    "split"
+   ],
+   "description": "`split`: a merged run did not decide this part (it did not run); the ticket asks again alone."
   },
   "Subscriber": {
    "type": "object",
@@ -386,7 +430,9 @@
     "depth"
    ],
    "properties": {
-    "process": { "$ref": "#/definitions/TicketProcess" },
+    "process": {
+     "$ref": "#/definitions/TicketProcess"
+    },
     "ticket": {
      "type": "string",
      "minLength": 1
@@ -403,6 +449,15 @@
      "$ref": "#/definitions/Priority"
     },
     "depth": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "part": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 4096
+    },
+    "reserveMegabytes": {
      "type": "integer",
      "minimum": 0
     }
@@ -593,7 +648,18 @@
        "const": "lost"
       },
       "pauseEvidence": {
-       "enum": ["accepted", "unavailable", "unsupported", "directory", "receipt", "subject", "expired", "authority", "not-stopped", "unreadable"]
+       "enum": [
+        "accepted",
+        "unavailable",
+        "unsupported",
+        "directory",
+        "receipt",
+        "subject",
+        "expired",
+        "authority",
+        "not-stopped",
+        "unreadable"
+       ]
       },
       "at": {
        "type": "integer"
@@ -649,9 +715,26 @@
        "type": "integer",
        "minimum": 0
       },
+      "code": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 255,
+       "description": "The numeric exit code of the finished command."
+      },
+      "output": {
+       "type": "string",
+       "maxLength": 1024,
+       "description": "Where the run wrote its generated output (the directory a joined caller points to)."
+      },
       "reason": {
        "type": "string",
        "maxLength": 300
+      },
+      "parts": {
+       "type": "object",
+       "additionalProperties": {
+        "$ref": "#/definitions/Exit"
+       }
       }
      }
     },
@@ -758,6 +841,15 @@
         "type": "integer",
         "minimum": 0
        },
+       "code": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+       },
+       "output": {
+        "type": "string",
+        "maxLength": 1024
+       },
        "reason": {
         "type": "string",
         "maxLength": 300
@@ -768,6 +860,12 @@
          "type": "string"
         },
         "uniqueItems": true
+       },
+       "partExits": {
+        "type": "object",
+        "additionalProperties": {
+         "$ref": "#/definitions/Exit"
+        }
        }
       }
      }
@@ -899,6 +997,19 @@
      "type": "integer",
      "minimum": 0
     },
+    "sheddingWindows": {
+     "type": "array",
+     "description": "Optional. Half-open time windows [from, to) in which the host warden sheds load: while one is open nothing starts beside a running job.",
+     "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
     "jobs": {
      "type": "array",
      "items": {
@@ -944,7 +1055,13 @@
         "minimum": 0
        },
        "class": {
-        "enum": ["plan", "compile", "test", "generate"]
+        "enum": [
+         "plan",
+         "compile",
+         "script",
+         "test",
+         "generate"
+        ]
        },
        "lane": {
         "type": "string"
@@ -956,7 +1073,23 @@
        "topAt": {
         "type": "integer",
         "minimum": 0
+       },
+       "group": {
+        "type": "string",
+        "minLength": 1
+       },
+       "part": {
+        "type": "string",
+        "minLength": 1
        }
+      },
+      "dependencies": {
+       "group": [
+        "part"
+       ],
+       "part": [
+        "group"
+       ]
       }
      }
     },
@@ -1119,9 +1252,25 @@
      "en": "Memory request {target} now has priority {priority}",
      "de": "Speicheranfrage {target} hat jetzt die Priorität {priority}"
     },
+    "sharedJoined": {
+     "en": "The identical run that this request joined (job {jobId}) ended with {exit}; its output is in the terminal of the agent that ran it",
+     "de": "Der identische Lauf, dem diese Anfrage beigetreten ist (Auftrag {jobId}), endete mit {exit}; seine Ausgabe steht im Terminal des Agenten, der ihn ausgeführt hat"
+    },
+    "sharedOutput": {
+     "en": "Exit code {code}; the run wrote its output to {output}",
+     "de": "Exit-Code {code}; der Lauf hat seine Ausgabe nach {output} geschrieben"
+    },
     "sharedFailed": {
      "en": "The identical run that this request joined failed; see the output of the agent that ran it",
      "de": "Der identische Lauf, dem diese Anfrage beigetreten ist, ist fehlgeschlagen; siehe die Ausgabe des Agenten, der ihn ausgeführt hat"
+    },
+    "merged": {
+     "en": "Merged into a queued build of the same group; one invocation serves every request in it",
+     "de": "Mit einem wartenden Build derselben Gruppe zusammengelegt; ein Aufruf bedient alle Anfragen darin"
+    },
+    "split": {
+     "en": "The merged run did not decide this request; asking again alone",
+     "de": "Der zusammengelegte Lauf hat diese Anfrage nicht entschieden; neue Anfrage allein"
     }
    }
   },

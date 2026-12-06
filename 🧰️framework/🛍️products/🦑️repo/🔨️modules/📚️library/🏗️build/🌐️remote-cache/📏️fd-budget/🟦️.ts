@@ -36,3 +36,14 @@ export function remoteCacheFileBudgetOfMachineV1(environment:Readonly<Record<str
 
 /** 🪜️ How wide a fan-out of `requested` file operations may be: never more than the budget allows at a cost of `perOperation` descriptors each, never less than one. */
 export const remoteCacheWidthV1=(requested:number,budget:number,perOperation:number=1):number=>Math.max(1,Math.min(requested,Math.floor(budget/Math.max(1,perOperation))));
+
+/** 📈️ The most descriptors a cache process asks its soft limit to be raised to (the hard limit caps it; macOS refuses above `OPEN_MAX`, so the raise falls back to it). */
+export const REMOTE_CACHE_FILE_LIMIT_CEILING_V1=65536;
+
+/** 🚀️ Wraps a command line so its process starts with the soft open-file limit raised to the hard limit, at most `REMOTE_CACHE_FILE_LIMIT_CEILING_V1` (never lowered): a process cannot raise its own limit, and the 256 descriptors macOS gives a shell by default made the budget, and with it the request ceiling of the cache server, a fraction of what the machine allows. Where there is no POSIX shell (Windows) the command line is returned unchanged.
+ * @see ./🧪️tests/🟦️.ts */
+export function raiseRemoteCacheFileLimitCommandV1(argv:readonly string[],platform:NodeJS.Platform=process.platform):readonly string[]{
+ if(platform==="win32")return argv;
+ const script=`hard=$(ulimit -Hn); soft=$(ulimit -n); want=${REMOTE_CACHE_FILE_LIMIT_CEILING_V1}; if [ "$hard" != unlimited ] && [ "$hard" -lt "$want" ]; then want=$hard; fi; if [ "$soft" = unlimited ] || [ "$soft" -lt "$want" ]; then ulimit -n "$want" 2>/dev/null || ulimit -n 10240 2>/dev/null || true; fi; exec "$@"`;
+ return ["/bin/sh","-c",script,"sh",...argv];
+}

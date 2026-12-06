@@ -322,7 +322,7 @@ const optionalLeafPatternV1=new RegExp(graphStorageSchema.definitions.OptionalQu
 export type OptionalPinsV1=Readonly<{keys:ReadonlySet<string>;sinceMs:number|undefined;groups:ReadonlySet<string>}>;
 
 /** 📌️ Reads generation and in-flight pins and includes the selected group whose writer lease is already held, before that writer opens its reader. */
-export function pinnedOptionalUnitsV1(root:string,heldSelectionGroup?:string):OptionalPinsV1{
+export function pinnedOptionalUnitsV1(root:string,heldSelectionGroup?:string,now:number=Date.now()):OptionalPinsV1{
  const keys=new Set<string>(),base=join(root,"generations");let sinceMs:number|undefined;
  try{
   const pointer=JSON.parse(readFileSync(join(base,"current.json"),"utf8")) as {manifest?:string|null;parent?:string|null},digest=pointer.manifest??pointer.parent??undefined;
@@ -344,16 +344,23 @@ export function pinnedOptionalUnitsV1(root:string,heldSelectionGroup?:string):Op
  try{
   for(const name of readdirSync(inflight)){
    try{
-    const row=JSON.parse(readFileSync(join(inflight,name),"utf8")) as {group?:string;pid?:number};
-    if(typeof row.group==="string"&&typeof row.pid==="number"&&Number.isSafeInteger(row.pid)&&processPidExistsV1(row.pid))groups.add(row.group);
-    else unlinkSync(join(inflight,name));
+    const file=join(inflight,name),row=JSON.parse(readFileSync(file,"utf8")) as {group?:string;pid?:number;diedAt?:number};
+    if(typeof row.group!=="string"||typeof row.pid!=="number"||!Number.isSafeInteger(row.pid))unlinkSync(file);
+    else if(processPidExistsV1(row.pid))groups.add(row.group);
+    else if(row.diedAt===undefined){writeFileSync(file,JSON.stringify({...row,diedAt:now}));groups.add(row.group);}
+    else if(now-row.diedAt<OPTIONAL_PIN_GRACE_MILLISECONDS_V1)groups.add(row.group);
+    else unlinkSync(file);
    }catch{}
   }
  }catch{}
  return Object.freeze({keys,sinceMs,groups});
 }
 
-/** 📌️ Pins the owner checkpoint (`oc/` packs) of one group for the life of this process: a running read holds the packs a restarted worker resumes from, so optional-cache retirement skips them while the pid lives and removes the pin file once it is gone (a dead holder leaks nothing). Answers the release function. */
+/** ⏳️ How long the pin of a holder that died keeps its owner checkpoint packs, counted from the first read that saw the holder gone: a worker stopped by the memory guard or killed leaves its completed owners for the retry that follows (queued behind host capacity for minutes to hours), instead of losing them to the next retirement pass; a dead pin older than this is removed and pins nothing.
+ * @see ./🧪️tests/♻️lru */
+export const OPTIONAL_PIN_GRACE_MILLISECONDS_V1=6*3600000;
+
+/** 📌️ Pins the owner checkpoint (`oc/` packs) of one group for the life of this process and {@link OPTIONAL_PIN_GRACE_MILLISECONDS_V1} after it: a running read holds the packs a restarted worker resumes from, so optional-cache retirement skips them while the pid lives and for the grace after it is gone. Answers the release function (an explicit release removes the pin at once). */
 export function pinInflightOptionalGroupV1(root:string,group:string,pid:number=process.pid):()=>void{
  const directory=join(root,"inflight"),file=join(directory,createHash("sha256").update(group).digest("hex").slice(0,24)+"."+pid+".json");
  try{mkdirSync(directory,{recursive:true});writeFileSync(file,JSON.stringify({version:1,group,pid}));}catch{return()=>undefined;}

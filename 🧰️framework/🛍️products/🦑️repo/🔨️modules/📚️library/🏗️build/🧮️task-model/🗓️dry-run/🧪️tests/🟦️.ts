@@ -399,6 +399,42 @@ test.skipIf(!executable)("issued dry-run refusals preserve public diagnostics, p
   }
 },15000);
 
+test.skipIf(!executable)("delegated tasks derive their reachable IDs from the issued selection",async()=>{
+ const {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+ const {semioOriginalReachableTasksV1}=await import("../../../🔧️tools/🐙️semio/🔌️backend/🟦️.ts");
+ const {default:cases}=await import("./original-selection.json");
+ const {repoProfileV1,resetRepoProfileV1}=await import("../../../⏱️profile/🟨️.mjs");
+ const names=["SEMIO_ADMITTED_GRAPH_WORKER","SEMIO_TOOL_REPO","SEMIO_REPO_PROFILE"];
+ const prior=names.map(name=>process.env[name]);
+ try{
+  process.env.SEMIO_TOOL_REPO=executable!;
+  process.env.SEMIO_REPO_PROFILE="json";
+  resetRepoProfileV1();
+  for(const enabled of ["0","1"]){
+   process.env.SEMIO_ADMITTED_GRAPH_WORKER=enabled;
+   const served=()=>repoProfileV1().summary().rows.filter((row:{phase:string})=>row.phase==="orchestration.native-reachability").length;
+   const before=served();
+   for(const row of cases){
+    const original=createScriptProcessEnvelope({version:1,owner:"test:original-plan",maximumElapsedMilliseconds:10000},{tool:row.tool,selection:row.selection},Date.now());
+    await withScriptProcessEnvelope(original,async invocation=>{
+     const phase=createIssuedResourceControlV1(invocation,"test:original-plan",9000);
+     const answer=semioOriginalReachableTasksV1(process.cwd(),graph,invocation,phase);
+     if(row.refusal){await expect(answer).rejects.toThrow(row.refusal);return;}
+     const ids=await answer;
+     for(const id of row.present??[])expect(ids.has(id)).toBe(true);
+     for(const id of row.absent??[])expect(ids.has(id)).toBe(false);
+    });
+   }
+   expect(served()-before).toBe(enabled==="1"?2:0);
+  }
+ }finally{
+  resetRepoProfileV1();
+  for(const [index,name] of names.entries()){
+   if(prior[index]===undefined)delete process.env[name];else process.env[name]=prior[index];
+  }
+ }
+});
+
 test.skipIf(!executable)("owned execution planning preserves the neutral task and argument closure",async()=>{
   const {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope}=await import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
   const {nativeTaskPlanV1}=await import("../../../🕸️graph/🔍️projection/📡️worker/🟦️.ts");

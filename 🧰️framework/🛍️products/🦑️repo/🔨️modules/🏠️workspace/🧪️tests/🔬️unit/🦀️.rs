@@ -163,3 +163,31 @@ fn filesystem_expansion_visits_only_reachable_physical_depths() {
     }
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn literal_path_shortcuts_preserve_full_token_matching() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("literal-paths.json")).unwrap();
+    for pattern in cases["patterns"].as_array().unwrap() {
+        let rule = Pattern::compile(pattern.as_str().unwrap()).unwrap();
+        for path in cases["paths"].as_array().unwrap() {
+            let path = path.as_str().unwrap();
+            let text: Vec<_> = path.chars().collect();
+            let reference = rule.alternatives.iter().any(|tokens| matches_tokens(tokens, &text));
+            assert_eq!(rule.matches_repository_path(path), reference, "{pattern} {path}");
+        }
+    }
+}
+
+#[test]
+fn ordered_rule_precedence_crosses_candidate_word_boundaries() {
+    for count in [1, 5, 6, 7, 8, 9, 63, 64, 65, 127, 128, 129, 513] {
+        let mut rules = vec!["*".to_string()];
+        rules.extend((0..count).map(|id| format!("unused-{id}.log")));
+        rules.push("!retained.log".into());
+        let ignore = GitIgnore::compile_lines(rules.iter().map(String::as_str));
+        assert!(!ignore.matches_path("retained.log"));
+        assert!(ignore.matches_path("ignored.log"));
+        rules.push("retained.log".into());
+        assert!(GitIgnore::compile_lines(rules.iter().map(String::as_str)).matches_path("retained.log"));
+    }
+}

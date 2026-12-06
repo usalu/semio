@@ -1154,3 +1154,216 @@ async fn window_view_actions_settle_through_the_registered_typed_operation_and_l
     }
     laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("blank editor closes");
 }
+/// 📏️ Host turns one shell command (its ingress pages, then every continuation until its typed operation settles) may spend: the wire floor is a page or two, so a command that needs more is a retained owner that stopped advancing.
+const INGRESS_COMMAND_TURN_LIMIT: usize = 256;
+/// 🐚️ One reactor turn of the shell side that, unlike [`ShellSide::turn`], also acknowledges every published patch on a later turn, as the browser shell acknowledges each installed patch.
+async fn ingress_turn(shell: &mut ShellSide, runtime: &semio_plugin::plugin_runtime::PluginRuntime<ShardApp>, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, page: &mut Option<(semio_plugin::kernel::CommandPageCursor, semio_plugin::kernel::FixedCommandPage)>) -> (semio_plugin::kernel::CommandIngressStatus, ShardTurn) {
+    use semio_plugin::kernel::{CommandIngressStatus, Effect, Event, MessageEndpoint, PluginInstanceId};
+    let mut event = shell.events.pop_front();
+    let (mut result, report) = shard_turn(runtime, turn_state.as_ref(), scope, &mut event, page).await.expect("the shell turn is funded");
+    if let Some(event) = event { shell.events.push_front(event) }
+    if let Some(receipt) = result.ui_patch_receipt {
+        for patch in result.ui_patches.iter() { shell.events.push_back(Event::PatchAck { receipt, surface: patch.surface.as_ref().to_string(), revision: patch.revision.0 }) }
+    }
+    for effect in std::mem::take(&mut result.effects) {
+        match effect {
+            Effect::SendMessage { target: MessageEndpoint::Shell { .. }, ref payload } if shell_ack_of(payload).is_some() => {
+                let payload = shell_ack_of(payload).expect("typed-operation page");
+                shell.events.push_back(Event::Message { source: MessageEndpoint::Shell { instance: PluginInstanceId(shell.instance.to_string()) }, payload });
+            }
+            Effect::SpawnJob { job, kind, input, .. } if kind == semio_plugin::kernel::FRAMEWORK_RESERVED_JOB_KIND => {
+                let (output, _) = semio_plugin_reactor_jobs::reserved::drive_framework_reserved_registry_job(job, input, scope.cx(), &mut |_| Ok(())).expect("the host drives the reserved job to its output");
+                shell.events.push_back(Event::JobCompleted { job, result: semio_plugin::kernel::RequestOutcome::Ok(output) });
+            }
+            effect => shell.effects.push(effect),
+        }
+    }
+    (std::mem::replace(&mut result.command_ingress, CommandIngressStatus::Idle), report)
+}
+/// ⌨️ Sends one wire command (`AppCommand::Command`, its pages one per turn) exactly as the shell does, then turns until its typed operation settles and every acknowledgement is delivered; answers the turns it took, or the census of the turns of a command that never settled.
+async fn ingress_command(shell: &mut ShellSide, runtime: &semio_plugin::plugin_runtime::PluginRuntime<ShardApp>, turn_state: std::pin::Pin<&semio_plugin::reactor_turn_laws::ReactorTurnState>, scope: &mut semio_plugin::artifact_app_laws::OriginalFixtureScope, seq: u64, wire: semio_framework_value::DslValue, view: &semio_plugin::ViewModel) -> Result<usize, String> {
+    use semio_plugin::kernel::{CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandEnvelope, CommandEnvelopeSet, COMMAND_PAGE_MAXIMUM_BYTES};
+    use semio_plugin::PluginApp as _;
+    let command = semio_os_kernel::AppCommand::Command { seq, command: semio_os_kernel::pack_rt::encode_wire_value(&wire), view_state: semio_os_kernel::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(view)) };
+    let encoded = semio_os_kernel::encode_app_command(&command).await.expect("the command encodes");
+    let mut envelopes = CommandEnvelopeSet::try_new().expect("fixed command batch authority");
+    envelopes.try_push(CommandEnvelope { instance: shell.instance, seq, command: encoded }).unwrap_or_else(|(fault, _)| panic!("admit command: {fault:?}"));
+    let batch = CommandBatch::try_new(seq, envelopes).unwrap_or_else(|(fault, _)| panic!("admit command batch: {fault:?}"));
+    let mut driver = CommandBatchDriver::new(seq, batch);
+    let mut census = std::collections::BTreeMap::<String, usize>::new();
+    let mut spans = std::collections::BTreeMap::<String, usize>::new();
+    let mut turns = 0;
+    loop {
+        let mut page = driver.next_page().map_err(|fault| format!("{fault:?}"))?;
+        let (status, report) = ingress_turn(shell, runtime, turn_state.as_ref(), scope, &mut page).await;
+        *spans.entry(format!("{} {} spent={} copied={} released={}", report.status, report.sources, report.spent, report.retained.copied_bytes, report.retained.released_bytes)).or_default() += 1;
+        turns += 1;
+        *census.entry(format!("{status:?}").chars().take(96).collect()).or_default() += 1;
+        match driver.observe(&status, COMMAND_PAGE_MAXIMUM_BYTES).map_err(|fault| format!("{fault:?}"))? {
+            CommandBatchProgress::Complete => break,
+            CommandBatchProgress::Faulted => return Err(format!("faulted after {turns} turns: {census:?}")),
+            _ => {}
+        }
+        if turns >= INGRESS_COMMAND_TURN_LIMIT { return Err(format!("ingress did not complete in {turns} turns: {census:?} spans={spans:?} live={} diagnostic: {}", shell_host(runtime, shell.instance, |app| app.live_typed_operation_slots()), shell_host(runtime, shell.instance, |app| app.typed_operation_diagnostic()))) }
+    }
+    while shell.events.front().is_some() || shell_host(runtime, shell.instance, |app| app.has_pending_typed_operations() || app.store_constructor_is_pending()) {
+        if turns >= INGRESS_COMMAND_TURN_LIMIT { return Err(format!("operation did not settle in {turns} turns: {census:?} {}", shell_host(runtime, shell.instance, |app| app.typed_operation_diagnostic()))) }
+        ingress_turn(shell, runtime, turn_state.as_ref(), scope, &mut None).await;
+        turns += 1;
+    }
+    if turns > 40 { eprintln!("slow command seq {seq}: {turns} turns {census:?} {spans:?}") }
+    Ok(turns)
+}
+/// ⚖️ LAW: the reactor's quiet-turn verdict of a retained command matches the language-agnostic cases in `🧫️cases/🔇️quiet-turns.json`: a silent turn costing nothing, or exactly what the previous silent turn of the same command cost, is quiet however much it spends; every other turn is progress.
+#[test]
+fn the_quiet_turn_verdict_of_a_retained_command_matches_the_language_agnostic_cases() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️cases/🔇️quiet-turns.json")).expect("the quiet turn cases are JSON");
+    let number = |value: &serde_json::Value| value.as_u64().expect("a case number");
+    for case in cases["cases"].as_array().expect("cases") {
+        for (index, turn) in case["turns"].as_array().expect("turns").iter().enumerate() {
+            let cost: Vec<u64> = turn["cost"].as_array().expect("cost").iter().map(number).collect();
+            let verdict = semio_plugin::reactor_turn_laws::command_turn_is_quiet(number(&turn["instance"]) as u32, number(&turn["seq"]), turn["silent"].as_bool().expect("silent"), cost.try_into().expect("five cost counters"));
+            assert_eq!(verdict, turn["quiet"].as_bool().expect("quiet"), "{} (turn {index})", case["name"]);
+        }
+    }
+}
+/// ⚖️ LAW: every shell command of a mounted PDF editor, however many came before it (104 here), completes its ingress and settles its typed operation within a bounded number of host turns, and the last quarter of the commands is never slower than the first. A retained command whose budget cannot advance it answers `more-work` forever and holds the plugin lane until the host's wall refuses it (`plugin.command-ingress-stalled`).
+///
+/// 🐢️ Drives the browser's own sequence: every window surface mounted, then per edit one `noteShellCommand` action and one public `set-info-field` command, each as paged `AppCommand::Command` wire frames with every published patch acknowledged.
+#[semio_framework_async_macros::async_test]
+async fn mounted_pdf_shell_commands_settle_in_bounded_turns_however_many_precede_them() {
+    use semio_framework_value::DslValue;
+    use semio_plugin::{artifact_app_laws as laws, kernel::Effect, PluginApp as _};
+    let text = |value: &str| DslValue::String(value.into());
+    let original = crate::standards::v1_7::subsets::base::io::import::decode_pdf(fixture_bytes!("../../../../../../🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf")).unwrap();
+    let _arena = laws::FixtureUiArena::admit();
+    let mut scope = laws::OriginalFixtureScope::admit();
+    let fuel = laws::arm_host_turn_fuel(SHARD_TURN_FUEL);
+    let ShardHost { runtime, definition, app_id, .. } = pdf17_shard_host();
+    let turn_state = std::pin::pin!(semio_plugin::reactor_turn_laws::ReactorTurnState::new());
+    let instance = 4_033;
+    let lifetime = shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, instance, &app_id).await;
+    let Effect::LoadDocument { pack, spr } = semio_s_artifact_stdio_contract::load_example_effect(&original, STDIO_PDF17_DOCUMENT_SCHEMA) else { panic!("the PDF can produce a document load") };
+    let mut shell = ShellSide { instance, events: Default::default(), effects: Vec::new() };
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
+    let cell = runtime.instances.borrow().get(instance).cloned().expect("the live PDF instance");
+    {
+        let mut host = cell.host_instance().expect("the PDF instance is not held by a turn");
+        semio_plugin::with_authoring_identity!(|identity| laws::load_document(&mut host.app, &store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }, &mut identity, scope.cx()).await).unwrap();
+    }
+    drop(cell);
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
+    let windows = declared_windows(&definition);
+    let mode = definition["defaultModeId"].as_str().expect("the app names its default mode").to_string();
+    let mut surfaces = ShardShell::default();
+    for index in 0..windows.len() {
+        shard_request_surface(&runtime, turn_state.as_ref(), &mut scope, &mut surfaces, instance, &windows, index, &mode, semio_ui_locale::Locale::En).await.unwrap_or_else(|silent| panic!("{silent}"));
+    }
+    let (kind, _) = windows[0].clone();
+    let view = semio_plugin::ViewModel { active_mode_id: Some(mode.clone()), active_window_kind_id: Some(kind.clone()), window_id: Some(kind.clone()), focused_window_id: Some(kind.clone()), window_instances: windows.iter().map(|(kind, _)| semio_plugin::ViewWindowInstance { id: kind.clone(), window_kind_id: kind.clone() }).collect(), ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let owner = semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "stdio".into(), app_id: app_id.clone() };
+    let fields = ["creator", "producer", "keywords", "subject"];
+    let mut seq = 600;
+    let mut spent = Vec::new();
+    for round in 0..13 {
+        for field in fields {
+            let note = semio_framework::manifest::ActionInvocation {
+                expected_document_revision: None,
+                address: semio_framework::manifest::ActionAddress { plugin_id: "stdio".into(), app_id: app_id.clone(), mode_id: mode.clone(), window_kind_id: kind.clone(), window_instance_id: kind.clone(), action_id: "noteShellCommand".into() },
+                arguments: [("commandId".to_string(), text("set-info-field")), ("label".to_string(), DslValue::object([("en".into(), text("Set Info Field")), ("de".into(), text("Infofeld setzen"))]))].into_iter().collect(),
+            };
+            seq += 1;
+            let turns = ingress_command(&mut shell, &runtime, turn_state.as_ref(), &mut scope, seq, semio_framework_value::ToValue::to_value(&note), &view).await.unwrap_or_else(|census| panic!("round {round} {field}: noteShellCommand after {} commands: {census}", spent.len()));
+            spent.push(("noteShellCommand", turns, shell_host(&runtime, instance, |app| app.live_typed_operation_slots()))); eprintln!("ingress {:?}", spent.last());
+            let edit = semio_framework::manifest::CommandInvocation {
+                address: semio_framework::manifest::CommandAddress { owner: owner.clone(), command_id: "set-info-field".into() },
+                arguments: [("object".to_string(), text(field)), ("text".to_string(), text(&format!("v{round}{field}")))].into_iter().collect(),
+            };
+            seq += 1;
+            let before = shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone());
+            let turns = ingress_command(&mut shell, &runtime, turn_state.as_ref(), &mut scope, seq, semio_framework_value::ToValue::to_value(&edit), &view).await.unwrap_or_else(|census| panic!("round {round} {field}: set-info-field after {} commands: {census}", spent.len()));
+            spent.push(("set-info-field", turns, shell_host(&runtime, instance, |app| app.live_typed_operation_slots()))); eprintln!("ingress {:?}", spent.last());
+            assert_ne!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()), before, "round {round}: set-info-field {field} edits the document");
+        }
+    }
+    eprintln!("ingress turns per command: {spent:?}");
+    let (head, tail) = spent.split_at(spent.len() / 4);
+    let (head_slowest, tail_slowest) = (head.iter().map(|entry| entry.1).max().unwrap_or(0), tail[tail.len() - head.len()..].iter().map(|entry| entry.1).max().unwrap_or(0));
+    assert!(tail_slowest <= head_slowest, "the slowest of the last {} commands ({tail_slowest} turns) exceeds the slowest of the first {} ({head_slowest}): a command's cost depends on how many came before it", head.len(), head.len());
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
+    fuel.settle(scope.cx());
+    shard_hide_declared_surfaces(&runtime, turn_state.as_ref(), &mut scope, instance, &definition, &[semio_ui_locale::Locale::En]).await;
+    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
+}
+/// ⚖️ LAW: a refused command (a page rotation that is no multiple of 90, a page that does not exist) leaves no retained command or lane that spins: the `noteShellCommand` and the valid edit after it settle in bounded turns, round after round, and no typed-operation slot stays live.
+#[semio_framework_async_macros::async_test]
+async fn mounted_pdf_refused_commands_leave_no_spinning_lane_for_the_next_command() {
+    use semio_framework_value::DslValue;
+    use semio_plugin::{artifact_app_laws as laws, kernel::Effect, PluginApp as _};
+    let text = |value: &str| DslValue::String(value.into());
+    let original = crate::standards::v1_7::subsets::base::io::import::decode_pdf(fixture_bytes!("../../../../../../🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf")).unwrap();
+    let _arena = laws::FixtureUiArena::admit();
+    let mut scope = laws::OriginalFixtureScope::admit();
+    let fuel = laws::arm_host_turn_fuel(SHARD_TURN_FUEL);
+    let ShardHost { runtime, definition, app_id, .. } = pdf17_shard_host();
+    let turn_state = std::pin::pin!(semio_plugin::reactor_turn_laws::ReactorTurnState::new());
+    let instance = 4_034;
+    let lifetime = shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, instance, &app_id).await;
+    let Effect::LoadDocument { pack, spr } = semio_s_artifact_stdio_contract::load_example_effect(&original, STDIO_PDF17_DOCUMENT_SCHEMA) else { panic!("the PDF can produce a document load") };
+    let mut shell = ShellSide { instance, events: Default::default(), effects: Vec::new() };
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
+    let cell = runtime.instances.borrow().get(instance).cloned().expect("the live PDF instance");
+    {
+        let mut host = cell.host_instance().expect("the PDF instance is not held by a turn");
+        semio_plugin::with_authoring_identity!(|identity| laws::load_document(&mut host.app, &store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }, &mut identity, scope.cx()).await).unwrap();
+    }
+    drop(cell);
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
+    let windows = declared_windows(&definition);
+    let mode = definition["defaultModeId"].as_str().expect("the app names its default mode").to_string();
+    let mut surfaces = ShardShell::default();
+    for index in 0..windows.len() {
+        shard_request_surface(&runtime, turn_state.as_ref(), &mut scope, &mut surfaces, instance, &windows, index, &mode, semio_ui_locale::Locale::En).await.unwrap_or_else(|silent| panic!("{silent}"));
+    }
+    let (kind, _) = windows[0].clone();
+    let view = semio_plugin::ViewModel { active_mode_id: Some(mode.clone()), active_window_kind_id: Some(kind.clone()), window_id: Some(kind.clone()), focused_window_id: Some(kind.clone()), window_instances: windows.iter().map(|(kind, _)| semio_plugin::ViewWindowInstance { id: kind.clone(), window_kind_id: kind.clone() }).collect(), ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let owner = semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "stdio".into(), app_id: app_id.clone() };
+    let note = |command: &str| semio_framework::manifest::ActionInvocation {
+        expected_document_revision: None,
+        address: semio_framework::manifest::ActionAddress { plugin_id: "stdio".into(), app_id: app_id.clone(), mode_id: mode.clone(), window_kind_id: kind.clone(), window_instance_id: kind.clone(), action_id: "noteShellCommand".into() },
+        arguments: [("commandId".to_string(), text(command)), ("label".to_string(), DslValue::object([("en".into(), text(command)), ("de".into(), text(command))]))].into_iter().collect(),
+    };
+    let command = |id: &str, arguments: Vec<(&str, DslValue)>| semio_framework::manifest::CommandInvocation {
+        address: semio_framework::manifest::CommandAddress { owner: owner.clone(), command_id: id.into() },
+        arguments: arguments.into_iter().map(|(key, value)| (key.to_string(), value)).collect(),
+    };
+    let mut seq = 700;
+    let mut spent = Vec::new();
+    for round in 0..8 {
+        let refused = if round % 2 == 0 {
+            command("set-page-rotation", vec![("page", DslValue::float(1.0)), ("x", DslValue::float(45.0))])
+        } else {
+            command("insert-text", vec![("page", DslValue::float(99.0)), ("x", DslValue::float(72.0)), ("y", DslValue::float(700.0)), ("height", DslValue::float(12.0)), ("text", text("nowhere"))])
+        };
+        let before = shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone());
+        seq += 1;
+        let outcome = ingress_command(&mut shell, &runtime, turn_state.as_ref(), &mut scope, seq, semio_framework_value::ToValue::to_value(&refused), &view).await;
+        match outcome {
+            Ok(turns) => spent.push(("refused", turns)),
+            Err(census) if census.starts_with("faulted") => spent.push(("refused-fault", 0)),
+            Err(census) => panic!("round {round}: refused command spun after {} commands: {census}", spent.len()),
+        }
+        assert_eq!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()), before, "round {round}: a refused command edits nothing");
+        for (label, wire) in [("noteShellCommand", semio_framework_value::ToValue::to_value(&note("set-info-field"))), ("set-info-field", semio_framework_value::ToValue::to_value(&command("set-info-field", vec![("object", text("creator")), ("text", text(&format!("after{round}")))])))] {
+            seq += 1;
+            let turns = ingress_command(&mut shell, &runtime, turn_state.as_ref(), &mut scope, seq, wire, &view).await.unwrap_or_else(|census| panic!("round {round}: {label} after a refusal ({} commands): {census}", spent.len()));
+            spent.push((label, turns));
+        }
+        eprintln!("refusal round {round}: {:?} live={}", &spent[spent.len() - 3..], shell_host(&runtime, instance, |app| app.live_typed_operation_slots()));
+        assert_eq!(shell_host(&runtime, instance, |app| app.live_typed_operation_slots()), 0, "round {round}: a settled command owns no typed-operation slot");
+    }
+    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
+    fuel.settle(scope.cx());
+    shard_hide_declared_surfaces(&runtime, turn_state.as_ref(), &mut scope, instance, &definition, &[semio_ui_locale::Locale::En]).await;
+    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
+}

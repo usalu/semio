@@ -6,7 +6,7 @@ Static rules on top of the presence rule: a typed remedy (`at_least`, `at_most`,
 
 The scanner is independent of the Rust kernel and of the mutation vector harness; the self test pins its verdicts on synthetic sites.
 """
-import json, pathlib, re, sys
+import contextlib, io, json, pathlib, re, sys
 
 NORM = pathlib.Path(__file__).resolve().parents[3]
 ALL = "--all" in sys.argv
@@ -213,21 +213,26 @@ def static_rules(raw, rel, text_fields):
     return found
 
 
-def scan():
+def presence():
     total, findings = 0, []
     for p in sorted(sources()):
         sites, found = scan_file(p)
         total += sites
         findings.extend(found)
     findings.extend(unresolved_deferrals())
+    return total, sorted(set(findings))
+
+
+def static():
     fields = {}
+    findings = []
     for p in sorted(sources()):
         rel = p.relative_to(NORM).parts
         artifact = artifact_of(rel)
         if artifact is not None and artifact not in fields:
             fields[artifact] = schema_text_fields(NORM / "🗿️artifacts" / artifact)
         findings.extend(static_rules(p.read_text(encoding="utf-8"), p.relative_to(NORM).as_posix(), fields.get(artifact, set())))
-    return total, sorted(set(findings))
+    return 0, sorted(set(findings))
 
 
 HEAD = 'CheckResult::assess("id", "part", clause, subject, title)'
@@ -278,17 +283,42 @@ def self_test():
     return failures
 
 
+def law(name):
+    def run():
+        if name == "self-test":
+            failures = self_test()
+            for failure in failures:
+                print("self test failed:", failure)
+            print(f"remedy law self test: cases {len(CASES) + len(STATIC_CASES)}")
+            return 2 if failures else 0
+        total, findings = presence() if name == "presence" else static()
+        print(f"remedy law {name}: sites {total} findings {len(findings)}")
+        for rel, line, what in findings:
+            print(f"{rel}:{line}: {what}")
+        return 1 if findings else 0
+
+    return run
+
+
 def main():
-    failures = self_test()
-    for failure in failures:
-        print("self test failed:", failure)
-    if failures:
-        return 2
-    total, findings = scan()
-    print(f"remedy law: sites {total} findings {len(findings)} self-test cases {len(CASES) + len(STATIC_CASES)}")
-    for rel, line, what in findings:
-        print(f"{rel}:{line}: {what}")
-    return 1 if findings else 0
+    return max(law(name)() for name in ("self-test", "presence", "static"))
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(law):
+        def handle(ctx):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = law()
+            if code:
+                raise AssertionError(out.getvalue())
+            return Outcome({"law": ctx.scenario["id"], "violations": 0})
+
+        return handle
+
+    return Adapter("python").subject("remedy-law-presence", serve(law("presence"))).subject("remedy-law-self-test", serve(law("self-test"))).subject("remedy-law-static", serve(law("static")))
 
 
 if __name__ == "__main__":

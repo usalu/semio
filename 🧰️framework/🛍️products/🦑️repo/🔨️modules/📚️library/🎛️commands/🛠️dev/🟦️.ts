@@ -30,7 +30,7 @@ export class DevScript extends Script {
     if (segments[0] === "hub") {
       const argv = ["dev", ...segments];
       const {rootDevHubRequestV1} = await import("./🌱️birth/🟦️.ts");
-      if (!rootDevHubRequestV1(argv)) throw Error("usage: dev hub [loopback-url] [--packages plugin,plugin,…]");
+      if (!rootDevHubRequestV1(argv)) throw Error("usage: dev hub [loopback-url] [--packages plugin,plugin,…] [--source-cut[=<digest>]]");
       const {readOwnedBuildInvocationV1} = await import("../../🏗️build/📥️caller/🟦️.ts");
       const original = readOwnedBuildInvocationV1(this.repoRoot, this.invocation, argv);
       if (original.buildMode !== "release") throw Error("Hub requires the original release build mode");
@@ -74,6 +74,10 @@ export class DevScript extends Script {
           const {rootReceivedPlaygroundV1} = await import("./📸️cut/🚪️entry/🟦️.ts");
           const received = rootReceivedPlaygroundV1(this.invocation);
           if (!received || received.root !== resolve(this.repoRoot) || received.workspace !== workspace) throw Error("Exact received playground execution root required");
+          if (request.renderer === "wgpu") {
+            const {serveReceivedWgpuPlaygroundV1} = await import("./🎮️playground/🟦️.ts");
+            return serveReceivedWgpuPlaygroundV1(workspace, this.invocation, request.variant, request.profile, received.cut, received.control);
+          }
           const {ServeScript} = await import("../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts");
           const project = join(received.root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript");
           return new ServeScript(project, workspace, this.invocation).runWithReceivedPlaygroundV1([request.variant,request.renderer,request.profile], received.cut, received.control);
@@ -186,8 +190,9 @@ export class DevScript extends Script {
    * Extra argv passes straight through to the binary (`--folder`, `--hub`, `--principal`, `--scopes`, `--auto-approve`, …). */
   private async runMcpOs(extra: string[]): Promise<void> {
     const { isMcpBinaryStagingTargetV1 } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️binary/🎯️staging/🟦️.ts");
-    const { servePublishedMcpStdioV1, createMcpPublicationProbeV1, takeMcpPluginCatalog, stageMcpBinaryAsync, buildMcpArtifactV1, MCP_MANIFEST_REL } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/🟦️.ts");
+    const { servePublishedMcpStdioV1, createMcpPublicationProbeV1, takeWarmMcpPreludeV1, takeMcpPluginCatalog, stageMcpBinaryAsync, buildMcpArtifactV1, MCP_MANIFEST_REL } = await import("../../../../../💻️os/🔨️modules/🌉️mcp/📦️packages/🟦️typescript/🟦️.ts");
     const {withHandledScriptInvocationSignalV1,withContainedScriptInvocationV1} = await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+    const nativeReply=takeWarmMcpPreludeV1(process.stdin);
     const catalog = takeMcpPluginCatalog(extra, this.root), stopped = new AbortController();
     const result = await withHandledScriptInvocationSignalV1(this.invocation,stopped.signal,async invocation=>{
       const control = createIssuedResourceControlV1(invocation, "dev:mcp:stdio", 0);
@@ -214,7 +219,7 @@ export class DevScript extends Script {
         return stageMcpBinaryAsync(this.root, progress, signal, target, environment);
       };
       const launchEnvironment = scriptInvocationEnvironment(invocation, { ...process.env, ...catalog.env });
-      return servePublishedMcpStdioV1(this.root, catalog.args, invocation, control, launchEnvironment, catalog.target, stage,reason=>stopped.abort(reason), createMcpPublicationProbeV1(launchEnvironment));
+      return servePublishedMcpStdioV1(this.root, catalog.args, invocation, control, launchEnvironment, catalog.target, stage,reason=>stopped.abort(reason), createMcpPublicationProbeV1(launchEnvironment),undefined,nativeReply);
     });
     process.exit(result.status==="completed"?result.value:0);
   }

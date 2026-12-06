@@ -23,14 +23,14 @@ const PATH = new RegExp(schema.$defs.ComponentSourcePath.pattern, "u");
 const MAXIMUM_PATH = schema.$defs.ComponentSourcePath.maxLength;
 const TEXTS = schema.$defs.ComponentSourceTextsV1.const;
 
-/** 📄️ One `[repo-relative path, sha256]` row. */
-export type ComponentSourceRowV1 = readonly [string, string];
+/** 📄️ One repository path and its digest, or null when the path was absent. */
+export type ComponentSourceRowV1 = readonly [string, string | null];
 
 /** 🌳️ One component's source list: its rows in digest order and the digest they hash to. */
 export type ComponentSourcesV1 = Readonly<{ schema: string; sourceTreeDigest: string; rows: readonly ComponentSourceRowV1[] }>;
 
-/** 🔀️ One recorded source whose live bytes differ (`live` is `null` for a file that is gone). */
-export type ComponentSourceChangeV1 = Readonly<{ path: string; recorded: string; live: string | null }>;
+/** 🔀️ One recorded source or probe whose live observation differs. */
+export type ComponentSourceChangeV1 = Readonly<{ path: string; recorded: string | null; live: string | null }>;
 
 /** 🩺️ Activation's verdict on one staged module. */
 export type ComponentSourceVerdictV1 =
@@ -44,12 +44,12 @@ function admitRow(row: unknown): ComponentSourceRowV1 {
   if (!Array.isArray(row) || row.length !== 2) throw new Error("component source row must be [path, sha256]");
   const [path, sha256] = row as unknown[];
   if (typeof path !== "string" || path.length > MAXIMUM_PATH || !PATH.test(path)) throw new Error(`component source path ${JSON.stringify(path)} is not repository-relative`);
-  if (typeof sha256 !== "string" || !SHA256.test(sha256)) throw new Error(`component source ${path} has no lowercase SHA-256`);
+  if (sha256 !== null && (typeof sha256 !== "string" || !SHA256.test(sha256))) throw new Error(`component source ${path} has no lowercase SHA-256`);
   return Object.freeze([path, sha256] as const);
 }
 
 /** 🌳️ Builds the source list of `rows` (any order, each path once), bound to the digest the receipt carries. */
-export function componentSourcesV1(rows: Iterable<readonly [string, string]>): ComponentSourcesV1 {
+export function componentSourcesV1(rows: Iterable<readonly [string, string | null]>): ComponentSourcesV1 {
   const admitted = [...rows].map(admitRow).sort(rowOrder);
   if (admitted.length === 0 || admitted.length > MAXIMUM_ROWS) throw new Error(`component sources need 1 to ${MAXIMUM_ROWS} rows`);
   for (let index = 1; index < admitted.length; index++) if (admitted[index - 1]![0] === admitted[index]![0]) throw new Error(`component source ${admitted[index]![0]} is listed twice`);
@@ -71,14 +71,14 @@ export function parseComponentSourcesV1(text: string): ComponentSourcesV1 {
   if (record.schema !== COMPONENT_SOURCES_SCHEMA_ID) throw new Error(`component sources schema must be ${COMPONENT_SOURCES_SCHEMA_ID}`);
   if (typeof record.sourceTreeDigest !== "string" || !SHA256.test(record.sourceTreeDigest)) throw new Error("component sources digest is not a lowercase SHA-256");
   if (!Array.isArray(record.rows)) throw new Error("component sources rows must be an array");
-  const sources = componentSourcesV1(record.rows as [string, string][]);
+  const sources = componentSourcesV1(record.rows as [string, string | null][]);
   if (sources.sourceTreeDigest !== record.sourceTreeDigest) throw new Error("component source rows do not hash to their sourceTreeDigest");
   if (encodeComponentSourcesV1(sources) !== text) throw new Error("component sources are not in their canonical encoding");
   return sources;
 }
 
 /** ⚖️ The verdict on a module whose receipt names `receiptDigest`, given its source list and a reader of the live sha256 of a path (`null`: gone). */
-export function componentSourceVerdictV1(receiptDigest: string | undefined, sources: ComponentSourcesV1 | "missing" | "unreadable", live: (path: string) => string | null): ComponentSourceVerdictV1 {
+export function componentSourceVerdictV1(receiptDigest: string | undefined, sources: ComponentSourcesV1 | "missing" | "unreadable", live: (path: string) => string | null | undefined): ComponentSourceVerdictV1 {
   if (receiptDigest === undefined) return Object.freeze({ kind: "unattested", reason: "receipt-missing" });
   if (sources === "missing") return Object.freeze({ kind: "unattested", reason: "sources-missing" });
   if (sources === "unreadable") return Object.freeze({ kind: "unattested", reason: "sources-unreadable" });
@@ -89,16 +89,16 @@ export function componentSourceVerdictV1(receiptDigest: string | undefined, sour
     const current = live(path);
     if (current === recorded) continue;
     changedCount++;
-    if (changed.length < MAXIMUM_CHANGES) changed.push(Object.freeze({ path, recorded, live: current }));
+    if (changed.length < MAXIMUM_CHANGES) changed.push(Object.freeze({ path, recorded, live: current ?? null }));
   }
   return changedCount === 0 ? Object.freeze({ kind: "current" }) : Object.freeze({ kind: "stale", changedCount, changed: Object.freeze(changed) });
 }
 
-/** #️⃣ The live sha256 of one repository file, `null` when it is not a regular file. */
-export function liveSourceSha256V1(repoRoot: string, path: string): string | null {
+/** #️⃣ The live digest of a regular file, null for absence and undefined for an unprovable observation. */
+export function liveSourceSha256V1(repoRoot: string, path: string): string | null | undefined {
   const absolute = join(repoRoot, path);
-  try { if (!lstatSync(absolute).isFile()) return null; } catch { return null; }
-  return createHash("sha256").update(readFileSync(absolute)).digest("hex");
+  try { if (!lstatSync(absolute).isFile()) return undefined; } catch (error) { return (error as NodeJS.ErrnoException).code === "ENOENT" ? null : undefined; }
+  try { return createHash("sha256").update(readFileSync(absolute)).digest("hex"); } catch { return undefined; }
 }
 
 /** 📂️ Reads one staged module directory's receipt and source list and judges them against the live tree under `repoRoot`. */

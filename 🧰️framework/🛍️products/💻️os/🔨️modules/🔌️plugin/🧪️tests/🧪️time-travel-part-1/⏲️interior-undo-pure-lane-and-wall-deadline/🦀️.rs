@@ -5,7 +5,7 @@
 async fn history_verb_refusal(app: &mut ToyApp, actor: &str, action: &str, mounted_policy:semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) -> Option<String> {
     let meta = ActionMeta { view_state: Some(semio_plugin_testing_laws::receive_view_fixture(ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), semio_plugin_testing_laws::OriginalWorkFixture::stock())), ..artifact_app_laws::meta(actor) };
     let settled = match dispatch(app, action, None, &meta, mounted_policy, identity, cx).await {
-        Ok(admitted) => semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(app, admitted, cx).await.map_err(|failure| failure.primary_fault().cloned().unwrap_or_else(|| panic!("{action}: the refusal is a fault: {failure:?}"))),
+        Ok(admitted) => crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(app, admitted, cx).await.map_err(|failure| failure.primary_fault().cloned().unwrap_or_else(|| panic!("{action}: the refusal is a fault: {failure:?}"))),
         Err(fault) => Err(fault),
     };
     settled.err().map(|fault| fault.code.0)

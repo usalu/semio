@@ -22,3 +22,8 @@ mod linux;
 
 #[cfg(target_os = "linux")]
 pub(super) use linux::{case_sensitive, exchange};
+
+#[cfg(target_os = "macos")]
+mod apfs;
+#[cfg(target_os = "macos")]
+pub(super) use apfs::apfs_volume_used_bytes;

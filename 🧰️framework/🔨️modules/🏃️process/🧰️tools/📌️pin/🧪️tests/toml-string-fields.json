@@ -1,0 +1,44 @@
+[
+  {
+    "name": "comment and quoted key",
+    "source": "[toolchain] # pin\n\"channel\"=\"nightly\"",
+    "table": "toolchain",
+    "key": "channel",
+    "value": "nightly"
+  },
+  {
+    "name": "nested keys",
+    "source": "package.metadata.version=\"1.4\"",
+    "table": "package.metadata",
+    "key": "version",
+    "value": "1.4"
+  },
+  {
+    "name": "empty present",
+    "source": "channel=\"\"",
+    "table": "",
+    "key": "channel",
+    "value": ""
+  },
+  {
+    "name": "unrelated table",
+    "source": "[elsewhere]\nchannel=\"wrong\"",
+    "table": "toolchain",
+    "key": "channel",
+    "value": null
+  },
+  {
+    "name": "typed date",
+    "source": "[toolchain]\nchannel=2001-01-01",
+    "table": "toolchain",
+    "key": "channel",
+    "value": null
+  },
+  {
+    "name": "duplicate",
+    "source": "a=\"first\"\na=\"second\"",
+    "table": "",
+    "key": "a",
+    "value": null
+  }
+]

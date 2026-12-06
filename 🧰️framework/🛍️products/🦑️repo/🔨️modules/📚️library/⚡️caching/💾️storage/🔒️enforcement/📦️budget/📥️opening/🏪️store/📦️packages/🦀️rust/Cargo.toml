@@ -21,6 +21,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-capacity-run-request = { path = "../../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
 semio-framework-native-storage-contract = { path = "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-repo-cache-budget = { path = "../../../../📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }

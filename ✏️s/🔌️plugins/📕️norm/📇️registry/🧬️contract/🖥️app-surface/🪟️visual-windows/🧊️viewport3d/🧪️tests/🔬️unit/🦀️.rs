@@ -16,6 +16,7 @@ use semio_framework_pack_json::Value;
 
 const PRISMS: &str = include_str!("../🧫️fixtures/🔣️prisms.json");
 const DYNAMICS: &str = include_str!("../🧫️fixtures/🎬️dynamics.json");
+const FIELD_TITLES: &str = include_str!("../🧫️fixtures/🔣️field-titles.json");
 
 fn copy(en: &str, de: &str) -> LocalizedCopy {
     LocalizedCopy::new(en, de)
@@ -775,4 +776,19 @@ fn laminate_layers_show_their_grain_and_boxes_their_hatch_in_3d() {
     assert_eq!(lowered(&scene_of(vec![hatched.clone()]), &Viewport3dWindowConfig::default(), &[]).stats.instances, 1);
     hatched.appearance.hatch = Some(Hatch::Diagonal);
     assert_eq!(lowered(&scene_of(vec![hatched.sealed()]), &Viewport3dWindowConfig::default(), &[]).stats.instances, 2);
+}
+
+#[test]
+fn field_titles_match_the_language_agnostic_table_and_never_fall_back_to_english_for_known_ids() {
+    let table: Value = semio_framework_pack_json::parse(FIELD_TITLES, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("field titles");
+    for row in table.get("cases").and_then(Value::as_array).expect("cases") {
+        let text = |key: &str| row.get(key).and_then(Value::as_str).expect(key).to_string();
+        let title = fields::title(&text("id"));
+        assert_eq!((title.en.as_str(), title.de.as_str()), (text("en").as_str(), text("de").as_str()), "{}", text("id"));
+        assert_ne!(title.en, title.de, "{}", text("id"));
+    }
+    for id in table.get("humanisedAlike").and_then(Value::as_array).expect("alike") {
+        let title = fields::title(id.as_str().expect("id"));
+        assert_eq!(title.en, title.de);
+    }
 }

@@ -1,0 +1,36 @@
+{
+  "rows": [
+    {
+      "worker": "g1-m00",
+      "reason": "no-idle-machine",
+      "typed": "no-headroom",
+      "detail": "",
+      "category": "no-headroom",
+      "expected": "execution: no-idle-machine, fault: no-headroom"
+    },
+    {
+      "worker": "g1-m01",
+      "reason": "no-idle-machine",
+      "typed": null,
+      "detail": "No compatible worker can accept this action (12 workers, 1 compatible (pinned to g1-m01), 3 with headroom, 0 eligible)",
+      "category": "refused",
+      "expected": "execution: no-idle-machine, No compatible worker can accept this action (12 workers, 1 compatible (pinned to g1-m01), 3 with headroom, 0 eligible)"
+    },
+    {
+      "worker": "g1-m02",
+      "reason": "infrastructure",
+      "typed": null,
+      "detail": "Authorization: Bearer secret-token",
+      "category": "refused",
+      "expected": "execution: infrastructure"
+    },
+    {
+      "worker": "g1-m03",
+      "reason": "no-idle-machine",
+      "typed": null,
+      "detail": "No compatible worker can accept this action (1 workers, 1 compatible (pinned to secret-token), 0 with headroom, 0 eligible)",
+      "category": "refused",
+      "expected": "execution: no-idle-machine"
+    }
+  ]
+}

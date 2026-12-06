@@ -1,0 +1,12 @@
+[
+  {"name":"complete","change":"none","expected":"launched"},
+  {"name":"failed launch","change":"exit","expected":"refused"},
+  {"name":"wrong reuse","change":"marker","expected":"refused"},
+  {"name":"changed lease","change":"lease","expected":"refused"},
+  {"name":"pid reuse","change":"birth","expected":"refused"},
+  {"name":"wrong child","change":"child","expected":"refused"},
+  {"name":"old artifact","change":"stale","expected":"refused"},
+  {"name":"receipt mismatch","change":"receipt","expected":"refused"},
+  {"name":"missing extension","change":"roster","expected":"refused"},
+  {"name":"drain exhaustion","change":"drain","expected":"drain-exhausted"}
+]

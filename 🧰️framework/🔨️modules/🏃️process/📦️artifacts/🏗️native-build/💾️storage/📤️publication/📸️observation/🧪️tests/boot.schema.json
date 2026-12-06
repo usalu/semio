@@ -1,0 +1,60 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "case",
+      "currentDevice",
+      "publishedDevice",
+      "publishedMountDevice",
+      "earlierBoot",
+      "inode",
+      "size",
+      "ancestry",
+      "kernel",
+      "capacity",
+      "admitted"
+    ],
+    "properties": {
+      "case": {
+        "type": "string"
+      },
+      "currentDevice": {
+        "type": "integer"
+      },
+      "publishedDevice": {
+        "type": "integer"
+      },
+      "publishedMountDevice": {
+        "type": "integer"
+      },
+      "earlierBoot": {
+        "type": "boolean"
+      },
+      "inode": {
+        "type": "integer"
+      },
+      "size": {
+        "type": "integer"
+      },
+      "ancestry": {
+        "type": "boolean"
+      },
+      "kernel": {
+        "enum": [
+          "exact",
+          "foreign",
+          "duplicate"
+        ]
+      },
+      "capacity": {
+        "type": "integer"
+      },
+      "admitted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

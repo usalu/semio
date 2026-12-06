@@ -1,5 +1,6 @@
 {
   "nowMs": 1800000000000,
+  "namedReadiness": {"ready": "worker-000", "absent": "unregistered-worker"},
   "store": {
     "g1-absent": {"heartbeatAgeMs": 1200},
     "g1-idle": {"ageMs": 5000, "state": "error", "attempts": -1},

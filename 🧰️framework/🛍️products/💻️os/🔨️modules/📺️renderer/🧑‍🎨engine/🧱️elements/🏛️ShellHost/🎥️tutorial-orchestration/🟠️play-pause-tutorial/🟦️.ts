@@ -9,6 +9,18 @@ import { downloadMediaExport } from "../../../🛠️ShellHelpers/🔩️plumbin
 import { TutorialRecorder } from "../../🎬️tutorial-recorder/🟦️.tsx";
 import type { useScopeState } from "../🔶️scope/🟦️.ts";
 
+/** ⏳️ Waits out an in-flight local interaction read: the query owns one native read at a time and rejects a second with `local-interaction.busy`. */
+async function publishLocalInteractionAfterBusy<Plugin, State>(publish: (plugin: Plugin, instanceId: number) => Promise<State | null>, plugin: Plugin, instanceId: number): Promise<State | null> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await publish(plugin, instanceId);
+    } catch (error) {
+      if (attempt >= 100 || !(error instanceof Error) || error.message !== "local-interaction.busy") throw error;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+}
+
 /** 🟡 Builds playPauseTutorial, startTutorial, stopTutorial, toggleTutorialRecording of useTutorialOrchestration. */
 export function usePlayPauseTutorialState({ activeTutorial, tutorialRunRef, tutorialDrivenRef, dispatch, tutorialPlaying, tutorialDeviated, session, tutorialClock, uiBridgeCtxRef, activeTutorials, captureDialogOrigin, captureEffectOwner, isCurrentEffectOwner, tutorialTransitionEpochRef, onActionRef, documentArchivePorts, tutorialInitializingRunRef, tutorialRecorderRef, tutorialRecorderStartingRef, loadedPlugins, publishLocalInteraction, sessionRef, shellStateRef, localInteraction, startTutorialRef, stopTutorialRef, toggleTutorialRecordingRef, tutorialRecording, shellState }: Pick<ReturnType<typeof useScopeState>, "activeTutorial" | "tutorialRunRef" | "tutorialDrivenRef" | "dispatch" | "tutorialPlaying" | "tutorialDeviated" | "session" | "tutorialClock" | "uiBridgeCtxRef" | "activeTutorials" | "captureDialogOrigin" | "captureEffectOwner" | "isCurrentEffectOwner" | "tutorialTransitionEpochRef" | "onActionRef" | "documentArchivePorts" | "tutorialInitializingRunRef" | "tutorialRecorderRef" | "tutorialRecorderStartingRef" | "loadedPlugins" | "publishLocalInteraction" | "sessionRef" | "shellStateRef" | "localInteraction" | "startTutorialRef" | "stopTutorialRef" | "toggleTutorialRecordingRef" | "tutorialRecording" | "shellState">) {
   /** ▶️ Play/pause toggle — the deviation-converge path (design point 6): snaps document+UI to the
@@ -136,12 +148,15 @@ export function usePlayPauseTutorialState({ activeTutorial, tutorialRunRef, tuto
     const plugin = loadedPlugins.find((entry) => entry.handle.pluginId === session.pluginId)?.handle;
     if (!plugin) return;
     tutorialRecorderStartingRef.current = true;
-    void publishLocalInteraction(plugin, session.instanceId).then((interaction) => {
+    void publishLocalInteractionAfterBusy(publishLocalInteraction, plugin, session.instanceId).then((interaction) => {
       const active = sessionRef.current;
-      if (!interaction || !active || active.pluginId !== session.pluginId || active.instanceId !== session.instanceId) return;
+      if (!interaction || !active || active.pluginId !== session.pluginId || active.instanceId !== session.instanceId) {
+        console.warn(`[tutorial] recording not started: interaction=${interaction !== null} active=${active?.instanceId === session.instanceId}`);
+        return;
+      }
       tutorialRecorderRef.current = new TutorialRecorder(captureTutorialUiSnapshot(shellStateRef.current, localInteraction.get(), active), null);
       dispatch({ type: "SET_TUTORIAL_RECORDING", value: true });
-    }).catch((captureError) => undefined).finally(() => {
+    }).catch((captureError) => console.warn("[tutorial] recording start failed", captureError)).finally(() => {
       tutorialRecorderStartingRef.current = false;
     });
   }, [loadedPlugins, publishLocalInteraction, session]);
@@ -151,6 +166,12 @@ export function usePlayPauseTutorialState({ activeTutorial, tutorialRunRef, tuto
     stopTutorialRef.current = stopTutorial;
     toggleTutorialRecordingRef.current = toggleTutorialRecording;
   }, [startTutorial, stopTutorial, toggleTutorialRecording]);
+
+  /** 🔴️ Publishes the armed recorder as `data-tutorial-recording` on the document element so tooling can await an asynchronous start. */
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-tutorial-recording", tutorialRecording);
+    return () => document.documentElement.removeAttribute("data-tutorial-recording");
+  }, [tutorialRecording]);
 
   useEffect(() => {
     if (!tutorialRecording) return;

@@ -12,6 +12,15 @@ export interface CadInference {
   vertexCount: number;
   /** 🔲️ @derived */
   bounds: CadBounds | null;
+  /** #️⃣ @derived */
+  primitiveHashes: CadPrimitiveHash[];
+}
+
+/** #️⃣ One derived primitive content hash (32 lowercase hex digits). */
+export interface CadPrimitiveHash {
+  kind: "vertex" | "edge" | "wire" | "face" | "shell" | "solid";
+  id: string;
+  hash: string;
 }
 
 // #region 🔍️ConstructQueryLanguage

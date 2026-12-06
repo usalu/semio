@@ -1,0 +1,40 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "initial": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "confirmed": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "reserve": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "refused": {
+        "type": "boolean"
+      },
+      "confirms": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "required": [
+      "name",
+      "initial",
+      "confirmed",
+      "reserve",
+      "refused",
+      "confirms"
+    ],
+    "additionalProperties": false
+  }
+}

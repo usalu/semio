@@ -46,5 +46,69 @@
     "digest": false,
     "cut": false,
     "valid": true
+  },
+  {
+    "variant": "process3d",
+    "renderer": "react",
+    "profile": "prototype",
+    "digest": false,
+    "cut": true,
+    "valid": true
+  },
+  {
+    "variant": "layout",
+    "renderer": "react",
+    "profile": "prototype",
+    "cut": true,
+    "digest": false,
+    "valid": true
+  },
+  {
+    "variant": "layout",
+    "renderer": "react",
+    "profile": "prototype",
+    "cut": true,
+    "digest": true,
+    "valid": false
+  },
+  {
+    "variant": "layout",
+    "renderer": "react",
+    "profile": "release",
+    "cut": true,
+    "digest": false,
+    "valid": false
+  },
+  {
+    "variant": "layout",
+    "renderer": "wgpu",
+    "profile": "prototype",
+    "cut": true,
+    "digest": false,
+    "valid": false
+  },
+  {
+    "variant": "other",
+    "renderer": "react",
+    "profile": "prototype",
+    "cut": true,
+    "digest": false,
+    "valid": false
+  },
+  {
+    "variant": "layout",
+    "renderer": "wgpu",
+    "profile": "prototype",
+    "cut": true,
+    "digest": true,
+    "valid": false
+  },
+  {
+    "variant": "layout",
+    "renderer": "react",
+    "profile": "release",
+    "cut": true,
+    "digest": true,
+    "valid": false
   }
 ]

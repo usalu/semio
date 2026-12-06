@@ -13,7 +13,11 @@ import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬�
 import { processPidExistsV1 } from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import { ACTIVATION_RECEIPT_FILE, nextActivationReceipt, publishActivationReceipt, readActivationReceipt, type ActivationReceipt } from "../🟦️.ts";
 import { browserProductRootsV1, type BrowserProductModeV1 } from "../📂️paths/🟦️.ts";
-import { activationComponentDigestV1 } from "../🔖️identity/🟦️.ts";
+import { activationComponentDigestV1, activationFilesDigest } from "../🔖️identity/🟦️.ts";
+import { artifactFiles } from "../../../🔌️plugin/📦️packages/🦀️rust/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
+import { PREVIEW2_VENDOR_RELATIVE } from "../../../🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
+import { MODULE_SHARD_DIRECTORY } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+import { FONT_ASSET } from "../../../../../../🔨️modules/🖼️canvas/🔤️fonts/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 /** 📐️ The closed layout policy of every instance. */
@@ -154,10 +158,10 @@ function swapIn(source: string, destination: string): void {
 }
 
 /** 🔁️ Stages one built component into one instance: its module directory is cloned copy-on-write and swapped in atomically, and only that component's receipt row changes, so the instance's activation watcher reloads exactly that component. Unchanged bytes stage nothing. */
-export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLayoutV1, "variant" | "profile" | "activation" | "modules">, input: Readonly<{ sourceModuleRoot: string; pluginId: string; directoryName: string; sourceContentSha256?: string; now?: number; signal?: AbortSignal; beforePublish?: (receipt: ActivationReceipt, source: string) => void | Promise<void> }>): Promise<ServeInstanceStageV1> {
+export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLayoutV1, "variant" | "profile" | "activation" | "modules">, input: Readonly<{ sourceModuleRoot: string; pluginId: string; directoryName: string; sourceContentSha256?: string; now?: number; signal?: AbortSignal; expectedSourceDigest?: string; beforePublish?: (receipt: ActivationReceipt, source: string) => void | Promise<void> }>): Promise<ServeInstanceStageV1> {
   const { pluginId, directoryName, signal } = input;
   const source = join(input.sourceModuleRoot, directoryName), destination = join(layout.modules, directoryName);
-  const artifactSha256 = await activationComponentDigestV1(source, signal);
+  const artifactSha256 = input.expectedSourceDigest ?? await activationComponentDigestV1(source, signal);
   const receiptPath = join(layout.activation, ACTIVATION_RECEIPT_FILE);
   const current = (): ActivationReceipt | undefined => existsSync(receiptPath) ? readActivationReceipt(layout.activation) : undefined;
   if (current()?.plugins.find(row => row.pluginId === pluginId)?.artifactSha256 === artifactSha256 && existsSync(join(destination, MODULE_BRIDGE_FILE))) {
@@ -191,12 +195,18 @@ export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLa
 }
 
 /** 🌱️ Seeds an instance from the shared build output: the installed extensions, the shared directories (vendor shims, shards) and every component the shared receipt activated, each staged on its own, so a fresh instance serves what was built and a warm one restages only what changed. */
-export async function seedServeInstanceV1(layout: ServeInstanceLayoutV1, input: Readonly<{ sourceModuleRoot: string; sourceExtensionsRoot?: string; sourceReceipt: ActivationReceipt; directoryName: (pluginId: string) => string; now?: number; signal?: AbortSignal }>): Promise<readonly ServeInstanceStageV1[]> {
+export async function seedServeInstanceV1(layout: ServeInstanceLayoutV1, input: Readonly<{ sourceModuleRoot: string; sourceExtensionsRoot?: string; sourceReceipt: ActivationReceipt; directoryName: (pluginId: string) => string; fontAsset: string; now?: number; signal?: AbortSignal }>): Promise<readonly ServeInstanceStageV1[]> {
   if (input.sourceReceipt.variant !== layout.variant || input.sourceReceipt.profile !== layout.profile) throw Error("Serve instance seed identity mismatch");
   input.signal?.throwIfAborted();
+  const support = new Map<string, string>();
+  for (const directory of [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY]) for (const [name, path] of artifactFiles(join(input.sourceModuleRoot, directory))) support.set(join(directory, name), path);
+  support.set(FONT_ASSET, input.fontAsset);
+  const supportDigest = await activationFilesDigest(support, input.signal);
+  const digests=new Map<string,string>();
+  for(const row of input.sourceReceipt.plugins){const digest=await activationComponentDigestV1(join(input.sourceModuleRoot,input.directoryName(row.pluginId)),input.signal);if(createHash("sha256").update(supportDigest+digest).digest("hex")!==row.artifactSha256)throw Error(`Activation artifact differs: ${row.pluginId}`);digests.set(row.pluginId,digest);}
   if (input.sourceExtensionsRoot !== undefined && existsSync(input.sourceExtensionsRoot)) swapIn(input.sourceExtensionsRoot, layout.extensions); else mkdirSync(layout.extensions, { recursive: true });
   for (const shared of SERVE_INSTANCE_POLICY_V1.sharedDirectories) if (existsSync(join(input.sourceModuleRoot, shared))) swapIn(join(input.sourceModuleRoot, shared), join(layout.modules, shared));
   const staged: ServeInstanceStageV1[] = [];
-  for (const row of input.sourceReceipt.plugins) staged.push(await stageServeInstanceComponentV1(layout, { sourceModuleRoot: input.sourceModuleRoot, pluginId: row.pluginId, directoryName: input.directoryName(row.pluginId), sourceContentSha256: row.sourceContentSha256, now: input.now, signal: input.signal }));
+  for (const row of input.sourceReceipt.plugins) staged.push(await stageServeInstanceComponentV1(layout, { sourceModuleRoot: input.sourceModuleRoot, pluginId: row.pluginId, directoryName: input.directoryName(row.pluginId), sourceContentSha256: row.sourceContentSha256, now: input.now, signal: input.signal, expectedSourceDigest:digests.get(row.pluginId)! }));
   return staged;
 }

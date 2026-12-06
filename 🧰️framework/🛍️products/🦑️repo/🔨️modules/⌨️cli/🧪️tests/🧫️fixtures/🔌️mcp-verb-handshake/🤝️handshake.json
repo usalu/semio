@@ -1,5 +1,5 @@
 {
-  "_comment": "🤝️ The stdio conversation `semio mcp` owes a client. `requests` are written one JSON-RPC message per line; `expect` states the members of the initialize result and the tool and resource names the server must declare. The tool and resource vocabulary is owned by 🔌️mcp; this case proves the CLI verb serves that vocabulary rather than restating it.",
+  "_comment": "🤝️ The recorded in-process repository server conversation and its expected vocabulary. The compiled-executable contract is covered by 🧪️tests/🚪️public-process/🟦️.ts.",
   "profileEnvironment": "SEMIO_REPO_MCP_CLIENT",
   "profile": "generic",
   "requests": [

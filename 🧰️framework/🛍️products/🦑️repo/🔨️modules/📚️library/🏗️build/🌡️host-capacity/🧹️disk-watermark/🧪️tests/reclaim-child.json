@@ -1,0 +1,28 @@
+[
+  {
+    "scope": "host",
+    "args": [
+      "cache",
+      "gc",
+      "--reclaim=1"
+    ],
+    "marker": "1"
+  },
+  {
+    "scope": "image",
+    "args": [
+      "cache",
+      "gc",
+      "--area=dependencies"
+    ],
+    "marker": "1"
+  },
+  {
+    "scope": "grow",
+    "args": [
+      "run",
+      "repo-cache-reset:cache-regrow-rust"
+    ],
+    "marker": null
+  }
+]

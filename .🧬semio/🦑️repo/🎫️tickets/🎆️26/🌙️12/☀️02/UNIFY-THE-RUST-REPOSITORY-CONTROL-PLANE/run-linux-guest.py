@@ -1,5 +1,5 @@
 """🐧 Boot a disconnected Linux kernel and assert its public CLI smoke result."""
-import gzip,subprocess,sys,re,json,os,tarfile,tempfile,shutil
+import gzip,subprocess,sys,re,json,os,tarfile,tempfile,shutil,time
 from pathlib import Path
 ticket=Path(__file__).resolve().parent
 store=ticket/"🗑️generated"/"linux-guest"
@@ -8,6 +8,8 @@ dashboard_human=os.environ.get("SEMIO_GUEST_DASHBOARD_HUMAN")=="1"
 dashboard_all=os.environ.get("SEMIO_GUEST_DASHBOARD_ALL") if dashboard_human else None
 dashboard_memory=os.environ.get("SEMIO_GUEST_DASHBOARD_MEMORY") if dashboard_human else None
 prepare_dashboard=os.environ.get("SEMIO_GUEST_DASHBOARD_PREPARE_ONLY")=="1"
+release_checkout=os.environ.get("SEMIO_GUEST_RELEASE_CHECKOUT")=="1"
+started=time.monotonic()
 if prepare_dashboard:assert dashboard_memory is not None
 if dashboard_memory is not None:
     assert dashboard_all is not None or os.environ.get("SEMIO_GUEST_DASHBOARD_JOURNEY"), "measured dashboard cases must be named"
@@ -20,7 +22,7 @@ if dashboard_memory is not None:
         assert plan["memoryMegabytes"]>=int(dashboard_memory)+256, "host reservation must cover guest memory and virtualizer overhead"
         assert os.environ.get("SEMIO_GUEST_DASHBOARD_BINARY") and os.environ.get("SEMIO_GUEST_DASHBOARD_TEST_LOG"), "name the exact dashboard and journey artifacts"
 scratch=Path(tempfile.mkdtemp(prefix="dash-linux-",dir=store)) if dashboard_human else store/"land-status" if land_status else store
-if os.environ.get("SEMIO_GUEST_RELEASE_CHECKOUT")=="1":
+if release_checkout:
     scratch=Path(tempfile.mkdtemp(prefix="release-linux-",dir=store))
 scratch.mkdir(exist_ok=True)
 output=bytearray()
@@ -56,33 +58,142 @@ fleet_readers=os.environ.get("SEMIO_GUEST_FLEET_READERS")=="1"
 unit_worker=os.environ.get("SEMIO_GUEST_UNITS_WORKER_LOG")
 capacity_only=os.environ.get("SEMIO_GUEST_CAPACITY")=="1"
 probe = Path(os.environ["SEMIO_GUEST_DASHBOARD_PROBE"]) if dashboard_human and "SEMIO_GUEST_DASHBOARD_PROBE" in os.environ else (store/("probe-capacity" if capacity_only else "probe-units" if unit_worker else "probe-fleet-readers" if fleet_readers else "probe-dashboard" if dashboard_human else "probe"))
-file("probe",(scratch/"probe" if land_status else probe).read_bytes(),0o100755)
+stage_probe=os.environ.get("SEMIO_GUEST_MCP_STAGE_PROBE")
+global_options=os.environ.get("SEMIO_GUEST_MCP_GLOBAL_OPTIONS")
+assert not global_options or stage_probe
+observer_proof=os.environ.get("SEMIO_GUEST_MCP_OBSERVER")=="1"
+assert not observer_proof or global_options
+integrated_proof=os.environ.get("SEMIO_GUEST_INTEGRATED_CONTROL_PLANE")=="1"
+assert not integrated_proof or observer_proof
+fleet_output_proof=os.environ.get("SEMIO_GUEST_FLEET_OUTPUT_PROOF")=="1"
+assert not fleet_output_proof or integrated_proof
+graph_request_proof=os.environ.get("SEMIO_GUEST_GRAPH_REQUESTS")=="1"
+assert not graph_request_proof or integrated_proof
+if stage_probe:
+    import hashlib
+    assert release_checkout and not any((dashboard_human,capacity_only,unit_worker,fleet_readers,land_status))
+    probe=Path(stage_probe)
+    assert probe.is_file() and not probe.is_symlink()
+    probe_bytes=probe.read_bytes()
+    assert hashlib.sha256(probe_bytes).hexdigest()==os.environ["SEMIO_GUEST_MCP_STAGE_PROBE_SHA256"]
+    file("mcp-stage-only",b"1",0o100644)
+else:
+    probe_bytes=(scratch/"probe" if land_status else probe).read_bytes()
+file("probe",probe_bytes,0o100755)
 if unit_worker:
     test=re.search(r"Executable .*? \((.+?)\)",Path(unit_worker).read_text())
     assert test is not None
     file("units-source-tests",Path(test.group(1)).read_bytes(),0o100755)
-if len(sys.argv)>1:file("repo",Path(sys.argv[1]).read_bytes(),0o100755)
+if len(sys.argv)>1 and not release_checkout:
+    file("repo",Path(sys.argv[1]).read_bytes(),0o100755)
 if len(sys.argv)>2:file("native-tests",Path(sys.argv[2]).read_bytes(),0o100755)
 if len(sys.argv)>3:file("cli-tests",Path(sys.argv[3]).read_bytes(),0o100755)
 if len(sys.argv)>4:file("workspace-tests",Path(sys.argv[4]).read_bytes(),0o100755)
 repo_root=next(p for p in ticket.parents if (p/"Cargo.toml").is_file())
-if os.environ.get("SEMIO_GUEST_RELEASE_CHECKOUT")=="1":
+if release_checkout:
     import hashlib
     proofs=ticket/"🗑️generated/routes"
     linux=json.loads(Path(os.environ["SEMIO_GUEST_RELEASE_SUBJECT"]).read_bytes())
     repo_root=Path(linux["root"])
     assert json.loads((repo_root/".snapshot.json").read_bytes())["digest"]==linux["cut"]
-    assert hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest()==linux["sha256"]
+    assert repo_root.name==linux["cut"][:12] and linux["target"]=="aarch64-unknown-linux-musl"
+    with (repo_root/".snapshot.rows").open("rb") as rows:
+        assert hashlib.file_digest(rows,"sha256").hexdigest()==linux["cut"]
+    binary=Path(sys.argv[1])
+    assert not binary.is_symlink() and binary.resolve(strict=True)==Path(linux["binary"])
+    candidate=binary.read_bytes()
+    assert len(candidate)==linux["bytes"] and hashlib.sha256(candidate).hexdigest()==linux["sha256"]
+    file("repo",candidate,0o100755)
+    del candidate
+    if global_options:
+        seal=json.loads(Path(global_options).read_bytes())
+        assert seal["receipt"]["digest"]==linux["cut"] and Path(seal["cut"])==repo_root
+        port_fixture="🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚪️public-process/mcp-port.json"
+        port_bytes=(repo_root/port_fixture).read_bytes()
+        port_sha=hashlib.sha256(port_bytes).hexdigest()
+        assert port_sha==seal["materials"][port_fixture]
+        port_vectors=json.loads(port_bytes)
+        global_marker=f'SEMIO_LINUX_MCP_GLOBAL_OPTIONS_PASS accepted={len(port_vectors["arguments"])} refused={len(port_vectors["invalidArguments"])} capabilities={",".join(port_vectors["capabilities"])}'
+        file("mcp-global-options.json",port_bytes,0o100644)
 
 fixture=repo_root/"🧰️framework/🔨️modules/📁️filesystem/🛡️durability/🔀️rename/🧪️tests/cases.json"
 file("rename-cases.json",fixture.read_bytes(),0o100644)
 directories=set()
+integrated_assets={}
 def entry(name,data,mode=0o100644,modified=0):
+    if name in integrated_assets:
+        assert mode==0o100644 and modified==0 and hashlib.sha256(data).hexdigest()==integrated_assets[name], name
+        return
     for parent in reversed(Path(name).parents):
         word=str(parent)
         if word!="." and word not in directories:
             file(word,b"",0o40755);directories.add(word)
     file(name,data,mode,modified)
+def held_source_file(relative):
+    seen=repo_root/relative
+    assert seen.is_relative_to(repo_root) and seen.resolve(strict=True)==seen and seen.is_file()
+    body=seen.read_bytes()
+    digest=hashlib.sha256(body).hexdigest()
+    expected=seal["materials"].get(relative)
+    if expected is None:
+        prefix=b"f\t"+relative.encode()+b"\t"
+        with (repo_root/".snapshot.rows").open("rb") as rows:
+            matches=[line.split(b"\t")[2].strip().decode("ascii") for line in rows if line.startswith(prefix)]
+        assert len(matches)==1, relative
+        expected=matches[0]
+    assert digest==expected, relative
+    return body
+
+if integrated_proof:
+    build="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build"
+    authority="🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json"
+    document=json.loads(held_source_file(authority))
+    fixture_paths={
+        "integrated-release/stage-texts.json":build+"/🚉️land/🎭️stage-run/📖️texts/🔣️.json",
+        "integrated-release/placement-cases.json":build+"/🌐️remote-execution/🚀️offload/🛰️remote-operation/🎯️placement/🧪️cases.json",
+    }
+    for name in (authority,document["language"]["protocol"],document["routing"]["catalogue"],document["implementation"]["version"]["file"],build+"/🔣️policy.json"):
+        fixture_paths["work/"+name]=name
+    for destination,source in fixture_paths.items():
+        asset=held_source_file(source)
+        entry(destination,asset)
+        integrated_assets[destination]=hashlib.sha256(asset).hexdigest()
+
+if fleet_output_proof:
+    owner=build+"/🌐️remote-execution/🚀️offload/🔬️checkout-test"
+    vectors=held_source_file(owner+"/🧪️tests/🌊️stream/🔣️.json")
+    protocol=held_source_file(owner+"/🌊️stream/🧬️session.json")
+    oracle=held_source_file(owner+"/🧪️tests/🌊️stream/🐍️.py")
+    subprocess.run([sys.executable,"-c",oracle.decode()], input=vectors,check=True,stdout=subprocess.DEVNULL,timeout=10)
+    driver=(ticket/"verify-linux-fleet-stream.mjs").read_bytes()
+    witnesses={"fleet-output.mjs":driver,"fleet-output-vectors.json":vectors,"fleet-output-wire.json":protocol}
+    if "checkpoint" in json.loads(protocol)["definitions"]["accepted"]["required"]:
+        witnesses["fleet-output-checkpoints.json"]=subprocess.run(
+            [sys.executable,ticket/"verify-fleet-output-checkpoint.py"],input=vectors,check=True,stdout=subprocess.PIPE,timeout=10).stdout
+    for key,body in witnesses.items():
+        name="integrated-release/"+key
+        entry(name,body)
+        integrated_assets[name]=hashlib.sha256(body).hexdigest()
+    fleet_output_marker=f'SEMIO_LINUX_NATIVE_FLEET_OUTPUT_PASS vectors={len(json.loads(vectors)["cases"])} invalid=2 live=1'
+
+if graph_request_proof:
+    asset="integrated-release/native-graph-route-expectations.json"
+    catalogue=held_source_file(build+"/⚙️operations/🔣️catalog.json")
+    vectors=held_source_file(build+"/⌨️command/🧭️selection/🧪️tests/native-graph-requests.json")
+    import sqlite3
+    with sqlite3.connect(":memory:") as cursor:
+        rows=cursor.execute("""
+            SELECT json_extract(c.value,'$.name'),coalesce(json_extract(c.value,'$.nativeGraphRequests'),'[]'),
+                   coalesce(v.value,'[]')
+            FROM json_each(?, '$.operations') c LEFT JOIN json_each(?) v ON v.key=json_extract(c.value,'$.name')
+        """,(catalogue.decode(),vectors.decode())).fetchall()
+    expected={name:json.loads(declared) for name,declared,neutral in rows if declared==neutral}
+    assert len(rows)==len(expected) and set(json.loads(vectors))<=set(expected)
+    graph_request_marker=f"SEMIO_LINUX_NATIVE_GRAPH_REQUESTS_PASS operations={len(expected)} selected={sum(map(bool,expected.values()))}"
+    contents=json.dumps(expected,sort_keys=True,separators=(",",":")).encode()
+    entry(asset,contents)
+    integrated_assets[asset]=hashlib.sha256(contents).hexdigest()
+
 def fleet_fixture_at(physical,prefix):
     for source in sorted(physical.rglob("*")):
         name=prefix+"/"+str(source.relative_to(physical))
@@ -267,6 +378,40 @@ if dashboard_human:
                     *(policy/name for name in ("🔣️.json","🧬️schema/🔣️.json","📖️texts/🔣️.json")),
                     *(repo_root/row["table"] for row in json.loads((policy/"🔣️.json").read_bytes())["tables"])]:
             dashboard_asset(law)
+if observer_proof:
+    observer_driver=(ticket/"verify-mcp-activity-headless.ts").read_bytes()
+    observer_fixture="🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json"
+    observer_bytes=(repo_root/observer_fixture).read_bytes()
+    observer_sha=hashlib.sha256(observer_bytes).hexdigest()
+    assert observer_sha==seal["materials"][observer_fixture]
+    entry("observer/verify-mcp-activity-headless.ts",observer_driver)
+    observer_held=os.environ.get("SEMIO_GUEST_MCP_HELD")=="1"
+    if observer_held:
+        entry("observer/held",b"1")
+        session_authority="🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json"
+        session_registry=held_source_file(session_authority)
+        observer_authority={}
+        session_language=json.loads(session_registry)["language"]["protocol"]
+        planning="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/"
+        suite="🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json"
+        source_policy=held_source_file(planning+"🔣️.json")
+        materials={session_authority:session_registry,planning+"🔣️.json":source_policy}
+        for name in [session_language,suite,planning+"🧬️schema/🔣️.json",planning+"📖️texts/🔣️.json",
+                     *(row["table"] for row in json.loads(source_policy)["tables"])]:
+            materials[name]=held_source_file(name)
+        for name,material in materials.items():
+            destination="observer/authority/"+name
+            observer_authority[destination]=hashlib.sha256(material).hexdigest()
+            entry(destination,material)
+    entry("observer/"+observer_fixture,observer_bytes)
+    authority="🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json"
+    authority_bytes=held_source_file(authority)
+    distribution=json.loads(authority_bytes)["runtimes"]["bun"]["distributions"]
+    info=next(row for row in distribution if row["platform"]=="linux" and row["arch"]=="arm64" and row["libc"]=="musl")
+    with (store/"bun-linux.zip").open("rb") as archive:
+        assert hashlib.file_digest(archive,"sha256").hexdigest()==info["sha256"]
+if dashboard_human or observer_proof:
+    from zipfile import ZipFile
     with ZipFile(store/"bun-linux.zip") as archive:
         member=archive.getinfo("bun-linux-aarch64-musl/bun")
         if dashboard_memory is None:
@@ -335,44 +480,89 @@ if dashboard_memory is not None:
 print("virtualizer status",result.returncode)
 print("\n".join(serial.splitlines()[-12:]))
 if result.returncode:print((scratch/"virtualizer.log").read_text()[-1500:])
-assert result.returncode==0
-expected="SEMIO_LINUX_PASS" if len(sys.argv)>1 else "SEMIO_LINUX_BOOT"
-if dashboard_human:expected="SEMIO_LINUX_DASHBOARD_HUMAN_PASS"
-if dashboard_memory is not None:
-    assert re.search(r"SEMIO_DASHBOARD_MEMORY total_kib=[0-9]+ min_available_kib=[1-9][0-9]* oom_kills=0",serial), "guest resource witness required"
-    assert "Out of memory:" not in serial and "Killed process" not in serial
-if fleet_readers:expected="SEMIO_LINUX_FLEET_READERS_PASS"
-if unit_worker:expected="SEMIO_LINUX_UNITS_INVENTORY_PASS"
-if land_status:expected="SEMIO_LINUX_LAND_STATUS_PASS"
-if capacity_only:expected="SEMIO_LINUX_NATIVE_CAPACITY_PASS"
-assert expected in serial
-if os.environ.get("SEMIO_GUEST_BACKLOG")=="1":assert "SEMIO_LINUX_FLEET_BACKLOG_PASS" in serial
-if os.environ.get("SEMIO_GUEST_SEALED")=="1":assert "SEMIO_LINUX_SEALED_DRIFT_PASS" in serial
-if os.environ.get("SEMIO_GUEST_RECORDS")=="1":assert "SEMIO_LINUX_BOUNDED_RECORDS_PASS" in serial
 
-assert "Initramfs unpacking failed" not in serial
-if os.environ.get("SEMIO_GUEST_RUNTIME")=="1":assert ("SEMIO_LINUX_PROBE_REFUSAL" if os.environ.get("SEMIO_GUEST_MISSING_LIBRARY")=="1" else "SEMIO_LINUX_COLD_RUNTIME_PASS") in serial
+def verify_serial():
+    assert result.returncode==0
+    expected="SEMIO_LINUX_PASS" if len(sys.argv)>1 else "SEMIO_LINUX_BOOT"
+    if dashboard_human:expected="SEMIO_LINUX_DASHBOARD_HUMAN_PASS"
+    if dashboard_memory is not None:
+        assert re.search(r"SEMIO_DASHBOARD_MEMORY total_kib=[0-9]+ min_available_kib=[1-9][0-9]* oom_kills=0",serial), "guest resource witness required"
+        assert "Out of memory:" not in serial and "Killed process" not in serial
+    if fleet_readers:expected="SEMIO_LINUX_FLEET_READERS_PASS"
+    if unit_worker:expected="SEMIO_LINUX_UNITS_INVENTORY_PASS"
+    if land_status:expected="SEMIO_LINUX_LAND_STATUS_PASS"
+    if capacity_only:expected="SEMIO_LINUX_NATIVE_CAPACITY_PASS"
+    assert expected in serial
+    if os.environ.get("SEMIO_GUEST_BACKLOG")=="1":assert "SEMIO_LINUX_FLEET_BACKLOG_PASS" in serial
+    if os.environ.get("SEMIO_GUEST_SEALED")=="1":assert "SEMIO_LINUX_SEALED_DRIFT_PASS" in serial
+    if os.environ.get("SEMIO_GUEST_RECORDS")=="1":assert "SEMIO_LINUX_BOUNDED_RECORDS_PASS" in serial
 
-if os.environ.get("SEMIO_GUEST_DASHBOARD")=="1":assert serial.count("SEMIO_LINUX_DASHBOARD_PASS")==3
+    assert "Initramfs unpacking failed" not in serial
+    if os.environ.get("SEMIO_GUEST_RUNTIME")=="1":assert ("SEMIO_LINUX_PROBE_REFUSAL" if os.environ.get("SEMIO_GUEST_MISSING_LIBRARY")=="1" else "SEMIO_LINUX_COLD_RUNTIME_PASS") in serial
 
-if os.environ.get("SEMIO_GUEST_RUNTIME")=="1" and os.environ.get("SEMIO_GUEST_MISSING_LIBRARY")!="1":
-    assert ("SEMIO_LINUX_SCRIPT_OPAQUE_PASS" if os.environ.get("SEMIO_GUEST_SCRIPT_OPAQUE")=="1" else "SEMIO_LINUX_PUBLIC_PROCESS_PASS") in serial
-if os.environ.get("SEMIO_GUEST_LIMITS")=="1":assert "SEMIO_LINUX_LIMITS_INVENTORY_PASS" in serial
+    if os.environ.get("SEMIO_GUEST_DASHBOARD")=="1":assert serial.count("SEMIO_LINUX_DASHBOARD_PASS")==3
 
-if os.environ.get("SEMIO_GUEST_OCI")=="1":
-    assert "SEMIO_DEVCONTAINER_PASS" in serial
-    declared=registry["implementation"]["version"]
-    expected=json.loads((repo_root/declared["file"]).read_bytes())[declared["key"]]
-    message=registry["messages"]["versionImplementation"]["en"].format(version=expected,source=declared["file"])
-    assert message in serial and "version unreadable" not in serial
+    if os.environ.get("SEMIO_GUEST_RUNTIME")=="1" and os.environ.get("SEMIO_GUEST_MISSING_LIBRARY")!="1":
+        assert ("SEMIO_LINUX_SCRIPT_OPAQUE_PASS" if os.environ.get("SEMIO_GUEST_SCRIPT_OPAQUE")=="1" else "SEMIO_LINUX_PUBLIC_PROCESS_PASS") in serial
+    if os.environ.get("SEMIO_GUEST_LIMITS")=="1":assert "SEMIO_LINUX_LIMITS_INVENTORY_PASS" in serial
+
+    if os.environ.get("SEMIO_GUEST_OCI")=="1":
+        assert "SEMIO_DEVCONTAINER_PASS" in serial
+        declared=registry["implementation"]["version"]
+        expected=json.loads((repo_root/declared["file"]).read_bytes())[declared["key"]]
+        message=registry["messages"]["versionImplementation"]["en"].format(version=expected,source=declared["file"])
+        assert message in serial and "version unreadable" not in serial
 
 
-if os.environ.get("SEMIO_GUEST_INSTALL")=="1":assert "SEMIO_DEVCONTAINER_INSTALL_PASS" in serial
+    if os.environ.get("SEMIO_GUEST_INSTALL")=="1":assert "SEMIO_DEVCONTAINER_INSTALL_PASS" in serial
 
-if os.environ.get("SEMIO_GUEST_LIGHT")=="1":assert ("SEMIO_COLD_LIGHT_REFUSAL" if os.environ.get("SEMIO_GUEST_MISSING_LIBRARY")=="1" else "SEMIO_COLD_LIGHT_PASS") in serial
+    if os.environ.get("SEMIO_GUEST_LIGHT")=="1":assert ("SEMIO_COLD_LIGHT_REFUSAL" if os.environ.get("SEMIO_GUEST_MISSING_LIBRARY")=="1" else "SEMIO_COLD_LIGHT_PASS") in serial
 
-if os.environ.get("SEMIO_GUEST_SCHEDULER")=="1":assert "SEMIO_NATIVE_FLEET_SCHEDULER_PASS" in serial
+    if os.environ.get("SEMIO_GUEST_SCHEDULER")=="1":assert "SEMIO_NATIVE_FLEET_SCHEDULER_PASS" in serial
 
-if os.environ.get("SEMIO_GUEST_APT")=="1":assert "SEMIO_DEVCONTAINER_APT_PASS" in serial
+    if os.environ.get("SEMIO_GUEST_APT")=="1":assert "SEMIO_DEVCONTAINER_APT_PASS" in serial
 
-if os.environ.get("SEMIO_GUEST_UPDATE")=="1":assert "SEMIO_UPDATE_LINUX_PASS" in serial
+    if os.environ.get("SEMIO_GUEST_UPDATE")=="1":assert "SEMIO_UPDATE_LINUX_PASS" in serial
+    if stage_probe:assert "SEMIO_LINUX_MCP_STAGE_PASS stage_lock stage_cargo" in serial
+    if global_options:assert global_marker in serial and "SEMIO_LINUX_MCP_GLOBAL_TASKS_PASS" in serial
+    if observer_proof:
+        assert "SEMIO_LINUX_MCP_JSON_ROOTS_PASS disclosed refused-changed reconfirmed" in serial
+        assert "SEMIO_LINUX_MCP_OBSERVER_PASS" in serial
+    if integrated_proof:
+        assert "SEMIO_LINUX_NATIVE_STAGE_LOCK_PASS en de" in serial
+        assert "SEMIO_LINUX_NATIVE_MCP_BENCH_PASS " in serial
+        assert "SEMIO_LINUX_NATIVE_CACHE_LOCAL_PASS entries=1 bytes=5" in serial
+        placement=json.loads(held_source_file(fixture_paths["integrated-release/placement-cases.json"]))
+        assert f"SEMIO_LINUX_NATIVE_FLEET_PLACEMENT_PASS vectors={len(placement)}" in serial
+    if fleet_output_proof:assert fleet_output_marker in serial
+    if graph_request_proof:assert graph_request_marker in serial
+    assert not any(line.startswith(("SEMIO_LINUX_GROUP_FAIL ", "SEMIO_LINUX_FAIL ", "SEMIO_LINUX_TIMEOUT")) for line in serial.splitlines()), "guest reported a failed group"
+
+verification_error=None
+try:
+    verify_serial()
+except AssertionError as error:
+    verification_error=error
+if release_checkout:
+    with log.open("rb") as observed:
+        serial_digest=hashlib.file_digest(observed,"sha256").hexdigest()
+    markers=[line for line in serial.splitlines() if line.startswith("SEMIO_") and "_PASS" in line]
+    failures=[line for line in serial.splitlines() if line.startswith(("SEMIO_LINUX_GROUP_FAIL ", "SEMIO_LINUX_FAIL ", "SEMIO_LINUX_TIMEOUT"))]
+    if verification_error is not None and not failures:
+        failures.append(str(verification_error) or "host marker assertion failed")
+    witness=dict(source=linux["cut"],binary=linux["sha256"],target=linux["target"],serial=str(log),
+        serialSha256=serial_digest,exit=result.returncode or int(verification_error is not None),virtualizerExit=result.returncode,
+        failures=failures,elapsedMs=round((time.monotonic()-started)*1000),markers=markers)
+    if stage_probe:witness["mcpStageProbeSha256"]=os.environ["SEMIO_GUEST_MCP_STAGE_PROBE_SHA256"]
+    if global_options:witness["mcpGlobalOptionsCorpusSha256"]=port_sha
+    if observer_proof:
+        witness.update(mcpObserverFixtureSha256=observer_sha,mcpObserverDriverSha256=hashlib.sha256(observer_driver).hexdigest())
+        if observer_held:
+            witness["mcpObserverHeld"]=True
+            witness["mcpObserverAuthority"]=observer_authority
+    if integrated_proof:witness["integratedAssets"]=integrated_assets
+    review=scratch/"qualification.json"
+    review.write_text(json.dumps(witness))
+    print("guest receipt",review,flush=True)
+if verification_error is not None:
+    raise verification_error

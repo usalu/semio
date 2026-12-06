@@ -19,7 +19,7 @@ const sample=async()=>({host:host(),swappedOutMegabytes:0});
 const control=()=>({signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 const holdMachine=(directory:string)=>{
  let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});
- const done=withHostCapacityV1({directory,policy,request:{id:newHostCapacityIdV1(),operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:13500,perJobMegabytes:0,cpuPerJob:1},control:control(),environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample},async()=>hold);
+ const done=withHostCapacityV1({directory,policy,request:{id:newHostCapacityIdV1(),operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:13500,perJobMegabytes:0,cpuPerJob:1,retainReservation:true,rampMilliseconds:1},control:control(),environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample},async()=>hold);
  return{release,done};
 };
 const ports=(directory:string,over:object={})=>({directory,policy,strip,tool:"bazel",sample,observe:async()=>1100,write:()=>undefined,exitCode:()=>0,...over});

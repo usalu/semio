@@ -19,7 +19,7 @@ export type GraphReclaimPortsV1=Readonly<{
  closureStores?(image:object,dryRun:boolean):Promise<Readonly<{stores:number;entries:number;layers:number;values:number;kept:number;bytes:number;graceMilliseconds:number;cancelled:boolean}>>;
  free(image:object):Promise<number>;
  selected(image:object,request:Readonly<{minimumAvailableBytes:number;wait:false}>):Promise<unknown>;
- optional(image:object,request:Readonly<{minimumAvailableBytes:number}>):Promise<unknown>;
+ optional?(image:object,request:Readonly<{minimumAvailableBytes:number}>):Promise<unknown>;
  lru?(image:object,dryRun:boolean):Promise<Readonly<{usedBytes:number;maximumBytes:number;targetBytes:number;remainingBytes:number;retiredGroups:number;retiredFiles:number;retiredBytes:number;busy:number;protected:number;cancelled:boolean}>>;
 }>;
 
@@ -82,6 +82,7 @@ export async function reclaimGraphOptionalV1(workspace:string,ledger:CacheLedger
  if(!reclaim)return text("gc.graph.undeclared");
  if(ports.exists&&!ports.exists())return text("gc.graph.absent");
  const image=await ports.open();
+ const optionalBestEffort=async(lines:string[],targetAvailableBytes:number,text:(key:string)=>string)=>{if(ports.optional)await ports.optional(image,{minimumAvailableBytes:targetAvailableBytes});else lines.push(text("gc.graph.optional.unready"));};
  let lease:Awaited<ReturnType<GraphReclaimPortsV1["exclusive"]>>;
  try{
   lease=await ports.exclusive("repository-graph-optional-collector:"+workspace);
@@ -95,7 +96,7 @@ export async function reclaimGraphOptionalV1(workspace:string,ledger:CacheLedger
    await ports.selected(image,{minimumAvailableBytes:targetAvailableBytes,wait:false});
    let free=await ports.free(image);
    if(free<targetAvailableBytes){
-    await ports.optional(image,{minimumAvailableBytes:targetAvailableBytes});
+    await optionalBestEffort(lines,targetAvailableBytes,text);
     free=await ports.free(image);
    }
    if(free>=targetAvailableBytes)return recovered(before,free);
@@ -113,7 +114,7 @@ export async function reclaimGraphOptionalV1(workspace:string,ledger:CacheLedger
    const free=await ports.free(image);
    if(free>=targetAvailableBytes)return recovered(current,free);
   }
-  await ports.optional(image,{minimumAvailableBytes:targetAvailableBytes});
+  await optionalBestEffort(lines,targetAvailableBytes,text);
   return recovered(pressed?before:current,await ports.free(image));
  }finally{
   try{lease?.release();}finally{await image.close();}

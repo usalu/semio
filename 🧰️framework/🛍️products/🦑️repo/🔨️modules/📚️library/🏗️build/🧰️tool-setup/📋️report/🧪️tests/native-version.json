@@ -1,0 +1,23 @@
+{
+  "requests": [
+    {"argv":["tools","verify","go"],"ids":["go"]},
+    {"argv":["--lang=en","tools","verify","go","uv","go"],"ids":["go","uv","go"]},
+    {"argv":["tools","--lang","de","verify","cmake","ninja"],"ids":["cmake","ninja"]},
+    {"argv":["tools","verify","--lang","en","cargo-nextest","cargo-llvm-cov"],"ids":["cargo-nextest","cargo-llvm-cov"]},
+    {"argv":["tools","verify","go","--help"],"ids":null},
+    {"argv":["tools","verify"],"ids":null},
+    {"argv":["tools","verify","--lang","--help","go"],"ids":null},
+    {"argv":["tools","verify","--","go"],"ids":null}
+  ],
+  "selected":["go","uv","cmake","ninja","cargo-nextest","cargo-llvm-cov"],
+  "probes":[
+    {"id":"go","output":"go version go version go1.2.3","found":"1.2.3"},
+    {"id":"uv","output":"logs\u2028uv 0.11.6+build","found":"0.11.6"},
+    {"id":"uv","output":"prefix uv 0.11.6","found":null},
+    {"id":"cmake","output":"warnings cmake version 4.3.2\n","found":"4.3.2"},
+    {"id":"ninja","output":"header\r1.13.2.git","found":"1.13.2"},
+    {"id":"cargo-nextest","output":"output\ncargo-nextest 0.9.125 (hash)","found":"0.9.125"},
+    {"id":"cargo-llvm-cov","output":"cargo-llvm-cov 0.8.7","found":"0.8.7"},
+    {"id":"cargo-llvm-cov","output":"cargo-llvm-cov １.2.3","found":null}
+  ]
+}

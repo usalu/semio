@@ -1,6 +1,7 @@
 //! 🚫️ Ignore rules of the codebase: the compiled gitignore, the repo exclusion and the filtering of considered files. See [`super`].
 
 use super::*;
+use std::borrow::Cow;
 
 //#region 🗂️Codebase
 //#region 🙈️Ignore
@@ -18,27 +19,30 @@ impl Codebase {
 
     /// 🛤️ Normalises any path to a repository-relative slash path.
     pub fn normalize_repo_path(&self, path: &str) -> String {
-        let normalized = normalize_path(path);
-        let root = normalize_path(&self.root_dir.to_string_lossy());
-        let relative = if let Some(stripped) = normalized.strip_prefix(&format!("{root}/")) { stripped.to_string() } else { normalized };
-        relative.strip_prefix("./").unwrap_or(&relative).to_string()
+        self.relative_path(path).into_owned()
+    }
+
+    fn relative_path<'a>(&self, path: &'a str) -> Cow<'a, str> {
+        fn strip<'a>(path: &'a str, root: &str) -> &'a str {
+            let path = path.trim_start_matches("./");
+            let path = path.strip_prefix(root).unwrap_or(path);
+            path.strip_prefix("./").unwrap_or(path)
+        }
+        if path.contains('\\') {
+            Cow::Owned(strip(&path.replace('\\', "/"), &self.root_prefix).to_owned())
+        } else {
+            Cow::Borrowed(strip(path, &self.root_prefix))
+        }
     }
 
     /// 🦑️ Reports whether a path is structurally outside every codebase projection.
     pub fn is_repo_excluded_path(&self, path: &str) -> bool {
-        let normalized = self.normalize_repo_path(path);
+        let normalized = self.relative_path(path);
         if normalized.is_empty() {
             return false;
         }
-        for root in [".🧬semio", "node_modules", ".git"] {
-            if normalized == root || normalized.starts_with(&format!("{root}/")) {
-                return true;
-            }
-        }
-        for infix in ["/node_modules/", "/.git/"] {
-            if normalized.contains(infix) {
-                return true;
-            }
+        if normalized.split('/').next() == Some(".🧬semio") || semio_framework_repo_workspace::is_opaque_source_path(&normalized) {
+            return true;
         }
         if normalized == "assets/repo" || normalized.starts_with("assets/repo/") || normalized.contains("/asset/repo/") {
             return true;
@@ -59,7 +63,7 @@ impl Codebase {
         if base_of(path) == "LICENSE.md" {
             return true;
         }
-        let relative = self.normalize_repo_path(path);
+        let relative = self.relative_path(path);
         if relative.is_empty() {
             return false;
         }

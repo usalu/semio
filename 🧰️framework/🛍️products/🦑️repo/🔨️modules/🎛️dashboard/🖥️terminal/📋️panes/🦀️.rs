@@ -22,6 +22,7 @@ pub struct Pane {
     pub selected: usize,
     pub offset: usize,
     pub page: usize,
+    pub(super) follow_session_end: bool,
     fleet_projection: Option<super::fleet::FleetProjection>,
     tasks_projection: Option<TasksProjection>,
     session_search: Option<SessionSearch>,
@@ -72,7 +73,14 @@ impl Pane {
     }
 
     pub fn select(&mut self, delta: isize) {
+        self.follow_session_end = false;
         self.selected = (self.selected as isize + delta).clamp(0, self.rows.len().saturating_sub(1) as isize) as usize;
+        self.reveal();
+    }
+
+    pub(super) fn select_last(&mut self, follow_session_end: bool) {
+        self.selected = self.rows.len().saturating_sub(1);
+        self.follow_session_end = follow_session_end;
         self.reveal();
     }
 
@@ -141,6 +149,7 @@ impl Dashboard {
         if !self.can_filter_rows(index) { return; }
         let window = &mut self.windows[index];
         if window.pane.filter.editing() { return; }
+        window.pane.follow_session_end = false;
         window.pane.filter.original = Some(window.pane.filter.query.clone());
         self.refresh_pane(tui, index);
         tui.set_focus(self.windows[index].input);
@@ -153,6 +162,7 @@ impl Dashboard {
             if cancel { filter.set(original); }
         } else if cancel && filter.active() { filter.set(String::new()); }
         else { return false; }
+        window.pane.follow_session_end = false;
         tui.set_focus(Some(window.list));
         self.refresh_pane(tui, index);
         true
@@ -161,6 +171,7 @@ impl Dashboard {
     pub(super) fn change_filter(&mut self, tui: &mut Tui, index: usize, mut value: String) {
         const MAX_BYTES: usize = 256;
         if value.len() > MAX_BYTES { value.truncate(semio_ui_tui_core::text::boundary_at_or_before(&value, MAX_BYTES)); }
+        self.windows[index].pane.follow_session_end = false;
         self.windows[index].pane.filter.set(value);
         self.refresh_pane(tui, index);
     }
@@ -245,6 +256,17 @@ impl Dashboard {
         }
     }
 
+    /// ⏱️ Repaints visible live task ages without waking hidden or finished views.
+    pub fn tick_task_elapsed(&self, tui: &Tui) -> bool {
+        self.windows.iter().any(|window| {
+            let area = tui.scene.rect(window.list);
+            matches!(window.body, Body::Overview) && area.width > 0 && area.height > 0 &&
+                tui.scene.lineage(window.list).iter().all(|id| tui.scene.node(*id).visible) &&
+                window.pane.rows.iter().skip(window.pane.offset).take(window.pane.page).any(|(_, action)|
+                    matches!(action, RowAction::Session(id) if self.sessions.get(id).is_some_and(|session| session.status.live() && session.started_ms != 0 && session.pid.is_some())))
+        })
+    }
+
     fn session_row(&self, session: &dashboard_wire::ipc::SessionInfo, requested_test: Option<(&str, &str)>, width: u16) -> String {
         let text = self.text();
         let word = match session.status {
@@ -258,12 +280,13 @@ impl Dashboard {
             SessionStatus::TimedOut => text.status_timed_out,
         };
         let code = session.code.map(|code| format!(" · {}", text.exit_code.fill(&[("code", &code.to_string())]).as_str())).unwrap_or_default();
+        let elapsed = task_elapsed_seconds(session, dashboard_wire::ipc::now_ms()).map(|seconds| format!(" · {}", text.task_elapsed.fill(&[("seconds", &seconds.to_string())]).as_str())).unwrap_or_default();
         let label = &session.command.label;
         let name = if label.verb.is_empty() && label.subject.is_empty() { session.command.cmd.clone() } else { dashboard_labels::tab_text(label, self.locale, 48) };
         if let Some((worker, file)) = requested_test {
             use semio_ui_tui_core::text::{display_width, elide_middle};
             let requested = text.task_requested_worker.fill(&[("worker", worker)]);
-            let mut row = format!("{requested} · {}{code} · {name}", word.as_str());
+            let mut row = format!("{requested} · {}{code}{elapsed} · {name}", word.as_str());
             let room = width.saturating_sub(display_width(&row).saturating_add(5));
             if room > 0 {
                 row.push_str(" · ");
@@ -271,7 +294,7 @@ impl Dashboard {
             }
             row
         } else {
-            format!("{name}   {}{code}", word.as_str())
+            format!("{name}   {}{code}{elapsed}", word.as_str())
         }
     }
 
@@ -371,7 +394,11 @@ impl Dashboard {
             if let Some(first) = window.pane.first_result() { window.pane.selected = first; }
         }
         window.pane.page = page;
-        window.pane.reveal();
+        if window.pane.follow_session_end {
+            window.pane.select_last(self.link.receiving_sessions);
+        } else {
+            window.pane.reveal();
+        }
         let (offset, selected) = (window.pane.offset, window.pane.selected);
         let visible = self.windows[index].pane.rows.iter().skip(offset).take(page);
         let mut items = Vec::with_capacity(page);
@@ -382,7 +409,7 @@ impl Dashboard {
                 RowAction::FleetOrigin(origin) => self.fleet_worker_row(index, origin, text),
                 RowAction::Session(id) => {
                     let session = self.sessions.get(id);
-                    let item = if text.is_empty() {
+                    let item = if text.is_empty() || session.is_some_and(|row| row.status.live()) {
                         session.map(|row| self.session_row(row, super::fleet::requested_test(row), area.width)).unwrap_or_default()
                     } else { text.clone() };
                     (item, session.map(Self::status_of), false)
@@ -475,3 +502,33 @@ impl Dashboard {
     }
 }
 // #endregion 🔖️Preferences
+
+/// ⏱️ Returns the process lifetime without inventing timestamps for pending or incomplete sessions.
+fn task_elapsed_seconds(session: &dashboard_wire::ipc::SessionInfo, now: u64) -> Option<u64> {
+    if session.started_ms == 0 || session.pid.is_none() { return None; }
+    let end = if session.status.live() { now } else { session.ended_ms? };
+    end.checked_sub(session.started_ms).map(|ms| ms / 1000)
+}
+
+#[cfg(test)]
+mod elapsed_tests {
+    use super::*;
+
+    #[test]
+    fn process_age_matches_neutral_lifecycle_cases() {
+        for line in include_str!("🧬️elapsed.tsv").lines() {
+            let fields: Vec<_> = line.split('\t').collect();
+            let status = match fields[0] {
+                "pending" => SessionStatus::Pending, "running" => SessionStatus::Running,
+                "stopping" => SessionStatus::Stopping, "exited" => SessionStatus::Exited,
+                "failed" => SessionStatus::Failed, "interrupted" => SessionStatus::Interrupted,
+                _ => panic!("unknown status"),
+            };
+            let number = |value: &str| value.parse::<u64>().ok();
+            let session = dashboard_wire::ipc::SessionInfo {
+                status, pid: (status != SessionStatus::Failed && status != SessionStatus::Pending).then_some(1), started_ms: number(fields[1]).unwrap(), ended_ms: number(fields[2]), ..Default::default()
+            };
+            assert_eq!(task_elapsed_seconds(&session, number(fields[3]).unwrap()), number(fields[4]));
+        }
+    }
+}

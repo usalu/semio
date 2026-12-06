@@ -1,0 +1,5 @@
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🦀️.rs
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🧪️tests/🦀️.rs
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🧪️tests/physical-read.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/read.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔐️authority/📋️sources/🦀️.rs

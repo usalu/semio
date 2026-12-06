@@ -122,3 +122,9 @@ These exact paths are confirmed by the author reports and the resolved productio
 ### Path Length Audit
 
 All 67 unique source paths in this census were checked as absolute UTF-16 paths on the local workspace. The longest was 186 code units. The longest absolute path among the 485 ticket-authored files present at the check was 155 code units. Both are within the 256-unit bound.
+
+### Remaining Runtime Refusal Diagnostics
+
+- `🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️testkit/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs`

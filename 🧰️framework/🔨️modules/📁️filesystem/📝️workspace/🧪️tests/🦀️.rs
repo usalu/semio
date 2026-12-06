@@ -160,9 +160,64 @@ fn nested_reads_stay_anchored_and_refuse_link_components() {
     for name in case["refused"].as_array().unwrap() {
         let mut read = false;
         assert!(workspace.observe_bytes(name.as_str().unwrap(),1024,&|| false,&mut |_| read=true).is_err());
+        assert!(workspace.observe_owned_file_bytes(name.as_str().unwrap(),1024,None,&|| false,&mut |_| read=true).is_err());
         assert!(!read);
     }
     fs::remove_dir_all(root).unwrap();
+}
+
+#[cfg(any(windows,unix))]
+#[test]
+fn owned_optional_read_checks_original_entry_before_delivery_and_at_settlement() {
+    let contract:Value=serde_json::from_str(include_str!("physical-read.json")).unwrap();
+    let contents=contract["contents"].as_str().unwrap();
+    for row in contract["owned"].as_array().unwrap(){
+        let root=root("owned-read");
+        let path=root.join("source");
+        let change=row["change"].as_str().unwrap();
+        if change!="missing"{fs::write(&path,contents).unwrap();}
+        if change=="alias"{fs::hard_link(&path,root.join("alias")).unwrap();}
+        let workspace=Workspace::new(&root).unwrap();
+        let device=workspace.root_identity().unwrap().0;
+        let device=if change=="wrongDevice"{device^1}else{device};
+        let cancelled=std::cell::Cell::new(change=="cancel");
+        let mut bytes=Vec::new();
+        let result=workspace.observe_owned_file_bytes("source",row["maximum"].as_u64().unwrap(),Some(device),
+            &||cancelled.get(),&mut |chunk|{
+                bytes.extend_from_slice(chunk);
+                match change {
+                    "append"=>fs::write(&path,format!("{contents}!")).unwrap(),
+                    "replace"=>{
+                        let moved=fs::rename(&path,root.join("previous"));
+                        #[cfg(unix)]
+                        {
+                            moved.unwrap();
+                            fs::write(&path,contents).unwrap();
+                        }
+                        #[cfg(windows)]
+                        assert!(matches!(moved.unwrap_err().raw_os_error(),Some(5|32)));
+                    }
+                    "cancelAfter"=>cancelled.set(true),
+                    _=>{},
+                }
+            });
+        let outcome=match result{
+            Ok(Some(facts))=>{
+                assert_eq!(facts.physical_identity().0,device);
+                assert_eq!(facts.byte_length(),contents.len() as u64);
+                "present".into()
+            }
+            Ok(None)=>"missing".into(),
+            Err(error)=>format!("{:?}",error.kind),
+        };
+        let expected=if cfg!(windows) {row["expectedOnWindows"].as_str()} else {None};
+        assert_eq!(outcome,expected.unwrap_or_else(||row["expected"].as_str().unwrap()),"{row}");
+        assert_eq!(!bytes.is_empty(),row["offered"].as_bool().unwrap(),"{row}");
+        if outcome=="present"{assert_eq!(bytes,contents.as_bytes());}
+        if outcome=="Conflict"{assert!(bytes.starts_with(contents.as_bytes()));}
+        drop(workspace);
+        fs::remove_dir_all(root).unwrap();
+    }
 }
 
 #[cfg(any(windows,unix))]
@@ -189,4 +244,103 @@ fn owned_retirement_compares_the_original_before_removing_the_leaf() {
         drop(workspace);
         fs::remove_dir_all(root).unwrap();
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn copy_private_stage_never_publishes_or_removes_a_replaced_leaf() {
+    let source = root("source");
+    let target = root("target");
+    fs::write(source.join("item"), b"original").unwrap();
+    fs::write(target.join("item"), b"previous").unwrap();
+    let from = Workspace::new(&source).unwrap();
+    let to = Workspace::new(&target).unwrap();
+    let substituted = std::cell::RefCell::new(None);
+    let watch = || {
+        if substituted.borrow().is_none() {
+            if let Some(stage) = fs::read_dir(&target).unwrap().flatten()
+                .find(|item| item.file_name().to_string_lossy().starts_with(".copy-")) {
+                let name = stage.path();
+                fs::rename(&name,target.join("held")).unwrap();
+                fs::write(&name,b"concurrent").unwrap();
+                substituted.replace(Some(name));
+            }
+        }
+        false
+    };
+    assert!(from.copy_regular_to(&to,"item",&watch).is_err());
+    assert_eq!(fs::read(target.join("item")).unwrap(),b"previous");
+    assert_eq!(fs::read(substituted.into_inner().unwrap()).unwrap(),b"concurrent");
+    fs::remove_dir_all(source).unwrap();
+    fs::remove_dir_all(target).unwrap();
+}
+
+
+#[cfg(unix)]
+#[test]
+fn copy_and_hash_refuse_same_size_edits_while_the_private_file_is_held() {
+    for mutate_source in [true,false] {
+        let source=root("source");
+        let target=root("target");
+        let input=source.join("item");
+        let output=target.join("item");
+        fs::write(&input,vec![b'a';131072]).unwrap();
+        fs::write(&output,b"previous").unwrap();
+        let from=Workspace::new(&source).unwrap();
+        let to=Workspace::new(&target).unwrap();
+        let changed=std::cell::Cell::new(false);
+        let watch=|| {
+            if !changed.get() {
+                if let Some(stage)=fs::read_dir(&target).unwrap().flatten()
+                    .find(|item| item.file_name().to_string_lossy().starts_with(".copy-") &&
+                        item.metadata().is_ok_and(|facts|facts.len()==131072)) {
+                    let path=if mutate_source {input.clone()} else {stage.path()};
+                    let modified=fs::metadata(&path).unwrap().modified().unwrap();
+                    fs::write(&path,vec![b'b';131072]).unwrap();
+                    fs::File::options().write(true).open(&path).unwrap().set_modified(modified).unwrap();
+                    changed.set(true);
+                }
+            }
+            false
+        };
+        let rejected=from.copy_regular_to(&to,"item",&watch).unwrap_err();
+        assert_eq!(rejected.kind,ErrorKind::Conflict);
+        assert!(changed.get());
+        assert_eq!(fs::read(&output).unwrap(),b"previous");
+        assert_eq!(fs::read_dir(&target).unwrap().count(),1);
+        let (_,digest)=from.copy_regular_to(&to,"item",&||false).unwrap().unwrap();
+        let bytes=fs::read(&output).unwrap();
+        assert_eq!(bytes,fs::read(&input).unwrap());
+        assert_eq!(digest,semio_framework_hash::sha256_hex(&bytes));
+        fs::remove_dir_all(&source).unwrap();
+        fs::remove_dir_all(&target).unwrap();
+    }
+}
+
+#[test]
+fn opened_record_length_matches_the_held_file_after_reading() {
+    let cases: Value = serde_json::from_str(include_str!("physical-read.json")).unwrap();
+    let root = root("record");
+    let workspace = Workspace::new(&root).unwrap();
+    for row in cases["openedRecordLengths"].as_array().unwrap() {
+        let initial = row["initial"].as_u64().unwrap() as usize;
+        let append = row["append"].as_u64().unwrap() as usize;
+        let path = root.join("record");
+        fs::write(&path, vec![0; initial]).unwrap();
+        let checks = std::cell::Cell::new(0);
+        let actual = workspace.read_opened_record("record", initial, &|| {
+            checks.set(checks.get() + 1);
+            if checks.get() == 3 && append > 0 {
+                OpenOptions::new().append(true).open(&path).unwrap().write_all(&vec![0; append]).unwrap();
+            }
+            false
+        });
+        match row["expected"].as_str().unwrap() {
+            "Conflict" => assert_eq!(actual.unwrap_err().kind, ErrorKind::Conflict),
+            "present" => assert_eq!(actual.unwrap().unwrap().len(), initial),
+            other => panic!("unknown outcome {other}"),
+        }
+    }
+    drop(workspace);
+    fs::remove_dir_all(root).unwrap();
 }

@@ -1,5 +1,5 @@
 import {test,expect} from "bun:test";
-import {mkdtempSync,writeFileSync,rmSync,mkdirSync,linkSync} from "node:fs";
+import {mkdtempSync,writeFileSync,rmSync,mkdirSync,linkSync,openSync,writeSync,closeSync} from "node:fs";
 import {join,resolve,relative} from "node:path";
 import Ajv from "ajv";
 import {scriptInvocationEnvironment,type ScriptInvocation} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -25,6 +25,7 @@ test("real published executable runs inside finite image reader custody and hold
   await expect(open("published-inventory-law",async(original,control,_store,published)=>{writeFileSync(join(published,"stray"),"stray");try{await withRepositoryPublishedCargoExecutableV1(manifest,name,workspace,mode,original,control,async()=>{});}finally{rmSync(join(published,"stray"),{force:true});}})).rejects.toThrow("inventory");
   await expect(open("published-hardlink-law",async(original,control,_store,published)=>{linkSync(join(published,name),join(published,"hardlink"));try{await withRepositoryPublishedCargoExecutableV1(manifest,name,workspace,mode,original,control,async()=>{});}finally{rmSync(join(published,"hardlink"),{force:true});}})).rejects.toThrow("physical tree");
   await expect(open("published-cancellation-law",async(original,control)=>{const controller=new AbortController(),reason=new Error("original published reader cancellation");controller.abort(reason);await withRepositoryPublishedCargoExecutableV1(manifest,name,workspace,mode,{...original,control:{...original.control,signal:controller.signal}},control,async()=>{});})).rejects.toThrow("Live Original process issuance required");
+ if(process.platform==="darwin")await expect(open("published-unrunnable-law",async(original,control,_store,published)=>{table=(await import("node:child_process")).spawnSync("otool",["-l",join(published,name)],{encoding:"utf8"}).stdout.split("\n"),at=table.findIndex(line=>line.includes("LC_CODE_SIGNATURE")),offset=Number(table[at+2].trim().split(/\s+/)[1]),handle=openSync(join(published,name),"r+");writeSync(handle,Buffer.alloc(4096),0,4096,offset);closeSync(handle);await withRepositoryPublishedCargoExecutableV1(manifest,name,workspace,mode,original,control,async()=>{});})).rejects.toMatchObject({name:"PublishedArtifactAbsent"});
  await expect(open("published-absent-law",async(original,control,store,published)=>{rmSync(published,{recursive:true,force:true});await store.storage.recheck();await withRepositoryPublishedCargoExecutableV1(manifest,name,workspace,mode,original,control,async()=>{});})).rejects.toMatchObject({name:"PublishedArtifactAbsent"});
  }finally{await open("published-cleanup",async(_original,_control,store,published)=>{rmSync(published,{recursive:true,force:true});await store.storage.recheck();}).catch(()=>{});rmSync(directory,{recursive:true,force:true});}
 },240000);

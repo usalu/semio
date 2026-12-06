@@ -71,7 +71,7 @@
         "memoryMirrorMilliseconds": 5000,
         "memoryMirrorPollMilliseconds": 1000,
         "codeMirrorPollMilliseconds": 10000,
-        "codeRoles": ["agent", "scheduler", "cache", "graph", "pool", "ready", "spool"],
+        "codeRoles": ["agent", "scheduler", "cache", "graph", "pool", "ready", "spool", "health"],
         "memoryFloorMegabytes": 1536,
         "memoryFloorShareBasisPoints": 800,
         "memoryFloorMinimumMegabytes": 512,
@@ -192,6 +192,7 @@
         "holderSince": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WatchdogInteger"}]},
         "holderEvidence": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WatchdogDigest"}]},
         "graphCounter": {"$ref": "#/definitions/WatchdogInteger"},
+        "snapshotCompleted": {"$ref": "#/definitions/WatchdogInteger"},
         "semantics": {"type": "object", "maxProperties": 32, "additionalProperties": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/WatchdogDigest"}]}},
         "cpu": {"type": "array", "maxItems": 512, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/definitions/WatchdogInteger"}}},
         "windows": {"$ref": "#/definitions/WindowsWatchdogSample"},
@@ -199,7 +200,7 @@
         "toolsGrace": {"anyOf": [{"type": "null"}, {"$ref": "#/definitions/ToolsGraceCheckpoint"}]}
       }
     },
-    "OwnedActivity": {"description":"The latest recognized owned activity and its producer's work counter.","type":"object","additionalProperties":false,"required":["resource","counter"],"properties":{"resource":{"type":"string","pattern":"^(?:native-artifact-input-(?:stage|read|verification)|nx:source-(?:index|verification)|javascript-(?:selected-payload|preserving-source)|dependencies:(?:workspace-edges|Source-aliases|selected-postorder|sync-bindings|store-ownership:frontier))$"},"counter":{"type":"integer","minimum":1,"maximum":9007199254740991}}},
+    "OwnedActivity": {"description":"The latest recognized owned activity and its producer's work counter.","type":"object","additionalProperties":false,"required":["resource","counter"],"properties":{"resource":{"type":"string","pattern":"^(?:source-snapshot:capture|native-artifact-input-(?:stage|read|verification)|nx:source-(?:index|verification)|javascript-(?:selected-payload|preserving-source)|dependencies:(?:workspace-edges|Source-aliases|selected-postorder|sync-bindings|store-ownership:frontier))$"},"counter":{"type":"integer","minimum":1,"maximum":9007199254740991}}},
     "ToolsGraceDenial": {"enum":["not-eligible","budget-exhausted","progress-quiet","sample-missing","sample-unqualified","sample-stale","series-unqualified","series-needs-advances"]},
     "DeadlineStop": {"enum":["hard-cap","soft-cap-idle"]},
     "StepOverdueEvidence": {"description":"The owned overdue decision: step elapsed, declared bound and computed limit in seconds, and time since other progress in milliseconds.","type":"object","additionalProperties":false,"required":["seconds","bound","limit","quietMs"],"properties":{"seconds":{"$ref":"#/definitions/WatchdogInteger"},"bound":{"$ref":"#/definitions/WatchdogInteger"},"limit":{"$ref":"#/definitions/WatchdogInteger"},"quietMs":{"$ref":"#/definitions/WatchdogInteger"}}},

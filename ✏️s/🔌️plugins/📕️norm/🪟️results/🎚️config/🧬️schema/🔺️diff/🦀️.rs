@@ -2,13 +2,13 @@
 
 use crate::schema::NormResultsWindowConfig;
 
-/// 🎯️ The new selected compliance check (`None` clears the selection).
+/// 🎯️ The new selected compliance check by its stable id (`None` clears the selection).
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 pub struct SelectedCheck {
-    pub index: Option<u32>,
+    pub id: Option<String>,
 }
 
 /// 🔺️ Sparse field delta over [`NormResultsWindowConfig`].
@@ -31,7 +31,7 @@ impl protocol::ColdMutationDiff<NormResultsWindowConfig> for NormResultsWindowCo
 
     fn apply(&self, unpublished: &mut NormResultsWindowConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
         let base = &*unpublished;
-        *unpublished = NormResultsWindowConfig { selected_check_index: self.selected_check.as_ref().map_or(base.selected_check_index, |selected| selected.index) };
+        *unpublished = NormResultsWindowConfig { selected_check_id: self.selected_check.as_ref().map_or_else(|| base.selected_check_id.clone(), |selected| selected.id.clone()) };
         Ok(())
     }
 }
@@ -44,6 +44,6 @@ impl protocol::DiffAlgebra<NormResultsWindowConfig> for NormResultsWindowConfigD
 
 impl protocol::ColdDiffAlgebra<NormResultsWindowConfig> for NormResultsWindowConfigDiff {
     fn inverse(&self, base: &NormResultsWindowConfig) -> Self {
-        Self { selected_check: self.selected_check.as_ref().map(|_| SelectedCheck { index: base.selected_check_index }) }
+        Self { selected_check: self.selected_check.as_ref().map(|_| SelectedCheck { id: base.selected_check_id.clone() }) }
     }
 }

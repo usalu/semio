@@ -25,15 +25,6 @@ expect(testingSchemaExists(new URL("./🧬️schema/🔣️.json",import.meta.ur
  const actor=readModuleTreeSource(new URL("../../🦀️.rs",import.meta.url));
  const original=resolveOriginalTurnInputSource(actor);
  const grantProducer=actor.slice(actor.indexOf("impl TurnGrant"),actor.indexOf("/// ⏱️ How many envelopes"));expect(grantProducer.includes(original+".validate()")).toBe(true);expect(grantProducer.indexOf(original+".validate()")).toBeLessThan(grantProducer.indexOf("self.actor.pack_encode(out)"));
- const publication=readFileSync(new URL("../../💼️job/📨️publication/🌉️publication-error-and-bridge/🦀️.rs",import.meta.url),"utf8"),projection=publication.slice(publication.indexOf("struct JobOutcomeProjection"),publication.indexOf("//#endregion 🪪️JobBridge"));
- expect(projection.includes("producer.borrow_outcome(&self.descriptor)")).toBe(true);
- expect(projection.includes("descriptor.acknowledge(cx.retained_grant())")).toBe(true);
- expect(projection.includes("cx.consume_retained")).toBe(true);
- expect(projection.includes("original.close_step")).toBe(false);
- expect(projection.includes("with_capacity")).toBe(false);
- expect(projection.includes("JobPayloadAuthority::admit")).toBe(true);
- expect(projection.includes("StepContext::with_payload_authority")).toBe(true);
- expect(projection.includes("StepContext::new")).toBe(false);
  const db=new Database(":memory:");db.run("CREATE TABLE phase(ordinal INTEGER PRIMARY KEY,name TEXT)");
  fixture.phases.forEach((name:string,ordinal:number)=>db.query("INSERT INTO phase VALUES(?,?)").run(ordinal,name));
  db.run("CREATE TABLE authority(wallet TEXT PRIMARY KEY,source TEXT,renews INTEGER)");
@@ -55,7 +46,7 @@ expect(testingSchemaExists(new URL("./🧬️schema/🔣️.json",import.meta.ur
 
 
 
-test("original projection allocates exact complete backing before first copied page",()=>{
+test("original allocation rule holds in the independent oracle and the removed test-only projection stays removed",()=>{
  const law=JSON.parse(readFileSync(new URL("./allocation.json",import.meta.url),"utf8"));expect(testingSchemaExists(new URL("./🧬️schema/allocation.json",import.meta.url))).toBe(false);const db=new Database(":memory:");try{db.exec("CREATE TABLE allocation(capacity INTEGER,allowed INTEGER)");for(const capacity of [law.oneShortCapacityBytes,law.declaredCapacityBytes])db.query("INSERT INTO allocation VALUES(?,?)").run(capacity,Number(capacity>=Buffer.from(law.originalBytes).length));expect(db.query("SELECT allowed FROM allocation ORDER BY capacity").all()).toEqual([{allowed:0},{allowed:1}]);}finally{db.close();}
- const publication=readFileSync(new URL("../../💼️job/📨️publication/🌉️publication-error-and-bridge/🦀️.rs",import.meta.url),"utf8");const projection=publication.slice(publication.indexOf("impl JobOutcomeProjection"),publication.indexOf("pub struct JobTurnBridge"));expect(projection.includes("try_reserve_exact")).toBe(false);expect(projection.includes("Layout::array::<u8>(required)")).toBe(true);expect(projection.includes("Vec::from_raw_parts(pointer.as_ptr(), 0, required)")).toBe(true);expect(projection.indexOf("grant.maximum_capacity_bytes < required")).toBeLessThan(projection.indexOf("std::alloc::alloc(layout)"));expect(projection.includes("retained_capacity_bytes: required")).toBe(true);
+ const publication=readFileSync(new URL("../../💼️job/📨️publication/🌉️publication-error-and-bridge/🦀️.rs",import.meta.url),"utf8");expect(publication.includes("JobOutcomeProjection")).toBe(false);expect(publication.includes("JobTurnBridge")).toBe(false);expect(publication.includes("pub enum JobPublicationError")).toBe(true);
 });

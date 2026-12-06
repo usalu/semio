@@ -100,7 +100,7 @@ test("direct Cargo retires a full lane before bounded growth and preserves termi
   const retry=async(run:()=>Promise<number>)=>{for(;;){try{return await run();}catch(error){expect((error as {code?:string}).code).toBe("ENOSPC");expect(held).toBe(false);events.push("recover");if(row.cancel)throw cancelled;recoveries++;}}};
   const run=async(remaining:boolean)=>{expect(held).toBe(false);held=true;events.push("acquire");try{attempts++;events.push("compile");if(attempts===row.successAt)return 0;api.requireCargoLaneGrowthV1({full:true,shared:true,fresh:false,lane:true,verdict:row.verdict,remaining});return 101;}finally{held=false;events.push("retire");}};
   let result:number|string;try{result=await api.retryCargoLaneGrowthV1(3,retry,run);}catch(error){expect(error).toBe(cancelled);result="cancelled";}
-  const oracle=db.query("select ? as attempts, ? as recoveries, ? as result").get(row.attempts,row.recoveries,row.result);expect({attempts,recoveries,result}).toEqual(oracle);expect(held).toBe(false);for(let i=0;i<events.length;i++)if(events[i]==="recover")expect(events[i-1]).toBe("retire");
+  const oracle=db.query("select ? as attempts, ? as recoveries, ? as result").get(row.attempts,row.recoveries,row.result);expect<unknown>({attempts,recoveries,result}).toEqual(oracle);expect(held).toBe(false);for(let i=0;i<events.length;i++)if(events[i]==="recover")expect(events[i-1]).toBe("retire");
  }}finally{db.close();}
 });
 

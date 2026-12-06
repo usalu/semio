@@ -1,0 +1,25 @@
+{
+  "ignore": [
+    "parts/*.rs",
+    "!parts/keep.rs",
+    "output/**",
+    "!output/rescue/ok.rs",
+    "**/temp.rs",
+    "!inner/temp.rs"
+  ],
+  "files": [
+    "parts/drop.rs",
+    "parts/keep.rs",
+    "output/discard.rs",
+    "output/rescue/ok.rs",
+    "inner/temp.rs",
+    "nested/temp.rs",
+    "plain.rs"
+  ],
+  "visible": [
+    "inner/temp.rs",
+    "output/rescue/ok.rs",
+    "parts/keep.rs",
+    "plain.rs"
+  ]
+}

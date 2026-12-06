@@ -11,7 +11,7 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
     if build.is_some() { at += 1 + build_operation_index(&args[at + 1..])?; }
     if args[at] != "remote-execution" { return None; }
     let subcommand = at + 1 + build_operation_index(&args[at + 1..])?;
-    if args[subcommand] != "status" { return None; }
+    if !matches!(args[subcommand].as_str(), "status" | "cancel") { return None; }
     let global = |word: &str| matches!(word.split_once('=').map_or(word, |(flag, _)| flag),
         "--workers" | "--graph-policy" | "--tool" | "--service" | "--help" | "-h" | "--version");
     if args.iter().any(|word| global(word)) { return None; }
@@ -20,6 +20,9 @@ pub(super) fn try_run(args: &[String]) -> Option<i32> {
     let env = |name: &str| std::env::var(name).ok();
     let start = version::start_directory(&env).ok()?;
     let root = version::paired_root(&start).ok()??;
+    if args[subcommand] == "cancel" {
+        return cancel(root, args, &prefix, &args[subcommand + 1..], &env);
+    }
     let result = status::Arguments::parse(&prefix, &args[subcommand + 1..]).and_then(|options| run(&root, &options, &env));
     Some(result.unwrap_or_else(|error| { eprintln!("{error}"); 2 }))
 }
@@ -29,6 +32,24 @@ fn run(root: &Path, args: &status::Arguments, env: &impl Fn(&str) -> Option<Stri
     let stopped = || cancellation.as_ref().is_some_and(|check|check());
     let facts = machine_state::path(root, [".cache", "f", "cache-facts.json"], env);
     let missing = std::fs::symlink_metadata(facts).is_err_and(|error|error.kind() == io::ErrorKind::NotFound);
+    let local = status::LoopbackStatus::select(args, missing, env)
+        .filter(|_| cancellation.is_some() && local_authority(env) && status::LoopbackStatus::supports(root));
+    if let Some(local) = local {
+        let beat = std::cell::Cell::new(Instant::now());
+        let language = args.language.clone().or_else(|| env("SEMIO_LANGUAGE"));
+        let checkpoint = || {
+            if stopped() { return true; }
+            if beat.get().elapsed() >= Duration::from_secs(1) {
+                eprintln!("{}", status::progress(language.as_deref()));
+                beat.set(Instant::now());
+            }
+            false
+        };
+        let output = profile::phase("remote-execution.status.native-loopback", None, || local.render(args, env, &checkpoint));
+        if stopped() { return Ok(130); }
+        io::stdout().lock().write_all(output?.as_bytes()).map_err(|error| error.to_string())?;
+        return Ok(0);
+    }
     let observation = if status::local_only(args, missing, env) {
         profile::mark("remote-execution.status.local", None);
         None
@@ -81,4 +102,44 @@ fn transport(root: &Path, args: &status::Arguments, language: Option<&str>, env:
     command.arg(helper).args(args.join.iter()).current_dir(root).env_remove("SEMIO_REPO_PROFILE");
     command.env("PATH", script_runtime::path_with_runtime(executable.parent()?, launcher.parent()?, std::env::var_os("PATH").as_deref()));
     Some(command)
+}
+
+fn local_authority(env: version::Environment<'_>) -> bool {
+    std::env::var_os("SEMIO_SCRIPT_PROCESS_INVOCATION").is_none()
+        && ["SEMIO_REPO_SEAL", "SEMIO_BUILD_MODE"].into_iter().all(|name|
+            env(name).is_none_or(|mode| mode.is_empty() || mode.eq_ignore_ascii_case("live")))
+}
+
+fn cancel(root: &Path, args: &[String], prefix: &[String], tail: &[String], env: version::Environment<'_>) -> Option<i32> {
+    use status::cancellation::{self, Failure};
+    if !local_authority(env)
+        || !std::fs::symlink_metadata(machine_state::path(root, [".cache", "f", "cache-facts.json"], env)).is_err_and(|error| error.kind() == io::ErrorKind::NotFound)
+        || !status::cancellation::supports(root) { return None; }
+    let registry = version::registry(root).ok()?;
+    let protocol = version::language_protocol(root, &registry).ok()?;
+    let language = version::language(&protocol, registry["languages"].as_array()?, args, env, version::system_languages).ok()?;
+    let request = match cancellation::Request::parse(prefix, tail) {
+        Ok(request) => request,
+        Err(error) => { eprintln!("{error}"); return Some(1); }
+    };
+    let local = request.local(&env)?;
+    let cancelled = script_runtime::observe_cancellation()?;
+    let mut record = super::run_record::Run::start_build(root, args, env)?;
+    if cancelled() { record.finish(130); return Some(130); }
+    let first = request.started(language) + "\n";
+    let mut output = io::stdout().lock();
+    let result = output.write_all(first.as_bytes()).and_then(|()| output.flush());
+    let code = if result.is_err() { 1 } else {
+        record.copy(first.as_bytes());
+        profile::mark("remote-execution.cancel.native", None);
+        match cancellation::execute(&request, local, language, &cancelled) {
+            Ok(response) if !cancelled() => {
+                if output.write_all(response.as_bytes()).is_ok() { record.copy(response.as_bytes()); 0 } else { 1 }
+            }
+            Ok(_) | Err(Failure::Cancelled) => 130,
+            Err(Failure::Refused(error)) => { eprintln!("{error}"); 1 }
+        }
+    };
+    record.finish(code);
+    Some(code)
 }

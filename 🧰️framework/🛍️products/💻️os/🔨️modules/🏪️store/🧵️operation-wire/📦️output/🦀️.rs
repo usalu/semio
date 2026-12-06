@@ -51,11 +51,22 @@ impl ArtifactPreparedOperationOutput {
     }
 
     /// 🛂️ Admits one original page birth or at most sixty-four initialized octets.
+    #[track_caller]
     pub fn append(&mut self,source:&[u8],effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{
         let grant=effect.grant();
         if self.closing||self.closed||self.contiguous.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"operation output is closing or transferring"));}
         if source.is_empty()||grant.maximum_items==0{return Ok(Default::default());}
-        if source.len()>self.maximum_payload_bytes-self.bytes.len(){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"operation output payload extent exhausted"));}
+        if source.len() > self.maximum_payload_bytes - self.bytes.len() {
+            if semio_framework_job::runtime_diagnostics_enabled() {
+                static DIAGNOSTICS: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+                use std::sync::atomic::Ordering::Relaxed;
+                if DIAGNOSTICS.fetch_update(Relaxed, Relaxed, |count| (count < 8).then_some(count + 1)).is_ok() {
+                    let caller = std::panic::Location::caller();
+                    eprintln!("operation output extent at {caller}: current={} fragment={} bound={} grant={grant:?}", self.bytes.len(), source.len(), self.maximum_payload_bytes);
+                }
+            }
+            return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "operation output payload extent exhausted"));
+        }
         let depth=self.bytes.next_reserve_depth_demand().map_err(refusal)?.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::DepthLimit,"operation output admission depth overflow"))?;
         if grant.maximum_depth<depth{return Ok(Default::default());}
         if !self.bytes.has_reserved_slot(){

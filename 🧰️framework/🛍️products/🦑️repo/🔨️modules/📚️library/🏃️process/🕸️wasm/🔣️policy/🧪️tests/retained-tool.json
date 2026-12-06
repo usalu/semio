@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"id":"managed","explicit":false,"version":"0.2.129","accept":true},{"id":"explicit","explicit":true,"version":"0.2.129","accept":true},{"id":"wrong-version","explicit":false,"version":"0.2.128","accept":false}]}

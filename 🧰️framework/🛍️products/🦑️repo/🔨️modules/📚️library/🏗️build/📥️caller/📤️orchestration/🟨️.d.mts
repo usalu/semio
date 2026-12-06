@@ -1,4 +1,4 @@
-import type { NativeBuildCallerCapabilitiesV1 } from "../📋️contract/🟦️.ts";
+import type { NativeBuildCallerCapabilitiesV1,ParentBuildGraphIdentityV1 } from "../📋️contract/🟦️.ts";
 
 /** 🎯️ Names one declared neutral build task and its explicit mode. */
 export interface BuildOrchestrationTaskV1 {readonly project:string;readonly target:string;readonly configuration?:"prototype"|"release"}
@@ -14,8 +14,11 @@ export interface BuildOrchestrationProjectV1 {readonly targets?:Readonly<Record<
 export function buildOrchestrationDelegatesV1(execution:unknown):boolean;
 /** 🧭️ Captures and validates the declared bounded task closure from an admitted graph. */
 export function buildOrchestrationContextV1(projects:Readonly<Record<string,BuildOrchestrationProjectV1>>,selection:Readonly<{project:string;target:string;configuration?:string}>):BuildOrchestrationContextV1|undefined;
+/** 🧬️ Binds the descriptor identity of a held orchestration graph. */
+export function buildOrchestrationGraphIdentityV1(graph:Readonly<{admission?:Readonly<{selection:unknown}>}>,path:string|undefined,digest:string|undefined):ParentBuildGraphIdentityV1;
+
 /** 📤️ Validates carried data and projects child capabilities without issuing an Original. */
-export function projectBuildOrchestrationCapabilitiesV1(envelope:unknown,workspaceRoot:string,tool:string,value:unknown,now:number):NativeBuildCallerCapabilitiesV1;
+export function projectBuildOrchestrationCapabilitiesV1(envelope:unknown,workspaceRoot:string,tool:string,value:unknown,now:number,parentGraph?:ParentBuildGraphIdentityV1):NativeBuildCallerCapabilitiesV1;
 
 /** 🔏️ Requires the complete carried closure to match its immutable admitted graph. */
 export function requireBuildOrchestrationContextV1(projects:Readonly<Record<string,BuildOrchestrationProjectV1>>,value:unknown):BuildOrchestrationContextV1;

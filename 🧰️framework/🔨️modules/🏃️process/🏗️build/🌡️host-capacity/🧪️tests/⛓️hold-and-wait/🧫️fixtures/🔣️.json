@@ -12,7 +12,7 @@
       "horizonSeconds": 900,
       "preemptLatencySeconds": 2,
       "totalMegabytes": 16384,
-      "foreignMegabytes": 1500,
+      "foreignMegabytes": 4096,
       "wait": {
         "bypassMilliseconds": 30000,
         "maximumBypasses": 1000,
@@ -75,7 +75,7 @@
       "horizonSeconds": 900,
       "preemptLatencySeconds": 2,
       "totalMegabytes": 16384,
-      "foreignMegabytes": 1500,
+      "foreignMegabytes": 4096,
       "wait": {
         "bypassMilliseconds": 30000,
         "maximumBypasses": 1000,
@@ -137,7 +137,7 @@
       "horizonSeconds": 900,
       "preemptLatencySeconds": 2,
       "totalMegabytes": 16384,
-      "foreignMegabytes": 1500,
+      "foreignMegabytes": 4096,
       "wait": {
         "bypassMilliseconds": 30000,
         "maximumBypasses": 1000,

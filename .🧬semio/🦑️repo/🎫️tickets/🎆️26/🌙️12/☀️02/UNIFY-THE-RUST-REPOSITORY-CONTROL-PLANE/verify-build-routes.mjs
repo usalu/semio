@@ -16,6 +16,9 @@ assert(new Ajv().validate(contract,report));
 assert.deepEqual(report.examples,read("⌨️command/🧭️selection/🔣️.json").cases);
 assert.deepEqual(report.globalFlags,catalog.flags.filter(row=>!row.operations).map(row=>row.name));
 assert.deepEqual(report.operations.map(({flags,subcommands,dryRun,progress,cancellable})=>({flags,subcommands,dryRun,progress,cancellable})),catalog.operations.map(row=>({flags:row.flags,subcommands:(row.subcommands??[]).map(sub=>({name:sub.name,flags:sub.flags??row.flags})),dryRun:row.dryRun,progress:row.progress,cancellable:row.cancellable})));
+if (contract.properties.operations.items.required.includes('requires')) {
+ assert.deepEqual(report.operations.map(r=>[r.requires,r.toolRequirements]),catalog.operations.map(r=>[r.requires,r.toolRequirements]));
+}
 assert.deepEqual(report.operations.map(r=>r.nativeHandlers),catalog.operations.map(r=>r.nativeHandlers??[]));
 if (contract.properties.operations.items.required.includes('nativeGraphRequests')) {
  assert.deepEqual(report.operations.map(r=>r.nativeGraphRequests),catalog.operations.map(r=>r.nativeGraphRequests??[]));

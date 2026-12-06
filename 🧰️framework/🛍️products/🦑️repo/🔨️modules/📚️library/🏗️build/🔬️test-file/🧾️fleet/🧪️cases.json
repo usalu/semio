@@ -1,0 +1,474 @@
+[
+  {
+    "id": "one exact result",
+    "requested": [
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        }
+      ]
+    },
+    "verified": true
+  },
+  {
+    "id": "duplicate spelling becomes one request",
+    "requested": [
+      "a.rs",
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        }
+      ]
+    },
+    "verified": true
+  },
+  {
+    "id": "different suite is a distinct identity",
+    "requested": [
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        },
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "golden",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        }
+      ]
+    },
+    "verified": true
+  },
+  {
+    "id": "varied topology",
+    "requested": [
+      "a.rs",
+      "b.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "b.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        },
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        }
+      ]
+    },
+    "verified": true
+  },
+  {
+    "id": "duplicate identity",
+    "requested": [
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        },
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        }
+      ]
+    },
+    "verified": false
+  },
+  {
+    "id": "missing path",
+    "requested": [
+      "a.rs",
+      "b.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        }
+      ]
+    },
+    "verified": false
+  },
+  {
+    "id": "unexpected path",
+    "requested": [
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        },
+        {
+          "file": "b.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        }
+      ]
+    },
+    "verified": false
+  },
+  {
+    "id": "unverified tool",
+    "requested": [
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0,
+          "unverified": [
+            {
+              "kind": "managed",
+              "id": "rust"
+            }
+          ]
+        }
+      ]
+    },
+    "verified": false
+  },
+  {
+    "id": "empty unverified rejected by source schema",
+    "requested": [
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0,
+          "unverified": []
+        }
+      ]
+    },
+    "verified": false
+  },
+  {
+    "id": "invalid count",
+    "requested": [
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        }
+      ]
+    },
+    "verified": false
+  },
+  {
+    "id": "invalid extra field",
+    "requested": [
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0,
+          "foreign": true
+        }
+      ]
+    },
+    "verified": false
+  },
+  {
+    "id": "nonpassing aggregate",
+    "requested": [
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "incomplete",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "passed",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        }
+      ]
+    },
+    "verified": false
+  },
+  {
+    "id": "nonpassing row",
+    "requested": [
+      "a.rs"
+    ],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 1,
+        "notRun": 0
+      },
+      "files": [
+        {
+          "file": "a.rs",
+          "mode": "cargo",
+          "table": null,
+          "suite": "unit",
+          "status": "skipped",
+          "seconds": 0.1,
+          "pass": 1,
+          "fail": 0
+        }
+      ]
+    },
+    "verified": false
+  },
+  {
+    "id": "no requested paths",
+    "requested": [],
+    "result": {
+      "version": 1,
+      "status": "passed",
+      "seconds": 0.1,
+      "bail": false,
+      "counts": {
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+        "notRun": 0
+      },
+      "files": []
+    },
+    "verified": false
+  }
+]

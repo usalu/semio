@@ -2,6 +2,10 @@
  * @see ../🟨️.mjs */
 import {fork} from "node:child_process";
 import {fileURLToPath} from "node:url";
+import {EventEmitter} from "node:events";
+import {boundedLinesV1} from "../../../../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
+import nativeGraph from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧬️schema/graph-plan.json" with {type:"json"};
+
 import {writeFileSync} from "node:fs";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
@@ -14,13 +18,14 @@ export const SLICE_REQUEST_VARIABLE_V1="SEMIO_SLICE_REQUEST";
 export const SLICE_SPOOL_VARIABLE_V1="SEMIO_SLICE_SPOOL";
 
 /** 🧾 How much of a worker's last words the pool keeps, and how long it waits for them after the exit (a farm child that inherited the pipe may hold it open). */
-const STDERR_TAIL_CHARACTERS_V1=4096,STDERR_DRAIN_MILLISECONDS_V1=500,CAUSE_CHARACTERS_V1=300;
+const STDERR_TAIL_CHARACTERS_V1=4096,STDERR_DRAIN_MILLISECONDS_V1=500,CAUSE_CHARACTERS_V1=300,MODULE_CAUSE_CHARACTERS_V1=2048;
 
-/** 🗣 The line of a worker's last words that says why it ended: the last line that names an error, else the last line, without colour codes and at most 300 characters; nothing when the worker said nothing. */
+/** 🗣 The line of a worker's last words that says why it ended: the last line that names an error, else the last line, without colour codes and at most 300 characters (2048 for a missing module: its importer is the path the pool waits for and must not be cut); nothing when the worker said nothing. */
 export function workerCauseV1(text){
  const lines=String(text??"").replace(/\u001b\[[0-9;]*m/gu,"").split("\n").map(line=>line.trim()).filter(line=>line!=="");
  const named=[...lines].reverse().find(line=>/error|cannot find|not found|failed|unexpected|fehler/iu.test(line));
- return (named??lines.at(-1)??"").slice(0,CAUSE_CHARACTERS_V1);
+ const line=named??lines.at(-1)??"";
+ return line.slice(0,/Cannot find module/u.test(line)?MODULE_CAUSE_CHARACTERS_V1:CAUSE_CHARACTERS_V1);
 }
 
 /** 📦 Why the result travels as a file: measured on generated graphs, JSON over the IPC pipe cost 0.9 s for 50 MB, 4 s for 200 MB and 43 s (2 GB peak in both processes) for 600 MB; stringifying into a file in the child and parsing it in the service cost 0.9 s, 2.9 s and 9.5 s.
@@ -29,6 +34,12 @@ export function createProcessWorkerV1(url,data,env,{spawn=fork,graceMilliseconds
  const root=typeof data?.root==="string"&&data.root!==""?data.root:undefined,spool=createScratchDirectoryV1("slice",root===undefined?{}:{root});
  let child;
  try{child=spawn(url instanceof URL?fileURLToPath(url):String(url),[],{execPath:process.execPath,...root===undefined?{}:{cwd:root},env:{...env,[SLICE_REQUEST_VARIABLE_V1]:JSON.stringify(data),[SLICE_SPOOL_VARIABLE_V1]:spool},detached:platform!=="win32",windowsHide:true,stdio:["ignore","ignore","pipe","ipc"]});}catch(error){removeScratchDirectoryV1(spool);throw error;}
+ return observeSliceProcessV1(child,spool,{graceMilliseconds,platform,exitDrainBoundMilliseconds});
+}
+
+/** 📡️ Adapts both the direct IPC child and the native owner's stream to the slice pool's process contract. */
+export function observeSliceProcessV1(child,spool,{terminate,graceMilliseconds=SLICE_GRACE_MILLISECONDS_V1,platform=process.platform,
+ exitDrainBoundMilliseconds=HOST_POLICY_V1.sliceWatchdog.exitDrainBoundMilliseconds}={}){
  const pending=new Set();
  let tail="";
  child.stderr?.on("data",chunk=>{try{process.stderr.write(chunk);}catch{}tail=(tail+chunk.toString("utf8")).slice(-STDERR_TAIL_CHARACTERS_V1);});
@@ -46,6 +57,7 @@ export function createProcessWorkerV1(url,data,env,{spawn=fork,graceMilliseconds
    if(event==="message")child.on("message",message=>{
     if(message?.graphFile===undefined){listener(message);return;}
     const{graphFile,...rest}=message;
+    if(graphFile!==join(spool,"graph.json")){listener({type:"error",message:"Slice result path does not belong to its worker"});return;}
     const reading=readFile(graphFile,"utf8").then(text=>JSON.parse(text)).then(graph=>listener({...rest,graph}),error=>listener({type:"error",message:"Slice result unreadable: "+String(error?.message??error)}));
     pending.add(reading);void reading.finally(()=>pending.delete(reading));
    });
@@ -54,6 +66,7 @@ export function createProcessWorkerV1(url,data,env,{spawn=fork,graceMilliseconds
   },
   /** 🛑 SIGINT to the group, SIGKILL after the grace period whether or not the process answered; resolves when the process is gone. */
   terminate(){
+   if(terminate!==undefined)return terminate();
    if(exited)return gone;
    signalProcessTreeV1(child.pid,"SIGINT",platform);
    const hard=setTimeout(()=>signalProcessTreeV1(child.pid,"SIGKILL",platform),graceMilliseconds);hard.unref?.();
@@ -62,19 +75,37 @@ export function createProcessWorkerV1(url,data,env,{spawn=fork,graceMilliseconds
  };
 }
 
+const native=process.env.SEMIO_SLICE_NATIVE_CHANNEL==="1",nativeControl=new EventEmitter();
+const channel=()=>native?nativeControl:process;
+const emit=message=>{if(native)process.stdout.write(JSON.stringify(message)+"\n");else process.send?.(message);};
+const protocol=nativeGraph.definitions.Protocol.const;
+if(native){
+ void (async()=>{
+  for await(const text of boundedLinesV1(process.stdin,{maximumLineBytes:protocol.controlMaximumFrameBytes,maximumLines:Number.MAX_SAFE_INTEGER})){
+   const message=JSON.parse(text);
+   if(message?.type!=="settle"&&message?.type!=="slice-report")throw Error("Invalid graph worker control");
+   nativeControl.emit("message",message);
+  }
+ })().catch(()=>undefined).finally(()=>nativeControl.emit("disconnect"));
+ process.stdin.unref?.();
+}
+
+/** 📥️ Receives the resident supervisor's existing worker control on the current transport. */
+export const onSliceWorkerMessageV1=listener=>channel().on("message",listener);
+
 /** 📥 For the load script: the request the service passed (`workerData`) and the channel back (`parentPort`). */
 export const workerData=JSON.parse(process.env[SLICE_REQUEST_VARIABLE_V1]??"{}");
 export const parentPort={postMessage:message=>{
  const spool=process.env[SLICE_SPOOL_VARIABLE_V1];
- if(message?.type==="done"&&message.graph!==undefined&&spool){const{graph,...rest}=message,file=join(spool,"graph.json");writeFileSync(file,JSON.stringify(graph));process.send?.({...rest,graphFile:file});return;}
- process.send?.(message);
+ if(message?.type==="done"&&message.graph!==undefined&&spool){const{graph,...rest}=message,file=join(spool,"graph.json");writeFileSync(file,JSON.stringify(graph));emit({...rest,graphFile:file});return;}
+ emit(message);
 }};
 
 /** 🪢 For the load script: ends the worker and everything it started (its process group on POSIX, its process tree on Windows) the moment the channel to its pool closes. The worker leads its own process group, so a signal to its service never reaches it, and a service that is killed (SIGKILL, out of memory, a crash past its exit hook) runs no sweep: without this a load nobody waits for kept its gigabytes until it finished. Returns the function that unties it.
  * @see ../../../../🧪️tests/🪦️slice-orphan/🟦️.ts */
-export function endWithPoolV1({channel=process,end=()=>signalProcessTreeV1(process.pid,"SIGKILL")}={}){
- channel.once("disconnect",end);
- return()=>channel.off("disconnect",end);
+export function endWithPoolV1({channel:transport=channel(),end=()=>signalProcessTreeV1(process.pid,"SIGKILL")}={}){
+ transport.once("disconnect",end);
+ return()=>transport.off("disconnect",end);
 }
 
 const DATA_STRINGS_V1=Object.freeze(["code","root","entry","source","sha256","vanishedPath"]),DATA_FLAGS_V1=Object.freeze(["replicaUnsettled","unresolvedImport"]);

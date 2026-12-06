@@ -30,7 +30,7 @@ fn production_product_authority_opportunities_remain_sub_eight_ms() {
 fn populated_mounted_replay_drop_publishes_exact_generation_and_drains_incrementally() {
     let recovery = mounted_replay_recovery_registry().lock().expect("replay recovery lock").reserve().expect("pre-reserved recovery");
     let route = JobReplayRoute { plugin: [1; 32], package: [2; 32], controller: [3; 32], tool: [4; 32], window: 5, artifact: [6; 32], request_schema: [7; 32], request_version: 1, request_digest: [8; 32] };
-    let authority = JobTurn { job: 19, operation: JobOperation { operation: 23, base_revision: 29, generation: 31, preview_sequence: 0, seed: 37 }, step_sequence: 0 };
+    let authority = JobTurn { job: 19, operation: JobOperation { operation: 23, base_revision: 29, generation: 31, preview_sequence: 0, seed: 37 }, step_sequence: 0, crossings: 0 };
     drop(MountedJobReplay {
         actor: ActorId(41),
         authority,
@@ -66,7 +66,7 @@ fn populated_mounted_replay_drop_publishes_exact_generation_and_drains_increment
 fn panic_after_mounted_capture_transfers_the_exact_generation_to_incremental_recovery() {
     let recovery = mounted_replay_recovery_registry().lock().expect("replay recovery lock").reserve().expect("pre-reserved panic recovery");
     let route = JobReplayRoute { plugin: [9; 32], package: [8; 32], controller: [7; 32], tool: [6; 32], window: 5, artifact: [4; 32], request_schema: [3; 32], request_version: 1, request_digest: [2; 32] };
-    let authority = JobTurn { job: 43, operation: JobOperation { operation: 47, base_revision: 53, generation: 59, preview_sequence: 0, seed: 61 }, step_sequence: 0 };
+    let authority = JobTurn { job: 43, operation: JobOperation { operation: 47, base_revision: 53, generation: 59, preview_sequence: 0, seed: 61 }, step_sequence: 0, crossings: 0 };
     let caught = std::panic::catch_unwind(|| {
         let _mounted = MountedJobReplay {
             actor: ActorId(67),

@@ -1,14 +1,14 @@
 //! 🪞️ Samples the physical build host without running a child process.
 
 #[cfg(target_os = "linux")]
-pub(crate) fn memory() -> Option<(u64, Option<u64>)> {
+pub fn memory() -> Option<(u64, Option<u64>)> {
     let facts = std::fs::read_to_string("/proc/meminfo").ok()?;
     let bytes = |key| facts.lines().find_map(|line| line.strip_prefix(key))?.split_whitespace().next()?.parse::<u64>().ok()?.checked_mul(1024);
     Some((bytes("MemTotal:")?, bytes("MemAvailable:")))
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) fn memory() -> Option<(u64, Option<u64>)> {
+pub fn memory() -> Option<(u64, Option<u64>)> {
     use std::ffi::{c_char, c_void};
     unsafe extern "C" {
         fn sysctlbyname(name: *const c_char, old: *mut c_void, len: *mut usize, new: *const c_void, size: usize) -> i32;
@@ -39,26 +39,45 @@ pub(crate) fn memory() -> Option<(u64, Option<u64>)> {
 }
 
 #[cfg(windows)]
-pub(crate) fn memory() -> Option<(u64, Option<u64>)> {
-    #[repr(C)]
-    struct Memory { length: u32, load: u32, total: u64, other: [u64; 6] }
+#[derive(Default)]
+#[repr(C)]
+pub(crate) struct WindowsMemory {
+    length: u32,
+    load: u32,
+    pub(crate) total: u64,
+    pub(crate) available: u64,
+    commit: u64,
+    pub(crate) commit_available: u64,
+    virtual_total: u64,
+    virtual_available: u64,
+    extended_available: u64,
+}
+
+#[cfg(windows)]
+pub(crate) fn windows_memory() -> Option<WindowsMemory> {
     #[link(name = "kernel32")]
-    unsafe extern "system" { fn GlobalMemoryStatusEx(memory: *mut Memory) -> i32; }
-    let mut memory = Memory { length: size_of::<Memory>() as u32, load: 0, total: 0, other: [0; 6] };
-    (unsafe { GlobalMemoryStatusEx(&mut memory) } != 0).then_some((memory.total, Some(memory.other[0])))
+    unsafe extern "system" { fn GlobalMemoryStatusEx(memory: *mut WindowsMemory) -> i32; }
+    let mut memory = WindowsMemory { length: size_of::<WindowsMemory>() as u32, ..Default::default() };
+    (unsafe { GlobalMemoryStatusEx(&mut memory) } != 0).then_some(memory)
+}
+
+#[cfg(windows)]
+pub fn memory() -> Option<(u64, Option<u64>)> {
+    let memory = windows_memory()?;
+    Some((memory.total, Some(memory.available)))
 }
 
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
-pub(crate) fn memory() -> Option<(u64, Option<u64>)> { None }
+pub fn memory() -> Option<(u64, Option<u64>)> { None }
 
 #[cfg(target_os = "linux")]
-pub(crate) fn cpu_count() -> Option<u64> {
+pub fn cpu_count() -> Option<u64> {
     let stats = std::fs::read_to_string("/proc/stat").ok()?;
     Some(stats.lines().filter(|line| line.strip_prefix("cpu").and_then(|line| line.as_bytes().first()).is_some_and(u8::is_ascii_digit)).count().max(1) as u64)
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) fn cpu_count() -> Option<u64> {
+pub fn cpu_count() -> Option<u64> {
     use std::ffi::{c_char, c_void};
     unsafe extern "C" { fn sysctlbyname(name: *const c_char, old: *mut c_void, len: *mut usize, new: *const c_void, size: usize) -> i32; }
     let mut total = 0u32;
@@ -68,7 +87,7 @@ pub(crate) fn cpu_count() -> Option<u64> {
 }
 
 #[cfg(windows)]
-pub(crate) fn cpu_count() -> Option<u64> {
+pub fn cpu_count() -> Option<u64> {
     #[link(name = "kernel32")]
     unsafe extern "system" { fn GetActiveProcessorCount(group: u16) -> u32; }
     let total = unsafe { GetActiveProcessorCount(u16::MAX) };
@@ -76,15 +95,15 @@ pub(crate) fn cpu_count() -> Option<u64> {
 }
 
 #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-pub(crate) fn cpu_count() -> Option<u64> { None }
+pub fn cpu_count() -> Option<u64> { None }
 
 #[cfg(unix)]
-pub(crate) fn load() -> Option<f64> {
+pub fn load() -> Option<f64> {
     unsafe extern "C" { fn getloadavg(values: *mut f64, elements: i32) -> i32; }
     let mut value = 0.0;
     (unsafe { getloadavg(&mut value, 1) } == 1).then_some(value)
 }
 
 #[cfg(not(unix))]
-pub(crate) fn load() -> Option<f64> { None }
+pub fn load() -> Option<f64> { None }
 

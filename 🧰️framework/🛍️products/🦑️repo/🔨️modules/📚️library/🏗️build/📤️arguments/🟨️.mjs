@@ -1,4 +1,5 @@
 import{fileURLToPath}from"node:url";
+import {observeImplementationDriftV1} from "../🧭️implementation-drift/🟨️.mjs";
 import{REVISION_POLICY_V1,captureBoundedSourceRevisionV1,capturePhysicalSourceTextV1,physicalSourceOriginV1}from"../📥️inputs/🔏️revision/🟨️.mjs";
 import {createHash} from "node:crypto";
 import {resolve,relative,isAbsolute,sep} from "node:path";
@@ -8,7 +9,7 @@ const key="SEMIO_OWNER_ARGUMENTS";
 const argumentSourceIdentity=(captured=false)=>createHash("sha256").update(JSON.stringify([captureBoundedSourceRevisionV1(fileURLToPath(new URL(physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL))),REVISION_POLICY_V1.maximumSourceBytes).sha256,...[captured?schemaSource:Buffer.from(capturePhysicalSourceTextV1(new URL("./🧬️schema/🔣️.json",physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL)),REVISION_POLICY_V1.maximumTextBytes)),captured?nativeSchemaSource:Buffer.from(capturePhysicalSourceTextV1(new URL("../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/🔣️.json",physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL)),REVISION_POLICY_V1.maximumTextBytes))].map(bytes=>createHash("sha256").update(bytes).digest("hex"))])).digest("hex"),loadedArgumentSourceIdentity=import.meta.semioFrozenAuthorizers?undefined:argumentSourceIdentity(true);
 
 /** 🔏️ Binds the evaluated argument owner to its own unchanged physical implementation and contracts. */
-export function ownerArgumentsSourceIdentityV1(){if(!loadedArgumentSourceIdentity)throw Error("Live private Nx argument Source identity required");if(argumentSourceIdentity()!==loadedArgumentSourceIdentity)throw Error("Loaded private Nx argument Source changed");return loadedArgumentSourceIdentity;}
+export function ownerArgumentsSourceIdentityV1(){if(!loadedArgumentSourceIdentity)throw Error("Live private Nx argument Source identity required");return observeImplementationDriftV1("arguments",loadedArgumentSourceIdentity,argumentSourceIdentity);}
 /** 🧾️ Returns only the physical Source revisions already evaluated by this private argument owner. */
 export function ownerArgumentsSourceRevisionsV1(){ownerArgumentsSourceIdentityV1();const own=physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL),paths=[fileURLToPath(own),fileURLToPath(new URL("./🧬️schema/🔣️.json",own)),fileURLToPath(new URL("../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/🔣️.json",own))],hashes=[captureBoundedSourceRevisionV1(paths[0],REVISION_POLICY_V1.maximumSourceBytes).sha256,...[schemaSource,nativeSchemaSource].map(bytes=>createHash("sha256").update(bytes).digest("hex"))];return Object.freeze(paths.map((path,index)=>Object.freeze({path,sha256:hashes[index]})));}
 

@@ -68,7 +68,7 @@ impl WorkbookPhysicalCommit {
             else{self.post_flight.start(effect,route,body,maximum,loan.as_deref_mut())?}
             let before=effect.performed_work();let mut stash=None;
             {
-                let child=semio_os_kernel::retained_slot(&mut stash)?;
+                let child=semio_framework_replication_retained::retained::slot(&mut stash)?;
                 let done=match route{
                     1=>self.post_gate.comparison_into(original,post,workbook,body,maximum,effect,child,recover),
                     2 if !recover=>self.post_gate.equality_close_into(None,body,effect,child,false),
@@ -80,7 +80,7 @@ impl WorkbookPhysicalCommit {
             let Some(answer)=self.post_flight.settle(&mut stash) else{return Err(RetirementPollExit::Pending(0))};
             Ok(RetainedDiffPreflightAdvance::Progress(answer?.progress()))
         })();
-        semio_os_kernel::retained_conclude(effect,base,result,work,RetainedDiffPreflightAdvance::progress,reply)
+        semio_framework_replication_retained::retained::conclude(effect,base,result,work,RetainedDiffPreflightAdvance::progress,reply)
     }
 
     /// 📩 Returns the exact selected reply body while Post preflight remains pending.

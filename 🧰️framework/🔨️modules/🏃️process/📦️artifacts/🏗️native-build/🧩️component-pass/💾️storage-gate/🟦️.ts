@@ -2,6 +2,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statS
 import { dirname, join } from "node:path";
 import { quantileR7V1 } from "../../🎟️admission/📐️quantile/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import { runContainedComponentPassV1 } from "../../🧯️warden-retry/🟦️.ts";
+import type { ResourceLeaseControl } from "../../../../🔒️leases/🟦️.ts";
 
 const policy = schema.definitions.Policy.const, messages = schema.definitions.Messages.const;
 const MiB = 1024 ** 2;
@@ -52,6 +54,11 @@ export function laneStorageShortfallDeviceV1(facts:Readonly<{laneDevice:string;h
  return facts.serial&&facts.started===0&&facts.laneDevice!==facts.homeDevice&&facts.hostBytes>=facts.neededBytes&&facts.mounts.some(row=>row.device===facts.laneDevice&&row.available<facts.neededBytes)&&facts.mounts.every(row=>row.device===facts.laneDevice||row.available>=facts.neededBytes)?facts.laneDevice:undefined;
 }
 
+/** 🧭️ Attributes an admitted compiler reserve refusal only when its owned lane is the sole constrained device. */
+export function runtimeLaneShortfallDeviceV1(facts:Readonly<{laneDevice:string;homeDevice:string;hostBytes:number;neededBytes:number;stageActive:boolean;effectsStarted:boolean;mounts:readonly Readonly<{device:string;available:number}>[]}>):string|undefined {
+ return !facts.stageActive&&!facts.effectsStarted?laneStorageShortfallDeviceV1({...facts,serial:true,started:0}):undefined;
+}
+
 /** 🧱️ Preserves an admitted pass's measured storage requirement for its outer image owner. */
 export class NativeBuildStorageShortfallV1 extends Error {
   readonly minimumFreeBytes: number;
@@ -62,6 +69,57 @@ export class NativeBuildStorageShortfallV1 extends Error {
     this.laneDevice = laneDevice;
     this.name = "NativeBuildStorageShortfallV1";
   }
+}
+
+/** 🧱️ The confirmed reserve refusal of an already admitted writer. */
+export class NativeBuildReserveShortfallV1 extends Error {
+  readonly code = "ENOSPC" as const;
+  readonly availableBytes: number;
+  readonly reserveBytes: number;
+  readonly laneDevice: string | undefined;
+  constructor(availableBytes: number, reserveBytes: number, laneDevice?: string) {
+    super(`No space left on device for the admitted native build reserve (${mebibytes(availableBytes)} MiB free, ${mebibytes(reserveBytes)} MiB required)`);
+    this.availableBytes = availableBytes;
+    this.reserveBytes = reserveBytes;
+    this.laneDevice = laneDevice;
+    this.name = "NativeBuildReserveShortfallV1";
+  }
+}
+
+/** 🔁️ Re-enters one settled attempt only after the actual owned limiting lane has grown. */
+export async function retryNativeBuildLaneStorageV1<T>(run:()=>Promise<T>,ports:Readonly<{signal:AbortSignal;laneDevice:()=>string|undefined;recover:(minimumFreeBytes:number)=>Promise<boolean>}>):Promise<T>{
+ try{return await run();}catch(error){
+  if(ports.signal.aborted)throw ports.signal.reason;
+  if(!(error instanceof NativeBuildStorageShortfallV1||error instanceof NativeBuildReserveShortfallV1)||error.laneDevice===undefined||error.laneDevice!==ports.laneDevice())throw error;
+  if(!await ports.recover(error instanceof NativeBuildStorageShortfallV1?error.minimumFreeBytes:error.reserveBytes))throw error;
+  if(ports.signal.aborted)throw ports.signal.reason;
+  return run();
+ }
+}
+
+/** 🛣️ Reopens a contained preflight failure after its compiler leases settle. */
+export async function retryComponentBuildStorageV1<T>(
+  run:(control:ResourceLeaseControl,minimumLaneFreeBytes?:number)=>Promise<T>,
+  ports:Readonly<{control:ResourceLeaseControl;recoverBacking:(minimumFreeBytes:number)=>Promise<boolean>}>,
+):Promise<T>{
+  const attempt=(minimumLaneFreeBytes?:number)=>runContainedComponentPassV1(ports.control,control=>run(control,minimumLaneFreeBytes));
+  const {signal}=ports.control;
+  try{return await attempt();}catch(error){
+    signal.throwIfAborted();
+    if(!(error instanceof NativeBuildStorageShortfallV1))throw error;
+    if(error.laneDevice!==undefined)return attempt(error.minimumFreeBytes);
+    if(!await ports.recoverBacking(error.minimumFreeBytes))throw error;
+    signal.throwIfAborted();
+    return attempt();
+  }
+}
+
+/** 📏️ Confirms apparent storage pressure before refusing continued compiler writes. */
+export function nativeBuildStorageFloorV1(available: number, reserve: number, confirm: () => number): NativeBuildReserveShortfallV1 | undefined {
+  if (available >= reserve) return;
+  const confirmed = confirm();
+  if (confirmed >= reserve) return;
+  return new NativeBuildReserveShortfallV1(confirmed, reserve);
 }
 
 /** ⚖️ Admits one pass when the free bytes, less what the running passes still have to write, hold its prediction and the reserve. Pure and language-agnostic.

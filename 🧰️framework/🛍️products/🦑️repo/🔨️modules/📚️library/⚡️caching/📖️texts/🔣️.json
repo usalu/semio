@@ -214,6 +214,18 @@
       "en": "Unknown reset residue retained",
       "de": "Unbekannter Rest des Zurücksetzens bleibt erhalten"
     },
+    "vite.inputs-incomplete": {
+      "en": "{count} of {total} managed Vite inputs are not ready and no producer could be scheduled for them:\n{rows}\nProducers: {targets}",
+      "de": "{count} von {total} verwalteten Vite-Eingaben sind nicht bereit und für sie konnte kein Erzeuger eingeplant werden:\n{rows}\nErzeuger: {targets}"
+    },
+    "vite.inputs-produced-incomplete": {
+      "en": "{count} of {total} managed Vite inputs are still not ready after their producers ran:\n{rows}\nProducers: {targets}",
+      "de": "{count} von {total} verwalteten Vite-Eingaben sind nach dem Lauf ihrer Erzeuger weiterhin nicht bereit:\n{rows}\nErzeuger: {targets}"
+    },
+    "vite.inputs-producing": {
+      "en": "{count} managed Vite inputs are not ready; running their producers before the server starts: {targets}",
+      "de": "{count} verwaltete Vite-Eingaben sind nicht bereit; ihre Erzeuger laufen vor dem Start des Servers: {targets}"
+    },
     "wasm-bindgen.lock-drift": {
       "en": "wasm-bindgen lock drift:\n{mismatches}",
       "de": "wasm-bindgen-Lock weicht ab:\n{mismatches}"

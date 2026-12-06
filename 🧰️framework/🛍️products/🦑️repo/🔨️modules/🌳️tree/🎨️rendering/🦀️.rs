@@ -3,27 +3,26 @@
 //! Holds the `🎨️Rendering`, `🧜️Mermaid`, `🔢️MermaidLoc` regions of the crate root; the root re-exports its items.
 
 use super::*;
+use std::io::{self, Write};
 
 //#region 🎨️Rendering
 
 /// 🖌️ Renders a monorepo tree as indented text, one line per node.
-pub fn render_monorepo_tree(root: &TreeNode, renderer: &dyn EntityRenderer) -> String {
-    let mut out = String::new();
-    let children = children_of(root);
-    let last = children.len().saturating_sub(1);
-    for (index, child) in children.iter().enumerate() {
-        render_tree_node_text(&mut out, child, "", index == last, true, renderer);
+pub fn write_monorepo_tree(out: &mut dyn Write, root: &TreeNode, renderer: &dyn EntityRenderer) -> io::Result<()> {
+    let mut prefix = String::new();
+    for child in children_of(root) {
+        render_tree_node_text(out, child, &mut prefix, true, true, renderer)?;
     }
-    out
+    Ok(())
 }
 
-/// 📰️ Renders a monorepo tree as a markdown list.
-pub fn render_monorepo_tree_markdown(root: &TreeNode, renderer: &dyn EntityRenderer) -> String {
-    let mut out = String::new();
+/// 📰️ Writes a monorepo tree as a markdown list.
+pub fn write_monorepo_tree_markdown(out: &mut dyn Write, root: &TreeNode, renderer: &dyn EntityRenderer) -> io::Result<()> {
+    let mut indent = String::new();
     for child in children_of(root) {
-        render_tree_node_markdown(&mut out, child, "", renderer);
+        render_tree_node_markdown(out, child, &mut indent, renderer)?;
     }
-    out
+    Ok(())
 }
 
 /// 🧾️ The pre-order outline of a tree: one `<depth>|<kind>|<id>|<label>` row per node, the
@@ -41,31 +40,19 @@ pub fn tree_outline(root: &TreeNode) -> Vec<String> {
 }
 
 /// 🔺️ Renders one node and its subtree as text.
-fn render_tree_node_text(out: &mut String, node: &TreeNode, prefix: &str, is_last: bool, is_root: bool, renderer: &dyn EntityRenderer) {
-    let connector = if is_root {
-        ""
-    } else if is_last {
-        TEXT_LAST_CONNECTOR
-    } else {
-        TEXT_BRANCH_CONNECTOR
-    };
-    let label = tree_node_text_label(node, renderer);
-    out.push_str(prefix);
-    out.push_str(connector);
-    out.push_str(&label);
-    out.push('\n');
-    let new_prefix = if is_root {
-        prefix.to_string()
-    } else if is_last {
-        format!("{prefix}{TEXT_BLANK_INDENT}")
-    } else {
-        format!("{prefix}{TEXT_PIPE_INDENT}")
-    };
-    let children = children_of(node);
-    let last = children.len().saturating_sub(1);
-    for (index, child) in children.iter().enumerate() {
-        render_tree_node_text(out, child, &new_prefix, index == last, false, renderer);
+fn render_tree_node_text(out: &mut dyn Write, node: &TreeNode, prefix: &mut String, is_last: bool, is_root: bool, renderer: &dyn EntityRenderer) -> io::Result<()> {
+    let connector = if is_root { "" } else if is_last { TEXT_LAST_CONNECTOR } else { TEXT_BRANCH_CONNECTOR };
+    writeln!(out, "{prefix}{connector}{}", tree_node_text_label(node, renderer))?;
+    let length = prefix.len();
+    if !is_root {
+        prefix.push_str(if is_last { TEXT_BLANK_INDENT } else { TEXT_PIPE_INDENT });
     }
+    let children = children_of(node);
+    for (index, child) in children.iter().enumerate() {
+        render_tree_node_text(out, child, prefix, index + 1 == children.len(), false, renderer)?;
+    }
+    prefix.truncate(length);
+    Ok(())
 }
 
 /// 🏷️ The text label of one node: a link for a category, the entity line for everything else.
@@ -89,23 +76,19 @@ pub fn tree_node_text_label(node: &TreeNode, renderer: &dyn EntityRenderer) -> S
 }
 
 /// 🔻️ Renders one node and its subtree as markdown.
-fn render_tree_node_markdown(out: &mut String, node: &TreeNode, indent: &str, renderer: &dyn EntityRenderer) {
-    let line = match (node.kind, node.data.as_ref()) {
-        (TreeNodeKind::Category, _) | (_, None) => {
-            if node.uri.is_empty() {
-                format!("{indent}- {}", node.label)
-            } else {
-                format!("{indent}- [{}]({})", node.label, node.uri)
-            }
-        }
-        (_, Some(data)) => format!("{indent}{}", renderer.markdown(&entity_kind_of(node), data)),
-    };
-    out.push_str(&line);
-    out.push('\n');
-    let child_indent = format!("{indent}  ");
-    for child in children_of(node) {
-        render_tree_node_markdown(out, child, &child_indent, renderer);
+fn render_tree_node_markdown(out: &mut dyn Write, node: &TreeNode, indent: &mut String, renderer: &dyn EntityRenderer) -> io::Result<()> {
+    match (node.kind, node.data.as_ref()) {
+        (TreeNodeKind::Category, _) | (_, None) if node.uri.is_empty() => writeln!(out, "{indent}- {}", node.label)?,
+        (TreeNodeKind::Category, _) | (_, None) => writeln!(out, "{indent}- [{}]({})", node.label, node.uri)?,
+        (_, Some(data)) => writeln!(out, "{indent}{}", renderer.markdown(&entity_kind_of(node), data))?,
     }
+    let length = indent.len();
+    indent.push_str("  ");
+    for child in children_of(node) {
+        render_tree_node_markdown(out, child, indent, renderer)?;
+    }
+    indent.truncate(length);
+    Ok(())
 }
 
 /// 🧱️ The entity kind a node renders as, falling back to its own kind slug.

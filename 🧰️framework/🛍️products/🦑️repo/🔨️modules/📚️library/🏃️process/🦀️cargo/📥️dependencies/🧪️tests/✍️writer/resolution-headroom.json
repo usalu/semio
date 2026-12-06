@@ -1,0 +1,90 @@
+[
+  {
+    "args": [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "Cargo.toml"
+    ],
+    "metadata": true
+  },
+  {
+    "args": [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "Cargo.toml",
+      "--dry-run"
+    ],
+    "metadata": false
+  },
+  {
+    "args": [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path"
+    ],
+    "metadata": false
+  },
+  {
+    "args": [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      ""
+    ],
+    "metadata": false
+  },
+  {
+    "args": [
+      "update",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "--offline"
+    ],
+    "metadata": false
+  },
+  {
+    "args": [
+      "update",
+      "--workspace",
+      "--manifest-path",
+      "--offline"
+    ],
+    "metadata": false
+  },
+  {
+    "args": [
+      "update",
+      "--",
+      "--offline",
+      "--manifest-path",
+      "Cargo.toml"
+    ],
+    "metadata": false
+  },
+  {
+    "args": [
+      "build",
+      "--workspace",
+      "--offline",
+      "--manifest-path",
+      "Cargo.toml"
+    ],
+    "metadata": false
+  },
+  {
+    "args": [
+      "update",
+      "--workspace",
+      "--manifest-path",
+      "Cargo.toml"
+    ],
+    "metadata": false
+  }
+]

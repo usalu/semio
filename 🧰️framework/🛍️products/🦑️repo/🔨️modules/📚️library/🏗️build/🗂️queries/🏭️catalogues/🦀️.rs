@@ -58,6 +58,9 @@ struct Subcommand<'a> {
 #[serde(rename_all = "camelCase")]
 struct BuildRoute<'a> {
     operation: &'a str,
+    requires: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tool_requirements: Option<&'a Value>,
     kernel: &'a str,
     module: &'a str,
     native_handlers: Vec<&'a str>,
@@ -152,7 +155,7 @@ fn write_build_routes(out: &Path) {
             flags: sub.get("flags").unwrap_or(flags),
         }).collect();
         let capability = |name: &str| row[name].as_bool().expect("declared operation capability");
-        BuildRoute { operation, kernel, module, native_handlers, native_graph_requests, reads_graph, memory_capped, flags, subcommands,
+        BuildRoute { operation, requires: row["requires"].as_str().expect("operation prerequisite"), tool_requirements: row.get("toolRequirements"), kernel, module, native_handlers, native_graph_requests, reads_graph, memory_capped, flags, subcommands,
             dry_run: capability("dryRun"), progress: capability("progress"), cancellable: capability("cancellable") }
     }).collect();
     write_native_dispatch(out, &operations, &catalogue);

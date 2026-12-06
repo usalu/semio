@@ -49,32 +49,32 @@ export type AdmissionV1=Readonly<{sources:unknown;resolutions:unknown}>;
 /** 🌱️ How far a capture reaches from its entry; the seeds of a fresh admission are the entry and, for a static scope, its roots and leaves. */
 export type ReadmissionScopeV1=Readonly<{kind:"closure"}>|Readonly<{kind:"static";roots:readonly string[];leaves:readonly string[]}>;
 /** 🆕️ Takes the current closure of the seeds from the disk as one consistent capture and returns it as an admitted selection of its own. */
-export async function freshAdmissionV1(root:string,seeds:readonly string[],signal:AbortSignal):Promise<AdmissionV1>{
+export async function freshAdmissionV1(root:string,seeds:readonly string[],signal:AbortSignal,workspaceSources:boolean=false):Promise<AdmissionV1>{
  const rows=new Map<string,AdmittedRowV1>(),imports=new Map<string,Readonly<Record<string,string>>>();
  for(const seed of seeds){
-  const captured=await captureNxAuthorizerSourcesV1(root,seed,signal,{installed:true}),map=nxAuthorizerCapturedImportsV1(root,captured);
+  const captured=await captureNxAuthorizerSourcesV1(root,seed,signal,{installed:true,...workspaceSources?{workspaceSources:true}:{}}),map=nxAuthorizerCapturedImportsV1(root,captured);
   for(const row of captured.manifest.sources){const known=rows.get(row.path);if(known!==undefined&&known.sha256!==row.sha256)throw Error("Implementation Source changed during capture: "+row.path);if(known===undefined){rows.set(row.path,{path:row.path,sha256:row.sha256});imports.set(row.path,Object.freeze({...map.get(row.path)!}));}}
  }
  const sorted=[...rows.values()].sort((a,b)=>order(a.path,b.path));
  return Object.freeze({sources:Object.freeze({version:1,root,sources:Object.freeze(sorted)}),resolutions:Object.freeze({version:1,root,files:Object.freeze(sorted.map(row=>Object.freeze({...row,imports:imports.get(row.path)!})))})});
 }
 /** 📥️ One capture of the child image of a task: where it starts, the list its process admitted, and how to walk a given selection. */
-export type MovableCaptureV1<T>=Readonly<{workspace:string;entry:string;scope:ReadmissionScopeV1;signal:AbortSignal;baked:AdmissionV1;run:(sources:unknown,resolutions:unknown,fresh:boolean)=>Promise<T>}>;
+export type MovableCaptureV1<T>=Readonly<{workspace:string;entry:string;scope:ReadmissionScopeV1;signal:AbortSignal;baked:AdmissionV1;workspaceSources?:boolean;run:(sources:unknown,resolutions:unknown,fresh:boolean)=>Promise<T>}>;
 /** 🧰️ What a test replaces: the fresh admission, the moved files, the clock and the console. */
-export type MovableDepsV1=Partial<Pick<ReadmissionRequestV1<unknown>,"sleep"|"say"|"origin">&{fresh:(root:string,seeds:readonly string[],signal:AbortSignal)=>Promise<AdmissionV1>;moved:(root:string,rows:readonly AdmittedRowV1[])=>Promise<readonly string[]>}>;
+export type MovableDepsV1=Partial<Pick<ReadmissionRequestV1<unknown>,"sleep"|"say"|"origin">&{fresh:(root:string,seeds:readonly string[],signal:AbortSignal,workspaceSources?:boolean)=>Promise<AdmissionV1>;moved:(root:string,rows:readonly AdmittedRowV1[])=>Promise<readonly string[]>}>;
 const pause=(milliseconds:number,signal?:AbortSignal)=>new Promise<void>((accept,reject)=>{signal?.throwIfAborted();const timer=setTimeout(()=>{signal?.removeEventListener("abort",abort);accept();},milliseconds),abort=()=>{clearTimeout(timer);reject(signal!.reason);};signal?.addEventListener("abort",abort,{once:true});});
 function bakedRowsV1(baked:AdmissionV1):readonly AdmittedRowV1[]{const value=baked.sources as{sources?:readonly AdmittedRowV1[]}|undefined;return Array.isArray(value?.sources)?value!.sources!:[];}
 /** 🏗️ Runs one capture against the list its process admitted at its start and, when a peer moved the closure since, against the current disk as a new admission of the task's own (kept for the next capture of this process while it holds). */
 export async function withMovedClosureReadmittedV1<T>(request:MovableCaptureV1<T>,deps:MovableDepsV1={}):Promise<T>{
- const key=request.workspace+"\0"+request.entry+"\0"+JSON.stringify(request.scope),cached=admissions.get(key);let first:unknown;
- const unadmitted=cached===undefined&&(request.baked.sources===undefined||request.baked.resolutions===undefined);
+ const key=request.workspace+"\0"+request.entry+"\0"+JSON.stringify(request.scope)+"\0"+String(request.workspaceSources===true),cached=admissions.get(key);let first:unknown;
+ const unadmitted=cached===undefined&&(request.workspaceSources===true||request.baked.sources===undefined||request.baked.resolutions===undefined);
  if(!unadmitted){
   try{return await request.run(cached?.sources??request.baked.sources,cached?.resolutions??request.baked.resolutions,cached!==undefined);}
   catch(error){if(!closureMovedErrorV1(error))throw error;if(cached)admissions.delete(key);first=error;}
  }
  const seeds=[request.entry,...(request.scope.kind==="static"?[...request.scope.roots,...request.scope.leaves]:[])],mark=key+"\0"+String((first as{values?:{path?:unknown}}|undefined)?.values?.path??(first===undefined?"":messageOf(first))),firstTime=!unadmitted&&!announced.has(mark);announced.add(mark);
  return readmitMovedClosureV1({
-  capture:async()=>{const admission=await(deps.fresh??freshAdmissionV1)(request.workspace,seeds,request.signal);admissions.set(key,admission);try{return await request.run(admission.sources,admission.resolutions,true);}catch(error){if(closureMovedErrorV1(error)){admissions.delete(key);throw Object.assign(new Error("Implementation Source changed during capture: "+messageOf(error)),{cause:error});}throw error;}},
+  capture:async()=>{const admission=await(deps.fresh??freshAdmissionV1)(request.workspace,seeds,request.signal,request.workspaceSources===true);admissions.set(key,admission);try{return await request.run(admission.sources,admission.resolutions,true);}catch(error){if(closureMovedErrorV1(error)){admissions.delete(key);throw Object.assign(new Error("Implementation Source changed during capture: "+messageOf(error)),{cause:error});}throw error;}},
   moved:()=>(deps.moved??movedClosureFilesV1)(request.workspace,bakedRowsV1(request.baked)),sleep:deps.sleep??pause,say:deps.say??((name,values)=>sayBuildV1(name,values)),origin:deps.origin,announce:firstTime,signal:request.signal,
  });
 }

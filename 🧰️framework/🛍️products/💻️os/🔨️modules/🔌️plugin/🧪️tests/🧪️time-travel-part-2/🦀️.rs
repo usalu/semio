@@ -53,7 +53,7 @@ use store::{MemberFactory, Mutation, SpaceMember};
 #[cfg(test)]
 use semio_plugin_decl_surface::replay_envelopes_fault;
 #[cfg(any(test, feature = "artifact-app-testing"))]
-use semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission;
+use crate::app_testing::artifact_app_laws::settle_framework_reserved_admission;
 use semio_plugin_time_travel as time_travel;
 #[cfg(test)]
 use semio_plugin_decl_app::viewer_rejects_action;

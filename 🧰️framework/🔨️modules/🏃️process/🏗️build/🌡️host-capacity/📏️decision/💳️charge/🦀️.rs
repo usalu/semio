@@ -22,7 +22,7 @@ pub(crate) fn idle(memory:&Value,grant:&Value,now:Number)->Option<Number>{
     let low=now-grant.optional("lowSinceMs")?;
     if grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
         ||grant.has("lentSinceMs")||grant.text("phase")=="rebuild"||grant.has("rebuildBookedAtMs")
-        ||used*10_000.>=reserved(grant)*rules.number("observedBasisPoints"){return None;}
+        ||used*10_000.>=reserved(grant)*rules.optional("releaseBasisPoints").unwrap_or_else(||rules.number("observedBasisPoints")){return None;}
     let childless=grant.optional("childlessSinceMs").map_or(-1.,|start|now-start);
     let cutoff=rules.number("childlessAfterMilliseconds");
     if low<rules.number("afterMilliseconds")&&(childless<cutoff||low<cutoff){return None;}
@@ -86,7 +86,7 @@ pub(super) fn charged(memory:&Value,grant:&Value,now:Number)->Number{
 pub(super) struct Charge<'a>{pub memory:&'a Value,pub share:Number,pub now:Number}
 
 impl Charge<'_>{
-    fn reservation(&self,grant:&Value)->Number{
+    pub(super) fn reservation(&self,grant:&Value)->Number{
         let base=if retains(grant){charged(self.memory,grant,self.now)}
             else if ramping(self.memory,grant,self.now){kept(self.memory,grant,self.now)}else{0.};
         let peak=grant.optional("peakMegabytes").zip(grant.optional("observedMegabytes"));
@@ -97,13 +97,13 @@ impl Charge<'_>{
         }else{base}
     }
 
-    pub fn unrealized(&self,grant:&Value)->Number{
+    pub fn unrealized(&self,grant:&Value,held:Number)->Number{
         let full=self.reservation(grant);
-        let raw=(full-observed(grant)).max(0.);
+        let raw=(full-held).max(0.);
         let raw=match self.memory.optional("rampLookaheadMilliseconds").filter(|_|ramping(self.memory,grant,self.now)){
             Some(look)=>{
                 let ramp=grant.optional("rampMilliseconds").unwrap_or(self.memory.number("rampMilliseconds"));
-                raw.min(((full*(age(grant,self.now)+look).min(ramp)/ramp).ceil()-observed(grant)).max(0.))
+                raw.min(((full*(age(grant,self.now)+look).min(ramp)/ramp).ceil()-held).max(0.))
             }
             None=>raw,
         };
@@ -114,7 +114,11 @@ impl Charge<'_>{
     }
 
     pub fn committed(&self,grant:&Value)->Number{
-        if retains(grant)||ramping(self.memory,grant,self.now){self.reservation(grant).max(observed(grant))}
-        else{grant.optional("observedMegabytes").unwrap_or_else(||reserved(grant))}
+        self.committed_with(grant,grant.optional("observedMegabytes"))
+    }
+
+    pub fn committed_with(&self,grant:&Value,held:Option<Number>)->Number{
+        if retains(grant)||ramping(self.memory,grant,self.now){self.reservation(grant).max(held.unwrap_or(0.))}
+        else{held.unwrap_or_else(||reserved(grant))}
     }
 }

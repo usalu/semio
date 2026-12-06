@@ -13,7 +13,7 @@ type Fixture = {
   routeCount: number;
   migratedCount: number;
   modelImport: { source: string; rawFileBytes: number; dataUrlFramingBytes: number; dataUrlBytes: number; metadataBytes: number; wireBytes: number };
-  limits: { rawBytes: number; workItems: number; chunkBytes: number; stepMicros: number; storeBytes: number; documentGrantBytes: number; documentMaximumBytes: number };
+  limits: { rawBytes: number; workItems: number; chunkBytes: number; stepMicros: number; storeBytes: number; documentGrantBytes: number; documentMaximumBytes: number; documentMaximumBytesOwner: { source: string; symbol: string; envelopeSymbol: string; divisor: number } };
   groups: Group[];
   oracleCases: { bytes: number; expectedExtent: number | null }[];
   laws: Record<string, boolean | unknown[]>;
@@ -68,7 +68,14 @@ function fixtureOracle(fixture: Fixture): boolean {
     && fixture.oracleCases.every((test) => expectedExtent(test.bytes) === test.expectedExtent)
     && Object.entries(fixture.laws).every(([law, value]) => law === "scanThenMonolithRoutes" ? Array.isArray(value) && value.length === 0 : value === true);
 }
-function sourceOracle(fixture: Fixture, source: string): boolean {
+/** 📏️ The store's own member envelope maximum, read from its declaration, so the host bound is proven equal to the one source of truth. */
+function ownerBytes(fixture: Fixture, ownerSource: string): boolean {
+  const { symbol, envelopeSymbol, divisor } = fixture.limits.documentMaximumBytesOwner;
+  const envelope = ownerSource.match(new RegExp(`pub const ${envelopeSymbol}: usize = ([0-9_]+);`));
+  const derived = ownerSource.match(new RegExp(`pub const ${symbol}: usize = ${envelopeSymbol} / ${divisor};`));
+  return envelope !== null && derived !== null && Number(envelope[1]!.replaceAll("_", "")) / divisor === fixture.limits.documentMaximumBytes;
+}
+function sourceOracle(fixture: Fixture, source: string, ownerSource: string): boolean {
   const migrated = fixture.groups.flatMap((group) => group.routes);
   const bounded = fixture.groups.filter((group) => group.execution === "bounded").flatMap((group) => group.routes);
   const fileImport = fixture.groups.filter((group) => group.execution === "file-import").flatMap((group) => group.routes);
@@ -76,13 +83,14 @@ function sourceOracle(fixture: Fixture, source: string): boolean {
   const classifications = manifestRows(source, migrated);
   const publications = publicationRows(source);
   const publicationMap = new Map(publications.map((row) => [row.route, row.lanes]));
-  return exact(commandRows(source), migrated)
+  return ownerBytes(fixture, ownerSource)
+    && exact(commandRows(source), migrated)
     && source.includes(`const PROCESS3D_RETAINED_RAW_BYTES: usize = ${fixture.limits.rawBytes.toLocaleString("en-US").replace(",", "_")};`)
     && source.includes(`const PROCESS3D_RETAINED_WORK_ITEMS: usize = ${fixture.limits.workItems};`)
     && source.includes(`const PROCESS3D_SCAN_BYTES: usize = ${fixture.limits.chunkBytes};`)
     && source.includes(`const PROCESS3D_CONFIG_FILTER_STORE_BYTES: usize = ${fixture.limits.storeBytes.toLocaleString("en-US").replace(",", "_")};`)
     && source.includes(`const PROCESS3D_DOCUMENT_GRANT_BYTES: usize = ${fixture.limits.documentGrantBytes.toLocaleString("en-US").replace(",", "_")};`)
-    && source.includes(`const PROCESS3D_DOCUMENT_MAXIMUM_BYTES: usize = ${fixture.limits.documentMaximumBytes / 1_024} * 1_024;`)
+    && source.includes(`pub const PROCESS3D_DOCUMENT_MAXIMUM_BYTES: usize = store::os_store::owned_schema_decode::${fixture.limits.documentMaximumBytesOwner.symbol};`)
     && source.includes("PROCESS3D_CONFIG_STORE_MAXIMUM_BYTES: usize = PROCESS3D_CONFIG_FILTER_STORE_BYTES + PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES;")
     && source.includes("PROCESS3D_RESUMABLE_OUTPUT_BYTES: usize = PROCESS3D_CONFIG_CONTRIBUTIONS_BYTES + PROCESS3D_CONFIG_MUTATION_ENVELOPE_BYTES;")
     && source.includes(`ToolExecutionContract::resumable(semio_plugin::CONTRIBUTIONS_COMMAND_RAW_WIRE_BYTES, 64, 1, PROCESS3D_RESUMABLE_OUTPUT_BYTES, ${fixture.limits.stepMicros.toLocaleString("en-US").replace(",", "_")}, 1, 1)`)
@@ -138,8 +146,9 @@ export async function checkRetainedRoutes(pluginRoot: string): Promise<void> {
   }));
   const modelSource = await Bun.file(resolve(pluginRoot, fixture.modelImport.source)).text();
   const envelopeSource = await Bun.file(resolve(pluginRoot, fixture.documentEnvelopeSource)).text();
+  const ownerSource = await Bun.file(resolve(pluginRoot, fixture.limits.documentMaximumBytesOwner.source)).text();
   const source = [rootSource, ...modules, modelSource, envelopeSource].join("\n");
-  if (!sourceOracle(fixture, source)) throw new Error("Process3d retained route source diverged from the strict fixture");
+  if (!sourceOracle(fixture, source, ownerSource)) throw new Error("Process3d retained route source diverged from the strict fixture");
   const firstArtifact = fixture.groups.find((group) => group.lanes.includes("artifact"))!.routes[0]!;
   const hostileDeactivation = source.includes(".interactive_jobs(InteractiveJobClassification::Migrated)")
     ? source.replace(".interactive_jobs(InteractiveJobClassification::Migrated)", ".interactive_jobs(InteractiveJobClassification::BatchOnlyPendingRewrite)")
@@ -150,6 +159,9 @@ export async function checkRetainedRoutes(pluginRoot: string): Promise<void> {
   const hostileGrant = source.replace("PROCESS3D_DOCUMENT_GRANT_BYTES: usize = 4_096;", "PROCESS3D_DOCUMENT_GRANT_BYTES: usize = 524_288;");
   const hostilePartialGrant = source.replace("ColdPreparationBounds { maximum_bytes: PROCESS3D_DOCUMENT_MAXIMUM_BYTES,", "ColdPreparationBounds { maximum_bytes: usize::MAX,");
   const hostileImportLimit = source.replace('"importModelFile" => PROCESS3D_MODEL_IMPORT_RAW_BYTES', '"importModelFile" => PROCESS3D_RETAINED_RAW_BYTES');
+  const hostileLiteralLimit = source.replace(/pub const PROCESS3D_DOCUMENT_MAXIMUM_BYTES: usize = [^;]+;/, "pub const PROCESS3D_DOCUMENT_MAXIMUM_BYTES: usize = 512 * 1_024;");
+  const hostileOwner = ownerSource.replace(/(pub const ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES: usize = )[0-9_]+;/, "$1524_288;");
+  const hostileDivisor = ownerSource.replace(/(pub const ARTIFACT_ENVELOPE_RETAINED_SNAPSHOT_MAXIMUM_BYTES: usize = ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES) \/ 2;/, "$1;");
   const hostileFixture = { ...fixture, migratedCount: fixture.migratedCount - 1 };
   if (
     hostileDeactivation === source
@@ -157,13 +169,19 @@ export async function checkRetainedRoutes(pluginRoot: string): Promise<void> {
     || hostileGrant === source
     || hostilePartialGrant === source
     || hostileImportLimit === source
-    || sourceOracle(fixture, hostileDeactivation)
-    || sourceOracle(fixture, hostileUnclassified)
-    || sourceOracle(fixture, hostileProof)
-    || sourceOracle(fixture, hostilePublication)
-    || sourceOracle(fixture, hostileGrant)
-    || sourceOracle(fixture, hostilePartialGrant)
-    || sourceOracle(fixture, hostileImportLimit)
+    || hostileLiteralLimit === source
+    || hostileOwner === ownerSource
+    || hostileDivisor === ownerSource
+    || sourceOracle(fixture, hostileDeactivation, ownerSource)
+    || sourceOracle(fixture, hostileUnclassified, ownerSource)
+    || sourceOracle(fixture, hostileProof, ownerSource)
+    || sourceOracle(fixture, hostilePublication, ownerSource)
+    || sourceOracle(fixture, hostileGrant, ownerSource)
+    || sourceOracle(fixture, hostilePartialGrant, ownerSource)
+    || sourceOracle(fixture, hostileImportLimit, ownerSource)
+    || sourceOracle(fixture, hostileLiteralLimit, ownerSource)
+    || sourceOracle(fixture, source, hostileOwner)
+    || sourceOracle(fixture, source, hostileDivisor)
     || fixtureOracle(hostileFixture)
   ) {
     throw new Error("Process3d retained route audit accepted hostile deactivation, missing proof, publication, grant, import-limit, or count drift");

@@ -1,0 +1,17 @@
+{
+ "cases":[
+  {"name":"direct English lock","arguments":["--lang=en","stage","lock","a stage","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
+  {"name":"wrapped German lock","arguments":["build","--tool","semio","stage","lock","a stage","--lang","de","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
+  {"name":"inline tool selects the same lock","arguments":["build","--tool=semio","stage","lock","a stage","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
+  {"name":"plain build wrapper selects the same lock","arguments":["build","stage","lock","a stage","--json"],"selection":{"command":"lock","stage":"a stage","json":true,"arguments":[]}},
+  {"name":"decimal format stays separate","arguments":["stage","cargo","a stage","--json","--","metadata","--no-deps","--format-version","1","--offline"],"selection":{"command":"cargo","stage":"a stage","json":true,"arguments":["metadata","--no-deps","--format-version","1","--offline"]}},
+  {"name":"wrapped Cargo preserves its literal delimiter","arguments":["build","--tool","semio","stage","cargo","a stage","--","metadata","--format-version=1","--no-deps"],"selection":{"command":"cargo","stage":"a stage","json":false,"arguments":["metadata","--format-version=1","--no-deps"]}},
+  {"name":"explicit foreign build tool stays retained","arguments":["build","--tool","nx","stage","lock","a stage","--json"],"selection":null},
+  {"name":"unrelated build owner","arguments":["build","--tool","semio","run","stage:lock"],"selection":null},
+  {"name":"unproven cargo artifacts","arguments":["stage","cargo","a stage","--","build","--release"],"selection":null},
+  {"name":"explicit portable manifest stays in Cargo argv","arguments":["stage","cargo","a stage","--","metadata","--no-deps","--format-version=1","--manifest-path","crates/local/Cargo.toml"],"selection":{"command":"cargo","stage":"a stage","json":false,"arguments":["metadata","--no-deps","--format-version=1","--manifest-path","crates/local/Cargo.toml"]}},
+  {"name":"unproven escaping manifest","arguments":["stage","cargo","a stage","--","metadata","--no-deps","--format-version=1","--manifest-path","../other/Cargo.toml"],"selection":null},
+  {"name":"unsupported Stage resync","arguments":["stage","lock","a stage","--resync"],"selection":null},
+  {"name":"unexpected lock argument","arguments":["stage","lock","a stage","extra"],"selection":null}
+ ]
+}

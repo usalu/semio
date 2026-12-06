@@ -4,6 +4,11 @@ use super::*;
 
 pub const ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES: usize = 262_144;
 
+/// 📏️ The most retained bytes one document snapshot may hold so its whole encoded envelope still opens: half the member envelope
+/// maximum. An encoded snapshot is about 1.1 times its retained size, and the other half stays for the edit history the envelope
+/// carries beside it, so a snapshot within this bound never makes the envelope exceed [`ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES`].
+pub const ARTIFACT_ENVELOPE_RETAINED_SNAPSHOT_MAXIMUM_BYTES: usize = ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES / 2;
+
 pub const ARTIFACT_ENVELOPE_DECODE_MAXIMUM_PAGES: usize = ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES / ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES;
 
 pub const ARTIFACT_ENVELOPE_DECODE_MAXIMUM_CLOSE_ALLOCATION_BYTES: usize = ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES * 4;

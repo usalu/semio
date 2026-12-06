@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"id":"exact","host":true,"mode":"release","plugins":true,"accept":true},{"id":"forged-host","host":false,"mode":"release","plugins":true,"accept":false},{"id":"wrong-mode","host":true,"mode":"prototype","plugins":true,"accept":false},{"id":"empty","host":true,"mode":"release","plugins":false,"accept":false}]}

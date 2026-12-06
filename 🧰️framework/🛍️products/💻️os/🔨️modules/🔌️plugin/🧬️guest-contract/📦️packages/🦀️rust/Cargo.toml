@@ -20,8 +20,9 @@ path = "../../🦀️.rs"
 semio-framework-actor-receipt = { path = "../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/📦️packages/🦀️rust" }
 semio-framework-actor-job-state = { path = "../../../../../../../🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🏠️state/📦️packages/🦀️rust" }
 semio-framework-pack-json-source = { workspace = true }
+semio-framework-pack-record-encode-cursor = { path = "../../../../../../../🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/📦️packages/🦀️rust" }
 semio-framework-kernel-json = { workspace = true }
-semio-framework = { workspace = true }
+semio-framework-kernel = { path = "../../../../../../../🔨️modules/🎠️kernel/📦️packages/🦀️rust" }
 semio-framework-actor = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-diagnostic = { path = "../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
@@ -29,7 +30,7 @@ semio-framework-job = { workspace = true }
 semio-framework-job-return-escrow-publication = { workspace = true }
 semio-framework-job-payload = { workspace = true }
 semio-framework-job-fault-publication = { path = "../../../../../../../🔨️modules/🧵️job/📬️outcome/📤️publication/⚠️fault/📦️packages/🦀️rust" }
-semio-os-kernel = { workspace = true }
+semio-os-store-codec-registry = { path = "../../../../🏪️store/📦️codec/📦️packages/🦀️rust" }
 semio-plugin-abi = { path = "../../../🚪️io/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-ui-contract = { workspace = true }
@@ -43,6 +44,7 @@ semio-framework-trace = { workspace = true, optional = true }
 original-actor-context-testing = ["dep:semio-framework-trace"]
 
 [dev-dependencies]
+semio-os-pack = { path = "../../../../🎒️pack/📦️packages/🦀️rust" }
 semio-ui-contract-values = { path = "../../../../../../../🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-job-testing-caller = { path = "../../../../../../../🔨️modules/🧵️job/⏱️context/🧪️testing/🎟️caller/📦️packages/🦀️rust" }
 wasmtime = { version = "47.0.3", features = ["cranelift", "component-model", "component-model-async"] }

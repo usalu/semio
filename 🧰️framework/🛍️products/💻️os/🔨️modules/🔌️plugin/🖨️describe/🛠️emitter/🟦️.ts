@@ -21,18 +21,55 @@ import {captureOwnedCommandV1} from "../../../../../../🔨️modules/🏃️pro
 import {readArtifactBytesV1,fileDigest} from "../../🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
 import {descriptorEmitterCargoArgumentsV1,descriptorEmitterBinaryNameV1,descriptorEmitterPublicationFilesV1,descriptorEmitterPinnedRequestV1,descriptorEmitterRequestV1,readDescriptorEmitterIntentV1,readDescriptorEmitterPinV1,requireDescriptorEmitterCapabilitiesV1,DESCRIPTOR_EMITTER_MANIFEST_V1,type DescriptorEmitterIntentV1,type DescriptorEmitterPinV1} from "./📋️contract/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
-import {join,basename} from "node:path";
+import {join,basename,resolve} from "node:path";
+import {checkoutSnapshotOfV1,requireCheckoutSnapshotRootV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {randomUUID} from "node:crypto";
 import {lstat,writeFile} from "node:fs/promises";
 import {descriptorEmitterReleaseArtifactRequestV1,descriptorEmitterReleaseHandoffPolicyV1,readDescriptorEmitterReleaseReplyV1,requireDescriptorEmitterReleaseRequestV1,type DescriptorEmitterReleaseEvidenceV1,type DescriptorEmitterReleaseRequestV1} from "./🤝️release-handoff/🟦️.ts";
 import {recheckSealedFilesContinuedV1} from "./🔏️sealed/🟦️.ts";
 import {descriptorEmitterRecordedPathV1,staleDescriptorEmitterCargoInputsV1,staleDescriptorEmitterInputsV1} from "./🌡️freshness/🟦️.ts";
 import {ensureFreshDescriptorEmitterWithV1,retainFreshDescriptorEmitterWithV1,descriptorEmitterPrerequisiteResourceV1,reportDescriptorEmitterAttemptV1} from "./🥾️prerequisite/🟦️.ts";
+import {requirePreparedDescriptorEmitterSelectionV1,type PreparedComponentCutV1} from "../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 
 declare const emitterBrand:unique symbol;
 export type DescriptorEmitterV1=Readonly<{readonly[emitterBrand]:true}>;
 type Scope={live:boolean;reader:RepositoryArtifactReaderV1;workspace:string;invocation:ScriptInvocation;intent:DescriptorEmitterIntentV1;cargoHome:string;pin?:DescriptorEmitterPinV1;release?:DescriptorEmitterReleaseRequestV1};
 const emitters=new WeakMap<DescriptorEmitterV1,Scope>();
+declare const retainedReleaseEmitterBrand:unique symbol;
+export type RetainedReleaseDescriptorEmitterV1=Readonly<{readonly[retainedReleaseEmitterBrand]:true}>;
+const retainedReleaseEmitterSelections=new WeakMap<RetainedReleaseDescriptorEmitterV1,Readonly<{sourceRoot:string;invocation:ScriptInvocation;control:CompilerAdmissionControl;request:DescriptorEmitterReleaseRequestV1}>>();
+
+/** 🎫️ Selects the same private release reply while its checked source and artifact borrow are live. */
+export function requireRetainedReleaseDescriptorEmitterRequestV1(selection:RetainedReleaseDescriptorEmitterV1,invocation:ScriptInvocation,control:CompilerAdmissionControl,sourceRoot:string):DescriptorEmitterReleaseRequestV1{
+ requireIssuedResourceControlInvocationV1(control,invocation);checkResourceLeaseControl(control);
+ const scope=retainedReleaseEmitterSelections.get(selection);
+ if(!scope||scope.sourceRoot!==sourceRoot||scope.invocation!==invocation)throw Error("Live exact retained release emitter required");
+ checkResourceLeaseControl(scope.control);return requireDescriptorEmitterReleaseRequestV1(scope.request,invocation);
+}
+/** 📸️ Publishes the exact compiler capture from the held cut directly to its immutable pin. */
+export async function buildPreparedDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,proof:PreparedComponentCutV1):Promise<DescriptorEmitterPinV1>{
+ requireIssuedResourceControlInvocationV1(control,invocation);
+ const authority=readNativeCallerAuthorityV1(invocation.capabilities),cut=requirePreparedDescriptorEmitterSelectionV1(proof,invocation,control);
+ if(authority.original.buildMode!=="prototype"||!sameCallerCheckoutV1(authority.original,workspace))throw Error("Actual prepared prototype emitter owner required");
+ const intent=readDescriptorEmitterIntentV1({version:1,mode:"prototype",platform:process.platform}),name=descriptorEmitterBinaryNameV1(intent);
+ let selected:DescriptorEmitterPinV1|undefined;
+ await buildRepositoryCargoArtifacts(join(cut.sourceRoot,DESCRIPTOR_EMITTER_MANIFEST_V1),[...descriptorEmitterCargoArgumentsV1(intent.mode)],workspace,{producer:"descriptor-emitter",sourceRoot:cut.sourceRoot,invocation,network:repositoryCargoNetworkV1(invocation,workspace),control,retainCompilationBytes:compilerInventory.properties.maximumRetainedCompilationBytes.const,retainConsumedSources:true,consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async native=>withCapturedCargoCompilationTaskV1(capture,async compilation=>{
+  requirePreparedDescriptorEmitterSelectionV1(proof,invocation,native.control);
+  const binary=native.files.get(name),index=compilation.files.get("index.json");
+  if(!binary||!index||[...native.files.keys()].some(file=>file!==name&&!/\.(?:pdb|dwp)$/u.test(file)))throw Error("One captured prepared descriptor executable required");
+  const sha256=await fileDigest(binary,native.control.signal),pin=readDescriptorEmitterPinV1({version:1,mode:"prototype",platform:intent.platform,binarySha256:sha256,receiptSha256:compilation.observationSha256,indexSha256:index.sha256});
+  requireDescriptorEmitterToolPinV1(pin,sha256,compilation);
+  const source=await staleDescriptorEmitterInputsV1(compilation.observation,cut.sourceRoot,native.control.signal,workspace),cargo=await staleDescriptorEmitterCargoInputsV1(decodeCargoProvenanceV1(compilation.observation),cut.sourceRoot,compilation,native.control.signal,workspace);
+  if(source.stale.length||cargo.stale.length)throw Error("Captured descriptor emitter differs from held source cut");
+  await native.recheck();await compilation.recheck();
+  await withRepositoryCacheStoreV1(workspace,"products",invocation,native.control,(store,phase)=>{const request=descriptorEmitterPinnedRequestV1(store.root,pin);return withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:phase,directory:request.path},destination=>stageRepositoryArtifacts(destination,request.owner,descriptorEmitterCompilationFilesV1(binary,compilation)));});
+  await compilation.recheck();requirePreparedDescriptorEmitterSelectionV1(proof,invocation,native.control);selected=pin;
+ }))});
+ if(!selected)throw Error("Prepared descriptor emitter publication required");
+ const pin=selected;
+ await withRepositoryCacheStoreV1(workspace,"dependencies",invocation,control,(_store,phase)=>withRepositoryCompilerStoreV1(workspace,"prototype",phase,scriptInvocationEnvironment(invocation,process.env),(compiler,actual)=>withCompilerStoreDescriptorEmitterV1(workspace,invocation,compiler,actual,emitter=>withDescriptorEmitterTaskV1(emitter,invocation,async tool=>{requireDescriptorEmitterToolPinV1(pin,tool.sha256,tool.compilation);await tool.recheck();}),pin)));
+ requirePreparedDescriptorEmitterSelectionV1(proof,invocation,control);return pin;
+}
 /** 🔧️ Publishes the actual captured executable and actual completed compiler observation before producer cleanup; the registry fetch and compilation run first, and only the final publication runs inside `publishing`, so a caller that serializes publications never holds its singleton while it waits for the registry fetch lease.
  * @see ./🥾️prerequisite/🟦️.ts */
 export function buildDescriptorEmitterV1(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,publishing:(body:()=>Promise<void>)=>Promise<void>=body=>body(),release?:DescriptorEmitterReleaseRequestV1,sourceRoot:string=workspace):Promise<void>{
@@ -49,6 +86,29 @@ export function buildDescriptorEmitterV1(workspace:string,invocation:ScriptInvoc
    if(release)await publishDescriptorEmitterReleaseReplyV1(workspace,invocation,native.control,release,binary,await fileDigest(binary,native.control.signal),compilation);
   });
  }))});
+}
+
+/** 🔒️ Builds and borrows only a nonce-qualified release emitter from one managed source generation. */
+export async function withPrivateReleaseDescriptorEmitterV1<T>(workspace:string,invocation:ScriptInvocation,control:CompilerAdmissionControl,sourceRoot:string,release:DescriptorEmitterReleaseRequestV1,body:(tool:Parameters<Parameters<typeof withDescriptorEmitterTaskV1>[2]>[0],selection:RetainedReleaseDescriptorEmitterV1)=>Promise<T>):Promise<T>{
+ requireIssuedResourceControlInvocationV1(control,invocation);const authority=readNativeCallerAuthorityV1(invocation.capabilities),request=requireDescriptorEmitterReleaseRequestV1(release,invocation),root=resolve(sourceRoot),manifest=join(root,DESCRIPTOR_EMITTER_MANIFEST_V1);
+ if(!sameCallerCheckoutV1(authority.original,workspace)||authority.original.buildMode!=="release"||root!==sourceRoot||root===workspace||!checkoutSnapshotOfV1(root,workspace)||typeof body!=="function")throw Error("Actual private release source and caller required");
+ const snapshot=await requireCheckoutSnapshotRootV1(root,workspace),intent=readDescriptorEmitterIntentV1({version:1,mode:"release",platform:process.platform}),name=descriptorEmitterBinaryNameV1(intent);
+ const check=async(compilation:CompletedCargoCompilationViewV1,phase:CompilerAdmissionControl)=>{
+  checkResourceLeaseControl(phase);const origin=compilation.origin,record=decodeCargoProvenanceV1(compilation.observation);
+  if(origin.workspace!==root||origin.mode!=="release"||origin.cwd!==root||origin.manifest!==manifest||record.cwd!==root||record.manifest!==manifest||(await requireCheckoutSnapshotRootV1(root,workspace)).digest!==snapshot.digest)throw Error("Exact retained release emitter compiler origin required");
+  const source=await staleDescriptorEmitterInputsV1(compilation.observation,root,phase.signal,workspace),cargo=await staleDescriptorEmitterCargoInputsV1(record,root,compilation,phase.signal,workspace);if(source.stale.length||cargo.stale.length)throw Error("Private emitter differs from retained source");await compilation.recheck();
+ };
+ await buildRepositoryCargoArtifacts(manifest,[...descriptorEmitterCargoArgumentsV1("release")],workspace,{producer:"descriptor-emitter",sourceRoot:root,invocation,network:repositoryCargoNetworkV1(invocation,workspace),control,retainCompilationBytes:compilerInventory.properties.maximumRetainedCompilationBytes.const,retainConsumedSources:true,consume:capture=>withCapturedCargoArtifactsTaskV1(capture,async native=>withCapturedCargoCompilationTaskV1(capture,async compilation=>{
+  const binary=native.files.get(name);if(native.owner!==DESCRIPTOR_EMITTER_MANIFEST_V1||native.observationSha256!==compilation.observationSha256||native.observation!==compilation.observation||!binary||[...native.files.keys()].some(file=>file!==name&&!/\.(?:pdb|dwp)$/u.test(file)))throw Error("Exact captured private release emitter required");
+  await check(compilation,native.control);await native.recheck();await publishDescriptorEmitterReleaseReplyV1(workspace,invocation,native.control,request,binary,await fileDigest(binary,native.control.signal),compilation);await native.recheck();await check(compilation,native.control);
+ }))});
+ return withDescriptorEmitterV1(workspace,invocation,control,emitter=>withDescriptorEmitterTaskV1(emitter,invocation,async tool=>{
+  await check(tool.compilation,tool.control);
+  const selection=Object.freeze({}) as RetainedReleaseDescriptorEmitterV1;
+  retainedReleaseEmitterSelections.set(selection,{sourceRoot:root,invocation,control:tool.control,request});
+  try{const value=await body(tool,selection);await tool.recheck();await check(tool.compilation,tool.control);return value;}
+  finally{retainedReleaseEmitterSelections.delete(selection);}
+ }),request);
 }
 
 function descriptorEmitterCompilationFilesV1(binary:string,compilation:CompletedCargoCompilationViewV1):Map<string,string>{
@@ -245,11 +305,11 @@ export function withDescriptorEmitterTaskV1<T>(token:DescriptorEmitterV1,invocat
 }
 
 /** 🩺️ Confirms the installed emitter answers `capabilities` before a component lane is admitted; currency of its sources is the prerequisite stage's concern. */
-export function checkDescriptorEmitterCapabilitiesV1(workspace:string,invocation:ScriptInvocation,compiler:RepositoryCompilerStoreV1,control:CompilerAdmissionControl,pin?:DescriptorEmitterPinV1):Promise<void>{
+export function checkDescriptorEmitterCapabilitiesV1(workspace:string,invocation:ScriptInvocation,compiler:RepositoryCompilerStoreV1,control:CompilerAdmissionControl,pin?:DescriptorEmitterPinV1,releaseRequest?:DescriptorEmitterReleaseRequestV1):Promise<void>{
  const output=readNativeCallerAuthorityV1(invocation.capabilities).transport;
  return withCompilerStoreDescriptorEmitterV1(workspace,invocation,compiler,control,emitter=>
   withDescriptorEmitterTaskV1(emitter,invocation,async tool=>{
    const stdout=await captureOwnedCommandV1(tool.path,["capabilities"],workspace,{control:tool.control,env:compiler.environment,output});
    requireDescriptorEmitterCapabilitiesV1(stdout);
-  }),pin);
+  }),pin,releaseRequest);
 }

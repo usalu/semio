@@ -1,0 +1,10 @@
+[
+ {"pid":42,"started":10,"ended":20,"signal":"SIGTERM","aborted":false,"eligible":true,"recordPid":42,"recordAt":15,"retry":true},
+ {"pid":42,"started":10,"ended":20,"signal":"SIGKILL","aborted":false,"eligible":true,"recordPid":42,"recordAt":10,"retry":true},
+ {"pid":42,"started":10,"ended":20,"signal":null,"aborted":false,"eligible":true,"recordPid":42,"recordAt":15,"retry":false},
+ {"pid":42,"started":10,"ended":20,"signal":"SIGTERM","aborted":true,"eligible":true,"recordPid":42,"recordAt":15,"retry":false},
+ {"pid":42,"started":10,"ended":20,"signal":"SIGTERM","aborted":false,"eligible":false,"recordPid":42,"recordAt":15,"retry":false},
+ {"pid":42,"started":10,"ended":20,"signal":"SIGTERM","aborted":false,"eligible":true,"recordPid":43,"recordAt":15,"retry":false},
+ {"pid":42,"started":10,"ended":20,"signal":"SIGTERM","aborted":false,"eligible":true,"recordPid":42,"recordAt":9,"retry":false},
+ {"pid":42,"started":10,"ended":20,"signal":"SIGTERM","aborted":false,"eligible":true,"recordPid":42,"recordAt":21,"retry":false}
+]

@@ -6,6 +6,9 @@
     {"text": "\u001b[31merror: Cannot find module '/s/repo-1/a/b.ts' from '/s/repo-1/c/d.ts'\u001b[0m", "parsed": {"specifier": "/s/repo-1/a/b.ts", "importer": "/s/repo-1/c/d.ts", "target": "/s/repo-1/a/b.ts"}},
     {"text": "error: Cannot find module 'lodash' from '/s/repo-1/c/d.ts'", "parsed": null},
     {"text": "error: Cannot find module './x.ts' from 'd.ts'", "parsed": null},
+    {"text": "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/s/repo-1/a/b.mjs' imported from /s/repo-1/c/d.ts", "parsed": {"specifier": "/s/repo-1/a/b.mjs", "importer": "/s/repo-1/c/d.ts", "target": "/s/repo-1/a/b.mjs"}},
+    {"text": "Cannot find module '../../👁️observation/🏚️relocation/🟨️.mjs' imported from /s/repo 1/📥️load/💾️owner-checkpoint/🟦️.ts", "parsed": {"specifier": "../../👁️observation/🏚️relocation/🟨️.mjs", "importer": "/s/repo 1/📥️load/💾️owner-checkpoint/🟦️.ts", "target": "/s/repo 1/👁️observation/🏚️relocation/🟨️.mjs"}},
+    {"text": "Cannot find module './x.ts' imported from d.ts", "parsed": null},
     {"text": "Unexpected } (/s/repo-1/c/d.ts:3)", "parsed": null}
   ],
   "scenarios": [

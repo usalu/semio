@@ -33,7 +33,6 @@
   "script": "🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/📜️script.ts",
   "project": "🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/📋️project.json",
   "generalInputDirectories": [
-    "🧰️framework/🔨️modules/🎠️kernel/🧫️fixtures",
     "🧰️framework/🔨️modules/🎠️kernel/🧬️schema"
   ],
   "generalIncludeSource": [

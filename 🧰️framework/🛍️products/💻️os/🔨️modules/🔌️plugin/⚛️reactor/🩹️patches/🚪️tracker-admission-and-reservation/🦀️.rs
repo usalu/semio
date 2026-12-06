@@ -43,7 +43,19 @@ impl PatchTracker {
         if slot.pending_render_source.is_none(){slot.pending_render_source=Some(ui_contract::UiTextOriginalCopy::new(&slot.surface.0));cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);return Ok(None)}
         let source=slot.pending_render_source.as_mut().unwrap();let (ready,progress)=source.step(&slot.surface.0,grant)?;
         cx.consume_retained(progress)?;if progress!=Default::default(){cx.consume_fuel(1)}
-        if let Some(surface)=ready{slot.pending_render_source=None;slot.pending_render=false;return Ok(Some(ui_contract::SurfaceId(surface)))}Ok(None)
+        if let Some(surface)=ready{slot.pending_render_source=None;return Ok(Some(ui_contract::SurfaceId(surface)))}Ok(None)
+    }
+
+    pub fn has_pending_render_on_original(&self, instance: u32) -> bool {
+        self.state.borrow().slots.iter().flatten().any(|slot| slot.pending_render && surface_instance(slot.surface.as_ref()) == Some(instance))
+    }
+
+    pub fn pending_render_matches(&self, instance: u32, surface: &ui_contract::SurfaceId) -> bool {
+        self.state.borrow().slots.iter().flatten().any(|slot| slot.pending_render && surface_instance(slot.surface.as_ref()) == Some(instance) && slot.surface == *surface)
+    }
+
+    pub fn claim_pending_render(&self, surface: &str) {
+        if let Some(slot) = self.state.borrow_mut().slots.iter_mut().flatten().find(|slot| slot.pending_render && slot.surface.as_ref() == surface) { slot.pending_render = false; }
     }
 
     pub fn take_deferred_ready(&self) -> Option<ui_contract::SurfaceId> {

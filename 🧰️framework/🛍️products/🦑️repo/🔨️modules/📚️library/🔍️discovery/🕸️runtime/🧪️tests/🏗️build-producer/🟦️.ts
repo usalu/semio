@@ -48,7 +48,9 @@ test("runtime verification executes a neutral producer with the original process
   const checkoutLock=Bun.JSONC.parse(await readFile(join(checkout,"bun.lock"),"utf8"));
   const parsers=join(checkout,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/📦️parsers/package.json");
   const {devDependencies}=JSON.parse(await readFile(parsers,"utf8"));
-  const packages=Object.fromEntries(Object.keys(devDependencies).map(name=>[name,checkoutLock.packages[name]]));
+  if(typeof checkoutLock!=="object"||checkoutLock===null||!("packages" in checkoutLock)||typeof checkoutLock.packages!=="object"||checkoutLock.packages===null)throw Error("Invalid checkout lock packages");
+  const lockPackages=checkoutLock.packages as Record<string,unknown>;
+  const packages=Object.fromEntries(Object.keys(devDependencies).map(name=>{if(!(name in lockPackages))throw Error(`Missing checkout lock package: ${name}`);return [name,lockPackages[name]];}));
   await writeFile(join(root,"package.json"),JSON.stringify({name:"producer-test",private:true,workspaces:[],devDependencies,semio:{workspace:{schemaVersion:1,members:["packages/**"],owners:[]}}}));
   await writeFile(join(root,"bun.lock"),JSON.stringify({lockfileVersion:2,configVersion:1,workspaces:{"":{name:"producer-test",devDependencies}},packages}));
 

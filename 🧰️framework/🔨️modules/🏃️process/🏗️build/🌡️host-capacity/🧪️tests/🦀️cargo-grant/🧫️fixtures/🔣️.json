@@ -325,7 +325,15 @@
       "file": "[toolchain]\nprofile = \"minimal\"\n",
       "triple": "aarch64-apple-darwin",
       "toolchain": null
-    }
+    },
+    {"name": "another table cannot select rustup", "file": "[other]\nchannel=\"beta\"\n[toolchain] # pinned\n\"channel\"=\"stable\"", "triple": "x86_64-unknown-linux-gnu", "toolchain": "stable-x86_64-unknown-linux-gnu"},
+    {"name": "top level channel is not a rustup pin", "file": "channel=\"nightly\"", "triple": "x86_64-unknown-linux-gnu", "toolchain": null},
+    {"name": "dotted toolchain assignment", "file": "toolchain.channel = \"1.90.0\"", "triple": "x86_64-unknown-linux-gnu", "toolchain": "1.90.0"},
+    {"name": "escaped channel scalar", "file": "toolchain.channel = \"1.9\\u0030.0\"", "triple": "x86_64-unknown-linux-gnu", "toolchain": "1.90.0"},
+    {"name": "duplicate rustup selection is invalid", "file": "[toolchain]\nchannel=\"stable\"\nchannel=\"beta\"", "triple": "x86_64-unknown-linux-gnu", "toolchain": null},
+    {"name": "a local date is not a string", "file": "toolchain.channel = 2030-01-01", "triple": "x86_64-unknown-linux-gnu", "toolchain": null},
+    {"name": "empty channel is no pin", "file": "toolchain.channel = \"\"", "triple": "x86_64-unknown-linux-gnu", "toolchain": null},
+    {"name": "boolean is no channel", "file": "toolchain.channel = true", "triple": "x86_64-unknown-linux-gnu", "toolchain": null}
   ],
   "shims": [
     {

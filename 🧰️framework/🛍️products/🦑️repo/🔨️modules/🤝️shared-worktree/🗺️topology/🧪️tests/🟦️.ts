@@ -758,11 +758,11 @@ test("the Linux cache unit starts without a locale, because the launcher refuses
 
 test("the topology script runs under the plain launcher: no invocation envelope, exit code 1 and a message on a refusal",async()=>{
  const lines:string[]=[],notes:string[]=[],signal=new AbortController().signal;
- expect(await runTopologyScriptV1(["validate"],"linux",signal,text=>lines.push(text),line=>notes.push(line))).toBe(0);
+ expect(await runTopologyScriptV1(["validate"],"linux",signal,text=>lines.push(text),line=>notes.push(line),{})).toBe(0);
  expect(lines.join("")).toStartWith("valid fleet topology: 5 groups");
- expect(await runTopologyScriptV1(["facts","--group","g1","--platform","linux","--shell","sh"],"linux",signal,text=>lines.push(text),line=>notes.push(line))).toBe(0);
+ expect(await runTopologyScriptV1(["facts","--group","g1","--platform","linux","--shell","sh","--addresses","g1-server=203.0.113.11"],"linux",signal,text=>lines.push(text),line=>notes.push(line),{})).toBe(0);
  expect(lines.join("")).toContain("FLEET_STORE_MOUNT='/mnt/semio-store'");
- expect(await runTopologyScriptV1(["bogus"],"linux",signal,text=>lines.push(text),line=>notes.push(line))).toBe(1);
+ expect(await runTopologyScriptV1(["bogus"],"linux",signal,text=>lines.push(text),line=>notes.push(line),{})).toBe(1);
  expect(notes.join("\n")).toContain("Closed fleet topology command required");
 });
 
@@ -1509,4 +1509,13 @@ test("every hosted Windows service script puts each statement on its own line, s
   const arguments_=/<Arguments>([^<]*)<\/Arguments>/u.exec(xml)![1]!;
   expect(("conhost.exe "+arguments_).length).toBeLessThan(32_000);
  }
+});
+
+test("every macOS service plist raises the open-file limit and the boot shim raises its own soft limit before it starts a daemon, so fleet cache servers are not capped at the 256 descriptors of a login shell",()=>{
+ const macos=workerPartsV1(topology,"b2","macos");
+ for(const key of ["definition","compact-definition"]){expect(macos[key],key).toContain("<key>SoftResourceLimits</key><dict><key>NumberOfFiles</key><integer>10240</integer></dict>");expect(macos[key],key).toContain("<key>HardResourceLimits</key><dict><key>NumberOfFiles</key><integer>65536</integer></dict>");}
+ const shim=readFileSync(join(import.meta.dirname,"../../🔁️replica/🥾️entry/🐚️.sh"),"utf8");
+ expect(shim.indexOf("ulimit -n")).toBeGreaterThan(0);expect(shim.indexOf("ulimit -n")).toBeLessThan(shim.indexOf("run_one()"));
+ const probe=spawnSync("/bin/sh",["-c",`ulimit -S -n 256; ${shim.split("\n").filter(line=>/^(hard|soft)=/u.test(line)).join("\n")}\nulimit -n`],{encoding:"utf8"});
+ expect(Number(probe.stdout.trim())).toBeGreaterThan(256);
 });

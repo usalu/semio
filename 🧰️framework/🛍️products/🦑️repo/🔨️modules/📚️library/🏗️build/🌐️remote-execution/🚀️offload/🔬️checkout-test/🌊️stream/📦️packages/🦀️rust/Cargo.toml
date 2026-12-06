@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../../../.."
+name = "semio-framework-repo-fleet-output"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Reads bounded ordered live output from a selected worker"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-fleet-output"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-io-base64 = { path = "../../../../../../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

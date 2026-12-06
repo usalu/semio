@@ -39,3 +39,7 @@ semio-framework-value = { path = "../../../../../../../../../../../../../🧰️
 [dev-dependencies]
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+
+[[test]]
+name = "step_geometry_real_exports"
+path = "../../🧪️tests/🌲️real-exports/🦀️.rs"

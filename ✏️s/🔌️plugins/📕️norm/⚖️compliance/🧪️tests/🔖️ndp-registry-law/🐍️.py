@@ -32,18 +32,37 @@ def foreign_sources(rows):
             bad.append((x["id"], x["code"], document))
     return bad
 
-def main():
+def notes(ctx):
     rows = entries()
     assert len(rows) > 1000
     bad = contradicting_notes(rows)
     assert not bad, f"verified rows with contradicting notes: {bad[:10]} ({len(bad)})"
-    foreign = foreign_sources(rows)
-    assert not foreign, f"rows citing a document outside their code family: {foreign[:10]} ({len(foreign)})"
     synthetic = [dict(rows[0], status="verified", specRef="contradicts the print")]
     assert contradicting_notes(synthetic) == [(rows[0]["id"], "specRef")]
+
+
+def sources(ctx):
+    rows = entries()
+    foreign = foreign_sources(rows)
+    assert not foreign, f"rows citing a document outside their code family: {foreign[:10]} ({len(foreign)})"
     wrong = [dict(rows[0], code="EN 1998", id="ndp.en1998.x", source={"document": "DIN EN 1997-1/NA:2023-11"})]
     assert len(foreign_sources(wrong)) == 1
-    print("ndp registry law ok", len(rows), "rows")
 
-if __name__ == "__main__":
-    sys.exit(main())
+
+LAWS = {"ndp-registry-law-notes": notes, "ndp-registry-law-sources": sources}
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(law):
+        def handle(ctx):
+            law(ctx)
+            return Outcome({"law": ctx.scenario["id"], "violations": 0})
+
+        return handle
+
+    built = Adapter("python")
+    for name, law in LAWS.items():
+        built = built.subject(name, serve(law))
+    return built

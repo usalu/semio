@@ -86,7 +86,7 @@ fn usage_category_sets_the_typical_occupancy_the_declared_occupancy_is_reported_
                 assert!(check.explanation.en.contains("Unverified basis") && check.explanation.de.contains("Ungeprüfte Grundlage"), "{name}: the verdict must say the density is unverified");
                 assert!((check.computed.value - typical).abs() < 1e-9, "{name}: {} vs {typical}", check.computed.value);
                 let id = check.ndps.first().unwrap_or_else(|| panic!("{name}: no registry id cited"));
-                assert!(id.starts_with("ndp.din16798-1.occupancy.") && !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, doc.annex), "{name}: {id}");
+                assert!(id.starts_with("ndp.en16798-1.occupancy.") && !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, doc.annex), "{name}: {id}");
                 assert!(check.unverified_basis(), "{name}");
             }
             None => assert_eq!(check.status, CheckStatus::NotApplicable, "{name}"),

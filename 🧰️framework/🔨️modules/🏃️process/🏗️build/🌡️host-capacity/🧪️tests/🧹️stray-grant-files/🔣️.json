@@ -1,0 +1,32 @@
+{
+ "description": "Files of the grants directory whose grant row (`<id>.json`) is gone are strays once they are older than the grace; younger ones may belong to a grant being written. Names that are not `<id>.<suffix>` of a grant id are never strays. Shared by the TypeScript and the Rust ledger.",
+ "graceMilliseconds": 3600000,
+ "files": {
+  "AAAAAAAA1.json": 1000000000,
+  "AAAAAAAA1.format": 1000000000,
+  "AAAAAAAA1.stats": 1000000000,
+  "AAAAAAAA1.upgrade": 1000000000,
+  "BBBBBBBB2.phases": 7200000,
+  "BBBBBBBB2.upgrade": 7200000,
+  "BBBBBBBB2.rebuild.sssssssss": 7200000,
+  "CCCCCCCC3.upgrade": 60000,
+  "CCCCCCCC3.format": 60000,
+  "DDDDDDDD4.need": 99999999,
+  "DDDDDDDD4.wait.4242": 99999999,
+  "DDDDDDDD4.preempt": 3600000,
+  "DDDDDDDD4.attached": 3599999,
+  "sample.json": 9000000000,
+  "notes.txt": 9000000000,
+  "estimates.json": 9000000000,
+  ".hidden": 9000000000,
+  "EEEEEEEE5.json.tmp": 9000000000
+ },
+ "expected": [
+  "BBBBBBBB2.phases",
+  "BBBBBBBB2.rebuild.sssssssss",
+  "BBBBBBBB2.upgrade",
+  "DDDDDDDD4.need",
+  "DDDDDDDD4.preempt",
+  "DDDDDDDD4.wait.4242"
+ ]
+}

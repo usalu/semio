@@ -1,5 +1,5 @@
 //! 🪶️ Exact semantic snapshot transport declared by the codec WIT interface.
-use semio_framework::sqlite_snapshot::SqliteDatabaseLimits;
+use semio_framework_io_sqlite_snapshot::SqliteDatabaseLimits;
 use semio_framework_value_derive::{FromValue, ToValue};
 use serde::{Deserialize, Serialize};
 
@@ -87,9 +87,9 @@ pub struct SnapshotInput {
 pub struct SnapshotInputOwner {
     pub wire: Option<SnapshotInput>,
     pub dialect: Option<semio_framework_artifact_reference::ArtifactDialect>,
-    pub route: Option<semio_framework::io_schema::IoResult<semio_framework::io_schema::IoRoute>>,
-    pub payload: Option<semio_framework::io_schema::IoPayload>,
-    pub hop: Option<semio_framework::io_schema::IoResult<semio_framework::io_schema::IoPayload>>,
+    pub route: Option<semio_framework_io_schema::IoResult<semio_framework_io_schema::IoRoute>>,
+    pub payload: Option<semio_framework_io_schema::IoPayload>,
+    pub hop: Option<semio_framework_io_schema::IoResult<semio_framework_io_schema::IoPayload>>,
 }
 
 /// 🧭️ Native snapshot encoding has no owned text backing at the component handoff.
@@ -158,19 +158,19 @@ pub enum SnapshotPayloadResult {
     Pending(SnapshotRetirement),
 }
 
-pub fn encode_diagnostics(diagnostics: &Vec<semio_framework::Diagnostic>) -> Vec<u8> {
-    semio_os_kernel::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(diagnostics))
+pub fn encode_diagnostics(diagnostics: &Vec<semio_framework_diagnostic::Diagnostic>) -> Vec<u8> {
+    semio_os_pack::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(diagnostics))
 }
 
-pub fn decode_diagnostics(bytes: &[u8]) -> Result<Vec<semio_framework::Diagnostic>, semio_framework_value::ValueError> {
-    let value = semio_os_kernel::pack_rt::decode_wire_value(bytes).map_err(|error| error.into_value_error())?;
-    <Vec<semio_framework::Diagnostic> as semio_framework_value::FromValue>::from_value(value)
+pub fn decode_diagnostics(bytes: &[u8]) -> Result<Vec<semio_framework_diagnostic::Diagnostic>, semio_framework_value::ValueError> {
+    let value = semio_os_pack::pack_rt::decode_wire_value(bytes).map_err(|error| error.into_value_error())?;
+    <Vec<semio_framework_diagnostic::Diagnostic> as semio_framework_value::FromValue>::from_value(value)
 }
 
 impl SnapshotRejection {
     /// 🚨️ Restores the provider cause and its packed diagnostics without classifying prose.
-    pub fn into_io_error(self) -> Result<semio_framework::io_schema::IoError, semio_framework_value::ValueError> {
-        Ok(semio_framework::io_schema::IoError {
+    pub fn into_io_error(self) -> Result<semio_framework_io_schema::IoError, semio_framework_value::ValueError> {
+        Ok(semio_framework_io_schema::IoError {
             cause: semio_framework_value::ValueError::new(self.kind, self.message).into(),
             diagnostics: decode_diagnostics(&self.diagnostics)?,
         })
@@ -183,8 +183,8 @@ mod tests {
 
     #[test]
     fn sqlite_snapshot_guest_wire_preserves_diagnostics_and_limits() {
-        let mut warning = semio_framework::Diagnostic::error("snapshot.guest.fixture", semio_framework::TextSpan::at(2, 3), "semantic fixture warning");
-        warning.severity = semio_framework::Severity::Warning;
+        let mut warning = semio_framework_diagnostic::Diagnostic::error("snapshot.guest.fixture", semio_framework_diagnostic::TextSpan::at(2, 3), "semantic fixture warning");
+        warning.severity = semio_framework_diagnostic::Severity::Warning;
         let diagnostics = vec![warning];
         assert_eq!(decode_diagnostics(&encode_diagnostics(&diagnostics)).unwrap(), diagnostics);
         assert!(decode_diagnostics(&[0xff]).is_err());
@@ -200,8 +200,8 @@ mod tests {
         assert_eq!(transported.max_rows, limits.max_rows);
         assert_eq!(transported.max_file_bytes, limits.max_file_bytes);
         let result = SnapshotFileResult::Rejected(SnapshotRejection { kind: semio_framework_value::ValueRefusalKind::InvalidValue, message: "invalid exact subset".into(), diagnostics: encode_diagnostics(&diagnostics) });
-        let packed = semio_os_kernel::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&result));
-        let value = semio_os_kernel::pack_rt::decode_wire_value(&packed).unwrap();
+        let packed = semio_os_pack::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&result));
+        let value = semio_os_pack::pack_rt::decode_wire_value(&packed).unwrap();
         let restored = <SnapshotFileResult as semio_framework_value::FromValue>::from_value(value).unwrap();
         let SnapshotFileResult::Rejected(restored) = restored else { panic!("rejection changed kind") };
         assert_eq!(restored.message, "invalid exact subset");

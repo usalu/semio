@@ -121,6 +121,7 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
   { code: "plugin.document-load.unavailable", en: "This app cannot load or save whole documents.", de: "Diese App kann keine ganzen Dokumente laden oder speichern." },
   { code: "plugin.document-load.too-many-members", en: "The document has {count} parts, but at most {maximum} can be loaded.", de: "Das Dokument hat {count} Teile, es lassen sich aber höchstens {maximum} laden." },
   { code: "plugin.document-load.too-large", en: "The document is {bytes} bytes large, but at most {maximum} bytes can be loaded.", de: "Das Dokument ist {bytes} Bytes groß, es lassen sich aber höchstens {maximum} Bytes laden." },
+  { code: "plugin.document-load.member-too-large", en: "Part {ordinal} of the document is {bytes} bytes large, but at most {maximum} bytes per part can be loaded.", de: "Teil {ordinal} des Dokuments ist {bytes} Bytes groß, es lassen sich aber höchstens {maximum} Bytes pro Teil laden." },
   { code: "plugin.document-load.busy", en: "Another document is still loading. Try again when it has finished.", de: "Ein anderes Dokument wird noch geladen. Versuche es erneut, sobald es fertig ist." },
   { code: "plugin.document-load.incomplete", en: "The document is incomplete: its content or its history is missing.", de: "Das Dokument ist unvollständig: Inhalt oder Verlauf fehlt." },
   { code: "plugin.document-load.member-invalid", en: "Part {ordinal} of the document is damaged, so the document was not loaded.", de: "Teil {ordinal} des Dokuments ist beschädigt, daher wurde das Dokument nicht geladen." },

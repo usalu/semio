@@ -36,7 +36,7 @@
     "manifestFiles": ["Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "📋️project.json"],
     "mirrors": {".cache": 3},
     "heavyMembers": ["node_modules"],
-    "links": ["node_modules", ".cache", "✏️s", ".🧬semio", "🌎️hub"],
+    "links": ["node_modules", ".cache", ".nx", "✏️s", ".🧬semio", "🌎️hub"],
     "inputs": [".cargo", ".devcontainer", ".github", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🔣️.json", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🟦️.ts"],
     "cacheDirectory": "land",
     "variable": "SEMIO_LAND_CACHE",

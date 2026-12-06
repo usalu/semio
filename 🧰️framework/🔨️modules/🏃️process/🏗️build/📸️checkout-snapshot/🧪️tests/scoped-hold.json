@@ -1,0 +1,8 @@
+{
+  "schema": "semio.checkout-scoped-hold-test/v1",
+  "contents": "owned source\n",
+  "expected": {
+    "during": 0,
+    "after": 1
+  }
+}

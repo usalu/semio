@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "id": "empty-before-open",
+      "turns": [
+        [],
+        [
+          "instance-open"
+        ]
+      ]
+    },
+    {
+      "id": "activation-before-open",
+      "turns": [
+        [
+          "activate"
+        ],
+        [
+          "instance-open"
+        ]
+      ]
+    },
+    {
+      "id": "multiple-before-open",
+      "turns": [
+        [
+          "wake"
+        ],
+        [
+          "activate"
+        ],
+        [
+          "instance-open"
+        ]
+      ]
+    },
+    {
+      "id": "open-immediately",
+      "turns": [
+        [
+          "instance-open"
+        ]
+      ]
+    },
+    {
+      "id": "mixed-frame-activation-open",
+      "turns": [
+        [
+          "activate",
+          "instance-open"
+        ]
+      ]
+    },
+    {
+      "id": "later-open-empty",
+      "turns": [
+        [
+          "instance-open"
+        ],
+        [
+          "wake"
+        ],
+        [
+          "instance-open"
+        ]
+      ]
+    }
+  ]
+}

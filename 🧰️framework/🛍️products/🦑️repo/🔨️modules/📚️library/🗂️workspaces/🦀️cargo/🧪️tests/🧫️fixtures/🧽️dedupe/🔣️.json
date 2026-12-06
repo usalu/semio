@@ -1,0 +1,20 @@
+[
+  {
+    "id": "clean",
+    "manifest": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a/x\",\n    \"b/y\",\n]\nexclude = [\"c\"]\n",
+    "duplicates": [],
+    "deduped": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a/x\",\n    \"b/y\",\n]\nexclude = [\"c\"]\n"
+  },
+  {
+    "id": "same-member-twice-at-different-positions",
+    "manifest": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a/x\",\n    \"b/y\",\n    \"c/z\",\n    \"a/x\",\n]\n\n[workspace.dependencies]\nfoo = \"1\"\n",
+    "duplicates": ["members: a/x"],
+    "deduped": "[workspace]\nresolver = \"2\"\nmembers = [\n    \"a/x\",\n    \"b/y\",\n    \"c/z\",\n]\n\n[workspace.dependencies]\nfoo = \"1\"\n"
+  },
+  {
+    "id": "members-and-exclude",
+    "manifest": "[workspace]\nmembers = [\"a\", \"b\", \"b\"]\nexclude = [\"e\", \"f\", \"e\"]\n",
+    "duplicates": ["members: b", "exclude: e"],
+    "deduped": "[workspace]\nmembers = [\n    \"a\",\n    \"b\",\n]\nexclude = [\n    \"e\",\n    \"f\",\n]\n"
+  }
+]

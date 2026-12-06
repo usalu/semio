@@ -1,0 +1,17 @@
+# Native public startup and installed handoff
+
+Seven rotated warm samples per command and subject, macOS ARM64, no dashboard: installed user dispatcher `~/.local/bin/repo` SHA-256 `02387166e41c7dddb04012f56254f4200e3f009f04446fcc41dbe74e902e9e96`; selected installed generation `~/.local/share/semio/repo/g/8162ab1fef073bd835c920103b604ac143e06c53d954ac9af8b80429fda17df4/repo` and ticket-frozen 48d subject both SHA-256 `51be5f7fd0e3ac0d4f536b561e8fee2d682f5bf71db1b1421f51ca9252f504b2`. Each subject was hashed before and after the full run. All 63 calls exited zero, with identical stdout and stderr bytes within each command across all subjects.
+
+| Command | Installed launcher median (range), ms | Direct generation | Frozen same bytes |
+| --- | ---: | ---: | ---: |
+| `--lang=en --help` | 10.10 (7.83–21.74) | 5.35 (4.56–7.79) | 5.82 (4.45–13.27) |
+| `--version` | 10.05 (8.36–13.61) | 5.85 (4.55–6.13) | 5.79 (4.62–7.33) |
+| `--lang=en mcp --dry-run` | 11.50 (11.06–14.12) | 7.78 (6.70–8.60) | 7.64 (7.44–9.48) |
+
+On this machine the extra installed handoff contributes approximately 3.7–4.8 ms to these medians; this is a small, noisy difference of independent samples and not a causal breakdown or a cross-platform estimate. Direct generation and frozen subjects have identical bytes, so their small timing spread reflects path/load/noise rather than a code change. Profiled follow-ups show generation-side fast help/version at roughly 0.3–0.5 ms and MCP workspace initialization at 1.7 ms. `⌨️cli/🚪️entrypoint/🦀️.rs:8–16` explicitly discards the dispatcher profile before handing off, so the recorded `boot.installation` in the resulting process does not measure the dispatcher. OS startup and the dispatched image load remain outside those child spans.
+
+The dispatcher (`💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/🦀️.rs:257–266`) resolves and validates the installation root, dispatcher record, active generation, pair and matching release receipt. `⌨️cli/🚪️entrypoint/🦀️.rs:188–198` separately canonicalizes current and target to reject self-handoff. Unix `⌨️cli/🧭️repo-cli/🚪️entrypoint/🦀️.rs:20–25` uses `exec`, replacing the image in the same PID; the Windows branch creates an owned child job and preserves console interrupts. The measured macOS delta cannot be extrapolated to that Windows path.
+
+The first concrete opportunity is to instrument the dispatcher separately before `profile::discard`, including root canonicalization, record/receipt checks and self-handoff canonicalization, plus wall time to the generation’s first instruction. If physical identity is already established by one descriptor-anchored installation selection, consider passing that witnessed target to a specialized handoff and avoiding duplicate path resolution while preserving active-pointer changes, no-link and containment checks, generation/receipt agreement, replacement races, and self-loop refusal. Do not remove validation, skip the installed selector, or claim a saving until a trace separates validation syscalls from the second OS executable load. Preserving live selection means persistent process-level caching across independent CLI invocations needs its own safe invalidation protocol.
+
+The ticket script `measure-gate-startup.py` is rerunnable with three explicit subject paths; raw rows and profiled stderr are in `🗑️generated/routes/startup-three-subjects.json`. The test used no interactive dashboard, full build or product edits. Cold-start behavior and native Linux/Windows runtime remain unmeasured.

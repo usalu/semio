@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/repo/scheduler/ticket-lifecycle/v1",
+  "definitions": {
+    "TerminalCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "state",
+        "generation",
+        "accepted"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "running",
+            "stopping",
+            "replacement",
+            "watcher",
+            "finished"
+          ]
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "accepted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "LifecycleCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "ownerRuns",
+        "watcherRuns",
+        "exit",
+        "shared"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "shared",
+            "cancelled",
+            "runner-lost"
+          ]
+        },
+        "ownerRuns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "watcherRuns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exit": {
+          "enum": [
+            "failed",
+            "cancelled",
+            "ok"
+          ]
+        },
+        "shared": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

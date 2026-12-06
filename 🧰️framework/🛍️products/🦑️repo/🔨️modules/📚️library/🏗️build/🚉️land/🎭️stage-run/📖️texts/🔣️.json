@@ -7,8 +7,8 @@
   ],
   "messages": {
     "usage": {
-      "en": "Expected: repo stage test <stage> [--resync] [--json] [--lang en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--lang en|de] [--] [<file>...]",
-      "de": "Erwartet: repo stage test <Stage> [--resync] [--json] [--lang en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--lang en|de] [--] [<Datei>...]"
+      "en": "Expected: repo stage test <stage> [--resync] [--json] [--lang en|de] [--] [<file>...] | repo stage typecheck <stage> [--resync] [--json] [--lang en|de] [--] [<file>...] | repo stage lock <stage> [--resync] [--json] [--lang en|de] | repo stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--lang en|de] -- <cargo args>",
+      "de": "Erwartet: repo stage test <Stage> [--resync] [--json] [--lang en|de] [--] [<Datei>...] | repo stage typecheck <Stage> [--resync] [--json] [--lang en|de] [--] [<Datei>...] | repo stage lock <Stage> [--resync] [--json] [--lang en|de] | repo stage cargo <Stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--lang en|de] -- <Cargo-Argumente>"
     },
     "option.unknown": {
       "en": "Unknown option for stage: {option}",
@@ -38,6 +38,22 @@
       "en": "{file} is neither staged nor live",
       "de": "{file} ist weder vorbereitet noch live"
     },
+    "lock.files": {
+      "en": "stage lock takes no files: it regenerates every Cargo.lock the staged manifests affect",
+      "de": "stage lock nimmt keine Dateien: es erzeugt jede Cargo.lock neu, die die vorbereiteten Manifeste betrifft"
+    },
+    "cargo.arguments": {
+      "en": "stage cargo needs the Cargo command after --, for example: repo stage cargo ./stage -- check -p <crate>",
+      "de": "stage cargo braucht den Cargo-Befehl nach --, zum Beispiel: repo stage cargo ./stage -- check -p <Crate>"
+    },
+    "cargo.store": {
+      "en": "Unknown Cargo store: {value} (shared|isolated)",
+      "de": "Unbekannter Cargo-Speicher: {value} (shared|isolated)"
+    },
+    "cargo.configuration": {
+      "en": "Unknown Cargo configuration: {value} (prototype|release)",
+      "de": "Unbekannte Cargo-Konfiguration: {value} (prototype|release)"
+    },
     "progress.overlay": {
       "en": "[stage] overlay {directory} ({mode})",
       "de": "[stage] Overlay {directory} ({mode})"
@@ -57,6 +73,22 @@
     "progress.typecheck": {
       "en": "[stage] type-checking {count} file(s)",
       "de": "[stage] prüfe die Typen von {count} Datei(en)"
+    },
+    "progress.lock.scan": {
+      "en": "[stage] looking for Cargo workspaces in the overlay",
+      "de": "[stage] suche Cargo-Workspaces im Overlay"
+    },
+    "progress.lock.affected": {
+      "en": "[stage] {affected} of {total} Cargo workspace(s) depend on a staged manifest",
+      "de": "[stage] {affected} von {total} Cargo-Workspace(s) hängen von einem vorbereiteten Manifest ab"
+    },
+    "progress.lock": {
+      "en": "[stage] ({index}/{count}) locking {workspace}",
+      "de": "[stage] ({index}/{count}) sperre {workspace}"
+    },
+    "progress.cargo": {
+      "en": "[stage] cargo {arguments} in the overlay (store {store}, configuration {configuration})",
+      "de": "[stage] cargo {arguments} im Overlay (Speicher {store}, Konfiguration {configuration})"
     },
     "progress.truncated": {
       "en": "[stage] {count} tests selected, running the first {maximum}; name files to run others",
@@ -82,6 +114,10 @@
       "en": "No script to check: name files after --",
       "de": "Kein Skript zu prüfen: Dateien nach -- nennen"
     },
+    "none.lock": {
+      "en": "No Cargo workspace depends on a staged, added or deleted Cargo.toml: no Cargo.lock to regenerate",
+      "de": "Kein Cargo-Workspace hängt von einer vorbereiteten, hinzugefügten oder gelöschten Cargo.toml ab: keine Cargo.lock neu zu erzeugen"
+    },
     "verdict.passed": {
       "en": "stage {command} passed in {seconds} s",
       "de": "stage {command} bestanden in {seconds} s"
@@ -97,6 +133,26 @@
     "verdict.cancelled": {
       "en": "stage {command} cancelled after {seconds} s",
       "de": "stage {command} nach {seconds} s abgebrochen"
+    },
+    "lock.staged": {
+      "en": "{path}: regenerated and staged",
+      "de": "{path}: neu erzeugt und vorbereitet"
+    },
+    "lock.current": {
+      "en": "{path}: already current",
+      "de": "{path}: bereits aktuell"
+    },
+    "lock.deleted": {
+      "en": "{path}: deletion staged (its workspace is gone)",
+      "de": "{path}: Löschung vorbereitet (ihr Workspace ist entfernt)"
+    },
+    "lock.failed": {
+      "en": "{workspace}: cargo ended with status {status}: {detail}",
+      "de": "{workspace}: cargo endete mit Status {status}: {detail}"
+    },
+    "lock.unresolved": {
+      "en": "{file}: {item} is still unresolved against its Cargo.lock ({code})",
+      "de": "{file}: {item} ist weiterhin nicht durch die Cargo.lock aufgelöst ({code})"
     },
     "cancelled": {
       "en": "Cancelled",

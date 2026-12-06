@@ -16,8 +16,27 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{SyncSender, sync_channel};
 use std::time::{Duration, Instant};
 
+/// 🪟️ Copies private source lanes through native platform operations.
+#[path = "../🪟️copy/🦀️.rs"]
+pub mod directory_clone;
+
+/// 📑️ Publishes stable regular snapshot leaves in bounded batches.
+#[cfg(any(unix,windows))]
+#[path = "../🪟️copy/batch.rs"]
+pub mod batch_copy;
+
 #[path = "../📜️manifest/🦀️.rs"]
 mod manifest;
+
+mod materialized;
+
+fn snapshot_request_bytes(maximum: u64, milliseconds: u64, stop: &dyn Fn() -> bool) -> Result<Vec<u8>, i32> {
+    let bytes = semio_framework_process_stdio::read_stdin_prefix(maximum + 1, Duration::from_millis(milliseconds), stop)
+        .map_err(|error| if stop() { 130 } else if error.kind() == io::ErrorKind::TimedOut { 75 } else { 1 })?;
+    if bytes.len() as u64 > maximum { return Err(75); }
+    Ok(bytes)
+}
+
 
 /// 🔬️ Observes the digests of selected physical source paths.
 #[path = "../../📥️source/🔬️observation/🦀️.rs"]
@@ -374,14 +393,16 @@ fn scan(source: &Value, mut output: Stream<'_, impl Write>, cancelled: &(dyn Fn(
 /// 🚪️ Runs the finite physical scanner without opening a snapshot lane or writing any checkout files.
 pub fn try_run(args: &[OsString], cancelled: &(dyn Fn() -> bool + Sync)) -> Option<i32> {
     let [argument] = args else { return None; };
+    if let Some(code) = materialized::try_run(argument, cancelled) { return Some(code); }
     let delta = argument == protocol()["deltaArgument"].as_str().unwrap();
     if !delta && argument != protocol()["argument"].as_str().unwrap() { return manifest::try_run(argument, cancelled); }
     let schema = if delta { &DELTA_REQUEST } else { &REQUEST };
-    let mut text = String::new();
-    let maximum = protocol()["maximumRequestBytes"].as_u64().unwrap();
-    if io::stdin().lock().take(maximum + 1).read_to_string(&mut text).is_err() || text.len() as u64 > maximum
-        || schema.validate_json(&text).is_err() { return Some(2); }
-    let Ok(input) = serde_json::from_str::<Value>(&text) else { return Some(2); };
+    let input_bytes = match snapshot_request_bytes(protocol()["maximumRequestBytes"].as_u64().unwrap(), protocol()["maximumMilliseconds"].as_u64().unwrap(), cancelled) {
+        Ok(bytes) => bytes, Err(75) => return Some(2), Err(code) => return Some(code),
+    };
+    let Ok(text) = std::str::from_utf8(&input_bytes) else { return Some(2); };
+    if schema.validate_json(text).is_err() { return Some(2); }
+    let Ok(input) = serde_json::from_str::<Value>(text) else { return Some(2); };
     let bytes = if delta {
         match manifest::physical_cut(input["cut"].as_str().unwrap()) {
             Ok(raw) => Some(raw), Err(75) => return Some(75), Err(_) => return Some(65)

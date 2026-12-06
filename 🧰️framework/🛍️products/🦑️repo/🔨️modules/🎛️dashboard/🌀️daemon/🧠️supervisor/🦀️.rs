@@ -173,6 +173,7 @@ pub struct Supervisor {
     probing: usize,
     next_probe: u64,
     shutdown_at: Option<Instant>,
+    workspace_retired: bool,
     shutdown: bool,
     behind: bool,
     fleet: super::fleet::Feed,
@@ -203,7 +204,7 @@ impl Supervisor {
         let poller = Poller::new()?;
         let waker = poller.waker();
         let (probe_send, probe_results) = mpsc::channel();
-        Ok(Self { root: root.to_path_buf(), log_dir, journal, sessions, clients: BTreeMap::new(), groups: BTreeMap::new(), listener, poller, waker, next_client: 1, probe_send, probe_results, probing: 0, next_probe: 1, shutdown_at: None, shutdown: false, behind: false, fleet: Default::default(), agent_scope: ipc::workspace_key(root), agent_jobs: BTreeMap::new(), agent_jobs_revision: 0, delivery: Default::default() })
+        Ok(Self { root: root.to_path_buf(), log_dir, journal, sessions, clients: BTreeMap::new(), groups: BTreeMap::new(), listener, poller, waker, next_client: 1, probe_send, probe_results, probing: 0, next_probe: 1, shutdown_at: None, workspace_retired: false, shutdown: false, behind: false, fleet: Default::default(), agent_scope: ipc::workspace_key(root), agent_jobs: BTreeMap::new(), agent_jobs_revision: 0, delivery: Default::default() })
     }
 
     /// 📋 The sessions in the order they were created.
@@ -213,6 +214,19 @@ impl Supervisor {
 
     /// 🛑 Ends every task and then the daemon, as a view's shutdown request does.
     pub fn shut_down(&mut self) { self.begin_shutdown(); }
+
+    /// 🌇️ Ends the workspace's lifetime while allowing attached views to drain their tasks.
+    pub fn retire_workspace(&mut self) {
+        self.workspace_retired = true;
+        self.journal.abandon_path();
+        if let Some(mut listener) = self.listener.take() { listener.abandon_workspace_record(); }
+        for live in self.sessions.values_mut() { live.log.abandon_path(); }
+        if self.shutdown_at.is_some() { return; }
+        self.shutdown_at = Some(Instant::now() + GIVE_UP_AFTER + EXIT_LIMIT);
+        self.groups.clear();
+        let ids: Vec<_> = self.sessions.iter().filter(|(_, live)| live.info.status.live()).map(|(id, _)| id.clone()).collect();
+        for id in ids { let _ = self.stop(&id); }
+    }
 
     /// 📍 Where the views connect.
     pub fn endpoint(&self) -> Option<String> { self.listener.as_ref().map(Listener::endpoint) }
@@ -232,7 +246,7 @@ impl Supervisor {
         self.read_sessions();
         self.maintain();
         self.advance_groups();
-        self.fleet.pump(&mut self.clients, &self.root, &self.waker);
+        if !self.workspace_retired { self.fleet.pump(&mut self.clients, &self.root, &self.waker); }
         self.send_agent_jobs();
         self.write_clients();
         Ok(())
@@ -350,6 +364,9 @@ impl Supervisor {
     }
 
     fn deliver_checked(&mut self, id: u64, message: ClientMsg) -> Outcome {
+        if self.workspace_retired && matches!(message, ClientMsg::Spawn { .. } | ClientMsg::SpawnGroup { .. } | ClientMsg::Restart { .. }) {
+            return fail(code::INVALID, "workspace dashboard is shutting down");
+        }
         match message {
             ClientMsg::Spawn { session_id, command } => { let env = self.environment_of(id)?; self.start(&session_id, *command, &env, Some(id), None) }
             ClientMsg::SpawnGroup { group_id, stop, members, requires, receipt } => {

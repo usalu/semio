@@ -12,7 +12,7 @@ async fn add_widget_action_appends_widget() {
     let _serial = crate::editor_domain::editor_laws::serial_execution::lock();
     let mut app = app().await;
     let before = context::snapshot(&app).host_snapshot.widgets.len();
-    dispatch(&mut app, Generation3dCommand::AddWidget(add_widget::AddWidget { kind: "inputNote".into(), neuron_kind: None, format: None, action: None, x: None, y: None })).await;
+    dispatch(&mut app, Generation3dCommand::AddWidget(add_widget::AddWidget { kind: "inputNote".into(), neuron_kind: None, format: None, action: None, x: None, y: None, source_widget: None, source_port: None, target_port: None, source_revision: None })).await;
     assert!(context::snapshot(&app).host_snapshot.widgets.len() > before);
 }
 

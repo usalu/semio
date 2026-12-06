@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "overlap",
+      "roots": [
+        1,
+        2
+      ],
+      "processes": [
+        {
+          "pid": 1,
+          "parent": null,
+          "bytes": 100
+        },
+        {
+          "pid": 2,
+          "parent": 1,
+          "bytes": 200
+        },
+        {
+          "pid": 3,
+          "parent": 2,
+          "bytes": 300
+        }
+      ],
+      "cancelled": false,
+      "expectedBytes": 600
+    },
+    {
+      "id": "duplicates",
+      "roots": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "processes": [
+        {
+          "pid": 1,
+          "parent": null,
+          "bytes": 17
+        },
+        {
+          "pid": 2,
+          "parent": 1,
+          "bytes": 23
+        },
+        {
+          "pid": 3,
+          "parent": 2,
+          "bytes": 41
+        }
+      ],
+      "cancelled": false,
+      "expectedBytes": 81
+    },
+    {
+      "id": "attached-leaf",
+      "roots": [
+        1,
+        7
+      ],
+      "processes": [
+        {
+          "pid": 1,
+          "parent": null,
+          "bytes": 101
+        },
+        {
+          "pid": 7,
+          "parent": null,
+          "bytes": 211
+        },
+        {
+          "pid": 9,
+          "parent": null,
+          "bytes": 999
+        }
+      ],
+      "cancelled": false,
+      "expectedBytes": 312
+    },
+    {
+      "id": "single-leaf-unknown",
+      "roots": [
+        1
+      ],
+      "processes": [
+        {
+          "pid": 1,
+          "parent": null,
+          "bytes": 101
+        }
+      ],
+      "cancelled": false,
+      "expectedBytes": null
+    },
+    {
+      "id": "duplicates-only-unknown",
+      "roots": [
+        1,
+        1
+      ],
+      "processes": [
+        {
+          "pid": 1,
+          "parent": null,
+          "bytes": 101
+        }
+      ],
+      "cancelled": false,
+      "expectedBytes": null
+    },
+    {
+      "id": "unknown-reachable",
+      "roots": [
+        1,
+        7
+      ],
+      "processes": [
+        {
+          "pid": 1,
+          "parent": null,
+          "bytes": 101
+        },
+        {
+          "pid": 7,
+          "parent": null,
+          "bytes": null
+        }
+      ],
+      "cancelled": false,
+      "expectedBytes": null
+    },
+    {
+      "id": "unknown-unrelated",
+      "roots": [
+        1,
+        2
+      ],
+      "processes": [
+        {
+          "pid": 1,
+          "parent": null,
+          "bytes": 101
+        },
+        {
+          "pid": 2,
+          "parent": 1,
+          "bytes": 99
+        },
+        {
+          "pid": 3,
+          "parent": null,
+          "bytes": null
+        }
+      ],
+      "cancelled": false,
+      "expectedBytes": 200
+    },
+    {
+      "id": "cancelled",
+      "roots": [
+        1,
+        2
+      ],
+      "processes": [
+        {
+          "pid": 1,
+          "parent": null,
+          "bytes": 101
+        },
+        {
+          "pid": 2,
+          "parent": 1,
+          "bytes": 99
+        }
+      ],
+      "cancelled": true,
+      "expectedBytes": null
+    },
+    {
+      "id": "missing-root",
+      "roots": [
+        1,
+        7
+      ],
+      "processes": [
+        {
+          "pid": 1,
+          "parent": null,
+          "bytes": 101
+        }
+      ],
+      "cancelled": false,
+      "expectedBytes": null
+    },
+    {
+      "id": "empty",
+      "roots": [],
+      "processes": [],
+      "cancelled": false,
+      "expectedBytes": null
+    },
+    {
+      "id": "round-once",
+      "roots": [
+        1,
+        2
+      ],
+      "processes": [
+        {
+          "pid": 1,
+          "parent": null,
+          "bytes": 1048575
+        },
+        {
+          "pid": 2,
+          "parent": null,
+          "bytes": 2
+        }
+      ],
+      "cancelled": false,
+      "expectedBytes": 1048577
+    }
+  ]
+}

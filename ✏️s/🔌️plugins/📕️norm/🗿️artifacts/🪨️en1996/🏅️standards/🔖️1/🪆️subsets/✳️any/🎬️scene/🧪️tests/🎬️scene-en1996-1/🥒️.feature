@@ -1,6 +1,6 @@
-@capability-en1996-1-evaluate
-@oracle-en1996-1-compliance-independent
-@comparison-numerical-v1
+@capability-en1996-1-scene
+@no-oracle-en1996-scene-projection-laws
+@comparison-ordered-json-v1
 Feature: EN 1996 structural scene
   The masonry snapshot and its check report project to a deterministic, locale-free 3D scene, a set of 2D diagrams and drag handles.
 
@@ -19,3 +19,17 @@ Feature: EN 1996 structural scene
   - every numeric field has a grip: Given the snapshot schema of the masonry walls, openings, members, loads, chases and joints When the handles of the example documents are collected Then each numeric field is written by a geometric grip or a gauge of twenty schema steps per metre, or has a documented exemption
   - the concentrated load enhancement is plotted over a1 over H: Given a wall of height 2.75 m with a beam bearing of 0.04 m2 at a1 of 0.5 m When the diagrams are built Then the curve beta equals the product of one plus 0.3 a1 over H and 1.5 minus 1.1 A_b over A_ef limited to the smaller of 1.25 plus a1 over 2 H and 1.5 and to at least 1 And the design point sits at a1 over H of 0.18 on the curve and drags the distance a1
   - the outcome diagram draws the rest: Given a wall with checks of families that have no dedicated diagram When the diagrams are built Then one bar per such check shows its utilisation against the limit at 1 and no drawn family appears twice
+
+  The rows below are specification vectors of the production projection: each names one entity of the committed default document and the kind, drag handle count and diagram count its scene projection, handle set and focused diagrams must give. The remaining assertions above stay with the Rust unit tests of the scene crate.
+
+  @id-scene-law
+  @level-quick
+  @mode-conformance
+  Scenario Outline: the entity <entity> of the default document projects to its kind, handles and diagrams
+    Given the committed document shared://📄️documents/📍️default/🔣️.json
+    When the scene is projected
+    Then entity "<entity>" is of kind "<kind>" with <handles> handles and <diagrams> diagrams
+    Examples:
+      | id | entity | kind | handles | diagrams |
+      | wall-north | wall-north | solid | 0 | 0 |
+      | chase-1 | chase-1 | solid | 0 | 0 |

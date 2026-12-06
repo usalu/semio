@@ -4,7 +4,7 @@ use super::tail::{self, Range};
 use semio_framework_repo_dashboard_fleet::store::origin_names;
 use semio_framework_schema_validator::{JsonValue, OwnedJsonSchemaValidator, ValidationControl};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, read_dir, symlink_metadata};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
@@ -63,6 +63,48 @@ fn attestation(path: &Path, origin: &str) -> io::Result<Option<Attestation>> {
     record.entry("latency").or_insert_with(|| ATTEST["definitions"]["UnobservedLatency"]["const"].clone());
     let document = doc.to_string();
     Ok(closed_cursors(&document, origin).map(|cursors| Attestation { cursors, document, older: true }))
+}
+
+fn physical_head(store: &semio_framework_filesystem_workspace::Workspace, origin: &str) -> io::Result<Option<Value>> {
+    static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
+        let definitions = &JOURNAL["definitions"];
+        let schema = json!({"$ref":"#/definitions/Head","definitions":{
+            "Head":definitions["Head"],"Count":definitions["Count"],"Hlc":definitions["Hlc"]
+        }});
+        OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("closed journal head schema")
+    });
+    let maximum = JOURNAL["definitions"]["CurrentHeadPolicy"]["const"]["maximumBytes"].as_u64().unwrap() as usize;
+    let Some(bytes) = store.read_opened_record(&format!("v1/origins/{origin}/head.json"), maximum, &|| false).map_err(io::Error::other)? else { return Ok(None); };
+    let text = String::from_utf8_lossy(&bytes);
+    VALIDATOR.validate_document_with_control(&text, &ValidationControl::default())
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid published head"))?;
+    serde_json::from_str(&text).map(Some).map_err(io::Error::other)
+}
+
+pub(in super::super) fn read_published_heads(root: PathBuf, input: impl Read) -> io::Result<Value> {
+    let definitions = &super::super::SCHEMA["definitions"];
+    let maximum = definitions["NativeReplicaHeadPolicy"]["const"]["maximumInputBytes"].as_u64().unwrap();
+    let mut bytes = Vec::new();
+    input.take(maximum + 1).read_to_end(&mut bytes)?;
+    let invalid = || io::Error::new(io::ErrorKind::InvalidInput, "invalid published head request");
+    if bytes.len() as u64 > maximum { return Err(invalid()); }
+    let origins: Vec<String> = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
+    if origins.len() as u64 > definitions["NativeReplicaHeadRequest"]["maxItems"].as_u64().unwrap()
+        || origins.iter().any(|name| !super::origin(name))
+        || origins.iter().collect::<BTreeSet<_>>().len() != origins.len() { return Err(invalid()); }
+    let observed = (|| {
+        let mut heads = BTreeMap::new();
+        if origins.is_empty() { return Ok::<_, io::Error>(heads); }
+        let store = semio_framework_filesystem_workspace::Workspace::new(&root).map_err(io::Error::other)?;
+        let parallel = JOURNAL["definitions"]["CurrentHeadPolicy"]["const"]["parallelOrigins"].as_u64().unwrap() as usize;
+        for row in semio_framework_repo_dashboard_fleet::store::read_parallel(origins, parallel, move |origin| {
+            physical_head(&store, origin).map(|head| head.map(|head| (origin.clone(), head)))
+        }) {
+            if let Some((origin, head)) = row? { heads.insert(origin, head); }
+        }
+        Ok(heads)
+    })();
+    Ok(observed.map_or_else(|_| json!({"type":"declined"}), |heads| json!({"type":"heads","heads":heads})))
 }
 
 fn flat_head(name: &str) -> Option<Head> {

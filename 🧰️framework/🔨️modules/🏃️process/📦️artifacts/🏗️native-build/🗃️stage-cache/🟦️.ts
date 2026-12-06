@@ -1,3 +1,4 @@
+import { machOSignatureDefectV1 } from "../🔏️signature/🟦️.ts";
 import { constants, createReadStream } from "node:fs";
 import { copyFile, lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
@@ -103,6 +104,7 @@ async function restore(entry: string, files: readonly StageFileV1[], output: str
     await mkdir(dirname(target), { recursive: true });
     await copyFile(source, target, constants.COPYFILE_FICLONE);
     if ((await lstat(target)).size !== file.bytes || await fileSha256V1(target) !== file.sha256) throw Error(`Stage cache entry changed: ${source}`);
+    const defect=await machOSignatureDefectV1(target);if(defect)throw Error(`Stage cache entry is unsound: ${source}: ${defect}`);
     bytes += file.bytes;
   }
   return bytes;

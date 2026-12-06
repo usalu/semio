@@ -44,3 +44,17 @@ fn original_job_receiving_restores_continuation_and_construction_issuer(){
  assert_eq!(turn.work,u128::from(fixture["expectedWork"].as_u64().unwrap()));assert!(turn.result.is_ok());assert_eq!(serde_json::to_value(construction.spent).unwrap(),fixture["receipt"]);assert_eq!(serde_json::to_value(turn.result.as_ref().ok().unwrap().progress()).unwrap(),fixture["receipt"]);
  while !owner.terminal_is_empty(){close_once(&mut owner,grant);}
 }
+
+#[test]
+fn work_refusal_witness_records_only_ready_capacity_refusal_and_clears_after_acceptance(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️work-refusal.json")).unwrap();let fuel=law["fuel"].as_u64().unwrap();let body=law["bodyWork"].as_u64().unwrap();
+ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:16};let mut owner=OriginalDecodeState::empty();admit(&mut owner,grant);let mut construction=Construction{spent:Default::default(),child:Default::default()};let mut callback=|_:NativeDecodeProgress|true;let mut witness=None;let mut observed=0;
+ {let mut ready=||true;let mut recipient=OriginalJobConstructionRecipient::new(grant,construction.spent,&mut construction.spent,&mut construction.child);let mut work=OriginalJobWorkRecipient::new(&fuel,&mut ready).with_work_refusal(&mut witness);owner.receive(grant,&mut callback,&mut recipient,&mut work,&mut observed,None,|control|{assert!(control.with_effect_reported(grant,body,|_,_|())?.is_none());Ok::<_,ValueError>(())}).unwrap();}
+ assert_eq!(witness,Some(law["required"].as_u64().unwrap()));
+ {let mut ready=||false;let mut recipient=OriginalJobConstructionRecipient::new(grant,construction.spent,&mut construction.spent,&mut construction.child);let mut work=OriginalJobWorkRecipient::new(&fuel,&mut ready).with_work_refusal(&mut witness);owner.receive(grant,&mut callback,&mut recipient,&mut work,&mut observed,None,|control|{assert!(control.with_effect_reported(grant,body+1,|_,_|())?.is_none());Ok::<_,ValueError>(())}).unwrap();}
+ assert_eq!(witness,None,"readiness interruption clears an earlier capacity refusal");
+ {let mut ready=||true;let mut recipient=OriginalJobConstructionRecipient::new(grant,construction.spent,&mut construction.spent,&mut construction.child);let mut work=OriginalJobWorkRecipient::new(&fuel,&mut ready).with_work_refusal(&mut witness);owner.receive(grant,&mut callback,&mut recipient,&mut work,&mut observed,None,|control|{assert!(control.with_effect_reported(grant,body,|_,_|())?.is_none());Ok::<_,ValueError>(())}).unwrap();}
+ assert_eq!(witness,Some(law["required"].as_u64().unwrap()));
+ {let mut ready=||true;let mut recipient=OriginalJobConstructionRecipient::new(grant,construction.spent,&mut construction.spent,&mut construction.child);let mut work=OriginalJobWorkRecipient::new(&fuel,&mut ready).with_work_refusal(&mut witness);owner.receive(grant,&mut callback,&mut recipient,&mut work,&mut observed,None,|control|{assert!(control.with_effect_reported(grant,0,|_,_|())?.is_some());Ok::<_,ValueError>(())}).unwrap();}
+ assert_eq!(witness,None,"a later admitted quote clears a transient refusal");while !owner.terminal_is_empty(){close_once(&mut owner,grant);}
+}

@@ -1,0 +1,15 @@
+{
+  "workers": [
+    "--inventory-materialized-files-v1",
+    "--copy-snapshot-files-v2",
+    "--clone-source-snapshot-v1",
+    "--inventory-source-snapshot-v2",
+    "--inventory-source-delta-v2",
+    "--inventory-input-manifest-v1",
+    "--inventory-snapshot-digest-v1",
+    "--inventory-source-selection-v1"
+  ],
+  "partial": "{",
+  "exit": 130,
+  "stdout": ""
+}

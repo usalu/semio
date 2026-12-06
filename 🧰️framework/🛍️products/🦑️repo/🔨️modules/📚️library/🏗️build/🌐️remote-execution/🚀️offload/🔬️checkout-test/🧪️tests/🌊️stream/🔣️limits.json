@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "index": 0,
+      "bytes": 16384,
+      "accepted": true,
+      "ended": false
+    },
+    {
+      "index": 0,
+      "bytes": 16385,
+      "accepted": false,
+      "ended": true
+    },
+    {
+      "index": 4095,
+      "bytes": 0,
+      "accepted": true,
+      "ended": true
+    },
+    {
+      "index": 4096,
+      "bytes": 0,
+      "accepted": false,
+      "ended": true
+    }
+  ]
+}

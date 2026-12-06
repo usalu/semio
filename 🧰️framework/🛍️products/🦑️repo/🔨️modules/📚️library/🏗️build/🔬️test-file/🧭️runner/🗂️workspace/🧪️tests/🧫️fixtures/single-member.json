@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "files": {
+    "Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"member\"]\n",
+    "member/Cargo.toml": "[package]\nname = \"solo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[features]\nextra = []\n[[test]]\nname = \"optional\"\npath = \"suite/driver.rs\"\nrequired-features = [\"extra\"]\n",
+    "member/src/lib.rs": "#[cfg(test)] mod checks;",
+    "member/src/checks.rs": "#[test] fn library_check() {}",
+    "member/tests/main.rs": "mod support;",
+    "member/tests/support/mod.rs": "#[test] fn integration_check() {}",
+    "member/src/orphan.rs": "#[test] fn orphan() {}",
+    "member/suite/driver.rs": "#[path = \"helper.rs\"] mod helper;\n#[test] fn optional_driver() {}",
+    "member/suite/helper.rs": "#[test] fn optional_helper() {}"
+  },
+  "cases": [
+    {
+      "file": "member/src/checks.rs",
+      "crate": "solo",
+      "kind": "lib",
+      "target": null
+    },
+    {
+      "file": "member/tests/support/mod.rs",
+      "crate": "solo",
+      "kind": "test",
+      "target": "main"
+    },
+    {
+      "file": "member/src/orphan.rs",
+      "refusal": "runner.cargo-target"
+    },
+    {
+      "file": "member/suite/driver.rs",
+      "refusal": "runner.cargo-conditional",
+      "targets": "solo:optional"
+    },
+    {
+      "file": "member/suite/helper.rs",
+      "refusal": "runner.cargo-conditional",
+      "targets": "solo:optional"
+    }
+  ]
+}

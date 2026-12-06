@@ -3,6 +3,7 @@
 //! 🌳 A hash is derived from the primitive's scalars, its child primitives' hashes and its referenced primitives' hashes — never from ids and never from attributes — so equal primitives hash equally across models. Hashes are read-side values recomputed from the geometry, never stored. TypeScript twin: `✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/📐️geometry/🟦️.ts` (`hashModelPrimitives`).
 
 use semio_s_artifact_cad_cad_model::geometry::{CadEdgeCurve, CadGeometry};
+use semio_framework_value_derive::{FromValue, ToValue};
 use std::collections::{BTreeMap, HashMap};
 
 //#region #️⃣Digest
@@ -129,6 +130,22 @@ impl CadPrimitiveHashes {
     }
 }
 
+/// #️⃣ One derived primitive hash as the inference schema carries it: the primitive's `kind`, `id` and 32-digit `hash`.
+#[derive(Clone, Debug, Default, PartialEq, Eq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[value(rename_all = "camelCase")]
+pub struct CadPrimitiveHash {
+    pub kind: String,
+    pub id: String,
+    pub hash: String,
+}
+
+impl CadPrimitiveHashes {
+    /// 📋️ The hashes as schema rows, ordered by kind then id.
+    pub fn rows(&self) -> Vec<CadPrimitiveHash> {
+        Self::all_kinds().into_iter().flat_map(|kind| self.of_kind(kind).iter().map(move |(id, hash)| CadPrimitiveHash { kind: kind.as_str().to_string(), id: id.clone(), hash: hash.clone() })).collect()
+    }
+}
+
 fn child_hash(hashes: &BTreeMap<String, String>, id: &str) -> String {
     hashes.get(id).cloned().unwrap_or_else(|| MISSING.to_string())
 }
@@ -196,6 +213,11 @@ pub fn primitive_vertex_ids(geometry: &CadGeometry, id: &str) -> Option<Vec<Stri
     found.sort();
     found.dedup();
     Some(found)
+}
+
+/// #️⃣ Hash rows of every resolved pane's geometry, in pane order.
+pub fn content_primitive_hashes(geometries: &[&CadGeometry]) -> Vec<CadPrimitiveHash> {
+    geometries.iter().flat_map(|geometry| primitive_hashes(geometry).rows()).collect()
 }
 //#endregion #️⃣Hashes
 

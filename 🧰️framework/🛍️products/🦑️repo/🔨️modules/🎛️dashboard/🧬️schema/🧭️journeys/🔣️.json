@@ -130,8 +130,9 @@
     },
     "agentActivity": {
       "type": "object", "additionalProperties": false,
-      "required": ["tool", "agent", "planMarker", "locales"],
+      "required": ["tool", "agent", "planMarker", "routes", "locales"],
       "properties": {
+        "routes": {"type": "array", "minItems": 3, "items": {"type": "object", "additionalProperties": false, "required": ["id", "args"], "properties": {"id": {"type": "string", "minLength": 1}, "args": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}}},
         "tool": {"const": "test_file"}, "agent": {"const": "activityproof"}, "planMarker": {"const": "go-test"},
         "locales": {"type": "object", "additionalProperties": false, "required": ["en", "de"],
           "properties": {"en": {"$ref": "#/properties/agentActivity/definitions/labels"}, "de": {"$ref": "#/properties/agentActivity/definitions/labels"}}}

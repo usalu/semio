@@ -1,0 +1,8 @@
+{
+  "variant": "gis2d",
+  "root": "gis",
+  "expected": [
+    "gis",
+    "stdio"
+  ]
+}

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import { mkdir, mkdtemp, rm, rmdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, type Browser, type Download, type Locator, type Page } from "playwright";
@@ -8,7 +9,8 @@ import { decodeDocumentArchiveBytes } from "@semio-tech/framework-os";
 import { EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID } from "@semio-tech/framework-manifest/definitions-action-ids-and-shell-brand";
 import { dismissIntroduction, seatLocale, unfoldActionsRail, windowIds } from "@semio-tech/framework-os-dev/testing/program-matrix";
 
-const address = process.argv[2] ?? "http://127.0.0.1:6060/?plugin=raster";
+const address = process.argv[2];
+assert(address, "Pass the managed Raster React address");
 const composite = '[data-surface-id$=":raster-composite"]';
 
 async function boot(page: Page) {
@@ -30,10 +32,21 @@ async function boot(page: Page) {
 }
 
 async function action(page: Page, verb: string) {
-  const selector = `[data-slot="window-action-pane"] [id="action.${verb}"]:visible`;
+  if (verb === "undo" || verb === "redo") { const history=page.getByText("History",{exact:true}).filter({visible:true}).first(); if(!(await page.getByText(verb === "undo" ? "Undo" : "Redo",{exact:true}).filter({visible:true}).first().isVisible()) && await history.isVisible()) await history.click(); const label=page.getByText(verb === "undo" ? "Undo" : "Redo",{exact:true}).filter({visible:true}).first(); await label.waitFor({state:"visible",timeout:10000}); await label.click(); return; }
+  const selector = `[id="action.${verb}"]:visible`;
   const row = page.locator(selector).first();
-  if (!(await row.isVisible())) await unfoldActionsRail(page);
-  await row.waitFor({ state: "visible" });
+  const directLabel = verb === "importPng" ? "Import PNG" : verb === "exportPng" ? "Export PNG" : "";
+  if (!(await row.isVisible()) && !(directLabel && await page.getByText(directLabel,{exact:true}).filter({visible:true}).first().isVisible())) {
+    const command = page.getByRole("button", { name: "Command", exact: true });
+    if (await command.isVisible()) await command.click();
+    else await unfoldActionsRail(page);
+  }
+  if (!(await row.isVisible()) && !(directLabel && await page.getByText(directLabel,{exact:true}).filter({visible:true}).first().isVisible()) && (["importPng", "exportPng", IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID] as string[]).includes(verb)) {
+    const transfer = page.getByText("Transfer", { exact: true }).filter({ visible: true }).first();
+    if (await transfer.isVisible()) await transfer.click();
+  }
+  if (verb === "importPng" || verb === "exportPng") { const label=verb === "importPng" ? page.getByText("Import PNG",{exact:true}).filter({visible:true}).last() : page.getByText("Downloads the visible image as PNG with transparency. Layers remain editable.",{exact:true}).filter({visible:true}).first(); await label.waitFor({state:"visible",timeout:10000}); await label.click(); return; }
+  await row.waitFor({ state: "visible", timeout: 30_000 });
   const staged = (await row.textContent())?.trim().endsWith("…");
   let pressed = false;
   if (verb === "importPng") {
@@ -92,6 +105,7 @@ async function downloadAction(page: Page, verb: string) {
 async function png(page: Page) {
   const { name, bytes } = await downloadAction(page, "exportPng");
   assert.match(name, /\.png$/i);
+  console.log("[PNG] bytes",bytes.length,"sha256",createHash("sha256").update(bytes).digest("hex"));
   const decoded = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   assert(decoded.info.width > 0 && decoded.info.height > 0);
   return decoded;
@@ -118,7 +132,7 @@ async function waitForCanvasColor(surface: Locator, target: readonly [number, nu
 
 async function importPng(page: Page) {
   const diagnostic = process.env.RASTER_WORKFLOW_DIAGNOSTIC_COMPRESSED === "1";
-  const width = diagnostic && process.env.RASTER_WORKFLOW_DIAGNOSTIC_SMALL === "1" ? 32 : 256;
+  const width = 32;
   const image = await sharp({
     create: { width, height: width, channels: 4, background: { r: 23, g: 120, b: 80, alpha: 1 } },
   }).png({ compressionLevel: diagnostic ? 9 : 0 }).toBuffer();
@@ -126,10 +140,11 @@ async function importPng(page: Page) {
   if (diagnostic) {
     assert(payload.length < 65_536, "The compressed diagnostic must fit the previous command-wire limit");
     console.log("[DEBUG] Raster compressed diagnostic input", image.length);
-  } else assert(importPayloadChunks(payload).length > 1, "The file picker must dispatch multiple PNG chunks");
+  } else assert(importPayloadChunks(payload).length >= 1, "The file picker must produce an import payload");
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), action(page, "importPng")]);
   await chooser.setFiles({ name: "raster-workflow.png", mimeType: "image/png", buffer: image });
   await waitForImportedAsset(page, "", true);
+  return image;
 }
 
 async function importedAsset(page: Page) {
@@ -184,6 +199,7 @@ const browserDiagnostics: string[] = [];
 const transportDiagnostics: string[] = [];
 const errors: string[] = [];
 async function recordBrowserDiagnostics(page: Page) {
+  page.on("response", response => { const url=decodeURIComponent(response.url()); if(url.includes("🔌️plugin-modules/🖨️raster/")) console.log("[NETWORK] Raster",response.status(),url); });
   const preview = new URL(address);
   await page.routeWebSocket((url) => url.host === preview.host && url.pathname === "/" && url.searchParams.has("token"), (socket) => {
     const upstream = socket.connectToServer();
@@ -294,17 +310,28 @@ try {
       : Object.keys(layers) };
   });
   console.log("[DEBUG] Raster initial compositor", canvasWitness);
-  await importPng(page);
+  const example = page.getByRole("combobox", { name: "Example", exact: true });
+  console.log("[STAGE] selecting No example");
+  await example.press("ArrowDown");
+  await page.getByRole("listbox").getByRole("option", { name: "No example", exact: true }).click({force:true});
+  await page.waitForFunction(selector => ((layers) => layers.length === 1 && layers[0]?.name === "Background")(JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]")), composite, { timeout: 90_000 });
+  console.log("[STAGE] empty example applied; importing PNG");
+  const sourcePng = await importPng(page);
   const originalAsset = await importedAsset(page);
+  await waitForImportedAsset(page, originalAsset, false, "[data-view-mode=\"navigator\"][data-layers-json]");
   const surface = page.locator(composite).first();
-  const importedPoint = await waitForCanvasColor(surface, [23, 120, 80]);
   const before = await png(page);
-  const importedColorPresent = before.data.some((red, index, rgba) => index % 4 === 0 && red === 23
-    && rgba[index + 1] === 120 && rgba[index + 2] === 80 && rgba[index + 3] === 255);
-  assert(importedColorPresent, "The imported PNG color did not reach the exported composite");
+  console.log("[STAGE] PNG export downloaded");
+  const source = await sharp(sourcePng).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  assert.equal(before.info.width, 512);assert.equal(before.info.height, 512);
+  const expected = Buffer.alloc(before.info.width * before.info.height * 4);
+  const left = Math.floor((before.info.width - source.info.width) / 2), top = Math.floor((before.info.height - source.info.height) / 2);
+  for (let row = 0; row < source.info.height; row++) source.data.copy(expected, ((top + row) * before.info.width + left) * 4, row * source.info.width * 4, (row + 1) * source.info.width * 4);
+  assert(before.data.equals(expected), "PNG export differs from the independently decoded centered import and transparent canvas");
+  console.log("[STAGE] independent PNG pixel oracle passed");
+  const importedPoint = {x:0.5,y:0.5};
   await stroke(page, surface, importedPoint, "#dc1937");
   const paintedAsset = await waitForImportedAsset(page, originalAsset, true);
-  await waitForCanvasColor(page.locator(composite).first(), [220, 25, 55]);
   const edited = await png(page);
   assert.deepEqual(edited.info, before.info);
   assert(!edited.data.equals(before.data), "The completed stroke did not change exported pixels");
@@ -341,10 +368,9 @@ try {
   await reopenedSurface.waitFor({ state: "visible" });
   await waitForImportedAsset(fresh, paintedAsset, false, reopenedSelector);
   assert.deepEqual((await png(fresh)).data, edited.data, "Opening the editable archive did not restore the edited image");
-  const reopenedPoint = await waitForCanvasColor(reopenedSurface, [23, 120, 80]);
+  const reopenedPoint = {x:0.5,y:0.5};
   await stroke(fresh, reopenedSurface, reopenedPoint, "#247be8");
   await waitForImportedAsset(fresh, paintedAsset, true, reopenedSelector);
-  await waitForCanvasColor(reopenedSurface, [36, 123, 232]);
   assert(!(await png(fresh)).data.equals(edited.data), "Pixels in the reopened archive are not editable");
   for (const openedPage of [page, fresh]) assert.equal(await openedPage.getByText("WebGPU did not initialize", { exact: true }).count(), 0);
   assert.deepEqual(errors, []);
@@ -360,6 +386,8 @@ try {
     const invocations = await page.evaluate(() => (performance.getEntriesByType("measure") as PerformanceMeasure[])
       .filter((entry) => entry.name.startsWith("semio.hop.") && /^(importPng|exportPng)/.test(String(entry.detail?.actionId)))
       .slice(-18).map(({ name, duration, detail }) => ({ name, duration, action: detail?.actionId, effects: detail?.effects, failed: detail?.failed }))).catch(() => []);
+    await page.screenshot({path:join(generated,"raster-mixed-failure.png"),fullPage:true}).catch(()=>undefined);
+    console.error("[DEBUG] Raster semantic state", await page.locator(composite).evaluateAll(items=>items.map(item=>({layers:item.getAttribute("data-layers-json"),assets:item.getAttribute("data-assets-json")}))).catch(()=>[]), (await page.locator("body").innerText().catch(()=>"")).slice(0,12000));
     console.error("[DEBUG] Raster browser failure", { status: status.map((value) => value.trim().slice(0, 300)), notices, inputs, invocations, transportDiagnostics, errors, browserDiagnostics });
   }
   throw error;

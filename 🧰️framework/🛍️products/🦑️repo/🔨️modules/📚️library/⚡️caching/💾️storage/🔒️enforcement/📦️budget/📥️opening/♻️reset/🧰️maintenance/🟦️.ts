@@ -22,7 +22,7 @@ import {repositoryLeaseDirectoryV1} from "../../🟦️.ts";
 import {repositoryCacheBudgetV1,repositoryPartitionReclaimRuleV1,repositoryPartitionGrowthRecordV1,repositoryPartitionGrowthTargetV1,repositoryPartitionReclaimDueV1,repositoryRustReclaimWaitDueV1,repositoryPartitionRegrowDueV1,type RepositoryCachePartitionIdV1} from "../../../🟦️.ts";
 import {createNativeImageReclaimPortV1,nativeImageReclaimMechanismV1,reclaimNativeImageV1,type NativeImageReclaimOutcomeV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
 import {formatDiskBytesV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
-import {createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickDueV1,nativeImageKickIneffectiveTextV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts";
+import {createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickDueV1,nativeImageKickBackoffUntilV1,nativeImageKickIneffectiveTextV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts";
 import {NATIVE_IMAGE_SHARD_V1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,requireNativeImageShardRuleV1,type NativeImageShardLayoutV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {createNativeImageDarwinGrowPortV1,growNativeImageV1,nativeImageGrownReceiptV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📈️grow/🟦️.ts";
 import {COMPONENT_STORAGE_GATE_POLICY_V1,storageGrowDecisionV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🟦️.ts";
@@ -125,10 +125,11 @@ async function kickRepositoryImageOnlineV1(given:Readonly<{directory:string;imag
  const mount=nativeImageRootV1(given.directory);
  try{const root=lstatSync(mount),parent=lstatSync(given.directory);if(!root.isDirectory()||root.isSymbolicLink()||root.dev===parent.dev)return undefined;}catch{return undefined;}
  const output={maximumBytes:1048576,maximumLines:32768},port=existsSync(given.image)?createNativeImageKickPortV1(process.platform,{image:given.image,mountPoint:mount,run:(program,args)=>captureOwnedCommandV1(program,args,given.directory,{control:given.control,output}),cleanupRun:(program,args)=>captureOwnedCommandV1(program,args,given.directory,{output})}):null;
- if(port===null)return undefined;
+ if(port===null||(ineffectiveKickUntilV1.get(given.image)??0)>Date.now())return undefined;
  let lease:Awaited<ReturnType<typeof acquireResourceLease>>;
  try{lease=await acquireResourceLease({directory:given.leaseDirectory,resource:given.resource,mode:"shared",signal:given.control.signal,control:given.control,timeoutMs:0});}catch{checkResourceLeaseControl(given.control);return undefined;}
  try{const result=await kickNativeImageV1(port,{check:()=>checkResourceLeaseControl(given.control),...given.progress===undefined?{}:{progress:given.progress}});
+  if(result.effective)ineffectiveKickUntilV1.delete(given.image);else ineffectiveKickUntilV1.set(given.image,nativeImageKickBackoffUntilV1(Date.now()));
   if(!result.effective){const values={image:given.image,returned:formatDiskBytesV1(result.canaryReturnedBytes??0),written:formatDiskBytesV1(result.canaryBytes??0)};process.stderr.write(nativeImageKickIneffectiveTextV1("en",values)+"\n"+nativeImageKickIneffectiveTextV1("de",values)+"\n");}
   return result.effective?{beforeBytes:result.beforeBytes,afterBytes:result.afterBytes,settled:result.settled}:undefined;}
  catch{checkResourceLeaseControl(given.control);return undefined;}
@@ -165,7 +166,7 @@ export async function dismantleRepositoryPartitionShardsIfQuiescentV1(invocation
   return{status:done.clean?"done":"partial",retired:done.retired};
  }finally{lease.release();}
 }
-const shardKickedAtV1=new Map<string,number>();
+const shardKickedAtV1=new Map<string,number>(),ineffectiveKickUntilV1=new Map<string,number>();
 /** 🧩️ Returns the freed blocks of every image of a sharded partition (the home image and one image per key) while builds still hold them: each due image is kicked under its own nonwaiting shared lease, so an exclusive cycle of one image never blocks the others, an image that fails or whose lease is held is skipped, and the answer adds up over the kicked images. `undefined` when no image gave blocks back and the caller falls back to the exclusive cycle. @see ../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts */
 async function kickRepositoryShardsOnlineV1(given:Readonly<{directory:string;rule:NonNullable<ReturnType<typeof repositoryCacheBudgetV1>["partitions"][RepositoryCachePartitionIdV1]["imageShards"]>;reclaimRule:Parameters<typeof nativeImageKickDueV1>[0];leaseDirectory:string;control:ResourceLeaseControl;progress?:(done:number,total:number)=>void}>):Promise<NativeImageReclaimOutcomeV1|undefined>{
  const output={maximumBytes:1048576,maximumLines:32768},layouts=nativeImageShardLayoutsV1(given.directory,nativeImageShardFoldV1(readNativeImageShardLedgerV1(given.directory))).filter(layout=>existsSync(layout.image));
@@ -173,7 +174,8 @@ async function kickRepositoryShardsOnlineV1(given:Readonly<{directory:string;rul
   measure:layout=>{const row=measureNativeImageShardV1(layout);return row&&{allocatedBytes:row.allocatedBytes,usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes,sinceLastKickMilliseconds:Date.now()-(shardKickedAtV1.get(layout.image)??0)};},
   lease:async layout=>{try{const lease=await acquireResourceLease({directory:given.leaseDirectory,resource:layout.leaseResource,mode:"shared",signal:given.control.signal,control:given.control,timeoutMs:0});return()=>lease.release();}catch{checkResourceLeaseControl(given.control);return undefined;}},
   port:layout=>createNativeImageKickPortV1(process.platform,{image:layout.image,mountPoint:layout.mountPoint,run:(program,args)=>captureOwnedCommandV1(program,args,layout.directory,{control:given.control,output}),cleanupRun:(program,args)=>captureOwnedCommandV1(program,args,layout.directory,{output})}),
-  kicked:layout=>{shardKickedAtV1.set(layout.image,Date.now());}
+  backedOff:layout=>(ineffectiveKickUntilV1.get(layout.image)??0)>Date.now(),
+  kicked:(layout,outcome)=>{shardKickedAtV1.set(layout.image,Date.now());if(outcome.effective)ineffectiveKickUntilV1.delete(layout.image);else ineffectiveKickUntilV1.set(layout.image,nativeImageKickBackoffUntilV1(Date.now()));}
  }});
  for(const row of outcome.rows)if(row.status==="kicked"&&row.outcome&&!row.outcome.effective){const values={image:layouts.find(layout=>layout.id===row.id)!.image,returned:formatDiskBytesV1(row.outcome.canaryReturnedBytes??0),written:formatDiskBytesV1(row.outcome.canaryBytes??0)};process.stderr.write(nativeImageKickIneffectiveTextV1("en",values)+"\n"+nativeImageKickIneffectiveTextV1("de",values)+"\n");}
  return outcome.effective?{beforeBytes:outcome.beforeBytes,afterBytes:outcome.afterBytes,settled:outcome.settled}:undefined;

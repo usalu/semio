@@ -20,7 +20,7 @@ fn explicit_test_selectors_never_widen_to_workspace_scope() {
                 let args = ["test".to_owned(), format!("--lang={language}"), "--".to_owned()]
                     .into_iter().chain(operands.iter().cloned()).collect::<Vec<_>>();
                 let (mut output, mut errors) = (Vec::new(), Vec::new());
-                let code = run_on_root(&args, &mut output, &mut errors, false, Some(&root));
+                let code = run_on_root(&args, &mut output, &mut errors, false, Some(&root), false);
                 assert_ne!(code, 0);
                 assert!(output.is_empty());
                 assert_eq!(String::from_utf8(errors).unwrap(), format!("{}\n", message.as_str().unwrap()));

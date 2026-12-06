@@ -172,7 +172,7 @@ export function documentOpenNeutralBrowserActor(actor: unknown, packageValue: Re
     "wasi:random/insecure-seed@0.2.9",
     "wasi:random/random@0.2.9",
   ];
-  if (row.kind !== "closed-browser-actor" || renderer !== "wasm" || row.schema !== "semio.os.closed-browser-actor.v1" || row.codegenPolicy !== "semio.os.browser-jco-1.34.0-jspi.v1") throw new Error("actor-policy");
+  if (row.kind !== "closed-browser-actor" || renderer !== "wasm" || row.schema !== "semio.os.closed-browser-actor.v1" || row.codegenPolicy !== "semio.os.browser-jco-1.39.0-jspi.v1") throw new Error("actor-policy");
   if (![row.sha256, row.sourceComponentSha256, row.sourceDescriptorByteSha256, row.policySha256].every((value) => typeof value === "string" && /^(?!0{64}$)[0-9a-f]{64}$/u.test(value))) throw new Error("actor-digest");
   if (row.sourceComponentSha256 !== packageValue.componentSha256 || row.sourceDescriptorByteSha256 !== packageValue.descriptorByteSha256) throw new Error("actor-source");
   if (

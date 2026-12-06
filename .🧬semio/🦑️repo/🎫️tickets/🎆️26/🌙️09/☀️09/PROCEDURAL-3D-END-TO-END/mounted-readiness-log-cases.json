@@ -1,0 +1,5 @@
+[
+  {"chunks":["boot started\n","WGPU browser ","ready:", " listener"],"expected":[false,false,true,true]},
+  {"chunks":["WGPU browser delay\n","ready: different line","\n","WGPU browser ready:"],"expected":[false,false,false,true]},
+  {"chunks":["", "x", "WGPU browser read", "", "y:"],"expected":[false,false,false,false,true]}
+]

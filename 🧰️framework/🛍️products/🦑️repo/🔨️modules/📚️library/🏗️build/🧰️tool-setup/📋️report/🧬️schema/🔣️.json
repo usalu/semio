@@ -3,6 +3,22 @@
   "title": "Repository tool verification report / Repository-Werkzeugprüfung",
   "definitions": {
     "Protocol": {"const":{"argument":"--render-tool-verification-v1","environment":"SEMIO_TOOL_REPORT_EXECUTABLE","maximumBytes":262144,"maximumRows":256,"maximumLines":8}},
+    "NativeVersion": {"const":{
+      "arguments":["tools","verify"],
+      "locator":{"kind":"provisioned","family":"native"},
+      "pinFormat":"json",
+      "maximumRows":256,
+      "versionCapture":"(\\d+\\.\\d+\\.\\d+)",
+      "pathTools":[
+        {"id":"go","distribution":"/go/tool"},
+        {"id":"uv","distribution":"/python/tool"},
+        {"id":"cmake","distribution":"/cmake/cmake"},
+        {"id":"ninja","distribution":"/cmake/ninja"}
+      ],
+      "maximumProbeBytes":65536,
+      "maximumProbeLines":256,
+      "runtime":{"en":"Runtime: native Repo","de":"Laufzeit: natives Repo"}
+    }},
     "Tool": {
       "type":"object","additionalProperties":false,"required":["id","pin","found","status","location"],
       "properties":{
@@ -11,11 +27,22 @@
         "status":{"enum":["ok","missing","differs","failed","deferred"]}
       }
     },
+    "GoProbe": {
+      "type":"object","additionalProperties":false,"required":["policy","pin","location","output"],
+      "properties":{
+        "policy":{"type":"object"},
+        "pin":{"type":"string"},
+        "location":{"type":"string","minLength":1},
+        "output":{"type":"string","maxLength":65536}
+      }
+    },
     "Request": {
-      "type":"object","additionalProperties":false,"required":["version","language","catalogue","reports","runtime"],
+      "type":"object","additionalProperties":false,"required":["version","language","catalogue","runtime"],
+      "oneOf":[{"required":["reports"]},{"required":["goProbe"]}],
       "properties":{
         "version":{"const":1},"language":{"enum":["en","de",null]},"catalogue":{"type":"object"},
         "reports":{"type":"array","maxItems":256,"items":{"$ref":"#/definitions/Tool"}},
+        "goProbe":{"$ref":"#/definitions/GoProbe"},
         "runtime":{"oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["version","path"],"properties":{"version":{"type":"string"},"path":{"type":"string"}}}]}
       }
     },

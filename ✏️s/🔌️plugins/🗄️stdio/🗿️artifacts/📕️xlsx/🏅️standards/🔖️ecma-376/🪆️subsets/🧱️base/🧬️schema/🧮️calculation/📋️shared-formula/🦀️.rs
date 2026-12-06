@@ -137,16 +137,24 @@ fn sheet_span_token(left: &str, right: &str) -> String {
     }
 }
 
+fn sheet_position(name: &str, order: &[&str]) -> Option<usize> {
+    let name = name.to_lowercase();
+    order.iter().position(|candidate| candidate.to_lowercase() == name)
+}
+
 fn surviving_span_endpoint<'a>(removed: &str, other: &str, order: &[&'a str]) -> Option<&'a str> {
-    let removed = removed.to_lowercase();
-    let other = other.to_lowercase();
-    let start = order.iter().position(|name| name.to_lowercase() == removed)?;
-    let end = order.iter().position(|name| name.to_lowercase() == other)?;
+    let start = sheet_position(removed, order)?;
+    let end = sheet_position(other, order)?;
     match start.cmp(&end) {
         std::cmp::Ordering::Less => Some(order[start + 1]),
         std::cmp::Ordering::Greater => Some(order[start - 1]),
         std::cmp::Ordering::Equal => None,
     }
+}
+
+fn moved_span_endpoint_crosses(moved: &str, other: &str, index: usize, order: &[&str]) -> bool {
+    let (Some(start), Some(end)) = (sheet_position(moved, order), sheet_position(other, order)) else { return false };
+    (start < end && index >= end) || (start > end && index <= end)
 }
 
 fn removed_reference_end(chars: &[char], mut at: usize) -> usize {
@@ -170,6 +178,15 @@ fn removed_reference_end(chars: &[char], mut at: usize) -> usize {
 /// sheet order to move a deleted 3-D endpoint inward and invalidates references with no surviving sheet.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn rewrite_sheet_references(expr: &str, from: &str, to: Option<&str>, sheet_order: &[&str]) -> String {
+    rewrite_local_sheet_references(expr, from, to, sheet_order, None)
+}
+
+/// ↕️ Replaces a moved 3-D endpoint with its inward neighbor when it crosses the other endpoint.
+pub fn rewrite_moved_sheet_references(expr: &str, moved: &str, index: usize, sheet_order: &[&str]) -> String {
+    rewrite_local_sheet_references(expr, moved, None, sheet_order, Some(index))
+}
+
+fn rewrite_local_sheet_references(expr: &str, from: &str, to: Option<&str>, sheet_order: &[&str], move_index: Option<usize>) -> String {
     let chars: Vec<char> = expr.chars().collect();
     let is_word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '.' | '$');
     let from = from.to_lowercase();
@@ -181,7 +198,10 @@ pub fn rewrite_sheet_references(expr: &str, from: &str, to: Option<&str>, sheet_
         if let Some((left, right, end)) = sheet_span_at(&chars, start) {
             let (left_matches, right_matches) = (same(&left), same(&right));
             at = end;
-            if !left_matches && !right_matches {
+            if (!left_matches && !right_matches) || move_index.is_some_and(|index| {
+                let (moved, other) = if left_matches { (&left, &right) } else { (&right, &left) };
+                !moved_span_endpoint_crosses(moved, other, index, sheet_order)
+            }) {
                 out.extend(&chars[start..end]);
             } else if let Some(new) = to {
                 out.push_str(&sheet_span_token(if left_matches { new } else { &left }, if right_matches { new } else { &right }));
@@ -232,7 +252,7 @@ pub fn rewrite_sheet_references(expr: &str, from: &str, to: Option<&str>, sheet_
                 continue;
             }
         };
-        if chars.get(at) != Some(&'!') || (!quoted && name.contains('$')) || !same(&name) {
+        if move_index.is_some() || chars.get(at) != Some(&'!') || (!quoted && name.contains('$')) || !same(&name) {
             out.extend(&chars[start..at]);
             continue;
         }

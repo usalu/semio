@@ -15,6 +15,7 @@ ROOTS = SCHEMA["Roots"]["const"]
 IDENTITIES = SCHEMA["Identities"]["const"]
 ANCHORS = SCHEMA["Anchors"]["const"]
 NEVER = SCHEMA["Never"]["const"]
+SERVICES = SCHEMA["Services"]["const"]
 CEILINGS = json.load(open(os.path.join(HERE, "..", "..", "..", "..", "📦️artifacts", "🏗️native-build", "🎟️admission", "🧬️schema", "🔣️.json"), encoding="utf-8"))["definitions"]["Policy"]["const"]["unitCeiling"]
 
 
@@ -89,7 +90,9 @@ def swap_depth(policy, host):
     else:
         raw = 0
     available = host["availableMegabytes"]
-    free_depth = raw if raw == 0 or growth < file or available < guard_line else (1 if available < resume_line else 0)
+    out = host.get("swapOutMegabytesPerSecond")
+    stressed = host["pressure"] != "normal" or (out is not None and out >= policy["swapActiveMegabytesPerSecond"])
+    free_depth = 0 if raw == 0 else raw if available < guard_line or (growth < file and stressed) else (1 if available < resume_line else 0)
 
     def depth_of(value, whole, guard_bp, danger_bp):
         if value is None:
@@ -102,7 +105,6 @@ def swap_depth(policy, host):
     grown = rate is not None and rate >= policy["compressedGrowthGuardMegabytesPerMinute"]
     owned = host.get("compressedOwnedMegabytes")
     counted = compressed if host["pressure"] == "critical" else ((compressed if owned is None else owned) if grown else None)
-    out = host.get("swapOutMegabytesPerSecond")
     live = host["pressure"] != "normal" or (out is not None and out >= policy["swapActiveMegabytesPerSecond"]) or free_depth > 0 or host["availableMegabytes"] < guard_line
     lines = [
         ("swap-used", depth_of(used, total, policy["swapUsedGuardBasisPoints"], policy["swapUsedDangerBasisPoints"])),
@@ -117,7 +119,8 @@ def swap_depth(policy, host):
     return depth, source, exhaustion, exhaustion_source
 
 
-def decide(policy, host, subjects, previous):
+def decide(policy, host, everyone, previous):
+    subjects = [s for s in everyone if not s.get("service")]
     total = host["totalMegabytes"]
     avail = host["availableMegabytes"]
     guard = min(policy["guardMaximumMegabytes"], max(policy["guardMinimumMegabytes"], total * policy["guardBasisPoints"] // 10000))
@@ -211,18 +214,28 @@ def decide(policy, host, subjects, previous):
         calm_ticks = (previous["calmTicks"] if previous["level"] == "calm" or previous["calmTicks"] > 0 else 0) + 1
     else:
         calm_ticks = previous["calmTicks"] + 1 if quiet and avail >= resume else 0
+    calm_base = previous.get("calmMilliseconds", 0)
+    if level == "calm":
+        calm_ms = (calm_base if previous["level"] == "calm" or previous["calmTicks"] > 0 else 0) + elapsed
+    else:
+        calm_ms = calm_base + elapsed if quiet and avail >= resume else 0
+    calm_long = previous.get("calmMilliseconds") is None or calm_ms >= policy["resumeCalmSeconds"] * 1000
+    oscillating = previous.get("resumedSeconds") is not None and previous["resumedSeconds"] < policy["resumeHoldSeconds"]
     quiet_ready = quiet and calm_ticks >= policy["calmTicks"] and avail >= resume
     held = policy["pressureDeficitMegabytes"] if (acute or pressure == 2 or (not severe and (pressure >= 1 or comp >= 1))) else 0
     target = resume if depth >= 1 else guard
     deficit_all = max(target - avail, 0 if headroom is None else head_guard - headroom, held, overage, 1)
 
-    def suspendable(s):
-        return s["canSuspend"] and s["canCancel"] and policy["victimMinimumMegabytes"] <= s["megabytes"] <= policy["suspendFootprintMaximumMegabytes"]
+    def resident(s):
+        return s.get("residentMegabytes", s["megabytes"])
+
+    def suspendable(s, floor):
+        return s["canSuspend"] and s["canCancel"] and resident(s) >= floor and s["megabytes"] <= policy["suspendFootprintMaximumMegabytes"]
 
     def damped(s):
         return s.get("suspensions", 0) >= policy["flapMaximumSuspensions"] or (s.get("resumedSeconds") is not None and s["resumedSeconds"] < policy["resumeHoldSeconds"])
 
-    actions = []
+    actions = [{"action": "resume", "id": s["id"], "reason": "calm"} for s in everyone if s.get("service") and s["suspended"]]
     acted = set()
     capped = 0
 
@@ -260,7 +273,7 @@ def decide(policy, host, subjects, previous):
         cancelled.append(s)
     initial_room = avail - guard if quiet and avail >= resume else 0
     used_room = 0
-    recovered = quiet_ready or (level == "calm" and calm_ticks >= policy["calmTicks"] and avail >= resume)
+    recovered = (quiet_ready or (level == "calm" and calm_ticks >= policy["calmTicks"] and avail >= resume)) and calm_long
     settled = previous.get("resumedSeconds") is None or previous["resumedSeconds"] >= policy["resumeSettleSeconds"]
     woken = 0
 
@@ -331,21 +344,31 @@ def decide(policy, host, subjects, previous):
 
     if level == "guard" and (not quiet or crossed):
         deficit = deficit_all
-        every_running = sorted([s for s in subjects if not s["suspended"] and not (quiet and s.get("capCritical")) and (base != "calm" or s["id"] in crossed_ids)], key=lambda s: (0 if s["id"] in crossed_ids else 1, 1 if s.get("capCritical") else 0, 1 if sheltered(s) else 0) + order_key(s))
+        floor = max(policy["victimMinimumMegabytes"], deficit * policy["victimDeficitBasisPoints"] // 10000)
+        flapped = []
+        every_running = sorted([s for s in subjects if not s["suspended"] and not (quiet and s.get("capCritical")) and (base != "calm" or s["id"] in crossed_ids)], key=lambda s: (0 if s["id"] in crossed_ids else 1, 1 if s.get("capCritical") else 0, 1 if sheltered(s) else 0, 0 if s.get("growing") else 1) + order_key(s))
         keep = 0 if acute else policy["keepRunning"]
         kept = set(s["id"] for s in [r for r in every_running if not grant_over(r)][-keep:]) if keep > 0 else set()
         covered = sum(s["megabytes"] for s in subjects if s["suspended"] and s["id"] not in acted)
         for s in [r for r in every_running if r["id"] not in acted]:
             if covered >= deficit or count("suspend") == policy["maximumSuspendsPerTick"]:
                 break
-            if s["id"] in kept or not suspendable(s) or damped(s):
+            if s["id"] in kept or not suspendable(s, floor):
+                continue
+            if oscillating or woken > 0 or damped(s):
+                if kills(s):
+                    flapped.append(s)
                 continue
             actions.append({"action": "suspend", "id": s["id"], "reason": level})
             acted.add(s["id"])
             covered += s["megabytes"]
+        if covered < deficit and avail < resume and count("cancel") < policy["maximumCancelsPerTick"] and (previous.get("cancelledSeconds") is None or previous["cancelledSeconds"] >= policy["resumeSettleSeconds"]) and flapped:
+            youngest = sorted(flapped, key=lambda s: (1 if sheltered(s) else 0, s["elapsedSeconds"], -s["megabytes"], s["pid"]))[0]
+            actions.append({"action": "cancel", "id": youngest["id"], "reason": "guard"})
+            acted.add(youngest["id"])
 
     if recovered and settled and woken == 0:
-        waiting = sorted([s for s in subjects if s["suspended"] and s["id"] not in acted and s["id"] not in crossed_ids and page_in(s) <= initial_room - used_room], key=resume_key)
+        waiting = sorted([s for s in subjects if s["suspended"] and s["id"] not in acted and s["id"] not in crossed_ids and s["suspendedSeconds"] >= policy["resumeCalmSeconds"] and page_in(s) <= initial_room - used_room], key=resume_key)
         if waiting:
             actions.append({"action": "resume", "id": waiting[0]["id"], "reason": "calm"})
 
@@ -569,6 +592,7 @@ def granted(case):
         if row is None or ("startMs" in grant and abs(case["nowMs"] - row["elapsedSeconds"] * 1000 - grant["startMs"]) > 5000):
             continue
         booked[grant["pid"]] = booked.get(grant["pid"], 0) + grant["reservedMegabytes"]
+    booked = {pid: megabytes for pid, megabytes in booked.items() if megabytes > 0}
     children = {}
     for row in case["rows"]:
         children.setdefault(row["parent"], []).append(row["pid"])
@@ -607,6 +631,73 @@ def granted(case):
         ident = "%d.%s" % (pid, hashlib.sha256(row["start"].encode("utf-8")).hexdigest()[:8])
         since = case.get("suspendedSince", {}).get(ident)
         out.append({"id": ident, "pid": pid, "parent": row["parent"], "kind": "granted", "rank": 70, "elapsedSeconds": row["elapsedSeconds"], "megabytes": tree(pid), "suspended": row["stopped"], "suspendedSeconds": max(0, (case["nowMs"] - since) // 1000) if row["stopped"] and since is not None else 0, "canSuspend": True, "canCancel": True, "keepsProgress": True, "start": row["start"], "owner": owner_label(row["command"], []), "scope": "tree", "signal": "SIGTERM", "lastResort": True, "grantMegabytes": booked[pid]})
+    return out
+
+
+def scope_pids(rows, subject):
+    by_pid = {r["pid"]: r for r in rows}
+    if subject["pid"] not in by_pid:
+        return []
+    top = by_pid[subject["pid"]]
+    never = [re.compile(p) for p in NEVER]
+
+    def allowed(r):
+        return r["pid"] == subject["pid"] or not any(n.search(r["command"]) for n in never)
+
+    scope = subject.get("scope", "tree")
+    if scope == "group":
+        return sorted(r["pid"] for r in rows if r["group"] == top["group"] and allowed(r))
+    if scope != "tree":
+        return [top["pid"]] if allowed(top) else []
+    children = {}
+    for r in rows:
+        children.setdefault(r["parent"], []).append(r["pid"])
+    order, seen, queue = [], set(), [top["pid"]]
+    while queue:
+        pid = queue.pop(0)
+        if pid in seen:
+            continue
+        seen.add(pid)
+        r = by_pid.get(pid)
+        if r is None or not allowed(r):
+            continue
+        order.append(pid)
+        queue.extend(children.get(pid, []))
+    return order
+
+
+def marks(case):
+    by_pid = {r["pid"]: r for r in case["rows"]}
+    services = [re.compile(p) for p in SERVICES]
+    out = []
+    for subject in case["subjects"]:
+        members = [by_pid[pid] for pid in scope_pids(case["rows"], subject) if pid in by_pid]
+        chain, seen, at = [], {subject["pid"]}, by_pid.get(by_pid[subject["pid"]]["parent"]) if subject["pid"] in by_pid else None
+        while at is not None and at["pid"] not in seen and len(chain) < 256:
+            seen.add(at["pid"])
+            chain.append(at)
+            at = by_pid.get(at["parent"])
+        service = any(s.search(m["command"]) for m in members + chain for s in services)
+        measured = any("nonresidentKilobytes" in m for m in members)
+        mark = dict(subject)
+        if service:
+            mark["service"] = True
+        if measured:
+            mark["residentMegabytes"] = sum(max(0, m["memoryKilobytes"] - m.get("nonresidentKilobytes", 0)) for m in members) // 1024
+        out.append(mark)
+    return out
+
+
+def growings(case):
+    policy = dict(POLICY)
+    policy.update(case.get("policy", {}))
+    entry, out = None, []
+    for sample in case["samples"]:
+        if entry is None or sample["atMs"] < entry["atMs"]:
+            entry = {"atMs": sample["atMs"], "megabytes": sample["megabytes"], "growing": False}
+        elif sample["atMs"] - entry["atMs"] >= policy["victimGrowthWindowSeconds"] * 1000:
+            entry = {"atMs": sample["atMs"], "megabytes": sample["megabytes"], "growing": (sample["megabytes"] - entry["megabytes"]) * 60000 >= policy["victimGrowthMegabytesPerMinute"] * (sample["atMs"] - entry["atMs"])}
+        out.append(entry["growing"])
     return out
 
 
@@ -666,7 +757,7 @@ def holds(case):
     if state is None:
         return False
     heavy = case["needMegabytes"] >= POLICY["holdMinimumMegabytes"] or case.get("operation") in POLICY["holdOperations"]
-    fits = state.get("level") == "guard" and state.get("host") is not None and state.get("guardMegabytes") is not None and state["host"]["availableMegabytes"] - case["needMegabytes"] >= state["guardMegabytes"]
+    fits = state.get("level") == "guard" and state.get("host") is not None and state.get("guardMegabytes") is not None and state["host"]["availableMegabytes"] - case["needMegabytes"] >= state["guardMegabytes"] and not state.get("suspended")
     return bool(state["hold"]) and not fits and case["nowMs"] - state["atMs"] <= POLICY["staleMilliseconds"] and heavy
 
 
@@ -732,7 +823,7 @@ def unadmitted(case):
     heavy_pids = set(s["pid"] for s in case["subjects"] if s.get("admission") is not None)
     out = []
     for subject in case["subjects"]:
-        if subject.get("admission") is None or subject["pid"] in granted_pids or subject["pid"] in waiting_pids or subject.get("grantMegabytes") is not None:
+        if subject.get("admission") is None or subject.get("service") or subject["pid"] in granted_pids or subject["pid"] in waiting_pids or subject.get("grantMegabytes") is not None:
             continue
         below, stack, visited = False, [r["pid"] for r in case["rows"] if r["parent"] == subject["pid"]], {subject["pid"]}
         while stack and len(visited) < 4096:
@@ -779,6 +870,10 @@ def main():
         print(json.dumps([others(c["rows"], c["subjects"], c["count"], c.get("prefixes", [])) for c in fixture["others"]], ensure_ascii=False))
     elif mode == "--granted":
         print(json.dumps([granted(c) for c in fixture["granted"]], ensure_ascii=False))
+    elif mode == "--marks":
+        print(json.dumps([marks(c) for c in fixture["marks"]], ensure_ascii=False))
+    elif mode == "--growings":
+        print(json.dumps([growings(c) for c in fixture["growings"]]))
     elif mode == "--foreign":
         print(json.dumps([foreign(c) for c in fixture["foreign"]]))
     elif mode == "--charge":
@@ -798,7 +893,7 @@ def main():
     elif mode == "--unadmitted":
         print(json.dumps([unadmitted(c) for c in fixture["unadmitted"]]))
     elif mode in ("--write", "--check"):
-        extras = (("granted", lambda f: [granted(c) for c in f["granted"]]), ("foreign", lambda f: [foreign(c) for c in f["foreign"]]), ("others", lambda f: [others(c["rows"], c["subjects"], c["count"], c.get("prefixes", [])) for c in f["others"]]), ("holds", lambda f: [holds(c) for c in f["holds"]]), ("charges", lambda f: [charge(c) for c in f["charges"]]), ("growths", lambda f: [swap_growth(c) for c in f["growths"]]), ("unadmitted", lambda f: [unadmitted(c) for c in f["unadmitted"]]))
+        extras = (("granted", lambda f: [granted(c) for c in f["granted"]]), ("foreign", lambda f: [foreign(c) for c in f["foreign"]]), ("others", lambda f: [others(c["rows"], c["subjects"], c["count"], c.get("prefixes", [])) for c in f["others"]]), ("holds", lambda f: [holds(c) for c in f["holds"]]), ("charges", lambda f: [charge(c) for c in f["charges"]]), ("growths", lambda f: [swap_growth(c) for c in f["growths"]]), ("unadmitted", lambda f: [unadmitted(c) for c in f["unadmitted"]]), ("marks", lambda f: [marks(c) for c in f["marks"]]), ("growings", lambda f: [growings(c) for c in f["growings"]]))
         for key, produce in (("discoveries", discoveries), ("swaps", swaps)) + extras:
             for case, expect in zip(fixture[key], produce(fixture)):
                 if mode == "--write":
@@ -820,7 +915,7 @@ def main():
                 json.dump(fixture, handle, ensure_ascii=False, indent=1)
                 handle.write("\n")
     else:
-        sys.exit("usage: 🐍️.py --acute|--warning-churn|--paging|--compressed|--decide|--classify|--discover|--swap|--others|--holds|--charge|--growth|--unadmitted|--write|--check")
+        sys.exit("usage: 🐍️.py --acute|--warning-churn|--paging|--compressed|--decide|--classify|--discover|--swap|--others|--holds|--charge|--growth|--unadmitted|--marks|--growings|--write|--check")
 
 
 if __name__ == "__main__":

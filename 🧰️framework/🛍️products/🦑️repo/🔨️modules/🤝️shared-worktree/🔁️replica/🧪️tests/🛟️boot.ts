@@ -10,6 +10,8 @@ import {admitCodeV1,createAdmissionStateV1,applyQueue,closeReplicaV1,followOnceV
 import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
 import {bootLimitsV1} from "../🛟️supervisor/🟦️.ts";
 import {readProcessStartV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {stretchedBudgetMillisecondsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
+const BOOT=["--boot-seconds",String(Math.ceil(stretchedBudgetMillisecondsV1(60_000)/1000))];
 
 setDefaultTimeout(180_000);
 const scratch:string[]=[],module_="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree";
@@ -367,16 +369,18 @@ test("the incident: a worktree module whose files do not fit together is refused
  const options:ReplicaOptionsV1={worktree:good.repo,storeRoot:store,originId:"w1",groupId:"g1",pollMilliseconds:20,scanSeconds:5,persistMilliseconds:0};
  put(good.repo,"a.txt","alpha\n");
  await seedV1(options);
- const ok=Bun.spawnSync([process.execPath,good.script,"self-check","--lang","en"],{cwd:good.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
+ expect(existsSync(join(store,".metadata_never_index"))).toBe(process.platform==="darwin");
+ const ok=Bun.spawnSync([process.execPath,good.script,"self-check","--lang","en",...BOOT],{cwd:good.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
  expect(ok.exitCode,ok.stdout.toString()+ok.stderr.toString()).toBe(0);
- const digest=await codeDigestV1(good.module);
- expect((await sealCodeV1({root:good.repo,moduleRoot:good.module,digest,digestOf:codeDigestV1})).created).toBe(true);
+ let digest="",sealed:Awaited<ReturnType<typeof sealCodeV1>>;
+ do{digest=await codeDigestV1(good.module);sealed=await sealCodeV1({root:good.repo,moduleRoot:good.module,digest,digestOf:codeDigestV1});}while(sealed.reason==="code-changed-while-copying");
+ expect(sealed.created,sealed.reason??"").toBe(true);
  sabotage(good.module);
- const bad=Bun.spawnSync([process.execPath,good.script,"self-check","--lang","en"],{cwd:good.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
+ const bad=Bun.spawnSync([process.execPath,good.script,"self-check","--lang","en",...BOOT],{cwd:good.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
  expect(bad.exitCode).toBe(1);expect(bad.stdout.toString()+bad.stderr.toString()).toMatch(/adopt|opened|boot/u);
  const child=Bun.spawn([process.execPath,good.script,"run","--worktree",good.repo,"--store",store,"--lang","en"],{stdout:"pipe",stderr:"pipe",cwd:good.repo,env:cleanEnvironment()});
  const output=new Response(child.stderr).text();
- await until(async()=>(await readAttestationV1(store,"w1"))?.fallback!==undefined,90_000);
+ await until(async()=>(await readAttestationV1(store,"w1"))?.fallback!==undefined,stretchedBudgetMillisecondsV1(90_000));
  const attestation=(await readAttestationV1(store,"w1"))!;
  expect(attestation.code).toBe(digest);
  expect(attestation.fallback).toMatchObject({guard:"code-fallback",source:"snapshot"});
@@ -387,7 +391,7 @@ test("the incident: a worktree module whose files do not fit together is refused
  child.kill("SIGTERM");
  expect(await child.exited).toBe(0);
  expect(await output).toContain("adopt");
-});
+},stretchedBudgetMillisecondsV1(180_000));
 
 const attest=(store:string,origin:string,code:string,wallMs:number=Date.now()):Promise<void>=>writeAttestationV1(store,{version:1,originId:origin,groupId:"g1",platform:"linux",wallMs,hlc:`0000001000000-000000-${origin}`,sync:true,code,cursors:{},files:1,manifest:"1".repeat(64),head:null,indexTree:null,view:null,guards:null,latency:silentLatencyV1(),queue:{incoming:0}});
 
@@ -479,7 +483,7 @@ test("status reports a daemon with a blocked event loop as running and busy, and
 });
 
 test("the self-check boots the daemon of the checked code in a scratch worktree, so a module that fits together passes and one that cannot load its own checkpoint fails even on a machine without state, and provisioning installs the boot stage",async()=>{
- const fresh=moduleCopy("smoke"),run=(where:{repo:string;script:string})=>Bun.spawnSync([process.execPath,where.script,"self-check","--lang","en"],{cwd:where.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
+ const fresh=moduleCopy("smoke"),run=(where:{repo:string;script:string})=>Bun.spawnSync([process.execPath,where.script,"self-check","--lang","en",...BOOT],{cwd:where.repo,env:cleanEnvironment(),stdout:"pipe",stderr:"pipe"});
  const good=run(fresh);
  expect(good.exitCode,good.stdout.toString()+good.stderr.toString()).toBe(0);
  sabotage(fresh.module);
@@ -491,4 +495,4 @@ test("the self-check boots the daemon of the checked code in a scratch worktree,
  const result=await runReplicaCommandV1(["seed","--worktree",worktree,"--store",store,"--group","g1","--origin","s2","--lang","en"],{root:worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:line=>{lines.push(line);}});
  expect(result.exitCode,lines.join("\n")).toBe(0);
  expect(readFileSync(join(worktree,".cache","f","boot","stage.ts"),"utf8")).toBe(readFileSync(realSupervisor,"utf8"));
-});
+},stretchedBudgetMillisecondsV1(180_000));

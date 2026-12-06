@@ -1,6 +1,6 @@
-@capability-en1990-1-evaluate
-@oracle-en1990-1-compliance-independent
-@comparison-numerical-v1
+@capability-en1990-1-scene
+@no-oracle-en1990-scene-projection-laws
+@comparison-ordered-json-v1
 Feature: EN 1990 structural scene
   The basis-of-design snapshot and its check report project to a deterministic, locale-free 3D scene, a set of 2D diagrams and drag handles.
 
@@ -23,3 +23,18 @@ Feature: EN 1990 structural scene
   - every check is drawn on its owner row or on the project badge: Given any of the example documents and its check report When the check outcomes are routed Then each check resolves to the row its subject names, else to the only row of the collection of its family in the owner table, else to the project badge through a document-level family And the focus of the outcome names that row And the scene draws it
   - every numeric field has a grip: Given the snapshot schema When every numeric field of every row collection is listed Then each is written by exactly one geometric grip, bar grip, move grip or gauge, or is exempt with a reason And a gauge moves its field by twenty schema steps per metre from the current value and writes only leaves of the schema
   - a traffic load group component has a choice grip: Given the office model with two traffic load group rows When the selection holds a component Then the grip "<row>:group" steps through the groups and writes the typed token to "trafficGroups[id=<row>].group"
+
+  The rows below are specification vectors of the production projection: each names one entity of the committed default document and the kind, drag handle count and diagram count its scene projection, handle set and focused diagrams must give. The remaining assertions above stay with the Rust unit tests of the scene crate.
+
+  @id-scene-law
+  @level-quick
+  @mode-conformance
+  Scenario Outline: the entity <entity> of the default document projects to its kind, handles and diagrams
+    Given the committed document shared://📄️documents/📍️default/🔣️.json
+    When the scene is projected
+    Then entity "<entity>" is of kind "<kind>" with <handles> handles and <diagrams> diagrams
+    Examples:
+      | id | entity | kind | handles | diagrams |
+      | G-sup | G-sup | solid | 0 | 0 |
+      | Q | Q | solid | 0 | 0 |
+      | beam | beam | solid | 0 | 0 |

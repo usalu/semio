@@ -1,0 +1,9 @@
+ready to land: HR2a, HR2b2, HR2b3, HR2b4, HR2c queued; precheck OK for all (chain MM1e3 -> MM1c-a2 -> JH2b -> HR2b2).
+
+- HR2b is replaced by HR2b2 (law leaf, generation, lazy host, wire constants, 20 files), HR2b3 (importers, 20), HR2b4 (importers plus final decision without facade, 14). HR2c (broker, 9) follows HR2b4 and MM1c-b2. HR2a (17) was rebased onto live (casCapacity status lines, capacity status-text test).
+- The decision module no longer re-exports the law. Every importer (81) imports from the owning module: host, wire or law leaf. The barrel adds host and wire exports.
+- The whole law namespace is one generation (host-capacity.decision) routed through the generation host; no adopted function keeps a start-up copy. GRAPH_PLAN_* and the law wire constant moved to the watched wire, since values cannot be hot-routed.
+- The gate ticks the host at the top of its wait loop; the status command prints generations (en/de) and the report schema has an optional generations property.
+- Sidecar scope.adopted lists entry and leaves for capacity, broker and store policy; wire, host, gate and decision edits still restart it.
+- Tests: capacity adoption (2 pass, 931 expects, Python floor/carry oracle), sidecar adopted, broker generation, status generations, and regressions (essential, elastic-reservation, settled-read, lent-backfill, plan-booking, overcommit, idle-reservation, consumer, decision, backfill, retained, growing-holder) pass.
+- Caveats: HR2a re-merge was verified by precheck and parse only, not by rerunning tests. Typecheck noise from peers (duplicate lane imports in the gate, signature drift in warden loop, liveness-wiring test, scheduler command) is not in HR2 code. Some admission tests fail in the overlay for environmental reasons (script env, fleet endpoint, cargo).

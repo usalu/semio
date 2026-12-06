@@ -1,0 +1,65 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "a1234567",
+        "--join=http://127.0.0.1:8123"
+      ],
+      "target": "a1234567",
+      "join": "http://127.0.0.1:8123"
+    },
+    {
+      "argv": [
+        "all-stuck",
+        "--join",
+        "http://[::1]:8123/",
+        "--lang=de"
+      ],
+      "target": "all-stuck",
+      "join": "http://[::1]:8123/",
+      "language": "de"
+    },
+    {
+      "argv": [
+        "short"
+      ],
+      "error": "target"
+    },
+    {
+      "argv": [
+        "aaaabbbb",
+        "--join",
+        "--lang=de"
+      ],
+      "error": "value"
+    },
+    {
+      "argv": [
+        "aaaabbbb",
+        "--join=a",
+        "--join=b"
+      ],
+      "error": "repeated"
+    },
+    {
+      "argv": [
+        "aaaabbbb",
+        "--unhandled"
+      ],
+      "error": "option"
+    }
+  ],
+  "eligible": [
+    "http://127.0.0.1:8123",
+    "http://[::1]:8123/"
+  ],
+  "retained": [
+    "https://127.0.0.1:8123",
+    "http://user@127.0.0.1:8123",
+    "http://127.0.0.1:8123/base",
+    "http://localhost:8123",
+    "http://127.0.0.1:8123?x=1",
+    "http://127.0.0.1:0",
+    "http://192.0.2.1:8123"
+  ]
+}

@@ -1,6 +1,6 @@
 /** 🧩️ Package components: the language-neutral cases (`🧫️fixtures/🔣️.json`, shared with the Rust builder's registration law) decide the
  * component every activation loads, and every descriptor a host refuses; Ajv, a third-party validator, gives the same shape verdict on the
- * descriptor admission schema's `components` member as the repository's own subset validator.
+ * kernel's own `components` schema as the repository's own subset validator.
  * @see ../🟦️.ts
  * @see ../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/📜️registration/🧪️tests/🦀️.rs */
 import Ajv from "ajv";
@@ -10,7 +10,6 @@ import { ShardClient, type ShardBudget } from "@semio-tech/framework-actor/shard
 import { fixtureOriginalWorkStock } from "@semio-tech/framework-actor/retained-turn/bootstrap/testing/fixtures";
 import cases from "./🧫️fixtures/🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
-import admission from "../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🛂️descriptor-verification/🧬️schema/🔣️.json";
 import { validateJsonSchemaSubset } from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { ActivationRegistry } from "../../🎛️activation-registry/🟦️.ts";
 import { descriptorPackageComponents, fetchDescriptorManifest, fetchPackageDescriptor } from "../../🛂️descriptor-admission/🟦️.ts";
@@ -69,9 +68,9 @@ describe("package components", () => {
     expect(() => packageComponentForApp(components, "s.stdio.pdf@2.0/*#editor")).toThrow("package-components.unknown-app");
   });
 
-  it("refuses every descriptor whose components do not partition its roster, with the same shape verdict as Ajv on the admission schema", () => {
+  it("refuses every descriptor whose components do not partition its roster, with the same shape verdict as Ajv on the kernel's components schema", () => {
     const ajv = new Ajv({ allErrors: true, strict: false });
-    const member = (admission as { $defs: { PackageDescriptorV1: { properties: { components: object } } } }).$defs.PackageDescriptorV1.properties.components;
+    const member = schema.definitions.components;
     const shape = ajv.compile(member);
     for (const row of cases.descriptors) {
       let refusal: unknown;
@@ -79,11 +78,11 @@ describe("package components", () => {
       expect(refusal, row.id).toBeInstanceOf(PackageComponentError);
       expect((refusal as PackageComponentError).code, row.id).toBe(row.code);
       expect(shape(row.components), row.id).toBe(row.shapeValid);
-      expect(validateJsonSchemaSubset(member, row.components, admission).length === 0, row.id).toBe(row.shapeValid);
+      expect(validateJsonSchemaSubset(member, row.components, schema).length === 0, row.id).toBe(row.shapeValid);
     }
     for (const row of accepted.filter(candidate => candidate.components !== null)) {
       expect(shape(row.components), row.id).toBe(true);
-      expect(validateJsonSchemaSubset(member, row.components, admission), row.id).toEqual([]);
+      expect(validateJsonSchemaSubset(member, row.components, schema), row.id).toEqual([]);
     }
   });
 

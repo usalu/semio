@@ -62,7 +62,7 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
   retire:{valued:["--worktree","--store","--lang","--reason"],plain:["--undo","--force"]},
   touch:{valued:["--worktree","--lang"],plain:["--stdin","--hook"]},
   conflicts:{valued:["--worktree","--store","--lang","--loser","--show","--out"],plain:["--json","--ack"]},
-  "self-check":{valued:["--lang"],plain:[]}
+  "self-check":{valued:["--lang","--boot-seconds"],plain:[]}
  };
 
 /** 💬️ Renders one catalogue message in one language. */
@@ -463,7 +463,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  if(parsed.operation==="bootstrap-archive"||parsed.operation==="bootstrap-settle")return {exitCode:await runBootstrapCommandV1(parsed.operation,parsed.flags.has("--force")?{...values,"--force":"1"}:values,{root:context.root,signal,write:context.write,say,format:formatReplicaBytesV1})};
  if(parsed.operation==="relocate")return relocate(parsed,context,say);
  if(parsed.operation==="self-check"){
-  const root=resolve(import.meta.dirname,"..",".."),checked0=await selfCheckV1(root,signal),state=checked0.ok?await scratchOrSkipV1(()=>dryOpenReplicaV1(context.root)):null,smoke=checked0.ok&&(state===null||state===skippedV1)?await scratchOrSkipV1(()=>smokeBootV1(signal)):null,skipped=[state===skippedV1?"dry-open":"",smoke===skippedV1?"smoke-boot":""].filter(name=>name!==""),failure=typeof state==="string"?`local state cannot be opened: ${state}`:typeof smoke==="string"?`the daemon does not boot: ${smoke}`:null,checked=failure===null?checked0:{...checked0,ok:false,error:failure},report={...checked,...skipped.length===0?{}:{skipped},digest:checked.ok?await codeDigestV1(root).catch(()=>null):null};
+  const root=resolve(import.meta.dirname,"..",".."),checked0=await selfCheckV1(root,signal),state=checked0.ok?await scratchOrSkipV1(()=>dryOpenReplicaV1(context.root)):null,smoke=checked0.ok&&(state===null||state===skippedV1)?await scratchOrSkipV1(()=>smokeBootV1(signal,values["--boot-seconds"]===undefined?undefined:whole("--boot-seconds",values["--boot-seconds"],1,86_400)*1000)):null,skipped=[state===skippedV1?"dry-open":"",smoke===skippedV1?"smoke-boot":""].filter(name=>name!==""),failure=typeof state==="string"?`local state cannot be opened: ${state}`:typeof smoke==="string"?`the daemon does not boot: ${smoke}`:null,checked=failure===null?checked0:{...checked0,ok:false,error:failure},report={...checked,...skipped.length===0?{}:{skipped},digest:checked.ok?await codeDigestV1(root).catch(()=>null):null};
   context.write(JSON.stringify(report));
   if(report.ok)say("selfcheck.ok",{modules:report.modules,schemas:report.schemas,texts:report.texts});else say("selfcheck.failed",{error:report.error??"-"});
   if(report.ok&&skipped.length>0)say("selfcheck.skipped",{checks:skipped.join(", "),temporary:tmpdir()});

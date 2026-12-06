@@ -1,0 +1,16 @@
+{
+  "first": "one.version",
+  "second": "two.version",
+  "original": [
+    "1",
+    "2"
+  ],
+  "replacement": [
+    "3",
+    "4"
+  ],
+  "aliases": {
+    "inside": "two.version",
+    "outside": "../foreign.version"
+  }
+}

@@ -1,0 +1,8 @@
+[
+  {"file":"addresses.json","record":{"advertise":{"enabled":false,"duplicates":["peer"]}},"host":"warning","duplicates":1,"ringsRead":false},
+  {"file":"memory.json","record":{"host":{"totalMegabytes":100,"availableMegabytes":25}},"host":"warning","duplicates":1,"ringsRead":false},
+  {"file":"addresses.json","record":{"advertise":{"enabled":true,"duplicates":[]}},"host":"ok","duplicates":0,"ringsRead":false},
+  {"file":"ready.json","record":{"platform":"macos","ready":false,"state":"waiting","updatedMs":1800000305000},"host":"ok","duplicates":0,"ringsRead":false},
+  {"file":"ready.json","record":{"platform":"linux","ready":false,"state":"waiting","updatedMs":1800000305000},"host":"ok","duplicates":0,"ringsRead":true},
+  {"file":"metrics/t0.ring","remove":true,"host":"ok","duplicates":0,"ringsRead":true}
+]

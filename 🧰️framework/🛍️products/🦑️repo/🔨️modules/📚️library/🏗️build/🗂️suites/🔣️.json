@@ -932,6 +932,19 @@
       ]
     },
     {
+      "id": "build-test-rust",
+      "budgetMs": 300000,
+      "typecheck": "none",
+      "trees": [
+        "🦀️test-rust"
+      ],
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ]
+    },
+    {
       "id": "build-generation-claims",
       "budgetMs": 300000,
       "typecheck": "none",

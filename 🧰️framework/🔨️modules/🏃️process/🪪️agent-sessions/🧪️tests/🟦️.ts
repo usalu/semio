@@ -184,3 +184,21 @@ test("source law: no module outside the tests reads a removed per-tool identity 
  for(const root of roots)if(existsSync(root))walk(root);
  expect(found).toEqual([]);
 });
+
+test("SEMIO_AGENT splits sub-agents of one client session: it names the agent before the client's own session variable, and an empty value is ignored",()=>{
+ resetAgentSessionsV1();const root=registry(),common={registry:root,worktree:"/work/tree",alive:()=>true,ancestry:()=>[]};
+ const parent=currentAgentSessionV1({...common,environment:{CLAUDE_CODE_SESSION_ID:"uuid-1"}});
+ const child=currentAgentSessionV1({...common,environment:{CLAUDE_CODE_SESSION_ID:"uuid-1",SEMIO_AGENT:"sub-3"}});
+ expect(child.agent).toEqual({id:"sub-3",client:"human",origin:"environment"});expect(child.id).not.toBe(parent.id);
+ expect(currentAgentSessionV1({...common,environment:{CLAUDE_CODE_SESSION_ID:"uuid-1",SEMIO_AGENT:""}}).id).toBe(parent.id);
+});
+
+test("an explicit SEMIO_AGENT wins over an inherited SEMIO_AGENT_SESSION, and an inherited address of the same agent is still attached",()=>{
+ resetAgentSessionsV1();const root=registry(),common={registry:root,worktree:"/work/tree",alive:()=>true,ancestry:()=>[]};
+ const parent=currentAgentSessionV1({...common,environment:{CLAUDE_CODE_SESSION_ID:"uuid-1"}}),inherited=agentSessionEnvironmentV1(parent);
+ const child=currentAgentSessionV1({...common,environment:{CLAUDE_CODE_SESSION_ID:"uuid-1",...inherited,SEMIO_AGENT:"sub-3"}});
+ expect(child.agent).toEqual({id:"sub-3",client:"human",origin:"environment"});expect(child.id).not.toBe(parent.id);
+ const again=currentAgentSessionV1({...common,environment:{CLAUDE_CODE_SESSION_ID:"uuid-1",...agentSessionEnvironmentV1(child),SEMIO_AGENT:"sub-3"}});
+ expect(again.id).toBe(child.id);
+ expect(currentAgentSessionV1({...common,environment:{CLAUDE_CODE_SESSION_ID:"uuid-1",...inherited}}).id,"without SEMIO_AGENT the inherited address still wins").toBe(parent.id);
+});

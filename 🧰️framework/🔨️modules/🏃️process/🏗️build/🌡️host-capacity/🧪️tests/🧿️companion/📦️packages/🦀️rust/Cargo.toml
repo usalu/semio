@@ -1,0 +1,31 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-framework-host-capacity-tests"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Companion tests of the host-capacity admission decision"
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "host-capacity-tests"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 1572864
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[[bin]]
+name = "host-capacity-evaluator"
+path = "../../🏭️native-evaluator/🦀️.rs"
+
+[dependencies]
+semio-framework-capacity-decision = { path = "../../../../📏️decision/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

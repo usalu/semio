@@ -1,0 +1,86 @@
+{
+ "cases": [
+  {
+   "name": "signed-arm64",
+   "cpu": 16777228,
+   "commandCount": 1,
+   "commandBytes": 16,
+   "fileBytes": 4096,
+   "signature": {
+    "offset": 2048,
+    "span": 2048,
+    "magic": 4208856256,
+    "length": 512
+   },
+   "defect": null
+  },
+  {
+   "name": "zeroed-arm64-signature",
+   "cpu": 16777228,
+   "commandCount": 1,
+   "commandBytes": 16,
+   "fileBytes": 4096,
+   "signature": {
+    "offset": 2048,
+    "span": 2048,
+    "magic": 0,
+    "length": 0
+   },
+   "defect": "not a signature"
+  },
+  {
+   "name": "blob-longer-than-region",
+   "cpu": 16777228,
+   "commandCount": 1,
+   "commandBytes": 16,
+   "fileBytes": 4096,
+   "signature": {
+    "offset": 2048,
+    "span": 256,
+    "magic": 4208856256,
+    "length": 512
+   },
+   "defect": "exceeds its"
+  },
+  {
+   "name": "signature-beyond-file",
+   "cpu": 16777228,
+   "commandCount": 1,
+   "commandBytes": 16,
+   "fileBytes": 4096,
+   "signature": {
+    "offset": 8192,
+    "span": 256
+   },
+   "defect": "beyond the end"
+  },
+  {
+   "name": "unsigned-arm64",
+   "cpu": 16777228,
+   "commandCount": 0,
+   "commandBytes": 0,
+   "fileBytes": 4096,
+   "signature": null,
+   "defect": "carries no code signature"
+  },
+  {
+   "name": "unsigned-x86_64-runs",
+   "cpu": 16777223,
+   "commandCount": 0,
+   "commandBytes": 0,
+   "fileBytes": 4096,
+   "signature": null,
+   "defect": null
+  },
+  {
+   "name": "not-mach-o-script",
+   "cpu": 16777228,
+   "commandCount": 1,
+   "commandBytes": 16,
+   "fileBytes": 4096,
+   "signature": null,
+   "defect": null,
+   "text": "#!/bin/sh\nexit 0\n"
+  }
+ ]
+}

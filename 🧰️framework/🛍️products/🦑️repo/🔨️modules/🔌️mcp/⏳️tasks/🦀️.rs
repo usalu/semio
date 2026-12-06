@@ -35,7 +35,7 @@ struct TaskState {
     message: String,
     updated: String,
     expires: Option<Instant>,
-    result: Option<TaskOutcome>,
+    result: Option<Result<J, RpcError>>,
     working: bool,
 }
 
@@ -126,7 +126,7 @@ impl TaskEntry {
         state.updated = stamp();
         state.message = status.into();
         state.expires = Some(Instant::now() + Duration::from_millis(self.ttl));
-        state.result = Some(result);
+        state.result = Some(result.map(CallToolResult::into_json));
         self.changed.notify_all();
     }
 
@@ -153,7 +153,7 @@ impl TaskEntry {
             if context.is_cancelled() || reader_closed() { return Err(RpcError::new(CODE_REQUEST_CANCELLED, "request cancelled")); }
             if let Some(result) = &state.result {
                 let result = result.as_ref().map_err(Clone::clone)?;
-                let J::Obj(mut fields) = result.json() else { return Err(RpcError::new(CODE_INTERNAL_ERROR, "invalid task result")); };
+                let J::Obj(mut fields) = result.clone() else { return Err(RpcError::new(CODE_INTERNAL_ERROR, "invalid task result")); };
                 fields.push(("_meta".into(), J::object(vec![(RELATED, Some(J::object(vec![("taskId", Some(J::Str(self.id.clone())))])))])));
                 return Ok(J::Obj(fields));
             }

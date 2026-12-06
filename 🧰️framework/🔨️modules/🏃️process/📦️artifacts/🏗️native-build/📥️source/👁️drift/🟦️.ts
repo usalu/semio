@@ -114,6 +114,16 @@ export function watchCargoSourceDriftV1(inputs:Iterable<CargoAdmittedSourceV1>,a
   return Object.assign(async()=>{close();await Promise.all([reading,scanning]);},{check:(path:string)=>{const input=paths.get(path);if(input){initial.add(path);enqueue(input);}},add:(input:CargoAdmittedSourceV1)=>{if(stopped||paths.has(input.path)||paths.size>=limits.maximumInputs)return;paths.set(input.path,input);roster.push(input);const directory=dirname(input.path),name=basename(input.path).normalize("NFC");let files=directories.get(directory);if(!files&&directories.size<limits.maximumDirectories){directories.set(directory,files=new Map());watchDirectory(directory,files);}files?.set(name,input);initial.add(input.path);enqueue(input);if(!metadataTimer&&!scanning)scheduleMetadata();}});
 }
 
+/** 🔒️ Maps the selected workspace lock only when its regular-file digest is in the authenticated snapshot. */
+export function selectedLiveCargoWorkspaceLockV1(origin:Readonly<{workspace:string}>|undefined,snapshot:string,workspace:string|undefined,resolverLock:boolean,rows:ReadonlyMap<string,string>):CargoAdmittedSourceV1|undefined{
+ if(!origin||!workspace||resolverLock)return;
+ const tail=relative(resolve(snapshot),join(resolve(workspace),"Cargo.lock"));
+ if(!tail||isAbsolute(tail)||tail===".."||tail.startsWith(".."+sep))return;
+ const digest=rows.get(tail.split(sep).join("/"));
+ if(!digest)return;
+ return Object.freeze({path:join(resolve(origin.workspace),tail),digest});
+}
+
 /** 🎯️ Selects only an announced fresh workspace target backed by the admitted snapshot roster. */
 export function announcedLiveCargoSourceV1(origin:Readonly<{workspace:string}>|undefined,snapshot:string,build:string,target:string,admitted:ReadonlyMap<string,string>,rows:ReadonlyMap<string,string>,message:any):CargoAdmittedSourceV1|undefined{
  if(!origin||message.reason!=="compiler-artifact"||message.fresh!==false||typeof message.package_id!=="string"||!message.package_id.startsWith("path+file:")||!Array.isArray(message.target?.kind)||message.target.kind.includes("custom-build")||typeof message.target.src_path!=="string"||!isAbsolute(message.target.src_path)||!Array.isArray(message.filenames)||!message.filenames.every((file:unknown)=>typeof file==="string"))return;

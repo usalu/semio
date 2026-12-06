@@ -5,6 +5,8 @@ use super::*;
 //#region 🧵️GestureOperationJobs
 /// ⏱️ One step owns every unit a whole gesture costs: one per wire page of the largest owner, one for validation, one for dispatch and one for the completion.
 pub(super) const DRAWING_GESTURE_UNITS_PER_STEP: u64 = (DRAWING_GESTURE_RAW_BYTES / semio_framework_action_bus::TOOL_WIRE_PAGE_BYTES) as u64 + 3;
+/// 📜️ The one gesture execution contract both the factory and its proof catalog declare.
+pub(super) const DRAWING_GESTURE_CONTRACT: semio_framework::ToolExecutionContract = semio_framework::ToolExecutionContract::resumable(DRAWING_GESTURE_RAW_BYTES, 32, DRAWING_GESTURE_UNITS_PER_STEP, 16_384, 7_500, 1, 1);
 
 type GestureRequest = semio_plugin::ArtifactOwnedToolJobRequest<semio_plugin::EditorApp<DrawingPlayApp>>;
 
@@ -324,7 +326,7 @@ impl semio_framework::ToolJobFactory for DrawingGestureOperationJobFactory {
     }
 
     fn execution_contract(&self) -> semio_framework::ToolExecutionContract {
-        semio_framework::ToolExecutionContract::resumable(DRAWING_GESTURE_RAW_BYTES, 32, DRAWING_GESTURE_UNITS_PER_STEP, 16_384, 7_500, 1, 1)
+        DRAWING_GESTURE_CONTRACT
     }
 
     semio_plugin::retained_command::typed_tool_job_factory_admission!(|operation, payload| Ok::<_, String>(DrawingGestureOperationJob::new(payload)));

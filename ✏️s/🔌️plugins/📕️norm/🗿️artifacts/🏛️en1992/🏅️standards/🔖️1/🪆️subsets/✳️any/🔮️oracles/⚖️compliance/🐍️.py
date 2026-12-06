@@ -293,6 +293,10 @@ def torsion_limits(case):
     return t, ak, uk, f, t_max, 2.0 * ak * t * fctd(annex, n["fck"])
 
 
+def t01(case):
+    return {"tef": torsion_geometry(case["num"])[0] * 1e-3}
+
+
 def t02(case):
     n, annex = case["num"], case["annex"]
     t, ak, uk, f, t_max, t_c = torsion_limits(case)
@@ -646,7 +650,7 @@ def dt14(case):
     return values
 
 
-HANDLERS = {"T-02": t02, "T-04": t04, "A-10": a10, "S-03": s03, "B-03": b03, "A-15": a15, "S-11": sc_s11, "AF-01": af01, "AJ-03": aj03, "T-05": t05, "AK-01": ak01, "AL-01": al01, "M-05": m05, "S-04": s04, "S-06": s06, "A-01": a01, "A-02": a02, "M-11": a02, "B-02": b02, "V-02": v02, "V-03": v03, "P-03": p03, "SL-06": sl06, "SL-07": sl07, "FA-03": fa03, "PA-01": pa01, "PR-04": pr04, "F-04": f04, "ST-04": st04, "ST-01": st01, "ST-03": st03, "SG-01": sg01, "SG-02": sg02, "R-04": r04, "B-07": b07, "DT-09": dt09, "PR-05": pr05, "M-02": m02, "M-08": m08, "B-01": b01, "A-16": a16, "DT-14": dt14}
+HANDLERS = {"T-01": t01, "T-02": t02, "T-04": t04, "A-10": a10, "S-03": s03, "B-03": b03, "A-15": a15, "S-11": sc_s11, "AF-01": af01, "AJ-03": aj03, "T-05": t05, "AK-01": ak01, "AL-01": al01, "M-05": m05, "S-04": s04, "S-06": s06, "A-01": a01, "A-02": a02, "M-11": a02, "B-02": b02, "V-02": v02, "V-03": v03, "P-03": p03, "SL-06": sl06, "SL-07": sl07, "FA-03": fa03, "PA-01": pa01, "PR-04": pr04, "F-04": f04, "ST-04": st04, "ST-01": st01, "ST-03": st03, "SG-01": sg01, "SG-02": sg02, "R-04": r04, "B-07": b07, "DT-09": dt09, "PR-05": pr05, "M-02": m02, "M-08": m08, "B-01": b01, "A-16": a16, "DT-14": dt14}
 
 
 def load_clause_forms():

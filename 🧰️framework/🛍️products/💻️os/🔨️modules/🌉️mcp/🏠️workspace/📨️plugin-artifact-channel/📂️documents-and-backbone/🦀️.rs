@@ -57,6 +57,7 @@ impl PluginArtifactChannel {
             session_documents: HashMap::new(),
             backbone_egress: Vec::new(),
             backbone_bindings: std::collections::BTreeSet::new(),
+            extension_actors: None,
         }
     }
 

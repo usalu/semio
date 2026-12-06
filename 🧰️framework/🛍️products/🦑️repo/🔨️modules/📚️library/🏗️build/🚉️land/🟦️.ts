@@ -259,20 +259,44 @@ export const landMergeGitV1:LandMergeV1=(base,ours,theirs)=>{
  }finally{rmSync(directory,{recursive:true,force:true});}
 };
 
-/** 🔁️ Rebases stale writes onto the live version by a three-way merge of (their base, our staged content, the live content); what merges cleanly gets the live hash as its new base, the rest stays a problem. */
-export function landRebaseV1(root:string,directory:string,changeset:LandChangesetV1,problems:readonly LandBaseProblemV1[],merge:LandMergeV1=landMergeGitV1):Readonly<{changeset:LandChangesetV1;merged:readonly string[];remaining:readonly LandBaseProblemV1[];unavailable:boolean}>{
- const entries=new Map(changeset.entries.map(entry=>[entry.path,entry])),bytes=new Map(changeset.bytes),merged:string[]=[],remaining:LandBaseProblemV1[]=[];
+/** 🔎️ Where a three-way merge conflicts: the first conflicting hunk (1-based line of its opening marker, and how many staged and live lines it holds) and how many hunks conflict. */
+export type LandHunkV1=Readonly<{line:number;staged:number;live:number;count:number}>;
+
+/** 🔎️ Names the first conflicting hunk of merged text that carries conflict markers. */
+export function landHunkV1(merged:Uint8Array):LandHunkV1{
+ const lines=new TextDecoder().decode(merged).split("\n");
+ let line=0,staged=0,live=0,count=0,side:0|1|2=0;
+ lines.forEach((text,index)=>{
+  if(text.startsWith("<<<<<<<")){count++;side=1;if(count===1)line=index+1;}
+  else if(side===1&&text.startsWith("=======")){side=2;}
+  else if(side===2&&text.startsWith(">>>>>>>")){side=0;}
+  else if(count===1&&side===1)staged++;
+  else if(count===1&&side===2)live++;
+ });
+ return {line,staged,live,count};
+}
+
+/** 🟰️ Drops every new file whose live bytes are the staged bytes: it is already on the live tree, so it is neither applied nor refused (a chain stacked on a predecessor that just landed). */
+export function landPresentV1(changeset:LandChangesetV1,problems:readonly LandBaseProblemV1[]):Readonly<{changeset:LandChangesetV1;present:readonly string[];remaining:readonly LandBaseProblemV1[]}>{
+ const entries=new Map(changeset.entries.map(entry=>[entry.path,entry])),same=problems.filter(problem=>problem.kind==="exists"&&entries.get(problem.path)?.op==="write"&&problem.live===entries.get(problem.path)!.after),bytes=new Map(changeset.bytes);
+ for(const problem of same){entries.delete(problem.path);bytes.delete(problem.path);}
+ return {changeset:Object.freeze({stage:changeset.stage,entries:Object.freeze([...entries.values()]),bytes}),present:same.map(problem=>problem.path),remaining:problems.filter(problem=>!same.includes(problem))};
+}
+
+/** 🔁️ Rebases moved writes onto the live version by a three-way merge of (their base, our staged content, the live content); a new file of a chain (the stage names predecessors in `after`) that differs from the live file merges against an empty base; what merges cleanly gets the live hash as its new base, the rest stays a problem and a conflict names its first hunk. */
+export function landRebaseV1(root:string,directory:string,changeset:LandChangesetV1,problems:readonly LandBaseProblemV1[],merge:LandMergeV1=landMergeGitV1):Readonly<{changeset:LandChangesetV1;merged:readonly string[];remaining:readonly LandBaseProblemV1[];unavailable:boolean;hunks:ReadonlyMap<string,LandHunkV1>}>{
+ const entries=new Map(changeset.entries.map(entry=>[entry.path,entry])),bytes=new Map(changeset.bytes),merged:string[]=[],remaining:LandBaseProblemV1[]=[],hunks=new Map<string,LandHunkV1>(),chained=(changeset.stage.after??[]).length>0;
  let unavailable=false;
  for(const problem of problems){
-  const entry=entries.get(problem.path)!;
-  if(problem.kind!=="stale"||entry.op!=="write"||entry.base===null||problem.live===null||!existsSync(join(directory,"base",entry.base))){remaining.push(problem);continue;}
-  const result=merge(readFileSync(join(directory,"base",entry.base)),bytes.get(entry.path)!,readFileSync(resolve(root,entry.path)));
+  const entry=entries.get(problem.path)!,fresh=problem.kind==="exists"&&chained,known=entry.base!==null&&existsSync(join(directory,"base",entry.base));
+  if(!(problem.kind==="stale"||fresh)||entry.op!=="write"||problem.live===null||!(fresh||known)){remaining.push(problem);continue;}
+  const result=merge(fresh?new Uint8Array():readFileSync(join(directory,"base",entry.base!)),bytes.get(entry.path)!,readFileSync(resolve(root,entry.path)));
   if(result===undefined){unavailable=true;remaining.push(problem);continue;}
-  if(result.conflicts>0){remaining.push(problem);continue;}
+  if(result.conflicts>0){remaining.push(problem);hunks.set(problem.path,landHunkV1(result.merged));continue;}
   const after=landHashV1(result.merged);
   entries.set(entry.path,{...entry,base:problem.live,after});bytes.set(entry.path,result.merged);merged.push(entry.path);
  }
- return {changeset:Object.freeze({stage:changeset.stage,entries:Object.freeze([...entries.values()]),bytes}),merged,remaining,unavailable};
+ return {changeset:Object.freeze({stage:changeset.stage,entries:Object.freeze([...entries.values()]),bytes}),merged,remaining,unavailable,hunks};
 }
 
 /** 🧮️ The order the files are renamed in: new files first (nothing imports them yet), then rewritten files with every imported file before its importer, deletions last (their importers were rewritten before). */

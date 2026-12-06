@@ -1,4 +1,5 @@
-import {buildOrchestrationSourceIdentityV1,buildOrchestrationDelegatesV1,buildOrchestrationContextV1,requireBuildOrchestrationContextV1,projectBuildOrchestrationCapabilitiesV1} from "../../../../🏗️build/📥️caller/📤️orchestration/🟨️.mjs";
+import {buildOrchestrationSourceIdentityV1,buildOrchestrationDelegatesV1,buildOrchestrationContextV1,requireBuildOrchestrationContextV1,buildOrchestrationGraphIdentityV1,projectBuildOrchestrationCapabilitiesV1} from "../../../../🏗️build/📥️caller/📤️orchestration/🟨️.mjs";
+import {observeImplementationDriftV1} from "../../../../🏗️build/🧭️implementation-drift/🟨️.mjs";
 import {dirname,resolve} from "node:path";
 import {createRequire} from "node:module";
 import {readFileSync} from "node:fs";
@@ -14,6 +15,7 @@ import {readPrivateNxBuildGraphV1} from "../📌️graph-pin/🟨️.mjs";
 import {nxBuildDependencySourceIdentityV1} from "../🔏️implementation/🟨️.mjs";
 import {issueStoreReceiptV1,settleStoreReceiptV1} from "../../../../🏗️build/🧾️store-receipt/🟨️.mjs";
 import {finishNxTaskV1} from "../../../../🏗️build/🌐️remote-cache/🧶️nx/🏁️task-finish/🟦️.ts";
+import {surfaceOwnerFailureV1,watchDescendantsV1} from "./🧯️surface/🟨️.mjs";
 import {frozenOriginOfV1,sameWorkspaceCheckoutV1} from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
 
 /** 🧾️ Starts a task that declares a store receipt and names its private pending receipt to the handler. */
@@ -21,7 +23,7 @@ function storeReceiptDeclarationV1(context){const project=context.projectsConfig
 
 const taskAuthority=(captured=false)=>createHash('sha256').update(JSON.stringify([buildOrchestrationSourceIdentityV1(),...taskAuthorityPaths.map((path,index)=>createHash('sha256').update(captured?taskAuthorityBytes[index]:readFileSync(path)).digest('hex'))])).digest('hex'),loadedTaskAuthority=taskAuthority(true);
 /** 🔏️ Refuses executor code or delegation contracts changed after actual module evaluation. */
-export function nxTaskArgumentsSourceIdentityV1(){if(taskAuthority()!==loadedTaskAuthority)throw Error('Loaded private Nx task Source changed');return loadedTaskAuthority;}
+export function nxTaskArgumentsSourceIdentityV1(){return observeImplementationDriftV1("task",loadedTaskAuthority,taskAuthority);}
 
 /** 🐚️ Retains Nx process lifecycle while Bun's portable shell receives exact literal arguments. */
 export async function executeLiteralBuildArgumentsV1(options,context,delegate){
@@ -44,7 +46,8 @@ export async function executeLiteralBuildArgumentsV1(options,context,delegate){
  const declaration=storeReceiptDeclarationV1(context),issued=issueStoreReceiptV1(declaration),startedAtMs=Date.now();
  const plan={...options,...(ready===undefined?{}:{readyWhen:readinessMarker}),args:undefined,__unparsed__:[],forwardAllArgs:false,env:{...process.env,...options.env,SEMIO_BUILD_TOOL:"nx",SEMIO_WORKSPACE_ROOT:context.root,SEMIO_TASK_PROJECT:context.projectName,SEMIO_TASK_TARGET:context.targetName,...issued,...(context.configurationName?{SEMIO_TASK_CONFIGURATION:context.configurationName}:{}),SEMIO_NX_COMMAND_DIRECTORY:directory,SEMIO_NX_COMMAND_RUNNER:fileURLToPath(new URL("./📜️script.ts",import.meta.url)),...(orchestration?{SEMIO_SCRIPT_PROCESS_INVOCATION:JSON.stringify(orchestration),SEMIO_SCRIPT_CAPABILITIES:undefined}:{})}};
  if(options.command!==undefined)plan.command=await wrap(options.command);else{plan.commands=[];for(const command of options.commands)plan.commands.push(await wrap(command));}
- let result;try{result=await delegate(plan,context);}catch(error){await settleStoreReceiptV1(declaration,issued,{succeeded:false,startedAtMs}).catch(()=>undefined);await finishNxTaskV1(context,false);throw error;}
+ const watcher=watchDescendantsV1();let result;try{result=await delegate(plan,context);}catch(error){await surfaceOwnerFailureV1(context,{error,watcher});await settleStoreReceiptV1(declaration,issued,{succeeded:false,startedAtMs}).catch(settle=>surfaceOwnerFailureV1(context,{error:settle,watcher}));await finishNxTaskV1(context,false);throw error;}
+ if(result?.success===false)await surfaceOwnerFailureV1(context,{result,watcher});else watcher.stop();
  await settleStoreReceiptV1(declaration,issued,{succeeded:result?.success!==false,startedAtMs});
  await finishNxTaskV1(context,result?.success!==false);
  return result;
@@ -104,7 +107,7 @@ export async function issueNxBuildOrchestrationV1(options,context,environment,no
  const portable=await readPrivateNxBuildGraphV1(context.root,environment,()=>{nxTaskArgumentsSourceIdentityV1();nxBuildDependencySourceIdentityV1();}),selection={project:context.projectName,target:context.targetName,...(context.configurationName?{configuration:context.configurationName}:{})},bound=buildOrchestrationContextV1(portable.projects,selection);
  if(!bound||JSON.stringify(declaration)!==JSON.stringify(portable.projects[selection.project]?.targets?.[selection.target]?.metadata?.semio?.execution))throw Error("Immutable orchestration task declaration changed");
  const current=buildOrchestrationContextV1(context.projectsConfigurations.projects,{project:selection.project,target:selection.target});requireBuildOrchestrationContextV1(portable.projects,{...current,task:selection});
- if(original.deadlineEpochMilliseconds!==null&&original.deadlineEpochMilliseconds<=Date.now())throw Error("Original orchestration deadline exhausted");const capabilities=projectBuildOrchestrationCapabilitiesV1(original,context.root,"nx",bound,Date.now());return {...original,capabilities};
+ if(original.deadlineEpochMilliseconds!==null&&original.deadlineEpochMilliseconds<=Date.now())throw Error("Original orchestration deadline exhausted");const capabilities=projectBuildOrchestrationCapabilitiesV1(original,context.root,"nx",bound,Date.now(),buildOrchestrationGraphIdentityV1(portable,environment.SEMIO_BUILD_GRAPH_PATH,environment.SEMIO_BUILD_GRAPH_DIGEST));return {...original,capabilities};
 }
 
 /** 🎯️ Keeps Nx process handling while its static owner command receives no dynamic shell interpolation. */
@@ -118,7 +121,8 @@ export async function executeOwnerArgumentsV1(options,context,delegate){
  if(options.nativeOwnerCommand!==undefined){environment.SEMIO_SCRIPT_PROCESS_INVOCATION=JSON.stringify(await issueNativeOwnerInvocationV1(options,context,environment,Date.now()));delete environment.SEMIO_SCRIPT_CAPABILITIES;}
  else if(/ native owner-command /u.test(options.command))throw Error("Original discovered native request required");
  const plan={...options,args:undefined,__unparsed__:[],forwardAllArgs:false,env:{...environment,[key]:encodeOwnerArgumentsV1(arguments_)}};
- let result;try{result=await delegate(plan,context);}catch(error){await settleStoreReceiptV1(declaration,issued,{succeeded:false,startedAtMs}).catch(()=>undefined);await finishNxTaskV1(context,false);throw error;}
+ const watcher=watchDescendantsV1();let result;try{result=await delegate(plan,context);}catch(error){await surfaceOwnerFailureV1(context,{error,watcher});await settleStoreReceiptV1(declaration,issued,{succeeded:false,startedAtMs}).catch(settle=>surfaceOwnerFailureV1(context,{error:settle,watcher}));await finishNxTaskV1(context,false);throw error;}
+ if(result?.success===false)await surfaceOwnerFailureV1(context,{result,watcher});else watcher.stop();
  await settleStoreReceiptV1(declaration,issued,{succeeded:result?.success!==false,startedAtMs});
  await finishNxTaskV1(context,result?.success!==false);
  return result;

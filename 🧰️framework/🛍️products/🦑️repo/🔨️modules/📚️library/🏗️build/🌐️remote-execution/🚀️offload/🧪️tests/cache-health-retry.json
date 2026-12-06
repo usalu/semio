@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "busy-then-healthy",
+      "responses": [
+        503,
+        200
+      ],
+      "retryAfter": "1",
+      "deadlineMs": 1800,
+      "abortMs": null,
+      "expected": "healthy",
+      "requests": 2
+    },
+    {
+      "id": "hint-exceeds-deadline",
+      "responses": [
+        503,
+        200
+      ],
+      "retryAfter": "1",
+      "deadlineMs": 100,
+      "abortMs": null,
+      "expected": "http",
+      "requests": 1
+    },
+    {
+      "id": "abort-during-delay",
+      "responses": [
+        503,
+        200
+      ],
+      "retryAfter": "1",
+      "deadlineMs": 1800,
+      "abortMs": 50,
+      "expected": "cancelled",
+      "requests": 1
+    }
+  ]
+}

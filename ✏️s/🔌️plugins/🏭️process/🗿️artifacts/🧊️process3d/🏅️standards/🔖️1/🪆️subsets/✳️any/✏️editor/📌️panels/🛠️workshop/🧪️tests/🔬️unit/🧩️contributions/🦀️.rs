@@ -56,7 +56,7 @@ fn shipped_extension_descriptors_deliver_installable_machines() {
             let admission = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args.clone()), None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close));
             let outcome = match admission {
                 Err(fault) => format!("{fault:?}"),
-                Ok(admitted) => match ::semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())) {
+                Ok(admitted) => match ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())) {
                     Err(fault) => format!("{fault:?}"),
                     Ok(result) => {
                         let settled = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()));

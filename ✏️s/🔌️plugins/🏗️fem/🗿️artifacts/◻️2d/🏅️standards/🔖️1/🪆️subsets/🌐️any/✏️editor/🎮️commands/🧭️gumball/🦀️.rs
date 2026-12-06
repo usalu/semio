@@ -32,6 +32,11 @@ use semio_framework_value_derive::ToValue;
 
 type Fem2dSnapshot = semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshot;
 
+/// 🫥️ The refusal of a one-shot transform that names no node or region of the document and finds nothing selected: it would move nothing, so it says so by name instead of settling silently. Shared by the FEM 2D and 3D gumball verbs.
+pub fn empty_selection_fault() -> Fault {
+    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("fem.gumball.empty-selection"), "the transform names no node or region of the model and nothing is selected")
+}
+
 /// 🪟️ The dirty scope a gumball dispatch declares: both canvas windows paint the gesture or its commit.
 fn fem2d_gumball_scope() -> UiDirtyScope {
     UiDirtyScope::Partial {
@@ -63,6 +68,9 @@ pub fn gumball_step(
 ) -> Result<ArtifactCommandWorkStep<EditorApp<Fem2dPlayApp>>, Fault> {
     let phase = GesturePhase::parse(phase, reason).ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("fem.gumball.phase-unknown"), "unknown gumball phase or abort reason"))?;
     let tick = fem2d_gumball_tick(snapshot, if ids.is_empty() { selected } else { ids }, motion);
+    if tick.is_none() && matches!(phase, GesturePhase::Once) {
+        return Err(empty_selection_fault());
+    }
     let window = context.and_then(|context| context.view_state.as_deref()).and_then(|view| view.window_id.clone()).unwrap_or_default();
     let transient = context.map(|context| context.transient.as_ref().clone()).unwrap_or_default();
     let base_revision: String = operation.canonical_base_revision.iter().map(|byte| format!("{byte:02x}")).collect();
@@ -86,6 +94,9 @@ fn gumball_once(verb: &str, motion: Fem2dGumballMotion, ids: &[String], phase: O
     }
     let seed = doc.operation_optional().map(|operation| operation.authoring_seed.clone()).unwrap_or_default();
     let tick = fem2d_gumball_tick(doc.snapshot, ids, motion);
+    if tick.is_none() {
+        return Err(empty_selection_fault());
+    }
     let drive = fem_gumball_drive::<Fem2dGumballTool>(&Default::default(), "", verb, GesturePhase::Once, tick, &seed, "")?;
     Ok(match drive.committed {
         Some((reference, mutations)) if !seed.is_empty() => Emit { ui_scope: fem2d_gumball_scope(), ..Emit::commit_transaction(reference, mutations) },
@@ -197,6 +208,7 @@ pub fn fem_fault_notices() -> &'static [(&'static str, semio_ui_locale::Localize
         let notice = semio_ui_locale::LocalizedLabel::native;
         vec![
             ("fem.gumball.phase-unknown", notice("The transform step is not known.", "Der Transformationsschritt ist unbekannt.")),
+            ("fem.gumball.empty-selection", notice("Select nodes first, or name the nodes to transform.", "Zuerst Knoten auswählen oder die zu transformierenden Knoten nennen.")),
             ("fem.gumball.transient-context-required", notice("Dragging the gumball needs an open FEM window.", "Das Ziehen des Gumballs braucht ein geöffnetes FEM-Fenster.")),
             ("fem.gumball-flag.window-context-required", notice("Gumball handles can only be toggled in an open FEM window.", "Gumball-Griffe lassen sich nur in einem geöffneten FEM-Fenster umschalten.")),
             ("fem.gumball-flag.window-required", notice("Focus a model window to toggle gumball handles.", "Ein Modellfenster fokussieren, um Gumball-Griffe umzuschalten.")),

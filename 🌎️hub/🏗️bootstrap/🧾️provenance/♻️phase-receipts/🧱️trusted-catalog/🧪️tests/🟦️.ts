@@ -13,7 +13,7 @@ const COMMON = { recipe: "release/model", lockfileSha256: sha("lock"), toolchain
 type Fixture = { packages: { pluginId: string; dependencies: string[] }[]; scenarios: { name: string; changed: string[]; rebuilt: string[] }[]; crashAfter: string[] };
 
 /** 🧪️ One world: a stage root with real files, a disk phase store and the log of everything that ran. */
-function world(fixture: Fixture, base: string, options: { changed?: readonly string[]; crashAt?: string } = {}) {
+function world(fixture: Fixture, base: string, options: { changed?: readonly string[]; crashAt?: string; hostSha256?: string } = {}) {
   const stage = join(base, "stage"), calls: string[] = [];
   const packages: CatalogPackagePhaseV1[] = fixture.packages.map(({ pluginId, dependencies }) => {
     const input = sha(options.changed?.includes(pluginId) ? `edited-${pluginId}` : `source-${pluginId}`);
@@ -27,7 +27,7 @@ function world(fixture: Fixture, base: string, options: { changed?: readonly str
     };
     return { pluginId, dependencies, inputHashes: [input], features: [], run: state, verify: async row => verifyCatalogPackageFilesV1(stage, row) };
   });
-  return { stage, calls, declarations: catalogPhaseDeclarationsV1(COMMON, packages), store: () => diskPhaseStoreV1(join(base, "receipts")) };
+  return { stage, calls, declarations: catalogPhaseDeclarationsV1(COMMON, packages, options.hostSha256 ?? sha("host-a")), store: () => diskPhaseStoreV1(join(base, "receipts")) };
 }
 
 const hub = (calls: string[]): PhaseDeclarationV1[] => [{ phase: CATALOG_HUB_PHASE_V1, needs: [], inputHashes: [sha("hub-source")], features: [], ...COMMON, target: "host", run: async () => { calls.push("hub"); return new TextEncoder().encode("hub-build"); } }];
@@ -76,8 +76,17 @@ export async function createTrustedCatalogResumeTests() {
       assert.deepEqual(edited.calls, scenario.rebuilt, scenario.name);
     }
 
+    const hostDir = fresh(), firstHost = world(fixture, hostDir, { hostSha256: sha("host-a") });
+    await runResumablePhasesV1(firstHost.store(), generation, firstHost.declarations, async () => {});
+    const sameHost = world(fixture, hostDir, { hostSha256: sha("host-a") });
+    await runResumablePhasesV1(sameHost.store(), generation, sameHost.declarations, async () => {});
+    assert.deepEqual(sameHost.calls, []);
+    const otherHost = world(fixture, hostDir, { hostSha256: sha("host-b") });
+    await runResumablePhasesV1(otherHost.store(), generation, otherHost.declarations, async () => {});
+    assert.deepEqual(otherHost.calls, names);
+
     const reversed = fixture.packages.slice().reverse().map(row => ({ pluginId: row.pluginId, dependencies: row.dependencies, inputHashes: [], features: [], run: async () => { throw new Error("never"); }, verify: async () => null }));
-    assert.throws(() => catalogPhaseDeclarationsV1(COMMON, reversed), /before a dependency/u);
+    assert.throws(() => catalogPhaseDeclarationsV1(COMMON, reversed, sha("host-a")), /before a dependency/u);
   } finally { for (const dir of temporary) rmSync(dir, { recursive: true, force: true }); }
   console.log("trusted-catalog-resume-tests: ok");
 }

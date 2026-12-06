@@ -12,7 +12,7 @@
             })
             .expect("a reserved route admits its spawn-job");
         let mut scope = semio_plugin_testing_laws::artifact_app_laws::OriginalFixtureScope::admit();
-        let output = semio_plugin_reactor_jobs::reserved::drive_framework_reserved_registry_job(job, input, scope.cx());
+        let output = Ok(semio_plugin_reactor_jobs::reserved::drive_framework_reserved_registry_job(job, input, scope.cx(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_next_host_turn).expect("reserved registry job output").0);
         drop(scope);
         (job, output)
     }
@@ -45,7 +45,7 @@
             register_test_child(&mut app, child).await;
             app.dispatch_typed(TestCommand::CompositeEdit { slot: "slot".into(), child_id: child.into(), child_value: 7 }, &meta(), &mut identity,cx).await.expect("composite edit");
         }
-        let admitted = PluginApp::handle_action(&mut *app, "commitCheckpoint", Some(dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("admit checkpoint");
+        let admitted = artifact_app_laws::dispatch_fixture_action(&mut *app, "commitCheckpoint", Some(dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("admit checkpoint");
         let (job, output) = finish_reserved_spawn_job(&admitted).await;
         assert!(PluginApp::admit_reserved_spawned_job(&mut *app, job, output).expect("JobCompleted queues the commit"));
         assert!(PluginApp::has_runnable_typed_operations(&*app), "a queued commit keeps the actor's turn armed");
@@ -98,7 +98,7 @@
             register_test_child(&mut app, child).await;
             app.dispatch_typed(TestCommand::CompositeEdit { slot: "slot".into(), child_id: child.into(), child_value: 7 }, &meta(), &mut identity,cx).await.expect("composite edit");
         }
-        let admitted = PluginApp::handle_action(&mut *app, "commitCheckpoint", Some(dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("admit checkpoint");
+        let admitted = artifact_app_laws::dispatch_fixture_action(&mut *app, "commitCheckpoint", Some(dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("admit checkpoint");
         let (job, output) = finish_reserved_spawn_job(&admitted).await;
         assert!(PluginApp::admit_reserved_spawned_job(&mut *app, job, output).expect("JobCompleted queues the commit"));
         continuation_unit_is_ready_on_first_poll(&mut app,&mut publication_caller,mounted_policy.maintenance);
@@ -205,7 +205,7 @@
             let mut app = contract_composed_app(policy, &mut identity).await;
             register_test_child(&mut app, "child-1").await;
             app.dispatch_typed(TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: 7 }, &meta(), &mut identity, cx).await.expect("edit");
-            let admitted = PluginApp::handle_action(&mut *app, "commitCheckpoint", Some(dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("checkpoint admission");
+            let admitted = artifact_app_laws::dispatch_fixture_action(&mut *app, "commitCheckpoint", Some(dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("checkpoint admission");
             let (job, output) = finish_reserved_spawn_job(&admitted).await;
             assert!(PluginApp::admit_reserved_spawned_job(&mut *app, job, output).expect("queue checkpoint"));
             for _ in 0..128 {

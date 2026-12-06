@@ -10,6 +10,7 @@ import {setTimeout as sleep} from "node:timers/promises";
 import {estimateHostRatioV1,evaluateHostCapacityV1,hostFloorMegabytesV1,rampHostRequestV1,readHostCapacityPolicyV1,scaleHostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../🔣️policy.json" with {type:"json"};
 import catalog from "../../⚙️operations/🔣️catalog.json" with {type:"json"};
+import admissionRows from "../🛂️admission/🔣️.json" with {type:"json"};
 import {leasePriorityClassV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1,buildCapacityAskV1,buildCapacityDeferredV1,createCapacityControlV1,grantedBuildArgumentsV1,withBuildCapacityV1} from "../🟦️.ts";
 import {hostCapacityNotAdmittedV1,newHostCapacityIdV1,sizeHostRequestV1,withHostCapacityV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
@@ -30,6 +31,7 @@ test("The authored host capacity policy is schema-valid and covers exactly the g
  expect(BUILD_HOST_CAPACITY_POLICY_V1).toEqual(readHostCapacityPolicyV1(buildPolicy.hostCapacity));
  const names=new Set(catalog.operations.map(row=>row.name));
  const toolOperations=new Set([...JSON.stringify(toolRegistry).matchAll(/"operation":\s*"([^"]+)"/gu)].map(match=>match[1]!));
+ for(const row of admissionRows.rows)toolOperations.add(row.operation);
  for(const row of BUILD_HOST_CAPACITY_POLICY_V1.operations)expect(names.has(row.name)||row.name==="command"||toolOperations.has(row.name),row.name).toBe(true);
  for(const light of ["tools","reset","cache","preflight","capacity"])expect(BUILD_HOST_CAPACITY_POLICY_V1.operations.some(row=>row.name===light),light).toBe(false);
  for(const heavy of ["run","run-many","affected","exec","watch","cargo","show","graph","dependencies"])expect(BUILD_HOST_CAPACITY_POLICY_V1.operations.some(row=>row.name===heavy),heavy).toBe(true);
@@ -44,7 +46,7 @@ test("A grant rewrites the parallelism option and never touches what follows the
 });
 
 test("a detached cache collector keeps a batch grant even on an interactive host",async()=>{
- const environment={LANG:"en_US.UTF-8",SEMIO_LEASE_PRIORITY:"interactive"},mock=spyOn(diskAdmission,"admitBuildDiskV1").mockResolvedValue(undefined);
+ const environment={LANG:"en_US.UTF-8",SEMIO_LEASE_PRIORITY:"interactive"},mock=spyOn(diskAdmission,"admitBuildDiskV1").mockResolvedValue(async()=>undefined);
  using db=new Database(":memory:");
  try{
   for(const background of [false,true]){
@@ -251,6 +253,7 @@ test("Measured demand closes the loop: runs report their peak, the class learns 
  expect(reserved[0]).toBe(1536+4096);
  expect(reserved.at(-1)!).toBeLessThan(reserved[0]!/2);
  expect(reserved.at(-1)!).toBeGreaterThanOrEqual(learning.estimates.minimumMegabytes);
+ expect(reserved.at(-1)!).toBeGreaterThanOrEqual(learning.estimates.nestedPlanFloorMegabytes!);
  expect(new Set(envelopes)).toEqual(new Set([4096]));
 
  expect(lines.some(line=>/^\[capacity\] run: sized at \d+% of the default from \d+ earlier run\(s\) of its class$/u.test(line))).toBe(true);

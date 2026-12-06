@@ -56,7 +56,7 @@ export function cpuPercentV1(previous: Readonly<{ idle: number; total: number }>
 /** 🧠️ Parses fixed platform memory counter DATA without executing platform commands; the host capacity sampler owns the parsing. */
 export function parseMemoryCountersV1(platform:"darwin"|"linux",first:string,second:string):Readonly<{availableBytes:number|null;swapUsedBytes:number|null;swappedOutBytes:number|null}>{
  if(Buffer.byteLength(first)>TELEMETRY_POLICY_V1.maximumOutputBytes||Buffer.byteLength(second)>TELEMETRY_POLICY_V1.maximumOutputBytes)throw Error("Bounded telemetry counter bytes required");
- const counters=platform==="darwin"?parseDarwinCountersV1(first,second,""):parseLinuxCountersV1(first,second,null,null,null);
+ const counters=platform==="darwin"?parseDarwinCountersV1(first,second,""):parseLinuxCountersV1(first,second,null,{limit:null,room:null});
  return Object.freeze({availableBytes:counters.availableBytes,swapUsedBytes:counters.swapUsedBytes,swappedOutBytes:counters.swappedOutBytes});
 }
 /** 🐘️ Reads finite platform counters beneath the actual carried sample phase. */

@@ -1,4 +1,4 @@
-import argparse,hashlib,json,posixpath,sys
+import argparse,hashlib,json,posixpath,re,sys
 
 def option(argv):
     boundary=argv.index("--") if "--" in argv else len(argv)
@@ -32,10 +32,28 @@ def outputs(root,values):
 def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
+def expression(table,family):
+    parts=re.split(r"(\{\w+\})",family["name"])
+    return re.compile(r"\A"+"".join("(?P<%s>%s)"%(part[1:-1],table["variables"][part[1:-1]]) if re.fullmatch(r"\{\w+\}",part) else re.escape(part) for part in parts)+r"\Z")
+
+def generated(table,case):
+    if case.get("declared"):
+        return None
+    for family in table["families"]:
+        match=expression(table,family).search(case["target"]) if family["owner"]==case["owner"] else None
+        if match:
+            return [sub(output,match.groupdict()) for output in family["outputs"]]
+    return None
+
+def sub(output,values):
+    return re.sub(r"\{(\w+)\}",lambda found:values.get(found.group(1),found.group(0)),output)
+
 fixture=json.load(open(sys.argv[1],encoding="utf-8"))
+families=json.load(open(sys.argv[2],encoding="utf-8"))
 publication=fixture["publication"]
 print(json.dumps({
     "options":[option(case["argv"]) for case in fixture["options"]],
     "outputs":[outputs(case["owner"]["root"],case["target"].get("outputs",[])) if case.get("expect") else None for case in fixture["plans"]],
+    "generated":[generated(families,case) for case in fixture["generated"]],
     "hashes":{path:digest(text) for path,text in publication["afterLive"].items()},
 },ensure_ascii=True))

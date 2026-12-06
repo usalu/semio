@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "query": "alpha",
+      "bundles": [
+        "infinite/alpha",
+        "infinite/beta"
+      ]
+    },
+    {
+      "query": "alphx",
+      "bundles": [
+        "infinite/alpha",
+        "infinite/beta"
+      ]
+    },
+    {
+      "query": "zzzzzzzz",
+      "bundles": []
+    }
+  ]
+}

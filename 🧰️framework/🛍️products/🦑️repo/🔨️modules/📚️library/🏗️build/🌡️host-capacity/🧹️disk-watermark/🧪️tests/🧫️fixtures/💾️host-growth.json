@@ -1,0 +1,10 @@
+[
+ {"name":"fixed image: its free space takes no host byte","input":{"needBytes":4294967296,"hardBytes":18253611008,"emergencyBytes":4294967296,"image":{"id":"rust","capacityBytes":59055800320,"freeBytes":32212254720,"allocatedBytes":59055800320}},"expected":{"growth":0,"required":4294967296}},
+ {"name":"sparse image with spare blocks absorbs the need","input":{"needBytes":4294967296,"hardBytes":18253611008,"emergencyBytes":4294967296,"image":{"id":"rust","capacityBytes":59055800320,"freeBytes":32212254720,"allocatedBytes":42949672960}},"expected":{"growth":0,"required":4294967296}},
+ {"name":"sparse image without spare blocks grows the host by the need","input":{"needBytes":4294967296,"hardBytes":18253611008,"emergencyBytes":4294967296,"image":{"id":"rust","capacityBytes":59055800320,"freeBytes":32212254720,"allocatedBytes":26843545600}},"expected":{"growth":4294967296,"required":22548578304}},
+ {"name":"spare blocks cover part of the need","input":{"needBytes":10737418240,"hardBytes":18253611008,"emergencyBytes":4294967296,"image":{"id":"rust","capacityBytes":59055800320,"freeBytes":32212254720,"allocatedBytes":31138512896}},"expected":{"growth":6442450944,"required":24696061952}},
+ {"name":"unknown allocation counts no spare","input":{"needBytes":4294967296,"hardBytes":18253611008,"emergencyBytes":4294967296,"image":{"id":"rust","capacityBytes":59055800320,"freeBytes":32212254720}},"expected":{"growth":4294967296,"required":22548578304}},
+ {"name":"no image: the whole need and the hard watermark","input":{"needBytes":4294967296,"hardBytes":18253611008,"emergencyBytes":4294967296},"expected":{"growth":4294967296,"required":22548578304}},
+ {"name":"no image and no need: the hard watermark alone","input":{"needBytes":0,"hardBytes":18253611008,"emergencyBytes":4294967296},"expected":{"growth":0,"required":18253611008}},
+ {"name":"the emergency floor never exceeds the hard watermark","input":{"needBytes":0,"hardBytes":2147483648,"emergencyBytes":4294967296,"image":{"id":"rust","capacityBytes":59055800320,"freeBytes":32212254720,"allocatedBytes":59055800320}},"expected":{"growth":0,"required":2147483648}}
+]

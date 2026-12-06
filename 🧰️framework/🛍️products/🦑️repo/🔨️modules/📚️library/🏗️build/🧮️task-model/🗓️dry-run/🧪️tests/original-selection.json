@@ -1,0 +1,6 @@
+[
+  {"tool":"semio","selection":["repo","run","other:check","--","literal α"],"present":["other:check","lib:compile"],"absent":["app:test:ci"]},
+  {"tool":"semio","selection":["repo","run","lib:compile"],"present":["lib:compile"],"absent":["other:check","app:test:ci"]},
+  {"tool":"nx","selection":["repo","run","other:check"],"refusal":"Original orchestration selection required"},
+  {"tool":"semio","selection":["other","run","other:check"],"refusal":"Original orchestration selection required"}
+]

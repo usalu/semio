@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "outerMemory": 64,
+  "cpu": 1,
+  "languages": ["en", "de"],
+  "cases": [
+    {"name": "within-parent", "memory": 32, "corruptGrant": false, "success": true},
+    {"name": "above-parent", "memory": 128, "corruptGrant": false, "success": false},
+    {"name": "wrong-grant", "memory": 32, "corruptGrant": true, "success": false}
+  ]
+}

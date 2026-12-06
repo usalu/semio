@@ -1,0 +1,66 @@
+[
+  {
+    "name": "without a parent and unknown spare memory",
+    "parentMiB": null,
+    "availableMiB": null,
+    "warden": "calm",
+    "trigger": null,
+    "expected": "wait"
+  },
+  {
+    "name": "without a parent and zero spare memory",
+    "parentMiB": null,
+    "availableMiB": 0,
+    "warden": "calm",
+    "trigger": null,
+    "expected": "wait"
+  },
+  {
+    "name": "with no live parent allowance",
+    "parentMiB": 0,
+    "availableMiB": 0,
+    "warden": "calm",
+    "trigger": null,
+    "expected": "refuse"
+  },
+  {
+    "name": "with an insufficient parent allowance",
+    "parentMiB": 3072,
+    "availableMiB": 0,
+    "warden": "calm",
+    "trigger": null,
+    "expected": "refuse"
+  },
+  {
+    "name": "within its sole parent allowance with zero spare memory",
+    "parentMiB": 4096,
+    "availableMiB": 0,
+    "warden": "calm",
+    "trigger": null,
+    "expected": "admit"
+  },
+  {
+    "name": "within its sole parent allowance during an own-grant overrun",
+    "parentMiB": 4096,
+    "availableMiB": 0,
+    "warden": "guard",
+    "trigger": "grant",
+    "expected": "admit"
+  },
+  {
+    "name": "within its parent allowance during host guard",
+    "parentMiB": 4096,
+    "availableMiB": 0,
+    "warden": "guard",
+    "trigger": "available",
+    "expected": "wait"
+  },
+  {
+    "name": "within its parent allowance during host danger",
+    "parentMiB": 4096,
+    "availableMiB": 0,
+    "warden": "danger",
+    "trigger": "grant",
+    "expected": "wait"
+  }
+]

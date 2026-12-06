@@ -8,7 +8,7 @@ const validate = new Ajv({strict:true, allErrors:true}).compile(schema);
 test("portable admitted workspace contributions match independent JSON schema", () => {
     for (const value of fixture.accepted) {
         expect(validate(value)).toBe(true);
-        expect(parseCargoWorkspaceContribution(value)).toEqual(value);
+        expect<unknown>(parseCargoWorkspaceContribution(value)).toEqual(value);
     }
     for (const row of fixture.rejected) {
         expect(validate(row.value)).toBe(false);

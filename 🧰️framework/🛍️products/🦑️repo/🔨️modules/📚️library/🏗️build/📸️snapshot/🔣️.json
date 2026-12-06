@@ -25,11 +25,12 @@
     "✏️s"
   ],
   "rootFiles": "*",
-  "rootInputs": [".cargo/config", ".cargo/config.toml"],
+  "rootInputs": [".cargo/config", ".cargo/config.toml", ".config/nextest.toml"],
   "excludedSegments": [
     "node_modules",
     "target",
     ".cache",
+    ".nx",
     ".git",
     "🗑️generated",
     "offload-admission.json",
@@ -57,7 +58,7 @@
     "fullVerifySeconds": 1800,
     "maximumRounds": 4,
     "changelogKeep": 500,
-    "fullChangelogThreshold": 2000,
+    "fullChangelogThreshold": 20000,
     "lockWaitSeconds": 120,
     "pendingSeconds": 120
   },
@@ -68,6 +69,23 @@
       "bun.lock"
     ],
     "maximumBytes": 33554432
+  },
+  "bless": {
+    "environment": [
+      "SEMIO_UPDATE_GOLDEN",
+      "SEMIO_UPDATE_OUTPUT_STAMPS",
+      "SEMIO_FIXTURE_REGENERATE",
+      "SEMIO_REGENERATE_NOTE_DIFF_FIXTURES",
+      "SEMIO_ENERGY_BESTEST_REGENERATE",
+      "SEMIO_ENERGY_EPJSON_REGENERATE",
+      "SEMIO_VDI_REGEN",
+      "SEMIO_VDI_REGEN_FIXTURES"
+    ],
+    "disabled": ["", "0", "false", "off", "no"],
+    "slackMilliseconds": 2000,
+    "maximumFiles": 2000,
+    "maximumBytes": 33554432,
+    "examples": 5
   },
   "ledger": {
     "file": "voids.jsonl",

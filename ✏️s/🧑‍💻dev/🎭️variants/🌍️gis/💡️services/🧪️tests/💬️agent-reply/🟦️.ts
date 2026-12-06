@@ -1,4 +1,5 @@
 #!/usr/bin/env repo
+import { tmpdir } from "node:os";
 import { findWorkspaceRoot } from "@semio-tech/process/routing";
 /** 💬️ The agent's own voice, end to end, with nothing mocked on either side — ticket
  * `26/09/18/OS-HUB-COLLABORATION-AI-END-TO-END` slice AC1, audit `📓️g19-ai-user-experience-audit.md`
@@ -44,8 +45,8 @@ const CALL_BUDGET_MS = 120_000;
  * nothing for a frame it has never heard of, and the gate would report on somebody else's code. */
 const AGENT_BRIDGE_MODULE = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔗️AgentBridge/🟦️.tsx";
 /** 📸️ `new URL(x, import.meta.url).pathname` percent-encodes emoji path segments and silently
- * writes outside the ticket folder; `fileURLToPath` is the one that does not. */
-const SCREENSHOT = process.env.S_OS_MCP_AGENT_REPLY_SHOT ?? join(REPO_ROOT, ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️18/OS-HUB-COLLABORATION-AI-END-TO-END/🗑️generated/ac1-agent-reply-panel.png");
+ * writes to a wrong folder; `fileURLToPath` is the one that does not. */
+const SCREENSHOT = process.env.S_OS_MCP_AGENT_REPLY_SHOT ?? join(tmpdir(), "ac1-agent-reply-panel.png");
 
 type ServerEntry = { readonly command: string; readonly args: readonly string[] };
 

@@ -3,7 +3,8 @@ import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️file
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {readyWorkerLivenessV1,type ReadyLivenessV1} from "../💔️silence/🟦️.ts";
-import {readNativeFleetV1} from "../../../../🚢️fleet-status/📥️readers/🦀️native/🟦️.ts";
+import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import {readNativeFleetV1,type FleetHeadReadingV1} from "../../../../🚢️fleet-status/📥️readers/🦀️native/🟦️.ts";
 import type {FleetWorkerHostNameV1, FleetWorkerMappingV1} from "../../../../🚢️fleet-status/🟦️.ts";
 import type {FleetWorkerDiskV1} from "../../../../🚢️fleet-status/💽️worker-disk/🟦️.ts";
 import type {FleetCollectLastV1} from "../../../../🧺️fleet-collect/🟦️.ts";
@@ -61,8 +62,39 @@ export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;pol
 export type WorkerEnrichmentV1=Readonly<{hostName?:FleetWorkerHostNameV1;disk?:FleetWorkerDiskV1;access?:"waiting-for-consent"|"denied";mapping?:FleetWorkerMappingV1;collect?:FleetCollectLastV1}>;
 type WorkerReading=Readonly<{type:"row";row:ReadyWorkerRowV1}|{type:"recent";origin:string;recent:ReadyRecentRunsV1|null}|{type:"enrichment";origin:string;details:WorkerEnrichmentV1}|{type:"readiness"|"complete";complete:boolean}>;
 
+/** 🎯️ Associates an ordered native receipt with one exact requested origin. */
+export function namedWorkerReceiptV1(origin:string){
+ let row:ReadyWorkerRowV1|undefined,readiness=false,recent=false,terminal=false;
+ return {
+  accept(frame:WorkerReading):boolean{
+   if(terminal)return false;
+   switch(frame.type){
+    case "row":if(row||readiness||frame.row.origin!==origin||frame.row.recent!==null)return false;row=frame.row;return true;
+    case "readiness":if(!row||readiness||!frame.complete)return false;readiness=true;return true;
+    case "recent":if(!readiness||recent||frame.origin!==origin)return false;recent=true;return true;
+    case "complete":if(!readiness||!frame.complete)return false;terminal=true;return true;
+    default:return false;
+   }
+  },
+  held:(complete:boolean)=>complete&&terminal?row:undefined,
+ };
+}
+
+/** 📡️ Requires the exact ordered evidence and a successful native child exit. */
+export async function readNamedReadyWorkerV1(input:Readonly<{store:string;nowMs:number;executable:string;origin:string;signal:AbortSignal}>):Promise<ReadyWorkerRowV1|undefined>{
+ input.signal.throwIfAborted();
+ const {default:fleet}=await import("../../../../🚢️fleet-status/🧬️schema/🔣️.json",{with:{type:"json"}});
+ input.signal.throwIfAborted();
+ const receipt=namedWorkerReceiptV1(input.origin);
+ const complete=await readNativeFleetV1<WorkerReading>({...input,section:"workers",onlyOrigin:input.origin,validate(message){
+  return !validateJsonSchemaSubset(fleet.definitions.WorkerReadMessage,message,fleet).length&&receipt.accept(message as WorkerReading);
+ }},()=>{});
+ input.signal.throwIfAborted();
+ return receipt.held(complete);
+}
+
 /** 🧰️ Runs the repository-owned filesystem reader and publishes each completed worker before enrichment. */
-export async function collectReadyWorkersV1(input:Readonly<{store:string;nowMs:number;executable?:string;origin?:string;onlyOrigin?:string;signal?:AbortSignal;ready?:(rows:readonly ReadyWorkerRowV1[],complete:boolean)=>void;enrich?:(origin:string,details:WorkerEnrichmentV1)=>void;publish:(rows:readonly ReadyWorkerRowV1[])=>void}>):Promise<readonly ReadyWorkerRowV1[]|undefined>{
+export async function collectReadyWorkersV1(input:Readonly<{store:string;nowMs:number;executable?:string;origin?:string;onlyOrigin?:string;signal?:AbortSignal;ready?:(rows:readonly ReadyWorkerRowV1[],complete:boolean)=>void;enrich?:(origin:string,details:WorkerEnrichmentV1)=>void;publishedHeads?:Readonly<{request:AsyncIterable<Uint8Array>;receive:(frame:FleetHeadReadingV1)=>void}>;publish:(rows:readonly ReadyWorkerRowV1[])=>void}>):Promise<readonly ReadyWorkerRowV1[]|undefined>{
  if(input.signal?.aborted)return [];
  if(input.executable===undefined){
   const rows=readReadyWorkersV1(input);
@@ -72,7 +104,8 @@ export async function collectReadyWorkersV1(input:Readonly<{store:string;nowMs:n
  }
  const rows=new Map<string,ReadyWorkerRowV1>();
  const snapshot=()=>[...rows.values()].sort((a,b)=>a.origin<b.origin?-1:a.origin>b.origin?1:0);
- const complete=await readNativeFleetV1<WorkerReading>({...input,section:"workers",details:input.enrich!==undefined,executable:input.executable},message=>{
+ const complete=await readNativeFleetV1<WorkerReading|FleetHeadReadingV1>({...input,section:"workers",details:input.enrich!==undefined,executable:input.executable,input:input.publishedHeads?.request},message=>{
+   if(message.type==="heads"||message.type==="declined"){input.publishedHeads?.receive(message);return;}
    if(message.type==="readiness")input.ready?.(snapshot(),message.complete);
    if(message.type==="enrichment"&&rows.has(message.origin))input.enrich?.(message.origin,message.details);
    if(message.type==="row")rows.set(message.row.origin,message.row);

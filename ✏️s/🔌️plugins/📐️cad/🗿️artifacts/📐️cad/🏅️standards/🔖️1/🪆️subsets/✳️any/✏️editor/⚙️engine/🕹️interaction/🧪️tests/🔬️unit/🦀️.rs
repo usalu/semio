@@ -185,7 +185,7 @@ async fn building_wall_asset_commits_a_wall_from_two_picks() {
     let mut kernel = Brep::new();
     let object = commit_object(&mut kernel, &session, 0, |prefix| format!("{prefix}-1")).expect("wall");
     assert_eq!(object.typology, "building.building.wall");
-    assert_eq!(object.origin, [0.0, 0.0, 0.0]);
+    assert_eq!(object.origin, [0.0, -0.1, 0.0], "the wall bar is centered on its segment");
     assert_eq!(object.extent, Some([4.0, 0.2, 2.7]), "span × wall thickness × the asset's 2.7 m height");
     let items = preview_display_items(&session, Terminology::Native, Locale::En);
     assert!(items.iter().any(|item| item.get("id").and_then(|value| value.as_str()) == Some("preview-final")));
@@ -333,7 +333,7 @@ async fn every_model_definition_interaction_drives_to_a_commit_outcome() {
         }
     }
     assert!(stuck.is_empty(), "every interaction reaches a committable state: {stuck:?}");
-    assert_eq!(catalog().len(), 60);
+    assert_eq!(catalog().len(), 63);
 }
 
 #[semio_framework_async_macros::async_test]

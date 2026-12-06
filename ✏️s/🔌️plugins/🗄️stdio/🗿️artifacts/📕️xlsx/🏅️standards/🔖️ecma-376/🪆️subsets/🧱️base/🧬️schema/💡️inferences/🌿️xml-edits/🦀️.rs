@@ -50,7 +50,7 @@ pub fn worksheet_round_trip_preserves_source(source: &XlsxSnapshot, restored: &X
     let before = source.xml_part(part).ok_or("restore source worksheet is missing")?;
     let after = restored.xml_part(part).ok_or("restored worksheet is missing")?;
     reverse.validate_document(&after.document).map_err(|error| error.to_string())?;
-    protocol::ColdMutationDiff::absorb(&mut combined, reverse.clone());
+    semio_framework_mutation_diff::ColdMutationDiff::absorb(&mut combined, reverse.clone());
     if !combined.preserves_document(&before.document).map_err(|error| error.to_string())? { return Ok(false); }
     source.validate_authority().map_err(|error| error.to_string())?;
     Ok(true)

@@ -96,7 +96,7 @@ async fn act(app: &mut LayoutApp, action: &str, args: Option<DslValue>) -> Resul
 async fn reserved(app: &mut LayoutApp, action: &str, args: Option<Value>) -> InvocationResult {
     let args = args.map(|value| DslValue::from(&value));
     let admitted = act(app, action, args).await.unwrap_or_else(|fault| panic!("{action} is admitted: {fault:?}"));
-    let result = semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await;
+    let result = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted).await;
     settle(app, result).await
 }
 //#endregion 🔁️Settle
@@ -432,7 +432,7 @@ async fn select(app: &mut LayoutApp, ids: &[&str]) {
     let ids: Vec<String> = ids.iter().map(|id| id.to_string()).collect();
     let args = layout_select_action_args(&ids, "replace");
     let admitted = act(app, INTERACTION_SELECT_ACTION_ID, Some(args)).await.unwrap_or_else(|fault| panic!("the selection is admitted: {fault:?}"));
-    let result = semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await;
+    let result = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted).await;
     settle(app, result).await;
 }
 

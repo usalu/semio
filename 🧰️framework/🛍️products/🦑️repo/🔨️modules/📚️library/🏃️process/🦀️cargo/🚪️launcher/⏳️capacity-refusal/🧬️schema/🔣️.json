@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:cargo-capacity-refusal:v1",
+  "description": "A Cargo run in which units were refused for lack of capacity and nothing else failed did not run to its end: it is reported as NOT RUN (retry later) with the exit status of every other capacity refusal of the repository, never as a compile error.",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "const": {
+        "notRunExit": 3,
+        "refusedExit": 75,
+        "refusedPattern": "^\\s*process didn't exit successfully: .*\\(exit status: 75\\)\\s*$",
+        "compileFailurePattern": "^error: could not compile ",
+        "otherFailurePattern": "^error(?:\\[[A-Z0-9]+\\])?: (?!could not compile )"
+      }
+    },
+    "Messages": {
+      "type": "object",
+      "const": {
+        "en": {
+          "notRun": "NOT RUN (capacity, retry later)  cargo {command}: {units} unit(s) were refused for lack of memory and not compiled; this is not a compile error, no code was judged wrong; retry when the host is calm or use a fleet worker"
+        },
+        "de": {
+          "notRun": "NICHT AUSGEFÜHRT (Kapazität, später erneut versuchen)  cargo {command}: {units} Einheit(en) wegen fehlenden Speichers abgelehnt und nicht kompiliert; das ist kein Kompilierfehler, kein Code wurde als falsch beurteilt; erneut versuchen, wenn der Host ruhig ist, oder einen Flotten-Worker nutzen"
+        }
+      }
+    }
+  }
+}

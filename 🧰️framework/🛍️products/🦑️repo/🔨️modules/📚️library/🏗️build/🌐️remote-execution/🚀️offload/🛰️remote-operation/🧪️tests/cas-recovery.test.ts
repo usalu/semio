@@ -6,6 +6,7 @@ import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import fixture from "../../🔬️checkout-test/🧪️tests/🛟️cas-recovery/🔣️.json" with {type:"json"};
 import {RemoteExecutionContentErrorV1,httpRemoteExecutionContentV1,type RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
+import refusal from "./content-http-refusal.json" with {type:"json"};
 import capacity from "./cas-capacity-refusal.json" with {type:"json"};
 import pressure from "./test-file-cas-pressure.json" with {type:"json"};
 import operationSchema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -19,7 +20,7 @@ test("typed input shipping recovers only replayable transient CAS operations",as
   let failures=0,executions=0,clock=0,pauses=0;const controller=new AbortController();
   const fail=(operation:string)=>{if(row.operation!==operation||failures++>0&&row.fault!=="outage")return;if(row.fault==="full")throw new RemoteExecutionContentErrorV1(14,"full",undefined,507);throw new RemoteExecutionContentErrorV1(14,"socket closed");};
   const content:RemoteExecutionContentV1={has:async()=>false,missing:async(_i,digests)=>{fail("missing");return [...digests];},read:async()=>undefined,stream:async()=>undefined,write:async()=>{fail("write");},readActionResult:async()=>undefined,writeActionResult:async()=>{}};
-  const outcome=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",signal:controller.signal,ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),execute:async()=>{executions++;return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};},now:()=>clock,sleep:async ms=>{pauses++;clock+=ms;if(row.fault==="cancel")controller.abort();}}});
+  const outcome=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",signal:controller.signal,ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),execute:async()=>{executions++;return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};},now:()=>clock,sleep:async ms=>{pauses++;clock+=ms;if(row.fault==="cancel")controller.abort();}}});
   expect(executions,row.name).toBe(row.execute);expect(executions).toBe((oracle.get(row.fault,"transient") as {executions:number}).executions);expect(outcome.kind).toBe("fault");
   if(row.fault==="outage"){expect(clock).toBeLessThanOrEqual(30000);expect(pauses).toBeGreaterThan(1);}else expect(pauses).toBe(row.fault==="full"?0:1);
  }
@@ -36,7 +37,7 @@ test("explicit test-file uploads can wait for CAS relief within their existing b
    if(options?.method==="DELETE")return new Response(null,{status:200});
    return new Response("Fixture", {status:++puts<=row.failures?row.httpStatus:200});
   }) as typeof fetch});
-  const result=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},id:"test-file",arguments:{paths:["fixture.ts"],json:true},
+  const result=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"test-file",arguments:{paths:["fixture.ts"],json:true},
    target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",signal:controller.signal,ports:{
     replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},
     openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),
@@ -54,7 +55,7 @@ test("explicit test-file uploads can wait for CAS relief within their existing b
 test("typed action repair retains the recovering content wrapper",async()=>{
  let repairing=false,missingFailures=0,writeFailures=0,executions=0;
  const content:RemoteExecutionContentV1={has:async()=>false,missing:async(_i,digests)=>{if(repairing&&missingFailures++===0)throw new RemoteExecutionContentErrorV1(14,"missing");return [...digests];},read:async()=>undefined,stream:async()=>undefined,write:async()=>{if(repairing&&writeFailures++===0)throw new RemoteExecutionContentErrorV1(14,"write");},readActionResult:async()=>undefined,writeActionResult:async()=>{}};
- await runRemoteOperationV1({root:".",memoRoot:".",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),execute:async call=>{executions++;repairing=true;expect(await call.repair!([],new AbortController().signal)).toBeDefined();return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};},sleep:async()=>{}}});
+ await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",ports:{replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),execute:async call=>{executions++;repairing=true;expect(await call.repair!([],new AbortController().signal)).toBeDefined();return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};},sleep:async()=>{}}});
  expect(executions).toBe(1);expect(missingFailures).toBe(2);expect(writeFailures).toBeGreaterThan(1);
 });
 
@@ -76,7 +77,7 @@ test("a fleet upload refusal shows the physical CAS reserve and free space",asyn
   return new Response("Insufficient storage: "+en+" / "+de,{status:capacity.httpStatus});
  }) as typeof fetch});
  let executed=0;
- const result=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",ports:{
+ const result=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},platform:"linux-x64",id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"en",ports:{
   replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},
   openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),
   execute:async()=>{executed++;return{kind:"declined",reason:"no-idle-machine",detail:"fixture"};}
@@ -102,7 +103,7 @@ test("the fleet CLI keeps the verdict on stdout and prints the refused-log notic
    ["de",507,"Der Cache hat das vollständige Testprotokoll abgelehnt (HTTP 507)."],
   ] as const){
    const output:string[]=[],progress:string[]=[];
-   const code=await runFleetRunCliV1(".",["run","--on","worker",`--lang=${language}`,"leases","status"],{SEMIO_FLEET_RUN_WIRE:"1"},line=>output.push(line),{
+   const code=await runFleetRunCliV1(".",["run","--on","worker","--platform=linux-x64",`--lang=${language}`,"leases","status"],{SEMIO_FLEET_RUN_WIRE:"1"},line=>output.push(line),{
     scratch,registry:join(scratch,"registry"),progress:line=>progress.push(line),ports:{
      replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},
      openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),
@@ -115,4 +116,18 @@ test("the fleet CLI keeps the verdict on stdout and prints the refused-log notic
    expect(progress).toEqual(["worker: "+notice]);
   }
  }finally{rmSync(scratch,{recursive:true,force:true});}
+});
+
+test("an HTTP content refusal retains its address in both fleet languages",async()=>{
+ const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",retries:0,fetch:Object.assign(async()=>new Response(null,{status:refusal.status}),{preconnect:fetch.preconnect})});
+ const result=await runRemoteOperationV1({root:".",memoRoot:".",environment:{},id:"leases status",platform:"linux-x64",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:512},language:"de",ports:{
+  replica:{origin:"requester",cut:async()=>({}),ready:async()=>({ready:true,detail:""}),digest:()=>"",peers:async()=>["worker"]},
+  openSession:async()=>({endpoint:"http://scheduler.invalid",content,instance:"",token:undefined,executionToken:undefined,workspace:undefined}),
+  ship:async()=>{await content.has("",refusal.address.slice(4));throw Error("Expected content refusal");}
+ }});
+ if(result.kind!=="fault")throw Error("Expected fleet refusal");
+ expect(new Ajv({strict:false}).compile(operationSchema.definitions.Fault)(result.fault)).toBe(true);
+ expect(result.fault.code).toBe("unavailable");
+ expect(result.fault.en).toContain(refusal.en);
+ expect(result.fault.de).toContain(refusal.de);
 });

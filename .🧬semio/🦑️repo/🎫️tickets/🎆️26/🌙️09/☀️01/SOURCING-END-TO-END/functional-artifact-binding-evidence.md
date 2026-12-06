@@ -1,0 +1,9 @@
+# Functional Artifact Binding
+
+Refresh mode validates the final JSON line of the descriptor-publication activation log and the descriptor-publication browser receipt against the unique serving lease and recomputed bytes of all four activated plugins. It records the owner, PID, lease start, URL, and sorted digest roster, and repeats this comparison before and after each suite. It refuses filtered suite arguments or language selections and clears inherited STEPS. Other runs are unchanged.
+
+Fixture tests cover receipt mismatch, malformed roster, digest drift, lease replacement, missing locales, refresh identity, complete suite selection, and failed boundary checks. The runner fixtures use fake executables and do not start a browser or compile. These boundary observations cannot detect a change that is reversed entirely between checks; they do not establish continuous artifact custody or replace the separate Hub harness.
+
+Refresh-mode successful suites must also write a fresh JSON verdict file with well-formed passing records and at least one named step in each language. The runner refuses a suite when its planned verdict path already exists, including a dangling symlink, preserving existing evidence; it checks each newly written receipt after its artifact boundary check and records the result in the summary. Nonzero suite exits retain their original diagnostics and still receive the after-boundary check. Fixture tests cover missing language, malformed and failing rows, missing output, preservation of a stale receipt and dangling symlink, and continued suite execution.
+
+Refresh mode opens its aggregate summary exclusively. The pre-existing-summary fixture failed before the change because the runner overwrote the prior evidence. It passed afterward, preserving the bytes and launching no suite. Both the Bun evidence fixtures and the Python runner fixtures passed.

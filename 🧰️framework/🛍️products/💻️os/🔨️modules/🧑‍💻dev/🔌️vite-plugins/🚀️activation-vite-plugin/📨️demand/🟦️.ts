@@ -1,8 +1,15 @@
 import type {ViteRuntimeChannelV1} from "@semio-tech/repo-lib/dev";
+import {isAbsolute,resolve} from "node:path";
 import schema from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🪪️ Requires the authenticated parent channel whenever the server uses cut-qualified products. */
 export function requireCutDemandV1(channel:ViteRuntimeChannelV1|undefined):ViteRuntimeChannelV1{if(!channel||channel.name!==schema.definitions.Protocol.const.name)throw Error("Authenticated component demand channel required for source cut");return channel;}
+
+/** 📸️ Requires a retained source for cut demand while preserving ordinary replay semantics. */
+export function activationCutSourceRootV1(options:Readonly<{cutDemand?:ViteRuntimeChannelV1;cutSourceRoot?:string;replaySourceRoot?:string}>):string|undefined{
+ if(options.cutDemand===undefined){if(options.cutSourceRoot!==undefined)throw Error("Cut source requires its demand channel");return options.replaySourceRoot;}
+ requireCutDemandV1(options.cutDemand);const root=options.cutSourceRoot;if(!root||!isAbsolute(root)||resolve(root)!==root||options.replaySourceRoot!==undefined)throw Error("Authenticated cut demand requires its exact retained source");return root;
+}
 
 /** 📩️ Requests one declared component from the cut owner and respects caller cancellation. */
 export async function requestCutComponentV1(channel:ViteRuntimeChannelV1,id:string,signal:AbortSignal,request:typeof fetch=fetch):Promise<void>{

@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "fragmented utf8 and empty record",
+      "hex": [
+        "61e2",
+        "82",
+        "ac0a0a",
+        "620a"
+      ],
+      "size": 4,
+      "count": 3,
+      "lines": [
+        "a€",
+        "",
+        "b"
+      ],
+      "refusal": false
+    },
+    {
+      "name": "overflow after fragments",
+      "hex": [
+        "3132",
+        "3334",
+        "350a"
+      ],
+      "size": 4,
+      "count": 1,
+      "lines": [],
+      "refusal": true
+    },
+    {
+      "name": "unterminated final record",
+      "hex": [
+        "610a",
+        "62"
+      ],
+      "size": 5,
+      "count": 3,
+      "lines": [
+        "a"
+      ],
+      "refusal": true
+    },
+    {
+      "name": "line count",
+      "hex": [
+        "0a0a"
+      ],
+      "size": 1,
+      "count": 1,
+      "lines": [
+        ""
+      ],
+      "refusal": true
+    },
+    {
+      "name": "invalid utf8",
+      "hex": [
+        "ff0a"
+      ],
+      "size": 1,
+      "count": 1,
+      "lines": [],
+      "refusal": true
+    },
+    {
+      "name": "exact large fragmented line",
+      "repeat": 4096,
+      "hex": [
+        "78",
+        "0a"
+      ],
+      "size": 4096,
+      "count": 1,
+      "length": 4096,
+      "refusal": false
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+import {createHash} from "node:crypto";
+import {readFileSync,realpathSync} from "node:fs";
+import {basename,isAbsolute,join,relative,resolve,sep} from "node:path";
+import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "@semio-tech/process/routing";
+import {checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
+import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "@semio-tech/repo-lib/artifacts";
+import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1,withExistingCheckoutSnapshotV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {requireHeldCargoPreparationV1,requirePendingCargoPreparationBatchV1,requireCompletedCargoPreparationBatchV1,type HeldCargoPreparationV1,type CargoPreparationBatchV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
+import {cargoPreparationInputV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
+import {assertCargoPreparationCutBytesV1,assertCargoPreparationCutInputsV1,assertCargoPreparationCutObservationsV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/📸️cut/🟦️.ts";
+
+import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+export const retainedFontSelectionV1=Object.freeze({...schema.definitions.Selection.const,packages:Object.freeze([...schema.definitions.Selection.const.packages])});
+declare const pendingBrand:unique symbol,claimBrand:unique symbol;
+export type PendingRetainedFontPreparationV1=Readonly<{readonly [pendingBrand]:true}>;
+export type RetainedFontPreparationV1=Readonly<{readonly [claimBrand]:true}>;
+type Source=Readonly<{sourceRoot:string;sourceDigest:string}>;
+type Row=ReturnType<typeof requireHeldCargoPreparationV1>;
+type Scope={invocation:ScriptInvocation;control:ResourceLeaseControl;workspace:string;source:Source;row:Row;batch:CargoPreparationBatchV1;active:boolean;borrowing:boolean};
+const pending=new WeakMap<object,Scope>(),claims=new WeakMap<object,Scope>();
+function checkSource(source:Source,workspace:string):void{
+ const root=source.sourceRoot;if(!isAbsolute(root)||resolve(root)!==root||!/^[a-f0-9]{64}$/.test(source.sourceDigest))throw Error("Exact retained font source required");
+ const base=checkoutSnapshotBaseV1(workspace),id=checkoutSnapshotIdV1(source.sourceDigest);if(root!==join(base,id)||realpathSync(root)!==join(realpathSync(base),id)||basename(root)!==id)throw Error("Managed retained font source required");
+ const protocol=checkoutSnapshotProtocolV1(),receipt=JSON.parse(readFileSync(join(root,protocol.receiptName),"utf8")) as {origin?:string;digest?:string},digest=createHash("sha256").update(readFileSync(join(root,protocol.rowsName))).digest("hex");if(receipt.origin!==workspace||receipt.digest!==source.sourceDigest||digest!==source.sourceDigest)throw Error("Exact retained font snapshot receipt required");
+}
+function check(scope:Scope,invocation:ScriptInvocation,control:ResourceLeaseControl):Source{
+ if(scope.invocation!==invocation)throw Error("Exact retained font Original required");
+ requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(scope.control,control);checkResourceLeaseControl(control);checkSource(scope.source,scope.workspace);
+ const row=scope.row,local=relative(scope.workspace,row.lock.path);
+ if(row.root!==scope.workspace||row.manifest!==retainedFontSelectionV1.manifest||JSON.stringify([...row.packages].sort())!==JSON.stringify(retainedFontSelectionV1.packages)||isAbsolute(local)||local===".."||local.startsWith(".."+sep)||!row.lock.sha256||cargoPreparationInputV1(scope.source.sourceRoot,join(scope.source.sourceRoot,local),"file").sha256!==row.lock.sha256)throw Error("Exact retained font preparation required");
+ assertCargoPreparationCutInputsV1(scope.workspace,scope.source.sourceRoot,row.inputs);assertCargoPreparationCutObservationsV1(scope.workspace,scope.source.sourceRoot,row.observations);assertCargoPreparationCutBytesV1(scope.workspace,scope.source.sourceRoot,row.recipes);
+ return scope.source;
+}
+export async function prepareRetainedFontPreparationV1(invocation:ScriptInvocation,source:Source,control:ResourceLeaseControl,held:readonly HeldCargoPreparationV1[],batch:CargoPreparationBatchV1):Promise<PendingRetainedFontPreparationV1>{
+ requireIssuedResourceControlInvocationV1(control,invocation);requirePendingCargoPreparationBatchV1(batch,held,control);const authority=readNativeCallerAuthorityV1(invocation.capabilities),workspace=authority.repositoryRoot;
+ if(authority.original.buildMode!=="release"||!sameCallerCheckoutV1(authority.original,workspace)||held.length!==1||!source||!/^[a-f0-9]{64}$/.test(source.sourceDigest))throw Error("Exact retained release font preparation required");
+ const snapshot=await requireCheckoutSnapshotRootV1(source.sourceRoot,workspace);if(snapshot.digest!==source.sourceDigest)throw Error("Exact retained font snapshot required");
+ requirePendingCargoPreparationBatchV1(batch,held,control);const scope:Scope={invocation,control,workspace,source:Object.freeze({...source}),row:requireHeldCargoPreparationV1(held[0]!,control),batch,active:false,borrowing:false};check(scope,invocation,control);
+ const token=Object.freeze({}) as PendingRetainedFontPreparationV1;pending.set(token,scope);return token;
+}
+export function sealRetainedFontPreparationV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,retainedControl:ResourceLeaseControl):RetainedFontPreparationV1{
+ if(!value||typeof value!=="object")throw Error("Pending retained font preparation required");const scope=pending.get(value);if(!scope)throw Error("Pending retained font preparation required");
+ requireCompletedCargoPreparationBatchV1(scope.batch,control);requireIssuedResourceControlInvocationV1(retainedControl,invocation);requireIssuedResourceControlRefinementV1(retainedControl,control);check(scope,invocation,control);pending.delete(value);const token=Object.freeze({}) as RetainedFontPreparationV1;claims.set(token,{...scope,control:retainedControl});return token;
+}
+export function requireRetainedFontPreparationV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl):Source{
+ if(!value||typeof value!=="object")throw Error("Live retained font preparation required");const scope=claims.get(value);if(!scope?.active)throw Error("Live retained font preparation required");return check(scope,invocation,control);
+}
+export async function withRetainedFontPreparationV1<T>(value:RetainedFontPreparationV1,invocation:ScriptInvocation,control:ResourceLeaseControl,body:(claim:RetainedFontPreparationV1)=>Promise<T>):Promise<T>{
+ const scope=claims.get(value);if(!scope||scope.borrowing||typeof body!=="function")throw Error("Sealed retained font preparation required");if(scope.invocation!==invocation)throw Error("Exact retained font Original required");requireIssuedResourceControlInvocationV1(control,invocation);requireIssuedResourceControlRefinementV1(scope.control,control);scope.borrowing=true;
+ try{return await withExistingCheckoutSnapshotV1(scope.workspace,scope.source.sourceRoot,control.signal,async snapshot=>{if(snapshot.digest!==scope.source.sourceDigest)throw Error("Exact retained font snapshot required");scope.active=true;try{check(scope,invocation,control);const result=await body(value);check(scope,invocation,control);return result;}finally{scope.active=false;}});}finally{scope.borrowing=false;claims.delete(value);}
+}

@@ -33,6 +33,12 @@ use semio_os_mcp_plugin_runtime::compiled_components::{ComponentBytes, activatio
 #[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_plugin_runtime::plugin_artifact_channel::PluginArtifactChannel;
 #[cfg(not(target_arch = "wasm32"))]
+use semio_os_mcp_plugin_runtime::plugin_artifact_channel::extension_router::ExtensionActors;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_framework::kernel::RequestId;
+#[cfg(not(target_arch = "wasm32"))]
+use semio_framework::kernel::extension_routing::{ExtensionAnswer, ExtensionRoute, ExtensionTarget};
+#[cfg(not(target_arch = "wasm32"))]
 use semio_os_mcp_port::channel_port::{ACTIVATION_CANCELLED_FAULT_CODE, ActivationPhase, model_missing_fault};
 #[cfg(any(test, feature = "testkit"))]
 use semio_os_mcp_port::channel_port::MockArtifactChannel;
@@ -188,7 +194,44 @@ pub fn open_plugin_artifact_channel_scoped(source: Option<&PluginComponentSource
         None => descriptor.manifest.apps.iter().find(|app| app.role == semio_framework::AppRole::Editor).ok_or_else(|| GatewayError::new(GatewayErrorCode::NotFound, format!("plugin `{plugin_id}` declares no editor app")))?,
     };
     let app_ref = semio_framework::AppRef { plugin_id: plugin_id.to_string(), app_id: app.id.clone() };
-    Ok(PluginArtifactChannel::from_compiled(runtime, compiled, plugin_id.to_string(), descriptor, app_ref, actor_label.to_string(), host_driver_policy, operation_policy))
+    let mut channel = PluginArtifactChannel::from_compiled(runtime, compiled, plugin_id.to_string(), descriptor, app_ref, actor_label.to_string(), host_driver_policy, operation_policy);
+    channel.bind_extension_actors(Box::new(LazyExtensionActors { host_plugin: plugin_id.to_string(), source: source.cloned(), actor_label: actor_label.to_string(), host_driver_policy, operation_policy, channels: HashMap::new() }));
+    Ok(channel)
+}
+
+/// 🆔️ The one guest instance every extension channel answers requests on; an extension holds no per-artifact state, so one suffices.
+#[cfg(not(target_arch = "wasm32"))]
+const EXTENSION_INSTANCE: u32 = 1;
+
+/// 🎭️ The extension actors of one plugin channel: each extension plugin a guest names is opened on first use from the same component source, never before — a plugin that never invokes one pays nothing. The invoked plugin id is the extension id the guest emitted, so the model must be published in the roster (see `📡️stdio/📦️component-models/🧩️closure`).
+#[cfg(not(target_arch = "wasm32"))]
+struct LazyExtensionActors {
+    host_plugin: String,
+    source: Option<PluginComponentSource>,
+    actor_label: String,
+    host_driver_policy: semio_plugin_host::GuestRelayDriverPolicy,
+    operation_policy: semio_os_mcp_port::channel_port::HostOperationPolicy,
+    channels: HashMap<String, PluginArtifactChannel>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl ExtensionActors for LazyExtensionActors {
+    fn target(&self, extension_id: &str) -> Option<ExtensionTarget<'_>> {
+        Some(ExtensionTarget { host: Some(self.host_plugin.as_str()), instance: self.channels.contains_key(extension_id).then_some(EXTENSION_INSTANCE) })
+    }
+
+    fn answer(&mut self, extension_id: &str, _route: ExtensionRoute, req: RequestId, capability: &str, payload: Vec<u8>, requester: u32, scope: &ActivationScope) -> Result<ExtensionAnswer, Fault> {
+        if !self.channels.contains_key(extension_id) {
+            match open_plugin_artifact_channel_scoped(self.source.as_ref(), extension_id, None, &self.actor_label, scope, self.host_driver_policy, self.operation_policy) {
+                Ok(channel) => { self.channels.insert(extension_id.to_string(), channel); }
+                Err(error) if error.code == GatewayErrorCode::Cancelled => return Err(routing_fault(error)),
+                Err(error) => return Ok(ExtensionAnswer::Failed(error.message)),
+            }
+        }
+        let channel = self.channels.get_mut(extension_id).expect("the extension channel was just opened");
+        channel.ensure_extension_instance(EXTENSION_INSTANCE, scope)?;
+        Ok(channel.answer_extension_on_instance(EXTENSION_INSTANCE, req, requester, capability, payload, scope))
+    }
 }
 
 /// 🧩️ Where a workspace's plugin components come from. A `--folder` workspace builds them itself and See [design notes](README.md).

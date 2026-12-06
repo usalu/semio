@@ -200,6 +200,16 @@
         "fix": "Behebung: Erfasse eine kleinere Source-Hülle oder erhöhe die Grenze in der Richtlinie der Source-Hülle zusammen mit jeder Obergrenze ihrer Familie."
       }
     },
+    "snapshot-recapture": {
+      "en": {
+        "refusal": "Implementation snapshot {source} did not match its digest (read {size} bytes, writer process {writer} {alive}); attempt {attempt} of {attempts}",
+        "fix": "Fix: nothing, the command captures the sources again and retries; if every attempt fails, a peer keeps rewriting the snapshot or the writer ends early, so stop the other repo commands."
+      },
+      "de": {
+        "refusal": "Implementierungs-Snapshot {source} passte nicht zu seinem Digest ({size} Bytes gelesen, Schreibprozess {writer} {alive}); Versuch {attempt} von {attempts}",
+        "fix": "Behebung: nichts, der Befehl erfasst die Quellen erneut und versucht es wieder; scheitern alle Versuche, überschreibt ein Peer den Snapshot ständig oder der Schreibprozess endet früh, dann stoppe die anderen repo-Befehle."
+      }
+    },
     "snapshot-changed": {
       "en": {
         "refusal": "Immutable implementation snapshot changed",

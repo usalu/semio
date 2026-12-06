@@ -7,7 +7,7 @@ use crate::editor::writer::commands::{set_text, text_splice};
 use crate::editor_unit_tests::context::main_window_view;
 use crate::editor::writer::{WriterCommand, WriterPlayApp};
 use crate::writer_text;
-use semio_plugin::app::settle_framework_reserved_admission;
+use semio_plugin::artifact_app_laws::settle_framework_reserved_admission;
 use semio_plugin::artifact_app_laws::{close_registered_fixture_app, meta, paired_registered_apps_with_members, settle_registered_typed_operation};
 use semio_plugin::{ActionMeta, EditorApp, PluginApp, VcsArtifactApp};
 

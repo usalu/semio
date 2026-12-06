@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "id": "shared-cell",
+      "cell": "<c r=\"A1\" t=\"s\"><v>0</v></c>",
+      "pool": [
+        "Shared value"
+      ],
+      "route": "shared"
+    },
+    {
+      "id": "numeric-cell",
+      "cell": "<c r=\"A1\"><v>17</v></c>",
+      "pool": [],
+      "route": "other"
+    },
+    {
+      "id": "stale-numeric-cell",
+      "cell": "<c r=\"A1\"><v>17</v></c>",
+      "pool": [],
+      "route": "stale",
+      "revision": "0000000000000000"
+    },
+    {
+      "id": "cancel-shared-cell",
+      "cell": "<c r=\"A1\" t=\"s\"><v>0</v></c>",
+      "pool": [
+        "Shared value"
+      ],
+      "route": "cancelled"
+    },
+    {
+      "id": "stale-shared-token-remains-provisional",
+      "cell": "<c r=\"A1\" t=\"s\"><v>0</v></c>",
+      "pool": [
+        "Shared value"
+      ],
+      "route": "shared",
+      "revision": "0000000000000000"
+    }
+  ]
+}

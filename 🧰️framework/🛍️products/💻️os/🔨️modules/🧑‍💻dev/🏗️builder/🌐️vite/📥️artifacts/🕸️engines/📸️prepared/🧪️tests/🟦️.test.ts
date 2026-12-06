@@ -1,0 +1,47 @@
+import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import Ajv from "ajv";
+import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
+import {join,resolve,sep} from "node:path";
+import {tmpdir} from "node:os";
+import fixture from "./🔣️.json" with {type:"json"};
+import {preparedRendererCargoSelectionsV1,preparedRendererRequestV1} from "../📋️contract/🟦️.ts";
+
+test("Vite serves only selected prepared engine packages",async()=>{
+ const {createServer}=await import("vite"),{frameworkOsEngineDeliveriesV1}=await import("../../🟦️.ts"),{frameworkOsViteServeAllowV1}=await import("../../../../🟦️.ts");
+ const temp=mkdtempSync(join(process.env.SEMIO_TEST_TMP ?? tmpdir(),"vite-engine-")),source=join(temp,"source"),products=join(temp,"products"),rows=frameworkOsEngineDeliveriesV1(products,{version:1,mode:"prototype",facet:"renderer"}),surface=rows[0]!,wasm=join(surface.root,surface.files[0]!),neighbor=join(products,"neighbor.wasm");
+ mkdirSync(source,{recursive:true});mkdirSync(surface.root,{recursive:true});writeFileSync(wasm,"selected");writeFileSync(neighbor,"private");
+ try{for(const selected of [false,true]){const server=await createServer({configFile:false,root:source,logLevel:"silent",server:{host:"127.0.0.1",port:0,fs:{strict:true,allow:frameworkOsViteServeAllowV1([source],selected?rows:[])}}});
+  try{await server.listen();const address=server.httpServer!.address();if(!address||typeof address==="string")throw Error("TCP listener required");const url=(file:string)=>`http://127.0.0.1:${address.port}/@fs/${file.split(sep).join("/")}`;const response=await fetch(url(wasm));expect(response.status).toBe(selected?200:403);if(selected)expect(await response.text()).toBe("selected");expect((await fetch(url(neighbor))).status).toBe(403);}finally{await server.close();}
+ }}finally{rmSync(temp,{recursive:true,force:true});}
+},30000);
+
+test("prepared React renderer selects exactly the authored engines",()=>{
+ const schema={type:"object",required:["version","expected","variants","browser"],additionalProperties:false,properties:{version:{const:1},expected:{type:"array",minItems:3},variants:{type:"array",minItems:4},browser:{type:"object",required:["source","filter","owner"]}}};expect(new Ajv().validate(schema,fixture)).toBe(true);
+ const db=new Database(":memory:");try{db.exec("create table wanted (manifest text primary key, package text)");for(const row of fixture.expected)db.query("insert into wanted values (?,?)").run(row.manifest,row.packages[0]);const expected=db.query("select manifest,package from wanted order by manifest").all() as {manifest:string;package:string}[];
+ const actual=preparedRendererCargoSelectionsV1(process.cwd());expect(actual.map(row=>({manifest:row.manifest,package:row.packages[0]})).sort((a,b)=>a.manifest.localeCompare(b.manifest))).toEqual(expected.sort((a,b)=>a.manifest.localeCompare(b.manifest)));
+ for(const row of actual){const manifest=Bun.TOML.parse(readFileSync(join(process.cwd(),row.manifest),"utf8")) as {package:{name:string}};expect(manifest.package.name).toBe(row.packages[0]);}
+ for(const row of fixture.variants){const sql=db.query("select (? in ('gis2d','layout','raster') and ?='react' and ?='prototype' and ?=1) ok").get(row.variant,row.renderer,row.profile,Number(row.sourceCut)) as {ok:number};expect(preparedRendererRequestV1(row)).toBe(Boolean(sql.ok));expect(preparedRendererRequestV1(row)).toBe(row.accept);}
+ }finally{db.close();}
+});
+
+test("prepared renderer refuses unissued proof before production",async()=>{
+ const {buildPreparedRendererEnginesV1}=await import("../🟦️.ts");
+ await expect(buildPreparedRendererEnginesV1(process.cwd(),{} as never,{} as never,{} as never)).rejects.toThrow();
+});
+
+test("renderer destinations agree with cut-qualified Vite inputs",async()=>{
+ const {sourceCutProductsRootV1}=await import("../../../../../../♻️activation/📂️paths/📸️source-cut/🟦️.ts"),{frameworkOsEngineDeliveriesV1}=await import("../../🟦️.ts"),{frameworkOsViteArtifactInputsV1}=await import("../../../🟦️.ts");
+ const root=sourceCutProductsRootV1("/products",{version:1,sourceDigest:"1".repeat(64)}),rows=frameworkOsEngineDeliveriesV1(root,{version:1,mode:"prototype",facet:"renderer"}),inputs=frameworkOsViteArtifactInputsV1(root,{version:1,mode:"prototype",renderer:"react",command:"serve",engines:"renderer"});
+ expect(rows.map(row=>row.id)).toEqual(["surface","editor","graph"]);for(const row of rows)expect(inputs).toContainEqual(row.request);
+ const other=frameworkOsEngineDeliveriesV1(sourceCutProductsRootV1("/products",{version:1,sourceDigest:"2".repeat(64)}),{version:1,mode:"prototype",facet:"renderer"});for(let i=0;i<rows.length;i++)expect(rows[i]!.root).not.toBe(other[i]!.root);
+});
+
+test("retained Surface check executes as an explicit path relative to the retained cut",async()=>{
+ const {preparedSurfaceBrowserTestV1}=await import("../🟦️.ts"),root=resolve("retained-cut"),declaration=fixture.browser;
+ const actual=preparedSurfaceBrowserTestV1(root,join(root,declaration.owner));
+ const db=new Database(":memory:");try{
+  const path=(db.query("select './' || ? path").get(declaration.source) as {path:string}).path;
+  expect(actual.cwd).toBe(root);expect(actual.arguments.at(-1)).toBe(path);expect(actual.arguments.at(-1)).toBe(declaration.filter);
+ }finally{db.close();}
+});

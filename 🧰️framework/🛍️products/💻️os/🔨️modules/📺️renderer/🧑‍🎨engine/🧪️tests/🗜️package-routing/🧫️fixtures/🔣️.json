@@ -62,6 +62,61 @@
       }
     },
     {
+      "id": "transitional workbook with an unused Strict namespace",
+      "entries": {
+        "[Content_Types].xml": "<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Override PartName='/xl/workbook.xml' ContentType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'/></Types>",
+        "xl/workbook.xml": "<?xml version='1.0'?><!-- a > b --><workbook note='x > y' xmlns:unused='http://purl.oclc.org/ooxml/spreadsheetml/main' xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'/>"
+      },
+      "verdict": {
+        "kind": "match",
+        "artifactRef": "s.stdio.xlsx@ecma-376/transitional"
+      }
+    },
+    {
+      "id": "prefixed transitional workbook with a Strict default namespace",
+      "entries": {
+        "[Content_Types].xml": "<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Override PartName='/xl/workbook.xml' ContentType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'/></Types>",
+        "xl/workbook.xml": "<x:workbook xmlns:X='http://purl.oclc.org/ooxml/spreadsheetml/main' xmlns='http://purl.oclc.org/ooxml/spreadsheetml/main' xmlns:x = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'/>"
+      },
+      "verdict": {
+        "kind": "match",
+        "artifactRef": "s.stdio.xlsx@ecma-376/transitional"
+      }
+    },
+    {
+      "id": "only a nested element claims a known namespace",
+      "entries": {
+        "[Content_Types].xml": "<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Override PartName='/xl/workbook.xml' ContentType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'/></Types>",
+        "xl/workbook.xml": "<!-- http://schemas.openxmlformats.org/spreadsheetml/2006/main --><workbook note='http://purl.oclc.org/ooxml/spreadsheetml/main'><sheet xmlns='http://purl.oclc.org/ooxml/spreadsheetml/main'/></workbook>"
+      },
+      "verdict": {
+        "kind": "match",
+        "artifactRef": null
+      }
+    },
+    {
+      "id": "Strict workbook with an escaped namespace URI",
+      "entries": {
+        "[Content_Types].xml": "<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Override PartName='/xl/workbook.xml' ContentType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'/></Types>",
+        "xl/workbook.xml": "<?note x > y?><workbook xmlns='http&#x3a;//purl.oclc.org/ooxml/spreadsheetml/main'/>"
+      },
+      "verdict": {
+        "kind": "match",
+        "artifactRef": "s.stdio.xlsx@ecma-376/strict"
+      }
+    },
+    {
+      "id": "malformed root attributes do not select a dialect",
+      "entries": {
+        "[Content_Types].xml": "<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Override PartName='/xl/workbook.xml' ContentType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'/></Types>",
+        "xl/workbook.xml": "<workbook note='budget'xmlns='http://purl.oclc.org/ooxml/spreadsheetml/main'/>"
+      },
+      "verdict": {
+        "kind": "match",
+        "artifactRef": null
+      }
+    },
+    {
       "id": "attribute order, quotes, case and part path spelling are free",
       "entries": {
         "[Content_Types].xml": "<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'><Override ContentType='APPLICATION/VND.OPENXMLFORMATS-OFFICEDOCUMENT.SPREADSHEETML.SHEET.MAIN+XML' PartName='/XL/Workbook.xml'/></Types>",

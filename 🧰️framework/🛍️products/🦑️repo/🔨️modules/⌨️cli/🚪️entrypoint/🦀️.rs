@@ -8,7 +8,7 @@ use std::process::Command;
 fn main() {
     let profile_mode = profile::initialize();
     let _dispatch = profile::enter("cli.dispatch",None);
-    let original: Vec<OsString> = profile::phase("boot.arguments",None,||std::env::args_os().skip(1).collect());
+    let mut original: Vec<OsString> = profile::phase("boot.arguments",None,||std::env::args_os().skip(1).collect());
     match profile::phase("boot.installation",None,repo_cli::installation::dispatch_installed) {
         Ok(Some(path)) => {
             profile::discard();
@@ -25,6 +25,7 @@ fn main() {
         finish_installation(result);
         finish(0);
     }
+    entrypoint::order_repository_prefix(&mut original).unwrap_or_else(|error| refusal(error));
     let (selected, arguments) = entrypoint::repository_prefix(&original).unwrap_or_else(|error| refusal(error));
     let root = selected.map(|path| {
         let cwd = std::env::current_dir().unwrap_or_else(|error| refusal(&error.to_string()));
@@ -51,7 +52,12 @@ fn main() {
             finish(code);
         }
     }
-    let plan = profile::phase("selection.entrypoint",None,||entrypoint::plan_native_entrypoint(&argv));
+    let mut plan = profile::phase("selection.entrypoint",None,||entrypoint::plan_native_entrypoint(&argv));
+    if matches!(plan.kind, "mcp" | "dashboard") {
+        let (language, arguments) = entrypoint::port_arguments(&plan.arguments).unwrap_or_else(|error| refusal(&error));
+        if let Some(language) = language { std::env::set_var("SEMIO_LANGUAGE", language); }
+        plan.arguments = arguments;
+    }
     if plan.kind == "build" && arguments.iter().take_while(|word| *word != "--").any(|word| {
         word == "--service" || word.as_encoded_bytes().starts_with(b"--service=")
     }) {
@@ -86,7 +92,7 @@ fn main() {
             2
         }
         ("mcp", _) if plan.arguments.iter().any(|arg| matches!(arg.as_str(), "-h" | "--help")) => repo_cli::run_selected(&argv, root.as_deref()),
-        ("mcp", _) => match serve_native_mcp(&plan.arguments, root.as_deref()) {
+        ("mcp", _) => match entrypoint::serve_native_mcp(&plan.arguments, root.as_deref()) {
             Ok(()) => 0,
             Err(error) => { eprintln!("{error}"); 1 }
         },
@@ -97,6 +103,24 @@ fn main() {
 }
 
 fn dispatch_private_worker(original: &[OsString]) {
+    if original.first().is_some_and(|arg|arg==semio_framework_repo_scheduler_identity::worker::ARGUMENT) {
+        let Some(stop)=repo_cli::observe_cache_verification_cancellation() else{finish(2);};
+        finish(semio_framework_repo_scheduler_identity::worker::run(&original[1..],&stop));
+    }
+    #[cfg(any(unix,windows))]
+    if original.len() == 1 && original[0] == "--copy-snapshot-files-v2" {
+        let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
+        std::process::exit(repo_cli::snapshot_inventory::batch_copy::run(&stop));
+    }
+    #[cfg(any(unix,windows))]
+    if original.len() == 1 && original[0] == "--compare-overlay-bytes-v1" {
+        let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
+        std::process::exit(repo_cli::snapshot_inventory::batch_copy::compare(&stop));
+    }
+    if original.len() == 1 && original[0] == "--clone-source-snapshot-v1" {
+        let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
+        std::process::exit(repo_cli::snapshot_inventory::directory_clone::run(&stop));
+    }
     if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--materialize-") {
         if let Some(stop) = repo_cli::observe_cache_verification_cancellation() {
             if let Some(code) = repo_cli::source_materialization::try_run(original, &stop) { std::process::exit(code); }
@@ -120,7 +144,7 @@ fn dispatch_private_worker(original: &[OsString]) {
     if let Some(code) = repo_cli::typecheck::local::try_run(original) { std::process::exit(code); }
     if let Some(code) = repo_cli::test_file_go::try_run(original) { std::process::exit(code); }
     if let Some(code) = repo_cli::unit_plan::try_run(original) { std::process::exit(code); }
-    if let Some(code) = repo_cli::capacity_observation::try_worker(original) { std::process::exit(code); }
+    if let Some(code) = repo_cli::capacity_observation::try_worker(original) { finish(code); }
     if original.len() == 1 && original[0] == "--verify-graph-members-v1" {
         if let Some(stop) = repo_cli::observe_cache_verification_cancellation() {
             if let Some(code) = semio_framework_repo_graph_verify::try_run(original,&stop) { std::process::exit(code); }
@@ -160,44 +184,6 @@ fn finish_installation(result: std::io::Result<()>) {
         eprintln!("Repository installation unavailable / Repository-Installation nicht verfügbar: {error}");
         finish(2);
     }
-}
-
-fn serve_native_mcp(arguments: &[String], selected: Option<&std::path::Path>) -> Result<(), String> {
-    use semio_framework_repo_cli::mcp_verb::RepoRepository;
-    use semio_framework_repo_mcp::{serve_client_workspace, serve_workspace, PROFILE_ENVIRONMENT};
-    use semio_framework_repo_workspace::{discover_mcp_root, select_mcp_client_root, select_mcp_root, select_repo_root};
-    let options = entrypoint::McpOptions::parse(arguments, &std::env::var(PROFILE_ENVIRONMENT).unwrap_or_default())?;
-    if selected.is_some() && options.root.is_some() { return Err("--repo specified twice / --repo zweimal angegeben".into()); }
-    let current = std::env::current_dir().map_err(|error| error.to_string())?;
-    let workspace = std::env::var_os("SEMIO_WORKSPACE_ROOT");
-    let repo = std::env::var_os("REPO_ROOT");
-    let specified = selected.or(options.root.as_deref().map(std::path::Path::new))
-        .or(workspace.as_deref().filter(|value| !value.is_empty()).map(std::path::Path::new))
-        .or(repo.as_deref().filter(|value| !value.is_empty()).map(std::path::Path::new));
-    let root = match specified {
-        Some(path) => Some(select_repo_root(&current, Some(path))?),
-        None => discover_mcp_root(&current)?,
-    };
-    if options.dry_run { return root.map_or_else(|| select_mcp_root(&current, None, None, None).map(|_| ()), |_| Ok(())); }
-    let profile = options.profile;
-    let observer = std::env::current_exe().ok().and_then(|executable| semio_framework_repo_dashboard::agent_activity::Publisher::new(executable).ok())
-        .map(|publisher| std::sync::Arc::new(move |root: &std::path::Path, activity: semio_framework_repo_mcp::BuildActivity| {
-            use semio_framework_repo_dashboard::agent_activity::{Job, Status};
-            use semio_framework_repo_mcp::BuildActivityOutcome;
-            let (status, exit_code) = match activity.outcome {
-                BuildActivityOutcome::Running => (Status::Running, None),
-                BuildActivityOutcome::Finished(code) => (Status::Finished, Some(code)),
-                BuildActivityOutcome::Cancelled => (Status::Cancelled, None),
-                BuildActivityOutcome::FailedToStart => (Status::FailedToStart, None),
-                BuildActivityOutcome::OutcomeUnavailable => (Status::OutcomeUnavailable, None),
-            };
-            publisher.observe(root, Job { id: activity.id, tool: activity.tool, agent: activity.agent, sequence: activity.sequence, updates: activity.updates, status, exit_code });
-        }) as semio_framework_repo_mcp::BuildObserver);
-    match root {
-        Some(root) => serve_workspace(RepoRepository::open(&root, profile), profile, root, observer),
-        None => serve_client_workspace(profile, move |root| RepoRepository::open(root, profile),
-            |uris| select_mcp_client_root(uris.iter().map(String::as_str)), observer),
-    }.map_err(|error| error.to_string())
 }
 
 fn backend() -> Option<PathBuf> {

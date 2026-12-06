@@ -1,3 +1,4 @@
+import {retainCompilerGrowthV1,type SettleRevokedCompilerV1} from "../../🎟️admission/🌱️growth-port/🔒️custody/🟦️.ts";
 import {validateJsonSchemaSubset}from"../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import type{NativeBuildPassV1}from"../📋️contract/🟦️.ts";
@@ -38,13 +39,15 @@ export type FleetJobsOptionsV1<T>=Readonly<{maximum:number;slots:()=>Promise<num
 export class FleetPlacementFailedErrorV1 extends Error{constructor(message:string){super(message);this.name="FleetPlacementFailedErrorV1";}}
 
 /** 🌱️ How a parent grant that may still grow tells and learns: `ceilingMegabytes` is the most this machine could ever give it (its memory less the floor of the capacity gate), `exact` that its holder never grows it in place (a requirement above it is carried only by `acquire`, a supplementary reservation of the difference beside the grant, `undefined` when the gate refuses it; without `acquire` an exact grant refuses at once), `waitMilliseconds` how long a requirement above the grant waits for it, `refresh` reads the allowance it holds now (megabytes, undefined when unreadable) and `declare` tells the holder what the run needs, so the class learns it even when the run is refused. */
-export type ParentComponentGrowthV1=Readonly<{ceilingMegabytes:number;waitMilliseconds:number;refresh:()=>number|undefined;declare:(megabytes:number)=>void;exact?:boolean;acquire?:(extraMegabytes:number,signal?:AbortSignal)=>Promise<Readonly<{release:()=>void}>|undefined>}>;
+export type ParentComponentGrowthAnswerV1 = Readonly<{release:()=>void;megabytes?:number;revoked?:AbortSignal}> | Readonly<{reason:"timeout"|"cancelled"|"authentication";queuedMegabytes?:number}> | undefined;
+export type ParentComponentGrowthV1=Readonly<{ceilingMegabytes:number;waitMilliseconds:number;retryWaitMilliseconds?:number;refresh:()=>number|undefined;declare:(megabytes:number)=>void;onGrowthRevoked?:SettleRevokedCompilerV1;exact?:boolean;authenticated?:()=>boolean;acquire?:(extraMegabytes:number,signal?:AbortSignal,recalculate?:()=>number,waitMilliseconds?:number,retry?:Readonly<{waitMilliseconds:number;queuedMegabytes:number;valid:()=>boolean}>)=>Promise<ParentComponentGrowthAnswerV1>}>;
 
 /** 🧮️ The explicit memory allowance shared across every profile lane of a component build, with each pass charged until its body settles. A grant that may still grow (`growth`) follows the allowance the holder grants now, never below what it held, so a requirement above it waits instead of refusing while it can still be carried. */
 export class ParentComponentMemoryV1{
  #heldMegabytes=0;
  #supplementaryMegabytes=0;
  #allowanceMegabytes:number;
+ #timedOut?:Readonly<{allowance:number;extra:number}>;
  constructor(allowanceMegabytes:number,readonly baselineMegabytes=0,readonly growth?:ParentComponentGrowthV1){this.#allowanceMegabytes=allowanceMegabytes;}
  get allowanceMegabytes():number{return this.#allowanceMegabytes;}
  /** 🪙️ Adds supplementary reservations held by this component scope to the authenticated parent. */
@@ -61,13 +64,32 @@ export class ParentComponentMemoryV1{
  withinCeiling(megabytes:number):boolean{return this.growth!==undefined&&this.baselineMegabytes+megabytes<=this.growth.ceilingMegabytes;}
  growable(megabytes:number):boolean{return this.growth!==undefined&&this.baselineMegabytes+megabytes<=this.growth.ceilingMegabytes&&(this.growth.acquire!==undefined||this.growth.exact!==true);}
  async acquire(megabytes:number,signal?:AbortSignal):Promise<boolean>{
+  this.refresh();
   const extra=this.baselineMegabytes+megabytes-this.#allowanceMegabytes;
-  if(extra<=0)return true;
-  const held=await this.growth?.acquire?.(extra,signal);
-  if(held===undefined)return false;
-  this.#releases.push(held.release);this.#supplementaryMegabytes+=extra;this.#allowanceMegabytes+=extra;return true;
+  if(extra<=0){this.#timedOut=undefined;return true;}
+  const growth=this.growth, prior=this.#timedOut;
+  const same=prior!==undefined&&prior.allowance===this.#allowanceMegabytes&&prior.extra===extra&&growth?.exact===true&&growth.authenticated?.()===true;
+  if(!same)this.#timedOut=undefined;
+  const recalculate=()=>{this.refresh();return Math.max(0,this.baselineMegabytes+megabytes-this.#allowanceMegabytes);};
+  const retry=same&&growth?.retryWaitMilliseconds!==undefined?{waitMilliseconds:growth.retryWaitMilliseconds,queuedMegabytes:extra,valid:()=>{this.refresh();return growth.authenticated?.()===true&&this.#allowanceMegabytes===prior!.allowance&&this.baselineMegabytes+megabytes-this.#allowanceMegabytes===prior!.extra;}}:undefined;
+  const held=await growth?.acquire?.(extra,signal,recalculate,growth?.waitMilliseconds,retry);
+  if(held===undefined){this.#timedOut=undefined;return false;}
+  if("reason" in held){
+   this.refresh();
+   const actual=this.baselineMegabytes+megabytes-this.#allowanceMegabytes;
+   this.#timedOut=held.reason==="timeout"&&growth?.exact===true&&growth.authenticated?.()===true&&actual>0&&held.queuedMegabytes===actual?{allowance:this.#allowanceMegabytes,extra:actual}:undefined;
+   return false;
+  }
+  this.#timedOut=undefined;
+  const custody=retainCompilerGrowthV1(held,growth?.onGrowthRevoked);
+  const booked=held.megabytes??extra;
+  if(held.revoked?.aborted){custody.release();held.revoked.throwIfAborted();}
+  if(!Number.isSafeInteger(booked)||booked<0||booked>extra){custody.release();throw Error("Actual supplementary reservation required");}
+  this.refresh();
+  if(this.#allowanceMegabytes+booked<this.baselineMegabytes+megabytes){custody.release();throw Error("Supplementary reservation does not cover the component requirement");}
+  this.#releases.push(custody.release);this.#supplementaryMegabytes+=booked;this.#allowanceMegabytes+=booked;return true;
  }
- releaseGrowth():void{for(const release of this.#releases.splice(0))release();this.#supplementaryMegabytes=0;}
+ releaseGrowth():void{this.#timedOut=undefined;for(const release of this.#releases.splice(0))release();this.#supplementaryMegabytes=0;}
  reserve(megabytes:number):()=>void{
   if(megabytes>this.remainingMegabytes)throw this.required(megabytes);
   this.#heldMegabytes+=megabytes;

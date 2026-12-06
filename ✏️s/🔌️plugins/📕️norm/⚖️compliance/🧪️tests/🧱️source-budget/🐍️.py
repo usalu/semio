@@ -2,7 +2,7 @@
 
 `python -I 🐍️.py [-v]` warns from 85 % of a limit and exits non-zero above 100 %; `-v` lists every crate above 75 %.
 """
-import pathlib, re, sys, tomllib
+import contextlib, io, pathlib, re, sys, tempfile, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 LIMITS = {"bytes": 262144, "files": 32, "lines": 4000}
@@ -66,18 +66,64 @@ def crates(root=ROOT):
         files = closure(manifest.parent / config.get("lib", {}).get("path", "src/lib.rs"))
         yield config["package"]["name"], manifest.parent, {"bytes": sum(v[0] for v in files.values()), "files": len(files), "lines": sum(v[1] for v in files.values())}
 
-def main(argv):
+def synthetic(lines=0, document=0):
+    root = pathlib.Path(tempfile.mkdtemp())
+    (root / "src").mkdir()
+    (root / "Cargo.toml").write_text('[package]\nname = "synthetic"\n', encoding="utf-8")
+    body = "const D: &str = include_str!(\"doc.json\");\n" if document else ""
+    (root / "src" / "lib.rs").write_text(body + "\n" * lines, encoding="utf-8")
+    if document:
+        (root / "src" / "doc.json").write_text("x" * document, encoding="utf-8")
+    return root
+
+
+def warns():
+    root = synthetic(lines=int(LIMITS["lines"] * 0.9))
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = main([], root)
+    assert "warn" in out.getvalue() and code == 0, out.getvalue()
+    print(out.getvalue())
+    return 0
+
+
+def embedded():
+    root = synthetic(document=1000)
+    (name, where, use), = list(crates(root))
+    assert use["bytes"] >= 1000 and use["files"] == 2, use
+    return 0
+
+
+def main(argv, root=ROOT):
     verbose, over, warned = "-v" in argv, 0, 0
-    for name, where, use in crates():
+    for name, where, use in crates(root):
         ratio = max(use[k] / LIMITS[k] for k in LIMITS)
         if ratio <= (SPLIT if verbose else WARN):
             continue
         state = "OVER" if ratio > 1 else "warn" if ratio >= WARN else "info"
         over += state == "OVER"
         warned += state == "warn"
-        print(f"{state:<4} {ratio:>4.0%} {use['bytes']:>7} B {use['files']:>2} files {use['lines']:>5} lines {name} {where.relative_to(ROOT)}")
+        print(f"{state:<4} {ratio:>4.0%} {use['bytes']:>7} B {use['files']:>2} files {use['lines']:>5} lines {name} {where.relative_to(root)}")
     print(f"{over} crates over the source boundary, {warned} above {WARN:.0%}")
     return 1 if over else 0
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(law):
+        def handle(ctx):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = law()
+            if code:
+                raise AssertionError(out.getvalue())
+            return Outcome({"law": ctx.scenario["id"], "violations": 0})
+
+        return handle
+
+    return Adapter("python").subject("source-budget-holds", serve(lambda: main([]))).subject("source-budget-warns-and-passes", serve(warns)).subject("source-budget-counts-embedded-documents", serve(embedded))
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

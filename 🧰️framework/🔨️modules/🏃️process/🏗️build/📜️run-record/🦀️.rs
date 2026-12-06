@@ -1,7 +1,6 @@
 //! 📜️ Native run accounting backed by the common machine run-record contract.
 
-#[path = "🧵️tee/🦀️.rs"]
-pub(crate) mod tee;
+pub(crate) use semio_framework_process_owned_child::tool_streams as tee;
 
 use super::session_store::{atomic, now, number, rows, text, Environment};
 use serde_json::{json, Value};
@@ -54,6 +53,10 @@ pub(crate) struct Run {
 }
 
 impl Run {
+    pub(crate) fn inherited(env: Environment<'_>) -> bool {
+        env(text(&policy()["environmentDirectory"])).is_some_and(|value| !value.is_empty())
+    }
+
     pub(crate) fn start(root: &Path, args: &[String], env: Environment<'_>) -> Option<Self> {
         if args.first().is_none_or(|value| value.starts_with('-')) { return None; }
         Self::start_build(root, args, env)
@@ -63,7 +66,7 @@ impl Run {
     pub(crate) fn start_build(root: &Path, args: &[String], env: Environment<'_>) -> Option<Self> {
         let policy = policy();
         if args.is_empty()
-            || env(text(&policy["environmentDirectory"])).is_some_and(|value| !value.is_empty())
+            || Self::inherited(env)
             || args.iter().take_while(|value| *value != "--").any(|value| matches!(value.as_str(), "--help" | "-h" | "--version")) {
             return None;
         }

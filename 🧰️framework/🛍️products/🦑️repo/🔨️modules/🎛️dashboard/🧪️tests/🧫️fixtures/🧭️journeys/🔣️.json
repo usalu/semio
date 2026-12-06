@@ -45,6 +45,11 @@
     }
   },
   "agentActivity": {
+    "routes": [
+      {"id":"bare","args":["mcp","--repo","{root}"]},
+      {"id":"mixed","args":["--lang=de","--repo={root}","mcp"]},
+      {"id":"domain","args":["--json","mcp","--repo","{root}"]}
+    ],
     "tool": "test_file",
     "agent": "activityproof",
     "planMarker": "go-test",

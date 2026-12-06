@@ -15,7 +15,7 @@ use std::sync::{atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering}, mpsc::{self
 pub mod command_tree;
 
 // #region 🔖️Snapshot
-const SNAPSHOT_VERSION: u32 = 8;
+const SNAPSHOT_VERSION: u32 = 9;
 const SNAPSHOT_LIMIT: u64 = 64 * 1024 * 1024;
 const STALE_TEMPORARY_SECONDS: u64 = 600;
 const PROJECT_MANIFESTS: &[&str] = &["📋️project.json", "project.json"];
@@ -44,7 +44,8 @@ struct Snapshot {
     #[serde(default)]
     graph_errors: Vec<String>,
     playgrounds: Sourced<Vec<PlaygroundFacts>>,
-    catalog_path:Option<PathBuf>,
+    catalog_path: Option<PathBuf>,
+    catalog_problem: Option<String>,
     tickets: Vec<TicketSource>,
     folders: BTreeMap<String, Option<Fingerprint>>,
     basis: Option<GraphBasis>,
@@ -92,20 +93,49 @@ fn sweep_temporaries(directory: &Path) {
 }
 
 impl Snapshot {
+    fn catalog_current(&self, publication: Option<&Path>) -> bool {
+        self.catalog_problem.is_none() && self.catalog_path == publication.map(|root| root.join("🚀️playgrounds.json"))
+            && self.catalog_path.as_deref().and_then(Fingerprint::of) == self.playgrounds.fingerprint
+    }
+
+    fn read_catalog(&mut self, publication: Option<&Path>) {
+        self.catalog_path = publication.map(|root| root.join("🚀️playgrounds.json"));
+        let fingerprint = self.catalog_path.as_deref().and_then(Fingerprint::of);
+        let (value, problem) = match read_playgrounds(publication) {
+            Ok(rows) => (rows, None),
+            Err(error) => (Vec::new(), Some(error)),
+        };
+        self.playgrounds = Sourced { fingerprint, value };
+        self.catalog_problem = problem;
+    }
+
     /// 🧮️ Joins the manifests and the build graph into the facts the registry is built from. A manifest
     /// states its own project and targets; the graph adds inferred ones and what target defaults decide.
     fn facts(&self) -> Facts {
         let mut projects: BTreeMap<String, ProjectFacts> = self.graph.value.iter().map(|project| (project.name.clone(), project.clone())).collect();
+        let mut names_by_root = BTreeMap::<String, Vec<String>>::new();
+        for project in projects.values() {
+            names_by_root.entry(project.root.clone()).or_default().push(project.name.clone());
+        }
         let mut problems = Vec::new();
         for (path, manifest) in &self.manifests {
             if let Some(message) = &manifest.problem { problems.push(Problem { file: path.clone(), at: String::new(), message: LocalizedText::of(format!("unreadable manifest: {message}"), format!("Manifest nicht lesbar: {message}")) }); }
             let Some(stated) = &manifest.project else { continue };
-            let name = if !stated.name.is_empty() { stated.name.clone() } else { projects.values().find(|project| project.root == stated.root).map_or_else(|| if stated.root == "." { "workspace".to_string() } else { stated.root.rsplit('/').next().unwrap_or_default().to_string() }, |project| project.name.clone()) };
+            let aliases = names_by_root.entry(stated.root.clone()).or_default();
+            let name = if !stated.name.is_empty() { stated.name.clone() }
+                else if let Some(known) = aliases.first() { known.clone() }
+                else if stated.root == "." { "workspace".into() }
+                else { stated.root.rsplit('/').next().unwrap_or_default().into() };
             if let Some(known) = projects.get(&name).filter(|known| known.root != stated.root) {
                 problems.push(Problem { file: path.clone(), at: "name".into(), message: LocalizedText::of(format!("project name {name:?} is already used by the project in {:?}", known.root), format!("Projektname {name:?} wird schon vom Projekt in {:?} verwendet", known.root)) });
                 continue;
             }
-            projects.retain(|known, project| known == &name || project.root != stated.root);
+            if aliases.as_slice() != std::slice::from_ref(&name) {
+                for alias in aliases.drain(..) {
+                    if alias != name { projects.remove(&alias); }
+                }
+                aliases.push(name.clone());
+            }
             let project = projects.entry(name.clone()).or_insert_with(|| ProjectFacts { name, root: stated.root.clone(), ..Default::default() });
             (project.root, project.manifest, project.dashboard) = (stated.root.clone(), path.clone(), stated.dashboard.clone());
             for target in &stated.targets {
@@ -120,13 +150,17 @@ impl Snapshot {
             }
             project.targets.sort_by(|left, right| left.name.cmp(&right.name));
         }
+        if let (Some(file), Some(error)) = (&self.catalog_path, &self.catalog_problem) {
+            problems.push(Problem { file: file.display().to_string(), at: String::new(),
+                message: LocalizedText::of(format!("Playground catalog unavailable: {error}"), format!("Playground-Katalog nicht verfügbar: {error}")) });
+        }
         problems.extend(self.graph_errors.iter().enumerate().map(|(index, message)| Problem { file: graph_file().into(), at: format!("errors[{index}]"), message: LocalizedText::of(format!("build graph error: {message}"), format!("Build-Graph-Fehler: {message}")) }));
         problems.extend(self.tickets.iter().filter_map(|ticket| ticket.problem.as_ref().map(|message| Problem { file: format!("{}/{TICKET_COMMANDS}", ticket.facts.folder), at: String::new(), message: LocalizedText::of(format!("unreadable ticket commands: {message}"), format!("Ticket-Befehle nicht lesbar: {message}")) })));
         Facts { projects: projects.into_values().collect(), playgrounds: self.playgrounds.value.clone(), tickets: self.tickets.iter().map(|ticket| ticket.facts.clone()).collect(), problems, catalog_configured: self.catalog_path.is_some(), graph_unpublished: self.graph.fingerprint.is_none() }
     }
 
     fn same_sources(&self, other: &Self) -> bool {
-        self.manifests == other.manifests && self.graph == other.graph && self.graph_errors == other.graph_errors && self.playgrounds == other.playgrounds && self.tickets == other.tickets && self.basis == other.basis
+        self.catalog_path == other.catalog_path && self.catalog_problem == other.catalog_problem && self.manifests == other.manifests && self.graph == other.graph && self.graph_errors == other.graph_errors && self.playgrounds == other.playgrounds && self.tickets == other.tickets && self.basis == other.basis
     }
 
     fn registry(&self) -> Registry {
@@ -144,8 +178,7 @@ impl Snapshot {
     /// appeared in a known folder or vanished. A manifest in a folder no walk has seen is not covered.
     fn is_current_for(&self,publication:Option<&Path>) -> bool {
         let same = |path: &str, known: Option<Fingerprint>| Fingerprint::of(&self.root.join(path)) == known;
-        self.complete
-            && self.catalog_path==publication.map(|root|root.join("🚀️playgrounds.json")) && self.catalog_path.as_deref().and_then(Fingerprint::of)==self.playgrounds.fingerprint && same(graph_file(), self.graph.fingerprint)
+        self.complete && self.catalog_current(publication) && same(graph_file(), self.graph.fingerprint)
             && self.manifests.iter().all(|(path, manifest)| same(path, Some(manifest.fingerprint)))
             && self.tickets_are_current(&AtomicBool::new(false))
     }
@@ -230,15 +263,15 @@ fn read_graph(root: &Path, cancelled: &AtomicBool) -> (Sourced<Vec<ProjectFacts>
     (Sourced { fingerprint, value: projects }, errors)
 }
 
-fn read_playgrounds(publication:Option<&Path>) -> Sourced<Vec<PlaygroundFacts>> {
-    let fingerprint = publication.and_then(|root|Fingerprint::of(&root.join("🚀️playgrounds.json")));
-    let rows: Vec<serde_json::Value> = serde_json::from_str(&dashboard_core::catalog::playgrounds_json_text_from_catalog(publication).expect("Configured command catalog refused")).expect("Configured command catalog JSON refused");
+fn read_playgrounds(publication: Option<&Path>) -> Result<Vec<PlaygroundFacts>, String> {
+    let document = dashboard_core::catalog::playgrounds_json_text_from_catalog(publication)?;
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&document).map_err(|error| error.to_string())?;
     let ports = |row: &serde_json::Value, pointer: &str| row.pointer(pointer).and_then(serde_json::Value::as_array).map(|ports| ports.iter().filter_map(|port| u16::try_from(port.as_u64()?).ok()).collect::<Vec<_>>()).unwrap_or_default();
     let text = |row: &serde_json::Value, key: &str| row.get(key).and_then(serde_json::Value::as_str).map(str::to_string);
     let port = |row: &serde_json::Value, pointer: &str| row.pointer(pointer).and_then(serde_json::Value::as_u64).and_then(|port| u16::try_from(port).ok());
     let mut value: Vec<PlaygroundFacts> = rows.iter().filter_map(|row| Some(PlaygroundFacts { variant: row.get("variant")?.as_str()?.to_string(), plugin: row.get("pluginId")?.as_str()?.to_string(), app: row.get("app").and_then(serde_json::Value::as_str).map(str::to_string), react: port(row, "/ports/react")?, wgpu: port(row, "/ports/wgpu")?, user_react: ports(row, "/userPorts/react"), user_wgpu: ports(row, "/userPorts/wgpu"), examples: row.get("examples").and_then(serde_json::Value::as_array).map(|examples| examples.iter().filter_map(|example| example.as_str().map(str::to_string)).collect()).unwrap_or_default(), aliases: row.get("aliases").and_then(serde_json::Value::as_array).map(|aliases| aliases.iter().filter_map(|alias| alias.as_str().map(str::to_string)).collect()).unwrap_or_default(), hub: text(row, "hub"), data_dir: text(row, "dataDir"), user_data_dir: text(row, "userDataDir"), local_only: row.get("localOnly").and_then(serde_json::Value::as_bool).unwrap_or(false), viewer_path: text(row, "viewerPath") })).collect();
     value.sort_by(|left, right| left.variant.cmp(&right.variant));
-    Sourced { fingerprint, value }
+    Ok(value)
 }
 
 fn watch_ticket_dates(root: &Path, directory: &Path, remaining: &[&str], cancelled: &AtomicBool, folders: &mut BTreeMap<String, Option<Fingerprint>>) {
@@ -333,13 +366,12 @@ impl Progress {
 /// 🔭️ Reads every source. A source whose fingerprint equals the previous snapshot's is not read
 /// again. `stage` receives the snapshot after the known sources and again after the walk; the
 /// result is `None` when the discovery was cancelled.
-fn gather(root: &Path, previous: Option<&Snapshot>, cancelled: &AtomicBool, progress: &Progress, stage: &mut dyn FnMut(&Snapshot, Phase), publication:Option<&Path>) -> Option<Snapshot> {
+fn gather(root: &Path, previous: Option<&Snapshot>, cancelled: &AtomicBool, progress: &Progress, stage: &mut dyn FnMut(&Snapshot, Phase, bool), publication:Option<&Path>) -> Option<Snapshot> {
     let stopped = || cancelled.load(Ordering::Relaxed);
     let mut snapshot = Snapshot { version: SNAPSHOT_VERSION, root: root.to_path_buf(), ..Default::default() };
     progress.phase.store(Phase::Sources as u8, Ordering::Relaxed);
     progress.expected.store(previous.map_or(0, |previous| previous.walked), Ordering::Relaxed);
-    snapshot.playgrounds = read_playgrounds(publication);
-    snapshot.catalog_path=publication.map(|root|root.join("🚀️playgrounds.json"));
+    snapshot.read_catalog(publication);
     (snapshot.graph, snapshot.graph_errors) = match previous { Some(previous) if previous.graph.fingerprint.is_some() && previous.graph.fingerprint == Fingerprint::of(&root.join(graph_file())) => (previous.graph.clone(), previous.graph_errors.clone()), _ => read_graph(root, cancelled) };
     if stopped() { return None; }
     let adopt = |snapshot: &mut Snapshot, path: String| {
@@ -357,7 +389,8 @@ fn gather(root: &Path, previous: Option<&Snapshot>, cancelled: &AtomicBool, prog
     let definitions = |snapshot: &Snapshot| snapshot.manifests.iter().filter(|(_, manifest)| manifest.project.is_some()).map(|(path, _)| path.clone()).chain(GRAPH_OWNERS.iter().map(|owner| (*owner).to_string())).collect::<Vec<_>>();
     let basis = |snapshot: &Snapshot| GraphBasis::read(root, &definitions(snapshot));
     snapshot.basis = basis(&snapshot);
-    stage(&snapshot, Phase::Sources);
+    stage(&snapshot, Phase::Sources, !previous.is_some_and(|known| known.same_sources(&snapshot)));
+    if stopped() { return None; }
     progress.phase.store(Phase::Walk as u8, Ordering::Relaxed);
     let before = snapshot.manifests.len();
     for path in walk(root, cancelled, progress) { adopt(&mut snapshot, path); }
@@ -365,7 +398,7 @@ fn gather(root: &Path, previous: Option<&Snapshot>, cancelled: &AtomicBool, prog
     if snapshot.manifests.len() != before { snapshot.basis = basis(&snapshot); }
     (snapshot.walked, snapshot.complete) = (progress.visited(), true);
     progress.phase.store(Phase::Complete as u8, Ordering::Relaxed);
-    stage(&snapshot, Phase::Complete);
+    stage(&snapshot, Phase::Complete, snapshot.manifests.len() != before);
     Some(snapshot)
 }
 
@@ -373,14 +406,15 @@ fn gather(root: &Path, previous: Option<&Snapshot>, cancelled: &AtomicBool, prog
 /// written to the snapshot.
 pub fn discover(root:&Path,cancelled:&AtomicBool)->Registry{let publication=dashboard_core::catalog::configured_catalog_root().expect("Command catalog location refused");discover_with_catalog(root,cancelled,publication.as_deref())}
 /// 📥️ Discovers using exactly the supplied publication owner.
-pub fn discover_with_catalog(root:&Path,cancelled:&AtomicBool,publication:Option<&Path>)->Registry{gather(root,None,cancelled,&Progress::default(),&mut |_,_|{},publication).map_or_else(||seed_with_catalog(root,publication),|snapshot|snapshot.registry())}
+pub fn discover_with_catalog(root:&Path,cancelled:&AtomicBool,publication:Option<&Path>)->Registry{gather(root,None,cancelled,&Progress::default(),&mut |_,_,_|{},publication).map_or_else(||seed_with_catalog(root,publication),|snapshot|snapshot.registry())}
 
 /// 🌱️ The commands known without the graph, the walk or the ticket index: the playgrounds and
 /// what the root manifest declares.
 pub fn seed(root:&Path)->Registry{let publication=dashboard_core::catalog::configured_catalog_root().expect("Command catalog location refused");seed_with_catalog(root,publication.as_deref())}
 /// 🎲️ Seeds the root commands and explicitly supplied playground contribution.
 pub fn seed_with_catalog(root:&Path,publication:Option<&Path>)->Registry{
-    let mut snapshot = Snapshot { version: SNAPSHOT_VERSION, root: root.to_path_buf(), playgrounds: read_playgrounds(publication),catalog_path:publication.map(|root|root.join("🚀️playgrounds.json")), ..Default::default() };
+    let mut snapshot = Snapshot { version: SNAPSHOT_VERSION, root: root.to_path_buf(), ..Default::default() };
+    snapshot.read_catalog(publication);
     for name in PROJECT_MANIFESTS { if let Some(manifest) = read_manifest(root, name) { snapshot.manifests.insert((*name).to_string(), manifest); } }
     snapshot.registry()
 }
@@ -395,7 +429,7 @@ pub fn registry_at(root:&Path,snapshot_path:&Path)->Registry{let publication=das
 pub fn registry_at_with_catalog(root:&Path,snapshot_path:&Path,publication:Option<&Path>)->Registry{
     let previous = read_snapshot(snapshot_path, root);
     if let Some(snapshot) = previous.as_ref().filter(|snapshot| snapshot.is_current_for(publication)) { return snapshot.registry(); }
-    match gather(root, previous.as_ref(), &AtomicBool::new(false), &Progress::default(), &mut |_, _| {},publication) {
+    match gather(root, previous.as_ref(), &AtomicBool::new(false), &Progress::default(), &mut |_, _, _| {},publication) {
         Some(snapshot) => { if let Err(error) = write_snapshot(snapshot_path, &snapshot) { eprintln!("[semio] command snapshot: {error}"); } snapshot.registry() }
         None => seed_with_catalog(root,publication),
     }
@@ -404,7 +438,7 @@ pub fn registry_at_with_catalog(root:&Path,snapshot_path:&Path,publication:Optio
 
 // #region 🔖️Job
 /// 📡️ A discovery result consumed by the view without waiting for the worker.
-pub enum Update<T = Vec<LauncherRow>> { Ready(T, String), Finished, Failed(String) }
+pub enum Update<T = Vec<LauncherRow>> { Ready(Arc<T>, String), Finished, Failed(String) }
 
 /// ⏳️ One background discovery generation with explicit cancellation and observable progress.
 pub struct Job<T = Vec<LauncherRow>> {
@@ -435,65 +469,85 @@ pub fn start(root: &Path, refresh: bool) -> Job { start_at(root.to_path_buf(), c
 
 /// 🗃️ [`start`] with the snapshot at an explicit place.
 pub fn start_at(root: PathBuf, snapshot_path: PathBuf, refresh: bool) -> Job {
-    start_projected_at(root, snapshot_path, refresh, |registry, _| Some(crate::command_tree::launcher(&registry)))
+    start_projected_at(root, snapshot_path, refresh, |registry, _| Some(Arc::new(crate::command_tree::launcher(&registry))))
 }
 
 /// 🧩️ Prepares each published registry for a consumer on the discovery worker.
-pub fn start_projected<T: Send + 'static>(
+pub fn start_projected<T: Send + Sync + 'static>(
     root: &Path,
     refresh: bool,
-    project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<T> + Send + 'static,
+    project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<Arc<T>> + Send + 'static,
 ) -> Job<T> {
     start_projected_at(root.to_path_buf(), cache_path(root), refresh, project)
 }
 
 /// 🎟️ Rechecks ticket declarations using the latest completed inventory without walking project sources.
-pub fn refresh_ticket_commands<T: Send + 'static>(root: &Path, project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<T> + Send + 'static) -> Job<T> {
+pub fn refresh_ticket_commands<T: Send + Sync + 'static>(root: &Path, project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<Arc<T>> + Send + 'static) -> Job<T> {
     start_projected_job(root.to_path_buf(), cache_path(root), Scope::Tickets, project)
 }
 
 #[derive(PartialEq, Eq)]
 enum Scope { Cached, All, Tickets }
 
-fn start_projected_at<T: Send + 'static>(
+fn start_projected_at<T: Send + Sync + 'static>(
     root: PathBuf,
     snapshot_path: PathBuf,
     refresh: bool,
-    project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<T> + Send + 'static,
+    project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<Arc<T>> + Send + 'static,
 ) -> Job<T> { start_projected_job(root, snapshot_path, if refresh { Scope::All } else { Scope::Cached }, project) }
 
-fn start_projected_job<T: Send + 'static>(root: PathBuf, snapshot_path: PathBuf, scope: Scope, project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<T> + Send + 'static) -> Job<T> {
+fn start_projected_job<T: Send + Sync + 'static>(root: PathBuf, snapshot_path: PathBuf, scope: Scope, project: impl Fn(Arc<Registry>, &AtomicBool) -> Option<Arc<T>> + Send + 'static) -> Job<T> {
     let (sender, receiver) = mpsc::channel();
     let (cancelled, progress, registry) = (Arc::new(AtomicBool::new(false)), Arc::new(Progress::default()), Arc::new(Mutex::new(None)));
     let (signal, observed, slot) = (cancelled.clone(), progress.clone(), registry.clone());
     std::thread::spawn(move || {
         let publish = |registry: Registry, phase: Phase| {
             let registry = Arc::new(registry);
-            let Some(projection) = project(registry.clone(), &signal) else {
-                let _ = sender.send(Update::Finished);
-                return false;
-            };
-            if signal.load(Ordering::Relaxed) { return false; }
+            let projection = project(registry.clone(), &signal)?;
+            if signal.load(Ordering::Relaxed) { return None; }
             *slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(registry.clone());
             *PUBLISHED.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(registry.clone());
-            sender.send(Update::Ready(projection, phase.key().into())).is_ok()
+            sender.send(Update::Ready(projection.clone(), phase.key().into())).ok()?;
+            Some(projection)
         };
-        let previous = if scope == Scope::All { None } else { read_snapshot(&snapshot_path, &root) };
+        let publication = match dashboard_core::catalog::configured_catalog_root() {
+            Ok(publication) => publication,
+            Err(error) => {
+                let _ = sender.send(Update::Failed(error));
+                let _ = sender.send(Update::Finished);
+                return;
+            }
+        };
+        let mut previous = if scope == Scope::All { None } else { read_snapshot(&snapshot_path, &root) };
+        let changed_catalog = previous.as_mut().is_some_and(|snapshot| {
+            if snapshot.catalog_current(publication.as_deref()) { return false; }
+            snapshot.read_catalog(publication.as_deref());
+            true
+        });
         if scope == Scope::Tickets {
             if let Some(mut snapshot) = previous.filter(|snapshot| snapshot.complete && !snapshot.tickets_are_current(&signal)) {
                 observed.phase.store(Phase::Sources as u8, Ordering::Relaxed);
                 (snapshot.tickets, snapshot.folders) = read_tickets(&root, &signal);
-                if !signal.load(Ordering::Relaxed) && publish(snapshot.registry(), Phase::Sources) {
+                if !signal.load(Ordering::Relaxed) && publish(snapshot.registry(), Phase::Sources).is_some() {
                     if let Err(error) = write_snapshot(&snapshot_path, &snapshot) { let _ = sender.send(Update::Failed(format!("command snapshot: {error}"))); }
                 }
             }
             let _ = sender.send(Update::Finished);
             return;
         }
-        if !publish(previous.as_ref().map_or_else(|| seed(&root), Snapshot::registry), Phase::Known) { return; }
-        let publication=dashboard_core::catalog::configured_catalog_root().expect("Command catalog location refused");
-        let gathered = gather(&root, previous.as_ref(), &signal, &observed, &mut |snapshot, phase| { if phase == Phase::Complete || !previous.as_ref().is_some_and(|previous| previous.same_sources(snapshot)) { publish(snapshot.registry(), phase); } },publication.as_deref());
-        if let Some(snapshot) = gathered.filter(|snapshot| previous.as_ref() != Some(snapshot)) {
+        let Some(mut latest) = publish(previous.as_ref().map_or_else(|| seed_with_catalog(&root, publication.as_deref()), Snapshot::registry), Phase::Known) else {
+            let _ = sender.send(Update::Finished);
+            return;
+        };
+        let gathered = gather(&root, previous.as_ref(), &signal, &observed, &mut |snapshot, phase, changed| {
+            if changed {
+                if let Some(next) = publish(snapshot.registry(), phase) { latest = next; }
+                else { signal.store(true, Ordering::Relaxed); }
+            } else if phase == Phase::Complete && !signal.load(Ordering::Relaxed) {
+                let _ = sender.send(Update::Ready(latest.clone(), phase.key().into()));
+            }
+        },publication.as_deref());
+        if let Some(snapshot) = gathered.filter(|snapshot| changed_catalog || previous.as_ref() != Some(snapshot)) {
             if signal.load(Ordering::Relaxed) { let _ = sender.send(Update::Finished); return; }
             if let Err(error) = write_snapshot(&snapshot_path, &snapshot) { let _ = sender.send(Update::Failed(format!("command snapshot: {error}"))); }
         }

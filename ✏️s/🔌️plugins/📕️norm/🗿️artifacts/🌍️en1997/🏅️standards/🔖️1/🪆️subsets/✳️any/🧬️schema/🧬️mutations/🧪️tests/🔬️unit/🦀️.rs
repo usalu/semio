@@ -392,7 +392,7 @@ fn round_trip(base: &En1997Snapshot, mutation: &En1997Mutation) -> En1997Snapsho
 
 /// 🧫️ One committed vector mutation per leaf kind (`🧪️tests/🧫️fixtures/🧬️mutations/<kind>/✅apply`): the carrier of every kind the hand-built samples do not cover.
 fn committed_vector_mutations() -> Vec<En1997Mutation> {
-    let root = semio_framework_test_fixtures::fixture_path!("../../../../🧪️tests/🧫️fixtures/🧬️mutations");
+    let root = semio_framework_test_fixtures::fixture_path!("../../../../../../🧪️tests/🧫️fixtures/🧬️mutations");
     let mut kinds: Vec<_> = std::fs::read_dir(&root).expect("committed vector directory").map(|entry| entry.expect("vector kind").path()).collect();
     kinds.sort();
     kinds.iter().map(|kind| serde_json::from_str(&std::fs::read_to_string(kind.join("✅apply/🔣️.mutation.json")).expect("committed apply vector")).expect("committed vector decodes")).collect()

@@ -252,7 +252,8 @@ export function coreChecks(a) {
     return { pass: ms >= 0, observed: `A=${idA} B=${idB} selected=[${ids}] n=${s.n} (${ms} ms)` };
   });
   add("sel.ctrl-subtractive", "selection", "Ctrl+click entity B added before", "B (and what it added) removed from the selection, A kept", { 2: [34], 3: [29] }, async x => {
-    const before = await x.selIds(); const idA = before[0];
+    await x.toSummary(); await x.pickAt(a.nodeA); const idA = (await x.selIds())[0]; await x.hoverClick(...a.nodeB.at, { mod: "Shift" });
+    await x.until(async () => (await x.selIds()).length >= 2, 10000, 300); const before = await x.selIds();
     await x.hoverClick(...a.nodeB.at, { mod: "Control" });
     const ms = await x.until(async () => { const i = await x.selIds(); return i.length < before.length && i.includes(idA); }, 10000, 300);
     return { pass: ms >= 0 && before.length >= 2, observed: `before=[${before}] after=[${await x.selIds()}] (${ms} ms); expected fewer entities, A kept` };
@@ -381,9 +382,9 @@ export function coreChecks(a) {
       await x.tap(box); await settle(v => Math.abs(v - n0) <= 15); const nOn = await n(); const on = await x.isOn(box);
       return { pass: off && on && nOff < n0 - 15 && Math.abs(nOn - n0) <= 15, observed: `unchecked=${off} gumball pixels ${n0} -> ${nOff} rechecked=${on} -> ${nOn}` };
     }
-    const h0 = await x.stable(gumClip); await x.tap(box); await x.changed(h0, gumClip, 15000);
+    await box.hover().catch(() => {}); const h0 = await x.stable(gumClip); await x.tap(box); await x.changed(h0, null, 15000, gumClip);
     const off = !(await x.isOn(box)); const h1 = await x.stable(gumClip);
-    await x.tap(box); await x.changed(h1, gumClip, 15000); const on = await x.isOn(box); const h2 = await x.stable(gumClip);
+    await x.tap(box); await x.changed(h1, null, 15000, gumClip); const on = await x.isOn(box); const h2 = await x.stable(gumClip);
     return { pass: off && on && h0 !== h1 && h0 === h2, observed: `unchecked=${off} imageChanged=${h0 !== h1} rechecked=${on} imageRestored=${h0 === h2}` };
   });
 

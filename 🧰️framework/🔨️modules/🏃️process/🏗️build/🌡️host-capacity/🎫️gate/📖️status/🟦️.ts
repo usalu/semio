@@ -1,5 +1,5 @@
 import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
-import {ownProcessIdentityV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
+import {processIdentityForPidV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
 import {readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
@@ -8,6 +8,7 @@ import {homedir,uptime} from "node:os";
 import {isAbsolute,join} from "node:path";
 import {leaseFileBusyV1} from "../../../../🔒️leases/🪟️windows/🟦️.ts";
 import {requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../🔒️leases/🎛️control/🟦️.ts";
+import {ownsObservedTreeV1} from "../../📏️decision/👁️observation/🟦️.ts";
 import {agedHostSampleV1,applyHostTopMarksV1,evaluateHostCapacityV1,foreignHostGrantV1,hostBootAnchorV1,hostGrantFormatV1,hostCapacityErrorV1,isCurrentFormatHostGrantV1,isCurrentHostGrantV1,isHostCapacityV1,requireHostCapacityV1,withUnmanagedHostV1,type HostBootAnchorV1,type HostCapacityPolicyV1,type HostGrantStatsV1,type HostEvaluationV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
 import {currentHostProbeV1,readHostSampleV1,type HostSampleRecordV1} from "../../📡️sampling/🟦️.ts";
 import {hostDeclarationKeyV1} from "../../🪞️profile/🟦️.ts";
@@ -39,11 +40,11 @@ export function hostBootAtV1(directory:string,nowMs:number,uptimeMs:number=Math.
  return anchor.bootAtMs;
 }
 
-/** 🫀️ Whether the holder of a grant, waiter or lock lives: pid and, when the record carries it, creation time (a record written before `startMs` is judged by its pid). */
+/** 🫀️ Whether the holder of a grant, waiter or lock lives: pid and, for records that carry it (every grant and waiter), creation time. */
 export const alive=(pid:number,startMs?:number):boolean=>processRecordAliveV1(pid,startMs);
 
-/** 🪪️ The `startMs` a record written on behalf of `pid` carries: the creation time of this process, nothing for a pid that is another process. */
-export const holderStartV1=(pid:number):Readonly<{startMs?:number}>=>pid===process.pid?{startMs:ownProcessIdentityV1().startMs}:{};
+/** 🪪️ The `startMs` a record written on behalf of `pid` carries: its creation time, read from the process table for another process (throws when that process is gone). */
+export const holderStartV1=(pid:number):Readonly<{startMs:number}>=>({startMs:processIdentityForPidV1(pid).startMs});
 /** 🕳️ Says whether an error only reports that a file or directory is not there. */
 export const absentV1=(error:unknown):boolean=>["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException)?.code??"");
 export const readJson=(path:string):unknown=>{try{return JSON.parse(readFileSync(path,"utf8"));}catch(error){if(absentV1(error)||error instanceof SyntaxError)return undefined;throw error;}};
@@ -59,7 +60,10 @@ function reclaimStale(path:string,observedAt:number):void{
 /** 📈️ The measurements a grant wrote about itself beside its row (`<id>.stats`, schema `GrantStats`), merged into the row the decision reads; a missing or malformed sidecar leaves the row as it is, which charges its whole reservation. */
 function withGrantStatsV1(directory:string,grant:HostGrantV1):HostGrantV1{
  const stats=readJson(join(directory,"grants",`${grant.id}.stats`));
- return isHostCapacityV1("GrantStats",stats)?{...grant,...stats as HostGrantStatsV1}:grant;
+ if(!isHostCapacityV1("GrantStats",stats))return grant;
+ const {observedTree,...facts}=stats as HostGrantStatsV1;
+ return observedTree!==undefined&&ownsObservedTreeV1(grant,observedTree)
+  ?{...grant,...facts,observedTree,observedMegabytes:observedTree.megabytes}:{...grant,...facts};
 }
 type HostRosterScanPortsV1=Readonly<{platform?:string;list?:(path:string)=>string[];retry?:Pick<ChurnOptionsV1,"signal"|"onRetry"|"sleepSync">}>;
 export function names(directory:string,child:string,ports:HostRosterScanPortsV1={}):string[]{
@@ -76,7 +80,7 @@ export type HostCapacityStatusV1=Readonly<{host:HostSampleV1;grants:readonly Hos
 
 /** 📝️ Stages one complete host-capacity record in an owned file beside its published name. */
 export function stageJsonV1(path:string,value:unknown):string{
- const text=JSON.stringify(value);if(text.length>protocol.maximumFileBytes)throw hostCapacityErrorV1("recordTooLarge");
+ const text=JSON.stringify(value);if(Buffer.byteLength(text,"utf8")>protocol.maximumFileBytes)throw hostCapacityErrorV1("recordTooLarge");
  const temporary=`${path}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`,file=openSync(temporary,"wx");
  try{try{writeFileSync(file,text);}finally{closeSync(file);}}
  catch(error){try{remove(temporary);}catch{}throw error;}
@@ -109,6 +113,21 @@ export function hostGrantPidReusedV1(facts:Readonly<{grant:Pick<HostGrantV1,"adm
  return facts.heartbeatAgeMs>2*facts.heartbeatMs&&facts.startMs!==undefined&&facts.startMs>facts.grant.admittedAtMs+(facts.toleranceMs??5000);
 }
 
+/** 🔖️ A row of the previous grant format differs from the current one at most by the required `startMs`: a row that is a current `Grant` as written is read as one, a row without it gets the creation time of its holder from the process table (`startOf`), so it is accounted like a current row while its process lives. `undefined` when the row is not such a row (or not a grant once the start is added), `"gone"` when its holder ended or the pid belongs to a later process (the row is released).
+ * @see ../../🧬️schema/🔣️.json */
+export function liftPreviousFormatGrantV1(value:unknown,format:number|undefined,startOf:(pid:number)=>number|undefined,heartbeatMs:number):HostGrantV1|"gone"|undefined{
+ if(format!==protocol.grantFormat-1||value===null||typeof value!=="object")return undefined;
+ if(isHostCapacityV1("Grant",value))return value as HostGrantV1;
+ if("startMs" in value)return undefined;
+ const pid=(value as {pid?:unknown}).pid,admittedAtMs=(value as {admittedAtMs?:unknown}).admittedAtMs;
+ if(!Number.isSafeInteger(pid)||(pid as number)<1||!Number.isSafeInteger(admittedAtMs))return undefined;
+ const startMs=startOf(pid as number);
+ if(startMs===undefined||startMs<1)return"gone";
+ if(hostGrantPidReusedV1({grant:{admittedAtMs:admittedAtMs as number},heartbeatAgeMs:Number.MAX_SAFE_INTEGER,heartbeatMs,startMs}))return"gone";
+ const row={...value as object,startMs};
+ return isHostCapacityV1("Grant",row)?row as HostGrantV1:undefined;
+}
+
 export function readGrants(directory:string,now:number,policy:HostCapacityPolicyV1,startOf:(pid:number)=>number|undefined=processStartMillisecondsV1,signal?:AbortSignal,reclaim=true):HostGrantV1[]{
  const rows:HostGrantV1[]=[],boot=hostBootAtV1(directory,now,undefined,reclaim);
  for(const name of names(directory,"grants",{retry:{signal}})){
@@ -116,15 +135,18 @@ export function readGrants(directory:string,now:number,policy:HostCapacityPolicy
   if(modifiedAtMs===0)continue;
   type Owner=Pick<HostGrantV1,"pid"|"startMs"|"admittedAtMs"|"bootAtMs">;
   const currentOwner=(grant:Owner):boolean=>alive(grant.pid,grant.startMs)&&!(heartbeatAgeMs>2*policy.wait.heartbeatMilliseconds&&hostGrantPidReusedV1({grant,heartbeatAgeMs,heartbeatMs:policy.wait.heartbeatMilliseconds,startMs:startOf(grant.pid)}));
-  const format=hostGrantFormatV1(readJson(join(directory,"grants",`${id}${protocol.formatSuffix}`)));
-  if(!isCurrentFormatHostGrantV1(value,format)){
+  let format=hostGrantFormatV1(readJson(join(directory,"grants",`${id}${protocol.formatSuffix}`))),row=value;
+  const lifted=liftPreviousFormatGrantV1(value,format,startOf,policy.wait.heartbeatMilliseconds);
+  if(lifted==="gone"){if(reclaim)reclaimStale(path,modifiedAtMs);continue;}
+  if(lifted!==undefined){row=lifted;format=protocol.grantFormat;}
+  if(!isCurrentFormatHostGrantV1(row,format)){
    const owner=isHostCapacityV1("GrantOwner",value)?value as Owner:undefined;
    const live=owner===undefined?heartbeatAgeMs<=policy.wait.staleMilliseconds:Math.abs(owner.bootAtMs-boot)<=protocol.bootToleranceMilliseconds&&currentOwner(owner);
    if(live)rows.push(foreignHostGrantV1({id,value,format,modifiedAtMs}));
    else if(reclaim)reclaimStale(path,modifiedAtMs);
    continue;
   }
-  const grant=value as HostGrantV1;
+  const grant=row as HostGrantV1;
   if(isCurrentHostGrantV1({grant,expectedId:id,pidAlive:currentOwner(grant),nowMs:now,bootAtMs:boot,modifiedAtMs},policy))rows.push(withGrantStatsV1(directory,grant));
   else if(reclaim)reclaimStale(path,modifiedAtMs);
  }
@@ -200,6 +222,5 @@ export async function readHostCapacityStatusV1(options:HostCapacityPortsV1&Reado
  const now=options.now??Date.now,directory=requireMaterializedPathV1(options.directory),host=await currentSample(directory,options.policy,options.control,options,options.environment,false);
  const missing=<T>(read:()=>T[]):T[]=>{try{return read();}catch(error){if(absentV1(error))return[];throw error;}};
  const grants=missing(()=>readGrants(directory,now(),options.policy,undefined,options.control.signal,false)),waiters=missing(()=>readWaiters(directory,now(),options.policy,options.control.signal,false));
- const foreign=(await import("../../🛡️warden/🔁️loop/🟦️.ts").catch(()=>undefined))?.foreignHostMegabytesV1(directory,now())??0;
- return Object.freeze({host,grants,waiters,evaluation:evaluateHostCapacityV1(options.policy,withUnmanagedHostV1(host,grants,foreign),grants,waiters,now())});
+ return Object.freeze({host,grants,waiters,evaluation:evaluateHostCapacityV1(options.policy,withUnmanagedHostV1(host,grants),grants,waiters,now())});
 }

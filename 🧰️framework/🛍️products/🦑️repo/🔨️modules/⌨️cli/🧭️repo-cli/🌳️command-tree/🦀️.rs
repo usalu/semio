@@ -64,7 +64,7 @@ pub fn summaries(language: &str) -> Vec<(String, String)> {
 }
 
 /// 🌳️ The whole declared repo command tree, twin of `NewRootWithConfig`.
-pub fn root() -> Command {
+pub fn root(mcp: Action) -> Command {
     Command::new("repo", "Monorepo CLI for Compose")
         .persistent(Flag::text("lang", "", "Output language (en or de)"))
         .persistent(Flag::text("format", "md", "Output format: md, text, json"))
@@ -75,7 +75,7 @@ pub fn root() -> Command {
         .persistent(Flag::text("repo", "", "Repo root path"))
         .persistent(Flag::duration("timeout", DEFAULT_TIMEOUT_NANOSECONDS, "Timeout for command execution"))
         .children(vec![
-            root_command("mcp").args(Arity::AtMost(1)).flag(Flag::boolean("dry-run", "Initialize and exit without starting server")).run(verbs::mcp),
+            root_command("mcp").args(Arity::AtMost(1)).flag(Flag::boolean("dry-run", "Initialize and exit without starting server")).run(mcp),
             root_command("graphql").args(Arity::AtMost(1)).flag(Flag::text("query", "", "GraphQL query")).flag(Flag::text("vars", "", "GraphQL variables JSON").short("v")).run(verbs::graphql),
             root_command("test").run(verbs::test),
             ticket_command(),

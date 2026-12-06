@@ -98,6 +98,9 @@ pub struct RetainedHistoryDecode {
     admitted: bool,
     closing: bool,
     closed: bool,
+    last_step: &'static str,
+    last_block: &'static str,
+    last_quote: Option<(RetirementDemand, RetainedCloneGrant)>,
 }
 
 fn invariant(reason: &'static str) -> ValueError {
@@ -306,7 +309,18 @@ impl RetainedHistoryDecode {
             admitted: false,
             closing: false,
             closed: false,
+            last_step: "none",
+            last_block: "none",
+            last_quote: None,
         })
+    }
+
+    /// 🩺️ One bounded line naming the decoder's frontier: its own quote on every axis, owner presence, last step and the first reason its latest step ended empty, and the close path state.
+    pub fn diagnostic(&self, body: usize) -> String {
+        let quote = self.demands(body).map_or_else(|error| format!("err({error:?})"), |demand| format!("c{}/k{}/r{}/d{}", demand.copy_bytes, demand.capacity_bytes, demand.release_bytes, demand.depth));
+        let denied = self.last_quote.map_or_else(String::new, |(demand, grant)| format!(" denied=c{}/k{}/r{}/d{} grant=c{}/k{}/r{}/d{}/i{}", demand.copy_bytes, demand.capacity_bytes, demand.release_bytes, demand.depth, grant.maximum_copy_bytes, grant.maximum_capacity_bytes, grant.maximum_release_bytes, grant.maximum_depth, grant.maximum_items));
+        let owner = self.decoder.as_ref().map_or_else(|| String::from("taken"), |owner| owner.diagnostic());
+        format!("history[quote={quote} owner={owner} admitted={} closing={} closed={} fault={} last_step={} blocked_by={}{denied} close[pending_close={} recipient_empty={} storage_needed={} receipt={}]]", self.admitted, self.closing, self.closed, self.fault.is_some() || self.inner_fault.is_some(), self.last_step, self.last_block, self.recipient.has_pending_close(), self.recipient.terminal_is_empty(), self.failure_storage_needed(), self.receipt.is_some())
     }
 
     /// ⛽️ Keeps the selected child's actual work visible even when its result refuses.
@@ -368,6 +382,13 @@ impl RetainedHistoryDecode {
     pub fn step<S: RetainedWireByteSource + ?Sized>(&mut self, source: &S, turn: &dyn RetainedHistoryTurn, grant: RetainedCloneGrant, history: &mut Option<HistoryLog>, work: &mut semio_framework_value_native_owned::native_decoding::OriginalWorkLoan<'_>) -> semio_framework_value::RetainedWorkOutcome<RetainedHistorySourceStep, semio_framework_value::OriginalRetirementFailure> {self.last_work=0;self.last_native_work=0;let result=self.step_result(source,turn,grant, history,work);semio_framework_value::RetainedWorkOutcome{work:self.last_work.max(self.last_native_work),result}}
 
     fn step_result<S: RetainedWireByteSource + ?Sized>(&mut self, source: &S, turn: &dyn RetainedHistoryTurn, grant: RetainedCloneGrant, history: &mut Option<HistoryLog>, work: &mut OriginalWorkLoan<'_>) -> Result<RetainedHistorySourceStep, OriginalRetirementFailure> {
+        self.last_block = "none";
+        let result = self.step_traced(source, turn, grant, history, work);
+        self.last_step = match &result { Ok(RetainedHistorySourceStep::Blocked) => "blocked", Ok(RetainedHistorySourceStep::Progress) => "progress", Ok(RetainedHistorySourceStep::Ready) => "ready", Ok(RetainedHistorySourceStep::Fault) => "fault", Ok(RetainedHistorySourceStep::Closed) => "closed", Err(_) => "error" };
+        result
+    }
+
+    fn step_traced<S: RetainedWireByteSource + ?Sized>(&mut self, source: &S, turn: &dyn RetainedHistoryTurn, grant: RetainedCloneGrant, history: &mut Option<HistoryLog>, work: &mut OriginalWorkLoan<'_>) -> Result<RetainedHistorySourceStep, OriginalRetirementFailure> {
         self.last_work=0;
         if self.closed {
             return Ok(RetainedHistorySourceStep::Closed);
@@ -377,10 +398,13 @@ impl RetainedHistoryDecode {
             return Ok(RetainedHistorySourceStep::Fault);
         }
         if turn.should_yield() || turn.is_cancelled() || grant.maximum_items == 0 {
+            self.last_block = if grant.maximum_items == 0 { "no-items" } else if turn.is_cancelled() { "cancelled" } else { "yield" };
             return Ok(RetainedHistorySourceStep::Blocked);
         }
         let demand = self.demands(grant.maximum_copy_bytes)?;
         if !permits(grant, demand) {
+            self.last_block = "permits-false";
+            self.last_quote = Some((demand, grant));
             return Ok(RetainedHistorySourceStep::Blocked);
         }
         if self.failure_storage_needed(){return self.refill_failure_storage(turn,grant,work,false).result.map(|_|RetainedHistorySourceStep::Progress)}
@@ -389,6 +413,7 @@ impl RetainedHistoryDecode {
         let decoder = &mut self.decoder;
         let admitted = &mut self.admitted;
         let quote = &mut self.demand;
+        let block = &mut self.last_block;
         let (range, limits, persisted_document) = (self.range, self.limits, self.persisted_document);
         let (result, issued) = with_control(&mut self.receipt, &mut self.recipient, &mut self.allocation, self.maximum, turn, grant, false, work, &mut self.last_native_work, |control| {
             if control.has_retirement_pending_close()||finish_storage {
@@ -408,7 +433,7 @@ impl RetainedHistoryDecode {
                             *admitted = true;
                             Ok(RetainedHistorySourceStep::Progress)
                         }
-                        Ok(None) => Ok(RetainedHistorySourceStep::Blocked),
+                        Ok(None) => { *block = "admit-none"; Ok(RetainedHistorySourceStep::Blocked) }
                         Err(error) => Err(error),
                     }
                 } else if let Some(owner) = decoder.as_mut() {
@@ -419,10 +444,11 @@ impl RetainedHistoryDecode {
                     } else if owner.is_ready() {
                         let ready=owner.take_ready_into(history, effect);
                         *last_work=owner.last_turn_work();
-                        ready.map(|ready| if ready { RetainedHistorySourceStep::Ready } else { RetainedHistorySourceStep::Blocked })
+                        ready.map(|ready| if ready { RetainedHistorySourceStep::Ready } else { *block = "take-ready-pending"; RetainedHistorySourceStep::Blocked })
                     } else {
                         let step=owner.step(source, control, effect);
                         *last_work=owner.last_turn_work();
+                        if matches!(step, Ok(RetainedHistorySourceStep::Blocked)) { *block = "owner-blocked"; }
                         step
                     }
                 } else {
@@ -439,7 +465,7 @@ impl RetainedHistoryDecode {
             });
             match funded {
                 Ok(Some(pair)) => pair,
-                Ok(None) => (Ok(RetainedHistorySourceStep::Blocked), None),
+                Ok(None) => { *block = "funded-none"; (Ok(RetainedHistorySourceStep::Blocked), None) }
                 Err(error) => (Err(error.into()), None),
             }
         })?;

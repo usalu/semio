@@ -1,0 +1,19 @@
+{
+ "$schema":"http://json-schema.org/draft-07/schema#",
+ "title":"Stage lock execution cases",
+ "type":"object",
+ "additionalProperties":false,
+ "required":["cases"],
+ "properties":{"cases":{"type":"array","items":{
+  "type":"object","additionalProperties":false,
+  "required":["name","regenerate","remove","stop","calls","outcome"],
+  "properties":{
+   "name":{"type":"string"},
+   "regenerate":{"type":"array","items":{"type":"string"}},
+   "remove":{"type":"array","items":{"type":"string"}},
+   "stop":{"enum":["none","update","verify","cancel"]},
+   "calls":{"type":"array","items":{"type":"string"}},
+   "outcome":{"enum":["ready","update","verify","cancelled"]}
+  }
+ }}}
+}

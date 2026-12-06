@@ -1,0 +1,9 @@
+# Physical readiness in the dashboard fleet preview
+
+The existing fleet executable displayed one ready worker 5.975 ms into an observation backed by a symlink. Its completed refresh correctly returned an unavailable snapshot with zero rows. The regression uses the same mounted-store sampler against a private fixture. [Original observation](🗑️generated/routes/fleet-preview-linked-before.log)
+
+The preview and final row reader now obtain changed readiness bytes through the workspace's cancellable, bounded physical-file reader. A shared directory anchor is opened lazily on the first needed readiness read. It validates the opened file and checks the named revision again after reading. A selected worker's details also reuse the tier listing already observed for that worker in the same refresh. This eliminates a directory enumeration while keeping the detail series read current.
+
+A portable fixture covers a regular record, a directory and an indirect record. An independent physical file-type and SQLite JSON check passed all three cases. The registered offline Cargo test passed all 34 ordinary native fleet tests, including the new preview case. Two explicitly ignored live-measurement tests remain separate. The first hand-link attempt failed because its old dependency links had been retired; the normal Cargo entry point supplied coherent dependencies. This change comes after the 48d release source seal. [Independent check](verify-fleet-preview-record.py) · [Rust suite](🗑️generated/fleet-physical-ready.log)
+
+Three complete reads of the mounted 19-origin fleet observed 17 readiness and 17 metric records. First ready rows appeared after 813, 40 and 47 ms. Cold completion ranged from 2.8 to 12.3 s, and warm completion from 5.1 to 7.1 s. The mount varied substantially across runs. [Mounted fleet](🗑️generated/routes/fleet-physical-ready-mounted.log)

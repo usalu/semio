@@ -315,7 +315,7 @@ async fn german_labels_resolve_across_the_whole_tree() {
     assert!(json.contains("Querschnitte (4)"));
     assert!(json.contains("Balken n1 → n2"));
     assert!(json.contains("Eigengewicht"));
-    assert!(json.contains("Anzahl Eigenformen"));
+    assert!(!json.contains("Anzahl Eigenformen"), "the analysis settings left the tree for the inspection panel: {json}");
     assert!(!json.contains("Nodes ("));
     assert!(!json.contains("Beam n1"));
 }

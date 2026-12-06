@@ -1,0 +1,9 @@
+# WGPU example switch after editing
+
+The observed edited Demo remains visible after choosing Emblem Study; clean Demo to Emblem Study succeeds. Source does not establish that the edited transition is intentionally refused, nor prove which boundary failed in that browser attempt.
+
+The WGPU `🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🖱️pointer-input/🎯️shell-hit/🦀️.rs:150–160` accepts only a currently offered row, then sets `active_example_id` and closes the overlay **before** dispatching `setActiveExample` with `exampleId` to the current session controller. Therefore the selected menu label alone does not prove document replacement. The common dispatch funnel `🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs:49–61,128–140` records the action in the chrome ledger and routes a declared command to its session. Absence of a live session skips dispatch in the row arm.
+
+Raster declares the action destructive and describes it as whole-image replacement (`✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs:177,225,239,263`). The Raster command handler `✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs:81–96` checks layer edit authority, makes unknown IDs and already-equal snapshots no-ops, otherwise emits a whole-document load effect; it has no branch refusing a merely edited document. A lock or downstream load/operation refusal remains possible and requires evidence.
+
+The differentiating receipt is the WGPU chrome dispatched-action ledger for `setActiveExample` with `exampleId=emblem-study`, followed by command/typed-operation outcome and the document-load terminal outcome or fault, while preserving the edited document. The observed selection label by itself is insufficient to identify a dropped pointer, dispatch, or load. No browser or build was run in this audit.

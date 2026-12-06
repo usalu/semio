@@ -1,0 +1,38 @@
+[
+  {
+    "name": "grown",
+    "before": 100,
+    "after": 200,
+    "free": 60,
+    "minimum": 50,
+    "grown": true,
+    "expect": true
+  },
+  {
+    "name": "no-growth",
+    "before": 100,
+    "after": 100,
+    "free": 60,
+    "minimum": 50,
+    "grown": true,
+    "expect": false
+  },
+  {
+    "name": "below-floor",
+    "before": 100,
+    "after": 200,
+    "free": 49,
+    "minimum": 50,
+    "grown": true,
+    "expect": false
+  },
+  {
+    "name": "refused",
+    "before": 100,
+    "after": 200,
+    "free": 60,
+    "minimum": 50,
+    "grown": false,
+    "expect": false
+  }
+]

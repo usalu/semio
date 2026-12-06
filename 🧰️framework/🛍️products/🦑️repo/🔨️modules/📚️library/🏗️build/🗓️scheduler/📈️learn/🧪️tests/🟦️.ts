@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {randomUUID} from "node:crypto";
 import {runScheduledV1} from "../../🎟️ticket/🟦️.ts";
 import {runSchedulerCliV1} from "../../⌨️command/🟦️.ts";
-import {HOST_SERVICE_CLASS_V1,learnedHostSlicePeakV1,openHostSchedulerStoreV1,recordHostServicePeakV1,recordHostSlicePeakV1,scheduledEstimateV1} from "../🟦️.ts";
+import {HOST_SERVICE_CLASS_V1,learnedHostSlicePeakV1,openHostSchedulerStoreV1,recentSlicePeakV1,recordHostServicePeakV1,recordHostSlicePeakV1,scheduledEstimateV1} from "../🟦️.ts";
 
 const base=mkdtempSync(join(tmpdir(),"semio-learn-"));
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
@@ -93,4 +93,22 @@ test("loads cut off at the ceiling do not pin the booking: the live g1-m08 histo
  const cut={...environment,SEMIO_HOST_CAPACITY_DIRECTORY:join(base,"capacity-all-cut")};
  for(let run=0;run<16;run++)await recordHostSlicePeakV1(cut,9000,6553,()=>clock++,"/w/cut");
  expect(learnedHostSlicePeakV1(cut,6553,()=>clock,"/w/cut")).toBe(6553);
+});
+
+test("a measured drop reaches the booking after three loads, scoped and unscoped, and a rise is still governed by the window",async()=>{
+ const own={...environment,SEMIO_HOST_CAPACITY_DIRECTORY:join(base,"slice-drop")};
+ let clock=3_000_000;
+ for(let run=0;run<16;run++){await recordHostSlicePeakV1(own,5300,8192,()=>clock++,"/w/drop");await recordHostSlicePeakV1(own,5300,8192,()=>clock++);}
+ expect(learnedHostSlicePeakV1(own,8192,()=>clock,"/w/drop")).toBe(5300);
+ const before=learnedHostSlicePeakV1(own,8192,()=>clock);
+ expect(before).toBeGreaterThanOrEqual(5300);
+ for(let run=0;run<2;run++){await recordHostSlicePeakV1(own,1200,8192,()=>clock++,"/w/drop");await recordHostSlicePeakV1(own,1200,8192,()=>clock++);}
+ expect(learnedHostSlicePeakV1(own,8192,()=>clock,"/w/drop"),"two lower loads are not yet a trend").toBe(5300);
+ await recordHostSlicePeakV1(own,1200,8192,()=>clock++,"/w/drop");await recordHostSlicePeakV1(own,1200,8192,()=>clock++);
+ expect(learnedHostSlicePeakV1(own,8192,()=>clock,"/w/drop"),"three lower loads book what they held").toBe(1200);
+ expect(learnedHostSlicePeakV1(own,8192,()=>clock),"the host-wide class follows with its margin").toBe(Math.ceil(1200*1.25));
+ await recordHostSlicePeakV1(own,5300,8192,()=>clock++,"/w/drop");
+ expect(learnedHostSlicePeakV1(own,8192,()=>clock,"/w/drop"),"one large load raises the cap again").toBeGreaterThan(1200);
+ expect(recentSlicePeakV1([{atMs:1,peakMegabytes:9},{atMs:2,peakMegabytes:7}]),"fewer than three loads set no cap").toBeUndefined();
+ expect(recentSlicePeakV1([{atMs:1,peakMegabytes:9},{atMs:2,peakMegabytes:7},{atMs:3,peakMegabytes:2},{atMs:4,peakMegabytes:3}]),"the newest three, highest").toBe(7);
 });

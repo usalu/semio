@@ -21,5 +21,46 @@
     ],
     "builds": 1,
     "accepted": false
+  },
+  {
+    "witnesses": [
+      true
+    ],
+    "builds": 0,
+    "accepted": true,
+    "recovery": true,
+    "recoveries": 0
+  },
+  {
+    "witnesses": [
+      false,
+      true
+    ],
+    "builds": 1,
+    "accepted": true,
+    "recovery": true,
+    "recoveries": 0
+  },
+  {
+    "witnesses": [
+      false,
+      false,
+      true
+    ],
+    "builds": 1,
+    "accepted": true,
+    "recovery": true,
+    "recoveries": 1
+  },
+  {
+    "witnesses": [
+      false,
+      false,
+      false
+    ],
+    "builds": 1,
+    "accepted": false,
+    "recovery": true,
+    "recoveries": 1
   }
 ]

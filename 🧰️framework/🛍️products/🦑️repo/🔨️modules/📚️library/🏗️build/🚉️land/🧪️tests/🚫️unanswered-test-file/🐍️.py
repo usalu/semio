@@ -4,8 +4,8 @@ import json
 import sys
 
 TEXTS = {
-    "en": {"unknown": "no verdict on the live tree", "stage": "green on the live tree: caused by this stage", "excused": "fails on the live tree too without a named test", "excused-named": "red on the live tree too", "refused": "No rule of", "crashed": "boom", "named": "1 failing test(s)"},
-    "de": {"unknown": "kein Urteil auf dem Live-Baum", "stage": "auf dem Live-Baum grün: von dieser Stage verursacht", "excused": "scheitert auch auf dem Live-Baum ohne benannten Test", "excused-named": "auch auf dem Live-Baum rot", "refused": "Keine Regel von", "crashed": "boom", "named": "1 fehlschlagende(r) Test(s)"},
+    "en": {"unverified": "this is not a verdict on the change", "stage": "green on the live tree: caused by this stage", "excused": "fails on the live tree too without a named test", "excused-named": "red on the live tree too", "refused": "No rule of", "crashed": "boom", "named": "1 failing test(s)"},
+    "de": {"unverified": "das ist kein Urteil über die Änderung", "stage": "auf dem Live-Baum grün: von dieser Stage verursacht", "excused": "scheitert auch auf dem Live-Baum ohne benannten Test", "excused-named": "auch auf dem Live-Baum rot", "refused": "Keine Regel von", "crashed": "boom", "named": "1 fehlschlagende(r) Test(s)"},
 }
 
 
@@ -15,7 +15,7 @@ def judge(row):
     named = row["overlay"] == "named"
     own = TEXTS[row["language"]]["named" if named else row["overlay"]]
     if row["live"] == "lost":
-        return {"gate": "failed", "liveAsked": True, "why": "unknown", "contains": [own, TEXTS[row["language"]]["unknown"]]}
+        return {"gate": "unverified", "liveAsked": True, "why": "unverified", "contains": [own, TEXTS[row["language"]]["unverified"]]}
     if row["live"] == "passed" or (row["live"] == "named") != named:
         return {"gate": "failed", "liveAsked": True, "why": "stage", "contains": [own, TEXTS[row["language"]]["stage"]]}
     return {"gate": "passed", "liveAsked": True, "why": "excused", "contains": [TEXTS[row["language"]]["excused-named" if named else "excused"]]}

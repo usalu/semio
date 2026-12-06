@@ -24,4 +24,9 @@ for source,text in files.items():
         target=posixpath.normpath(posixpath.join(posixpath.dirname(source),match.group(1)))
         if not target.startswith("..") and target in files and not member(target):
             missing.append(source+" -> "+target)
-print(json.dumps({"members":[member(case["path"]) for case in fixture["cases"]],"missing":missing}))
+
+scopes=fixture["dependencyScopes"]
+assert json.loads(scopes["files"]["package.json"])["semio"]["workspace"]["owners"]==["*/package.json"]
+names=sorted({path.split("/")[0] for path in scopes["files"] if path.count("/")==1 and path.endswith("/package.json")})
+inputs=sorted(path for path in scopes["files"] if path.split("/")[0] in names and "node_modules" not in path.split("/") and path.endswith(("package.json","bun.lock")))
+print(json.dumps({"members":[member(case["path"]) for case in fixture["cases"]],"missing":missing,"scopeRoots":names,"lockInputs":inputs}))

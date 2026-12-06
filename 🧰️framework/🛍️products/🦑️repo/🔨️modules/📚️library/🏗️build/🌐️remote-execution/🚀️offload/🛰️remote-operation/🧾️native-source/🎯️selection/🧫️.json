@@ -1,1 +1,20 @@
-{"version":1,"input":"held-manifest-test\n","delayMs":180}
+{
+  "version": 1,
+  "input": "held-manifest-test\n",
+  "delayMs": 180,
+  "observations": [
+    {"id":"physical","paths":["one.rs","sub/two.rs"],"valid":true},
+    {"id":"foreign-root","paths":["../one.rs"],"valid":false},
+    {"id":"relative-component","paths":["sub/./one.rs"],"valid":false},
+    {"id":"windows-volume","paths":["D:/one.rs"],"valid":false},
+    {"id":"duplicates","paths":["one.rs","one.rs"],"valid":false},
+    {"id":"empty","paths":[],"valid":false}
+  ],
+  "native": {
+    "crate": "🧰️framework/native-probe",
+    "test": "tests/measurement.rs",
+    "contents": "#[test]\nfn selected_source() {}\n",
+    "helper": "check.sh",
+    "helperContents": "#!/bin/sh\nexit 0\n"
+  }
+}

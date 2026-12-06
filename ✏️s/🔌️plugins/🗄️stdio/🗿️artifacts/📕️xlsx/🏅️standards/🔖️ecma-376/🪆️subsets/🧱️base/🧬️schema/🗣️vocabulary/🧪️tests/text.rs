@@ -1,5 +1,6 @@
 //! 🧪 SpreadsheetML text literal and shared reference laws.
 use semio_s_artifact_stdio_xlsx_base_vocabulary::{SML_NS, decode_cell_text, encode_cell_text, shift_shared_string_references};
+use semio_s_artifact_stdio_xlsx_base_vocabulary::formula::content::FormulaContentCursor;
 use semio_s_artifact_stdio_xml::schema::{diff::{XmlChildModified, XmlChildrenDiff, XmlElementDiff, XmlNodeDiff}, snapshot::{XmlAttr, XmlNode}};
 
 #[test]
@@ -52,4 +53,26 @@ fn preserves_invalid_reference_and_unbound_prefix_errors() {
     assert_eq!(shift_shared_string_references(&invalid, &[], SML_NS, &|n| n).unwrap_err(), "shared-string cell value \"bad\" is not an integer");
     let unbound = element("missing:c", vec![], vec![]);
     assert_eq!(shift_shared_string_references(&unbound, &[], SML_NS, &|n| n).unwrap_err(), "unbound XML namespace prefix in element missing:c");
+}
+
+#[test]
+fn preserves_trim_semantics_at_every_budget_boundary() {
+    for formula in ["", " ", "\u{2003}\u{a0}", "\u{2003}x  ", "\t=1", "\u{200b}"] {
+        for budget in 1..=4 {
+            let mut cursor = FormulaContentCursor::default();
+            assert_eq!(cursor.advance(formula, 0), (0, if formula.is_empty() { Some(false) } else { None }));
+            let mut total = 0;
+            let result = loop { let (work, result) = cursor.advance(formula, budget); assert!(work <= budget); total += work; if let Some(result) = result { break result; } };
+            assert_eq!(result, !formula.trim().is_empty());
+            assert!(total <= formula.chars().count());
+            assert_eq!(cursor.advance(formula, budget), (0, Some(result)));
+        }
+    }
+}
+#[test]
+fn long_whitespace_makes_bounded_progress() {
+    let formula = "\u{2003}".repeat(10_000) + "x";
+    let mut cursor = FormulaContentCursor::default();
+    for _ in 0..10_000 { assert_eq!(cursor.advance(&formula, 1), (1, None)); }
+    assert_eq!(cursor.advance(&formula, 1), (1, Some(true)));
 }

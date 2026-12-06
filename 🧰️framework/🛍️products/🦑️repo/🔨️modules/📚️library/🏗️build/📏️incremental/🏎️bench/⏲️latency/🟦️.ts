@@ -2,18 +2,19 @@ import definition from "./🧬️schema/🔣️.json" with {type:"json"};
 import budgetTable from "./🎯️budgets/🔣️.json" with {type:"json"};
 import {profileProcessLinesV1,projectPhaseTimeV1,type ProfileProcessV1} from "../../../⏱️profile/📐️timeline/🟦️.ts";
 
-export type LatencyGroupV1="door"|"graph"|"source"|"tools"|"leases"|"children"|"other"|"uncovered";
+export type LatencyGroupV1="door"|"graph"|"source"|"tools"|"leases"|"children"|"mcp"|"other"|"uncovered";
 export type LatencyTripV1="graphService"|"cacheLookup"|"spawn";
 export type LatencyStatusV1="ok"|"warn"|"breach"|"unmeasured";
 export type LatencyTextV1=Readonly<{en:string;de:string}>;
-export type LatencyCommandV1=Readonly<{id:string;args:readonly string[];title:LatencyTextV1;wallMs:number;expectedExit?:number;toleranceMs?:number;phases:Readonly<Partial<Record<LatencyGroupV1,number>>>;trips:Readonly<Partial<Record<LatencyTripV1,number>>>}>;
+export type LatencyRequiredProfileV1=Readonly<{phase:string;mode:"dry-run";timeoutMilliseconds:number}>;
+export type LatencyCommandV1=Readonly<{id:string;args:readonly string[];title:LatencyTextV1;wallMs:number;expectedExit?:number;toleranceMs?:number;requiredProfile?:LatencyRequiredProfileV1;phases:Readonly<Partial<Record<LatencyGroupV1,number>>>;trips:Readonly<Partial<Record<LatencyTripV1,number>>>}>;
 export type LatencyBudgetsV1=Readonly<{version:1;reference:LatencyTextV1;targets:Readonly<{project:string;file:string}>;commands:readonly LatencyCommandV1[]}>;
 export type LatencyProfileDocumentV1=ProfileProcessV1;
-export type LatencyObservationV1=Readonly<{wallMs:number;processes:number;phases:Readonly<Record<LatencyGroupV1,number>>;trips:Readonly<Record<LatencyTripV1,number|null>>}>;
+export type LatencyObservationV1=Readonly<{wallMs:number;processes:number;profilePhase?:Readonly<{name:string;durationMs:number|null}>;phases:Readonly<Record<LatencyGroupV1,number>>;trips:Readonly<Record<LatencyTripV1,number|null>>}>;
 export type LatencySampleV1=Readonly<{run:number;exit:number|null;observation:LatencyObservationV1}>;
 export type LatencyRowV1=Readonly<{metric:string;value:number|null;budget:number;ratio:number|null;status:LatencyStatusV1}>;
 export type LatencyVerdictV1=Readonly<{status:LatencyStatusV1;rows:readonly LatencyRowV1[]}>;
-export type LatencyResultV1=Readonly<{command:string;status:"ran"|"skipped"|"failed";reason?:string;samples:readonly LatencySampleV1[];verdict:LatencyVerdictV1|null}>;
+export type LatencyResultV1=Readonly<{command:string;status:"ran"|"skipped"|"failed";reason?:string;mode?:LatencyRequiredProfileV1["mode"];samples:readonly LatencySampleV1[];verdict:LatencyVerdictV1|null}>;
 export type LatencyReportV1=Readonly<{version:1;started:string;host:Readonly<{cpus:number;memoryMb:number;loadPerCore:number|null;speedFactor:number}>;results:readonly LatencyResultV1[]}>;
 
 /** ⏲️ The schema of the latency budgets, the policy numbers and the group and round trip tables; the same document drives this module, the validators of every language and the oracle.
@@ -42,7 +43,7 @@ export function latencyGroupOfV1(phase:string):LatencyGroupV1|null{
 export function latencyParseProfileV1(text:string):readonly LatencyProfileDocumentV1[]{ return profileProcessLinesV1(text); }
 
 /** ⏱️ Reduces the owned action's wall timeline to phase groups and deduplicated round trips. */
-export function latencyObserveV1(documents:readonly LatencyProfileDocumentV1[],wallMs:number):LatencyObservationV1{
+export function latencyObserveV1(documents:readonly LatencyProfileDocumentV1[],wallMs:number,required?:string):LatencyObservationV1{
  const phases=Object.fromEntries(groupIds.map(id=>[id,0])) as Record<LatencyGroupV1,number>,counts=Object.fromEntries(tripIds.map(id=>[id,0])) as Record<LatencyTripV1,number>;
  const timeline=projectPhaseTimeV1(documents,wallMs,phase=>phase.startsWith(LATENCY_POLICY_V1.tripPrefix));
  for(const [phase,duration] of timeline.phases){
@@ -56,7 +57,9 @@ export function latencyObserveV1(documents:readonly LatencyProfileDocumentV1[],w
  phases.uncovered=timeline.uncovered;
  for(const id of groupIds)phases[id]=round(phases[id]);
  const trips=Object.fromEntries(tripIds.map(id=>[id,LATENCY_TRIPS_V1[id].measured?counts[id]:null])) as Record<LatencyTripV1,number|null>;
- return Object.freeze({wallMs:round(wallMs),processes:timeline.processes,phases:Object.freeze(phases),trips:Object.freeze(trips)});
+ const duration=required===undefined?undefined:timeline.phases.get(required);
+ const profile=required===undefined?{}:{profilePhase:Object.freeze({name:required,durationMs:duration!==undefined&&duration>0?round(duration):null})};
+ return Object.freeze({wallMs:round(wallMs),processes:timeline.processes,phases:Object.freeze(phases),trips:Object.freeze(trips),...profile});
 }
 
 /** 📈️ The median of the numbers, null when there are none. */
@@ -111,12 +114,27 @@ export function latencyArgumentsV1(command:LatencyCommandV1,targets:LatencyBudge
 
 /** ⚖️ Judges the runs of one command: the median observation of the runs that exited 0 against the budget; no such run leaves no verdict. */
 export function latencyResultV1(command:LatencyCommandV1,samples:readonly LatencySampleV1[],factor:number,state:Readonly<{status?:"ran"|"skipped"|"failed";reason?:string}>={}):LatencyResultV1{
- const complete=state.reason===undefined&&samples.length>0&&samples.every(sample=>sample.exit===(command.expectedExit??0));
+ const reason=state.reason??samples.map(sample=>latencyProfileFailureV1(command,sample.observation)).find(value=>value!==undefined);
+ const complete=reason===undefined&&samples.length>0&&samples.every(sample=>sample.exit===(command.expectedExit??0));
  const status=state.status??(complete?"ran":"failed");
- return Object.freeze({command:command.id,status,...(state.reason===undefined?{}:{reason:state.reason}),samples,verdict:complete&&status==="ran"?latencyJudgeV1(latencyMedianObservationV1(samples.map(sample=>sample.observation)),command,factor):null});
+ return Object.freeze({command:command.id,status,...(reason===undefined?{}:{reason}),...(command.requiredProfile===undefined?{}:{mode:command.requiredProfile.mode}),samples,verdict:complete&&status==="ran"?latencyJudgeV1(latencyMedianObservationV1(samples.map(sample=>sample.observation)),command,factor):null});
 }
 
 const labels=definition.definitions.Labels.const;
+
+/** 🪪️ Returns the diagnosis for a sample missing its required timed event. */
+export function latencyProfileFailureV1(command:LatencyCommandV1,observation:LatencyObservationV1):string|undefined{
+ const phase=command.requiredProfile?.phase,profile=observation.profilePhase;
+ if(phase===undefined||profile?.name===phase&&profile.durationMs!==null)return undefined;
+ const message=(language:"en"|"de")=>labels.missingProfile[language].replace("{phase}",phase);
+ return both(message("en"),message("de"));
+}
+
+/** ⚠️ Names required measurements that could not produce a verdict. */
+export function latencyFailedRequiredV1(report:LatencyReportV1):string|undefined{
+ const failed=report.results.filter(row=>row.mode!==undefined&&row.status==="failed").map(row=>row.command).join(", ");
+ return failed?both(`${labels.failedRequired.en}: ${failed}`,`${labels.failedRequired.de}: ${failed}`):undefined;
+}
 
 /** 📋️ Renders a report as one markdown table per command in the language asked: the median of every metric, its (scaled) budget, the ratio and the status; a command that did not run says why. */
 export function latencyRenderV1(report:LatencyReportV1,language:"en"|"de",set:LatencyBudgetsV1=latencyBudgetsV1):string{

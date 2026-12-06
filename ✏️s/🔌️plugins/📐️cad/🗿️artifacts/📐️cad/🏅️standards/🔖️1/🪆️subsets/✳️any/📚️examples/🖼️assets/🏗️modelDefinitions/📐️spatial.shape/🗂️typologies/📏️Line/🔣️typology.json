@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by curve.line.", "de": "Typologie, die von curve.line erzeugt wird." },
     "reuse": { "en": "Typology produced by curve.line.", "de": "Typologie, die von curve.line erzeugt wird." }
   },
-  "actions": ["curve.line"],
+  "actions": ["curve.line", "command.addPoint", "command.undoPick"],
   "interactions": ["curve.line"],
   "primitiveKinds": ["curve"]
 }

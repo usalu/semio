@@ -184,8 +184,8 @@ export function pythonEnvironmentInterpreterV1(plan: Pick<PythonEnvironmentV1, "
   return platform === "win32" ? join(plan.directory, "Scripts", "python.exe") : join(plan.directory, "bin", "python");
 }
 
-/** 🧭️ The provisioned interpreter of the repository's own Python environment, found from `workspace` or its nearest ancestor holding `pyproject.toml` and `uv.lock` (a Cargo sub-workspace resolves to the checkout), or `null` while that environment is not synchronized yet (`repo run workspace:deps-python`). */
-export function provisionedPythonV1(workspace: string, project = "workspace"): string | null {
+/** 🧭️ The provisioned interpreter of the repository's own Python environment, found from `workspace` or its nearest ancestor holding `pyproject.toml` and `uv.lock` (a Cargo sub-workspace resolves to the checkout), (`ancestors` false: only `workspace` itself, never a parent, so an explicit checkout root bounds the lookup), or `null` while that environment is not synchronized yet (`repo run workspace:deps-python`). */
+export function provisionedPythonV1(workspace: string, project = "workspace", ancestors = true): string | null {
   for (let root = workspace; ; root = dirname(root)) {
     if (existsSync(join(root, "pyproject.toml")) && existsSync(join(root, "uv.lock"))) {
       try {
@@ -195,13 +195,13 @@ export function provisionedPythonV1(workspace: string, project = "workspace"): s
         return null;
       }
     }
-    if (dirname(root) === root) return null;
+    if (!ancestors || dirname(root) === root) return null;
   }
 }
 
 /** 🐍️ Whether the checkout declares a locked Python environment that is not synchronized yet: the one state in which `repo dependencies ensure` and `sync --all` also run `uv sync`, so every test run finds its `SEMIO_PYTHON`. */
 export function pythonEnvironmentMissingV1(workspace: string): boolean {
-  return existsSync(join(workspace, "pyproject.toml")) && existsSync(join(workspace, "uv.lock")) && provisionedPythonV1(workspace) === null;
+  return existsSync(join(workspace, "pyproject.toml")) && existsSync(join(workspace, "uv.lock")) && provisionedPythonV1(workspace, "workspace", false) === null;
 }
 
 /** 🧷️ Adds `SEMIO_PYTHON` to a child environment: the explicit value wins, then the provisioned environment interpreter; with neither, the environment is returned unchanged. The one resolver every test and command spawn goes through. */

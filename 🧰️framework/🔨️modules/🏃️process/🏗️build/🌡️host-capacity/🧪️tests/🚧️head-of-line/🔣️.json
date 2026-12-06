@@ -1,0 +1,92 @@
+{
+ "version": 1,
+ "description": "The queue observed on a 16 GB host on 2026-12-05: a graph plan wanting 6104 MB (lean minimum 3200 MB, floor 2048 MB), a command wanting 3072 MB and a test-file wanting 768 MB, with 1152 MB free and 9423 MB reachable once the five running grants end. The 768 MB request waited over an hour behind them. Strict reservation holds from bypassMilliseconds until starvedMilliseconds (300 s, the measured queue: deadlines of 120 s interactive and 300 s batch, aging 300 s); from then on (far heads after farHeadMilliseconds, near heads after starvedMilliseconds) a head that is far from starting (less than 75 % of its least need free) yields to a request that fits the room now and beside the head's least need once the running grants end; a head that is near keeps the next free room, a young head keeps its strict reservation.",
+ "totalMegabytes": 16384,
+ "availableMegabytes": 3200,
+ "grants": [
+  {
+   "id": "a",
+   "operation": "cargo-orchestration",
+   "reserved": 1024,
+   "observed": 1435,
+   "ageSeconds": 1278
+  },
+  {
+   "id": "b",
+   "operation": "test-file",
+   "reserved": 1424,
+   "observed": 1604,
+   "ageSeconds": 4603
+  },
+  {
+   "id": "c",
+   "operation": "run",
+   "reserved": 1356,
+   "observed": 2445,
+   "ageSeconds": 1951
+  },
+  {
+   "id": "d",
+   "operation": "command",
+   "reserved": 2048,
+   "observed": 2351,
+   "ageSeconds": 9053
+  },
+  {
+   "id": "e",
+   "operation": "run-many",
+   "reserved": 3510,
+   "observed": 436,
+   "ageSeconds": 10893
+  }
+ ],
+ "cases": [
+  {
+   "name": "a young head holds the line: nothing runs ahead of it inside the strict reservation",
+   "waitedSeconds": 60,
+   "expectedAdmitted": []
+  },
+  {
+   "name": "one second before starvedMilliseconds the strict reservation still holds",
+   "waitedSeconds": 299,
+   "expectedAdmitted": []
+  },
+  {
+   "name": "past starvedMilliseconds both far heads (the 6104 MB plan and the plain 3072 MB command) yield: the 768 MB request runs, the 3072 MB request still waits for memory",
+   "waitedSeconds": 1232,
+   "expectedAdmitted": [
+    "tf"
+   ]
+  },
+  {
+   "name": "after an hour the same",
+   "waitedSeconds": 3600,
+   "expectedAdmitted": [
+    "tf"
+   ]
+  },
+  {
+   "name": "heads that are near their least need keep the next free room until starvedMilliseconds",
+   "waitedSeconds": 1799,
+   "availableMegabytes": 4300,
+   "expectedAdmitted": []
+  },
+  {
+   "name": "a near head past starvedMilliseconds yields only to what fits beside it once everything running has ended",
+   "waitedSeconds": 3600,
+   "availableMegabytes": 4300,
+   "expectedAdmitted": ["tf"]
+  },
+  {
+   "name": "a plan beyond the machine is refused at once and the others pass",
+   "waitedSeconds": 3600,
+   "planFixedMegabytes": 20000,
+   "planMinimumMegabytes": 20000,
+   "planFloorMegabytes": 20000,
+   "expectedAdmitted": [
+    "tf"
+   ],
+   "expectedPlan": "never"
+  }
+ ]
+}

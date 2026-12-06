@@ -18,4 +18,12 @@
 - `🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🎟️typed-operation-slots/🦀️.rs`: `a_batching_turn_grant_drives_a_typed_operation_in_far_fewer_host_crossings_than_a_one_item_grant`, driven by `test_typed_operation_batches_worker_steps_into_few_crossings` in the `wp3-owners` retained-command test host (receipts retained and checked per continuation by the harness).
 
 ## Results
-See the report appended below by the run.
+Not verified by a green test run.
+- Draw gate run (`repo cargo --store=shared --configuration=prototype -- test -p semio-s-artifact-draw-drawing-editor --lib gesture`, workspace `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing`) queued about 15 min on `door.capacity`, then was refused before the compiler: `Rust crate semio-plugin-instance-app exceeds its source boundary: 16 of 32 files, 263547 of 262144 bytes`. Other agents edit that crate concurrently (root-read, maintenance-ladder, plugin-app-impl); my edit there is +45 bytes on one line. Needs a split of that crate by whoever owns it.
+- SDK gate run (`-p semio-plugin-tests-16 batching_turn_grant`, root workspace): the library crates and the new test host function compiled; the `tests-16` lib test failed with 98 pre-existing errors in other `part-3` modules (e.g. `close_child_one` missing on `Emit`), none in the typed-operation-slots file or in my edits. The new crossing test therefore did not execute; its threshold (`many * 2 <= one`) is unmeasured.
+- Plain `cargo` is refused by repo policy (`Original compiler ingress requires the repository launcher`), so no fallback was possible.
+
+## Verification update (2026-12-05)
+- Draw editor `gesture_jobs` tests: 4 passed, 0 failed (`draw-gesture13`). Test fixes: the wire input is sealed before feeding (`RetainedToolWireInput::seal`), cancellation goes through `caller.cancel().cancel_now()`, and every fixture caller ends with `retire_exact()`.
+- Proof-catalog contract drift fixed: `DRAWING_GESTURE_CONTRACT` (`✏️editor/⚙️gesture-jobs/🦀️.rs`) is the single contract shared by `DrawingGestureOperationJobFactory::execution_contract` and the `🔏️proof-catalogs` gesture row. The stale literal there (1 unit per step) made the catalog-authority join reject the editor at boot.
+- Draw viewer 16/16 and draw write (export) 16/16 pass (`draw-crates12`).

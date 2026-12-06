@@ -753,6 +753,10 @@
     "cmake.compiler-single-link-required": {
       "en": "The C++ compiler {compiler} has {links} hard links and cannot be pinned as a build input, and no single-link toolchain binary of that name was found. On macOS install the Command Line Tools with `xcode-select --install` (or select Xcode with `xcode-select -s`); elsewhere set CXX to a single-link compiler.",
       "de": "Der C++-Compiler {compiler} hat {links} harte Verknüpfungen und kann nicht als Build-Eingabe festgehalten werden, und es wurde keine Toolchain-Datei dieses Namens mit einer einzigen Verknüpfung gefunden. Unter macOS die Command Line Tools mit `xcode-select --install` installieren (oder Xcode mit `xcode-select -s` wählen); anderswo CXX auf einen Compiler mit einer einzigen Verknüpfung setzen."
+    },
+    "implementation.drift": {
+      "en": "The sources of the build implementation ({unit}) moved after this process loaded them. The task keeps running with the version it loaded (information only).",
+      "de": "Die Quellen der Build-Implementierung ({unit}) haben sich geändert, nachdem dieser Prozess sie geladen hat. Die Aufgabe läuft mit der geladenen Version weiter (nur zur Information)."
     }
   }
 }

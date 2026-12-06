@@ -494,7 +494,7 @@ fn hold_refusal(findings: &mut RouteFindings, what: &str, fault: &Fault, code: &
 }
 
 /// ⚖️ LAW (audit F16): every refusal of the whole-document load surface is named and told in every locale. An archive with
-/// more members than the bound, one larger than the bound, one without its history, one whose member is out of order, a
+/// more members than the bound, one larger than the bound, one with a member beyond the store's envelope maximum, one without its history, one whose member is out of order, a
 /// second load under a live operation and a poll of an operation that does not run each answer their own
 /// `plugin.document-load.*` code, whose framework notice names the counts and bounds in English and German — and none of
 /// them changes the document or leaves an operation behind.
@@ -509,9 +509,12 @@ async fn every_refused_whole_document_load_is_named_and_told_in_every_locale() {
     let (maximum_members, maximum_bytes) = (protocol::DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES);
     let oversized = protocol::DocumentArchivePack { parent_pack: vec![0; maximum_bytes + 1], ..own.clone() };
     let oversized_bytes = oversized.parent_pack.len() + oversized.parent_spr.len();
+    let member_maximum = store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES;
+    let heavy_member = protocol::OwnedDocumentMemberPackEntry { envelope_pack: vec![1; member_maximum + 1], ..refusal_member(0) };
     let refused = [
         ("too many members", protocol::DocumentArchivePack { members: (0..=maximum_members as u32).map(refusal_member).collect(), ..own.clone() }, "plugin.document-load.too-many-members", vec![(maximum_members + 1).to_string(), maximum_members.to_string()]),
         ("too large", oversized, "plugin.document-load.too-large", vec![oversized_bytes.to_string(), maximum_bytes.to_string()]),
+        ("a member beyond the store's envelope maximum", protocol::DocumentArchivePack { members: vec![heavy_member], ..own.clone() }, "plugin.document-load.member-too-large", vec!["1".to_string(), (member_maximum + 1).to_string(), member_maximum.to_string()]),
         ("no history", protocol::DocumentArchivePack { parent_spr: Vec::new(), ..own.clone() }, "plugin.document-load.incomplete", Vec::new()),
         ("a member out of order", protocol::DocumentArchivePack { members: vec![refusal_member(3)], ..own.clone() }, "plugin.document-load.member-invalid", vec!["1".to_string()]),
     ];

@@ -19,6 +19,7 @@ component-kind = "plugin"
 
 [[package.metadata.semio.playground]]
 variant = "layout"
+devContribution = "✏️s/🧑‍💻dev/🎭️variants/📏️layout/🧬️schema/🔣️.json"
 compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
 app = "s.layout.layout@1/*#editor"
 ports = { react = 6079, wgpu = 6179 }

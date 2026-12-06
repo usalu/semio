@@ -10,6 +10,22 @@ import {hostImplementationV1,hostServiceRevisionPathsV1,hostServiceRevisionV1} f
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 
 const library=fileURLToPath(new URL("../../../",import.meta.url));
+test("the host policy identifies its slice pool and snapshot reader under unique keys",()=>{
+ const policy=join(library,"🏡️resident/🧬️schema/🔣️.json");
+ const fixture=fileURLToPath(new URL("./host-components.json",import.meta.url));
+ const script=`import json,sys
+def unique(pairs):
+    result = dict(pairs)
+    assert len(result) == len(pairs), "duplicate host policy key"
+    return result
+with open(sys.argv[1], encoding="utf-8") as policy:
+    files = json.load(policy, object_pairs_hook=unique)["definitions"]["HostPolicy"]["const"]["serviceRevisionFiles"]
+with open(sys.argv[2], encoding="utf-8") as fixture:
+    assert all(files.count(name) == 1 for name in json.load(fixture))`;
+ const checked=spawnSync(Bun.which("python3")??"python3",["-I","-c",script,policy,fixture],{encoding:"utf8"});
+ expect(checked.status,checked.stderr).toBe(0);
+});
+
 test("the revision equals an independent Python digest of the named files and the modules of the named folders that they import and every named file and folder exists",()=>{
  const files=HOST_POLICY_V1.serviceRevisionFiles as string[];expect(files.length).toBeGreaterThan(5);
  for(const path of files){const full=join(library,path);expect(existsSync(full),path).toBe(true);expect(statSync(full).isDirectory(),path).toBe(path.endsWith("/"));}

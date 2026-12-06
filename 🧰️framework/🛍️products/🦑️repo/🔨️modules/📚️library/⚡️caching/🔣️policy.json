@@ -683,8 +683,26 @@
           "target": "semio_framework_repo_cli",
           "kind": "library",
           "maxSourceBytes": 3145728,
-          "maxSourceFiles": 192,
+          "maxSourceFiles": 212,
           "maxActiveLines": 18500
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-cli",
+          "target": "semio_framework_repo_cli",
+          "kind": "test",
+          "maxSourceBytes": 3145728,
+          "maxSourceFiles": 212,
+          "maxActiveLines": 18500
+        },
+        {
+          "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧿️companion/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-host-capacity-tests",
+          "target": "semio_framework_host_capacity_tests",
+          "kind": "test",
+          "maxSourceBytes": 1572864,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
         },
         {
           "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
@@ -694,6 +712,69 @@
           "maxSourceBytes": 655360,
           "maxSourceFiles": 32,
           "maxActiveLines": 5000
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-mcp",
+          "target": "semio_framework_repo_mcp",
+          "kind": "test",
+          "maxSourceBytes": 327680,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 5000
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-cache-store",
+          "target": "semio_framework_repo_cache_store",
+          "kind": "library",
+          "maxSourceBytes": 311296,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-value-native-decoding",
+          "target": "semio_framework_value_native_decoding",
+          "kind": "library",
+          "maxSourceBytes": 323584,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-ui-contract-values",
+          "target": "semio_ui_contract_values",
+          "kind": "library",
+          "maxSourceBytes": 327680,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📐️model/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-dsl-record-model",
+          "target": "semio_framework_dsl_record_model",
+          "kind": "library",
+          "maxSourceBytes": 327680,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖨️printing/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-dsl-record-emission",
+          "target": "semio_framework_dsl_record_emission",
+          "kind": "library",
+          "maxSourceBytes": 327680,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
+        },
+        {
+          "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/📦️packages/🦀️rust/Cargo.toml",
+          "packageName": "semio-framework-repo-cache-status",
+          "target": "semio_framework_repo_cache_status",
+          "kind": "library",
+          "maxSourceBytes": 319488,
+          "maxSourceFiles": 32,
+          "maxActiveLines": 4000
         }
       ]
     }

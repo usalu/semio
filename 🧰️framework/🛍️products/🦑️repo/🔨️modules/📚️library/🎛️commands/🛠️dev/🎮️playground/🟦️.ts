@@ -1,9 +1,12 @@
+import {ensureInfiniteFontPublicationV1} from "../../../../../../💻️os/🔨️modules/♾️infinite/🔤️fonts/🛠️preparation/🟦️.ts";
 import { lstatSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BundleScript, withContainedScriptInvocationV1, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { advanceScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
+import type { ResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import { requireOwnedPlaygroundSourceCutControlV1, requireReceivedPlaygroundCutControlV1, requireReceivedPlaygroundExecutionRootV1, type PlaygroundSourceCutV1 } from "../📸️cut/🟦️.ts";
 import { readOwnedBuildInvocationV1 } from "../../../🏗️build/📥️caller/🟦️.ts";
 import { readBuildOwnerRegistryV1 } from "../../../🏗️build/🕸️graph/🚪️admission/🟦️.ts";
 import { issueRepositoryScriptProvidersV1 } from "../../../🏃️process/🔌️providers/🟦️.ts";
@@ -22,7 +25,6 @@ import { shardWorkerPublicationV1 } from "../../../../../../💻️os/🔨️mod
 import { PREVIEW2_VENDOR_RELATIVE } from "../../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🌐️browser-bundle/🕸️imports/🟦️.ts";
 import { FONT_ASSET } from "../../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/🟦️.ts";
 import { fontAssetPublicationRootV1 } from "../../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/📦️publication/🟦️.ts";
-import { publishedCargoArtifactDirectoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📤️published/🟦️.ts";
 import { repositoryCachePartitionRootDataV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import { rootDevPlaygroundRequestV1 } from "../🌱️birth/📨️playground-request/🟦️.ts";
 import { playgroundActivationRequiredV1, playgroundComponentPassesV1, runPlaygroundComponentPassesV1 } from "./🧮️passes/🟦️.ts";
@@ -111,6 +113,12 @@ export async function reactPlaygroundGeneratedArgumentsV1(
   return generatedPrerequisiteArgumentsV1(workspace, control, targets);
 }
 
+/** 🗂️ Locates the declared publication in an already retained playground source. */
+export async function retainedPlaygroundCatalogRootV1(sourceRoot:string):Promise<string>{
+ const owner=await selectPlaygroundCatalogProviderV1(sourceRoot,undefined);
+ return join(sourceRoot,owner.publication.outputRoot);
+}
+
 export async function ensurePlaygroundCatalogV1(workspace: string, invocation: ScriptInvocation): Promise<string> {
   const files = [GENERATED_PLUGINS_PROJECTION, GENERATED_PLAYGROUNDS_PROJECTION, "📣️publication.json", "🦀️catalog.json"];
   const owner = await selectPlaygroundCatalogProviderV1(workspace, runtimeCatalogProjectionRootV1());
@@ -132,16 +140,7 @@ async function ensureBrowserSupport(workspace: string, invocation: ScriptInvocat
     const support = join(workspace, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript");
     await new SupportScript(support, workspace, invocation).run([]);
   }
-  const products = repositoryCachePartitionRootDataV1(workspace, "products");
-  if (!publicationMissing(fontAssetPublicationRootV1(products, mode), [".semio-artifact.json", FONT_ASSET])) return;
-  const compiler = repositoryCachePartitionRootDataV1(workspace, "rust");
-  const tool = join(workspace, PLAYGROUND_FONT_TOOL_V1);
-  if (publicationMissing(publishedCargoArtifactDirectoryV1(compiler, join(tool, "Cargo.toml"), mode), [".semio-artifact.json"])) {
-    const { FontAssetToolBuildScript } = await import("../../../../../../../🔨️modules/🖼️canvas/🔤️fonts/📦️packages/🦀️rust/📜️script.ts");
-    await new FontAssetToolBuildScript(tool, workspace, invocation).run([]);
-  }
-  const { FontsScript, ROOT } = await import("../../../../../../💻️os/🔨️modules/♾️infinite/🧪️tests/🔬️rust-package-commands/🟦️.ts");
-  await new FontsScript(ROOT, workspace, invocation).run([]);
+  await ensureInfiniteFontPublicationV1(workspace, invocation, mode);
 }
 
 async function ensureRendererEngines(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", deferPuzzle = false): Promise<void> {
@@ -244,9 +243,13 @@ async function ensureBootComponents(workspace: string, invocation: ScriptInvocat
   return { componentIds: boot, restaged: passes.length > 0 };
 }
 
-const WGPU_RENDERER = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu";
+import {WGPU_RENDERER} from "./🧊️wgpu/📋️selection/🟦️.ts";
+export {preparedWgpuCargoSelectionV1} from "./🧊️wgpu/📋️selection/🟦️.ts";
 
-export async function currentWgpuRendererWasmV1(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release", outputDirectory: string): Promise<boolean> {
+type VerifiedWgpuRendererV1=Readonly<{directory:string;files:readonly Readonly<{path:string;sha256:string}>[]}>;
+
+async function verifiedWgpuRendererWasmV1(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release", outputDirectory: string, prepared?: Readonly<{cut:PlaygroundSourceCutV1;control:ResourceLeaseControl}>): Promise<VerifiedWgpuRendererV1|undefined> {
+  if (prepared) requireOwnedPlaygroundSourceCutControlV1(invocation,prepared.cut,prepared.control);
   const library = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library";
   const [{ withRepositoryCompilerStoreV1 }, { cargoDirectories }, { createIssuedResourceControlV1, scriptInvocationEnvironment }, { verifyWgpuCompilerStoreV1 }, { findCurrentLaneWasmV1 }, { runtimeWasmObservationCurrentV1, runtimeCargoObservationCurrentV1 }, { CurrentPhysicalOwnerV1 }, { cargoProvenancePhysicalControlV1 }, { unitCacheRootV1 }, { laneBuildDirectoryOwnedV1 }, { cargoWorkspaceForManifest }] = await Promise.all([
     import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts"),
@@ -263,19 +266,28 @@ export async function currentWgpuRendererWasmV1(workspace: string, invocation: S
   ]);
   const renderer = join(workspace, WGPU_RENDERER), manifest = join(renderer, "🧩️component/📦️packages/🦀️rust/Cargo.toml"), owner = join(renderer, "🏗️compiler/🌐️wasm/📜️script.ts");
   const codeRoot = readNativeCallerAuthorityV1(invocation.capabilities).codeRoot;
-  const taxonomy = JSON.parse(readFileSync(join(workspace, library, "🔣️taxonomy.json"), "utf8"));
+  const sourceRoot=prepared?.cut.sourceRoot??workspace;
+  const taxonomy = JSON.parse(readFileSync(join(sourceRoot, library, "🔣️taxonomy.json"), "utf8"));
   const fixtureCollections = ["fixtures", "test-tube-fixtures"].flatMap(id => ["fixtures", "examples"].filter(slug => new RegExp(taxonomy.semanticDirectoryKinds[id].slugPattern, "u").test(slug)).map(slug => taxonomy.semanticDirectoryKinds[id].emoji + slug));
-  return withRepositoryCompilerStoreV1(workspace, mode, createIssuedResourceControlV1(invocation, "playground:wgpu-witness", 0), scriptInvocationEnvironment(invocation, process.env), async (compiler, phaseControl) => verifyWgpuCompilerStoreV1(compiler.storage, async () => {
+  return withRepositoryCompilerStoreV1(workspace, mode, prepared?.control??createIssuedResourceControlV1(invocation, "playground:wgpu-witness", 0), scriptInvocationEnvironment(invocation, process.env), async (compiler, phaseControl) => verifyWgpuCompilerStoreV1(compiler.storage, async () => {
     const environment = compiler.environment, directories = cargoDirectories(workspace, environment);
     const control = cargoProvenancePhysicalControlV1({ cancelled: () => phaseControl.signal.aborted, deadlineMs: 86_400_000, remainingMs: () => phaseControl.remainingMilliseconds(), onProgress: () => {} });
     const physical = new CurrentPhysicalOwnerV1(workspace, control), cacheRoot = unitCacheRootV1(compiler.root);
-    const compilerCurrent = (observation: Parameters<typeof runtimeCargoObservationCurrentV1>[0], current: Parameters<typeof runtimeCargoObservationCurrentV1>[1]["physical"]) => runtimeCargoObservationCurrentV1(observation, { root: workspace, cwd: observation.cwd, outDirectory: "", buildDirectory: directories.build, buildOwned: (directory: string) => laneBuildDirectoryOwnedV1(cacheRoot, directory), cargoHome: resolve(environment.CARGO_HOME!), fixtureCollections, physical: current });
-    const current = await findCurrentLaneWasmV1(cacheRoot, (receipt: Parameters<typeof runtimeWasmObservationCurrentV1>[0]) => runtimeWasmObservationCurrentV1(receipt, { root: workspace, codeRoot, profile: mode, manifest, workspaceManifest: resolve(workspace, cargoWorkspaceForManifest(workspace, relative(workspace, manifest).replaceAll("\\", "/")).manifest), outputDirectory, owner, physical, compilerCurrent }));
-    return current !== undefined;
+    const compilerContext={buildDirectory:directories.build,buildOwned:(directory:string)=>laneBuildDirectoryOwnedV1(cacheRoot,directory),cargoHome:resolve(environment.CARGO_HOME!),fixtureCollections};
+    const compilerCurrent = (observation: Parameters<typeof runtimeCargoObservationCurrentV1>[0], current: Parameters<typeof runtimeCargoObservationCurrentV1>[1]["physical"], verifiedRoot?:string) => runtimeCargoObservationCurrentV1(observation, { ...compilerContext, root: verifiedRoot??workspace, cwd: observation.cwd, outDirectory: "", physical: current });
+    const workspaceManifest=resolve(workspace,cargoWorkspaceForManifest(sourceRoot,relative(workspace,manifest).replaceAll("\\","/")).manifest);
+    const current = await findCurrentLaneWasmV1(cacheRoot, (receipt: Parameters<typeof runtimeWasmObservationCurrentV1>[0]) => runtimeWasmObservationCurrentV1(receipt, { root: workspace, codeRoot, profile: mode, manifest, workspaceManifest, outputDirectory, owner, physical, compilerCurrent,...prepared?{sourceCut:{kind:"owned" as const,invocation,cut:prepared.cut,control:phaseControl,compiler:compilerContext}}:{} }));
+    if(!current)return;
+    return Object.freeze({directory:current.receipt.outputDirectory,files:Object.freeze(current.receipt.outputs.map(file=>Object.freeze({path:file.path,sha256:file.sha256})))});
   }));
 }
 
-async function ensureWgpuRenderer(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release", generated: readonly (readonly string[])[]): Promise<void> {
+export async function currentWgpuRendererWasmV1(workspace:string,invocation:ScriptInvocation,mode:"prototype"|"release",outputDirectory:string):Promise<boolean>{
+  return (await verifiedWgpuRendererWasmV1(workspace,invocation,mode,outputDirectory))!==undefined;
+}
+
+/** 🧰️ Prepares the generated browser inputs before either renderer build path. */
+export async function ensureWgpuBrowserInputsV1(workspace: string, invocation: ScriptInvocation, generated: readonly (readonly string[])[]): Promise<void> {
   await ensurePlaygroundGeneratedInputsV1(workspace, invocation, generated);
   const renderer = join(workspace, WGPU_RENDERER);
   const rustOwner = join(renderer, "📦️packages/🦀️rust");
@@ -297,6 +309,11 @@ async function ensureWgpuRenderer(workspace: string, invocation: ScriptInvocatio
     const { createUiNativeRouter } = await import("../../../../../../../🔨️modules/🖱️ui/📦️packages/🦀️rust/📜️script.ts");
     await createUiNativeRouter(join(workspace, "🧰️framework/🔨️modules/🖱️ui/📦️packages/🦀️rust"), workspace).run(["generate"], invocation);
   });
+}
+
+async function ensureWgpuRenderer(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release", generated: readonly (readonly string[])[]): Promise<void> {
+  await ensureWgpuBrowserInputsV1(workspace,invocation,generated);
+  const renderer=join(workspace,WGPU_RENDERER),rustOwner=join(renderer,"📦️packages/🦀️rust");
   const products = repositoryCachePartitionRootDataV1(workspace, "products");
   const { frameworkOsViteArtifactPathsV1 } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts");
   const publication = frameworkOsViteArtifactPathsV1(products, mode).renderer;
@@ -311,22 +328,160 @@ async function ensureWgpuRenderer(workspace: string, invocation: ScriptInvocatio
   );
 }
 
-async function serveWgpuPlayground(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", restaged: boolean): Promise<void> {
+/** 📸️ Builds or validates the renderer under the exact held playground cut. */
+export async function ensurePreparedWgpuRendererV1(workspace:string,invocation:ScriptInvocation,mode:"prototype"|"release",cut:PlaygroundSourceCutV1,control:ResourceLeaseControl):Promise<VerifiedWgpuRendererV1>{
+  requireOwnedPlaygroundSourceCutControlV1(invocation,cut,control);
+  const renderer=join(workspace,WGPU_RENDERER),rustOwner=join(renderer,"📦️packages/🦀️rust");
+  const {rendererWasmPublicationV1}=await import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🌐️wasm/📦️publication/🟦️.ts");
+  const publication=rendererWasmPublicationV1(repositoryCachePartitionRootDataV1(workspace,"products"),{version:1,owner:relative(workspace,rustOwner).split(sep).join("/"),mode,sourceDigest:cut.sourceDigest});
+  const {ensureWgpuRendererPublicationV1}=await import("./🧊️wgpu/🟦️.ts");
+  let verified:VerifiedWgpuRendererV1|undefined;
+  const build=async(freshLane:boolean)=>{
+    const {BuildScript}=await import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🌐️wasm/📜️script.ts");
+    await new BuildScript(rustOwner,workspace,invocation).runWithPreparedSourceCutV1(mode,cut,control,freshLane);
+  };
+  await ensureWgpuRendererPublicationV1(
+    async()=>{verified=await verifiedWgpuRendererWasmV1(workspace,invocation,mode,publication.directory,{cut,control});return verified!==undefined;},
+    ()=>build(false),
+    ()=>build(true),
+  );
+  requireOwnedPlaygroundSourceCutControlV1(invocation,cut,control);
+  if(!verified)throw Error("Actual verified renderer publication required");
+  return verified;
+}
+
+/** 🔍️ Refuses a live WGPU start when current boot bytes do not match its activation receipt. */
+export async function verifyLiveWgpuActivationV1(workspace:string,invocation:ScriptInvocation,variant:string,mode:"prototype"|"release",required:ReadonlySet<string>):Promise<void>{
+  if(variant!=="generation3d"||!required.size)throw Error("Exact Generation3D boot selection required");
+  const {createHash}=await import("node:crypto");
+  const {withRepositoryCacheStoreV1}=await import("../../../📦️packages/🟦️typescript/💾️storage/🟦️.ts");
+  const {withRepositoryArtifactGroupV1,withRepositoryArtifactGroupTaskV1,artifactsStorageSchema}=await import("../../../📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
+  const {componentModuleOwnerV1}=await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts");
+  const {artifactFiles,readArtifactBytesV1}=await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts");
+  const {activationFilesDigest}=await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔖️identity/🟦️.ts");
+  const {frameworkOsViteArtifactInputsV1}=await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts");
+  const {matchesInstalledExtensionV1,installedExtensionBytesMatchV1}=await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/📥️installation/🪪️readiness/🟦️.ts");
+  const {EXTENSION_INSTALL_META}=await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🏪️store/📥️installation/🟦️.ts");
+  const {MODULE_EXTENSION_ROUTE,MODULE_BRIDGE_FILE}=await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts");
+  const modules = builtPluginModulesRootIn(workspace, mode);
+  const runtime = developmentRuntimeRoot(workspace, variant, mode, "wgpu"), receiptRoot = join(runtime, "activation");
+  const inventory = runtimeCatalogBuildInventoryV1(), entries = [...inventory.plugins, ...inventory.extensions];
+  const selected = [...required].map(id => {
+    const rows = entries.filter(row => row.pluginId === id);
+    if (rows.length !== 1 || !rows[0]!.directoryName) throw Error(`Exact WGPU boot catalog entry required: ${id}`);
+    return rows[0]!;
+  });
+  const policy = artifactsStorageSchema.definitions.Protocol.const;
+  const request = (path: string, owner: string) => ({version: 1 as const, path, owner, maximumBytes: policy.maximumOutputBytes, maximumFiles: policy.maximumFiles});
+  const products = repositoryCachePartitionRootDataV1(workspace, "products"), fontPath = fontAssetPublicationRootV1(products, mode);
+  const font = frameworkOsViteArtifactInputsV1(products, {version: 1, mode, renderer: "wgpu", command: "serve", engines: "none"}).find(row => row.path === fontPath);
+  if (!font) throw Error("Declared WGPU font artifact required");
+  const requests = [
+    font,
+    request(join(modules, PREVIEW2_VENDOR_RELATIVE), "browser-support:preview2"),
+    request(join(modules, MODULE_SHARD_DIRECTORY), "browser-support:shard"),
+    ...selected.map(row => request(join(modules, row.directoryName!), componentModuleOwnerV1(row.cratePath))),
+    ...selected.filter(row => row.role === "extension").map(row => request(join(runtime, "extensions", row.directoryName!), "development-extension:" + row.pluginId)),
+  ];
+  const control = scriptCompilerAdmissionControlV1(invocation, "wgpu:activation-identity", 0);
+  await withRepositoryCacheStoreV1(workspace, "products", invocation, control, (store, phase) => withRepositoryArtifactGroupV1({workspace, invocation, storage: store.storage, control: store.control, phaseControl: phase, requests}, reader => withRepositoryArtifactGroupTaskV1(reader, invocation, async group => {
+    const receipt = readActivationReceipt(receiptRoot), saved = JSON.stringify(receipt);
+    if (playgroundActivationRequiredV1(variant, mode, required, receipt)) throw Error("WGPU activation receipt omits required boot components");
+    const member = (path: string) => {
+      const found = group.artifacts.find(row => row.path === path);
+      if (!found) throw Error("Exact WGPU activation artifact required");
+      return found;
+    };
+    const support = new Map<string, string>();
+    for (const directory of [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY]) {
+      for (const [name, path] of artifactFiles(member(join(modules, directory)).path)) support.set(join(directory, name), path);
+    }
+    support.set(FONT_ASSET, join(member(fontPath).path, FONT_ASSET));
+    const supportDigest = await activationFilesDigest(support, group.control.signal);
+    for (const row of selected) {
+      const component = member(join(modules, row.directoryName!));
+      const digest = await activationFilesDigest(artifactFiles(component.path), group.control.signal);
+      const expected = createHash("sha256").update(supportDigest + digest).digest("hex");
+      const activated = receipt.plugins.find(value => value.pluginId === row.pluginId);
+      if (!activated || activated.artifactSha256 !== expected) throw Error(`WGPU activation artifact differs: ${row.pluginId}`);
+      if (row.role !== "extension") continue;
+      const installed = member(join(runtime, "extensions", row.directoryName!));
+      const expectedFiles = [...component.files, EXTENSION_INSTALL_META].sort();
+      if (JSON.stringify([...installed.files].sort()) !== JSON.stringify(expectedFiles)) throw Error(`WGPU extension roster differs: ${row.pluginId}`);
+      const metadataBytes = await readArtifactBytesV1(join(installed.path, EXTENSION_INSTALL_META), policy.maximumManifestBytes, group.control.signal);
+      const metadata = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(metadataBytes));
+      const identity = {...activated, directoryName: row.directoryName!, moduleUrl: `${MODULE_EXTENSION_ROUTE}/${row.directoryName}/${MODULE_BRIDGE_FILE}`};
+      if (!matchesInstalledExtensionV1(metadata, identity, installed.files.includes(MODULE_BRIDGE_FILE)) || !await installedExtensionBytesMatchV1(component.path, installed.path, group.control.signal)) throw Error(`WGPU extension installation differs: ${row.pluginId}`);
+    }
+    await group.recheck();
+    if (JSON.stringify(readActivationReceipt(receiptRoot)) !== saved) throw Error("WGPU activation receipt changed during verification");
+  })));
+}
+
+async function serveWgpuPlayground(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", restaged: boolean, required?: Readonly<{componentIds: ReadonlySet<string>; generated: readonly (readonly string[])[]; hostId: string; freshLane: boolean; strategy: "grouped" | "per-component"; emitterPin?: DescriptorEmitterPinV1}>): Promise<void> {
   const playground = playgroundCatalog().find(row => row.variant === variant);
   if (!playground) throw Error(`Missing generated playground ${variant}`);
   const runtime = developmentRuntimeRoot(workspace, variant, mode, "wgpu");
-  if (restaged || publicationMissing(join(runtime, "activation"), [ACTIVATION_RECEIPT_FILE])) {
-    const bundle = join(workspace, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript");
-    const lane = [variant, "wgpu", mode];
-    const { PreparationScript } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🧰️preparation/🟦️.ts");
-    const { ActivationScript } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🏃️execution/🟦️.ts");
-    await new PreparationScript(bundle, workspace, invocation).run(lane);
-    await new ActivationScript(bundle, workspace, invocation).run(lane);
-  }
+  const activationRoot = join(runtime, "activation");
+  let activate = restaged || publicationMissing(activationRoot, [ACTIVATION_RECEIPT_FILE]);
+  const attempt = async () => {
+    if (required) {
+      const { stagedComponentFacts } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔍️freshness/🟦️.ts");
+      const modules = builtPluginModulesRootIn(workspace, mode);
+      const verdicts = [...required.componentIds].map(id => preparedComponentVerdict(stagedComponentFacts(modules, id, workspace), {}));
+      requireBootVerdictsV1(required.componentIds, verdicts, id => join(modules, moduleDirectoryName(id, runtimeCatalogBuildInventoryV1().moduleDirectories)));
+      if (!activate && playgroundActivationRequiredV1(variant, mode, required.componentIds, publicationMissing(activationRoot, [ACTIVATION_RECEIPT_FILE]) ? undefined : readActivationReceipt(activationRoot))) activate = true;
+    }
+    if (activate) {
+      const bundle = join(workspace, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript");
+      const lane = [variant, "wgpu", mode];
+      const { PreparationScript } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🧰️preparation/🟦️.ts");
+      const { ActivationScript } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🏃️execution/🟦️.ts");
+      await new PreparationScript(bundle, workspace, invocation).run(lane);
+      const script = new ActivationScript(bundle, workspace, invocation);
+      if (required) await script.runWithRequired(lane, required.componentIds);
+      else await script.run(lane);
+    }
+    if (required) {
+      await ensureWgpuRenderer(workspace, invocation, mode, required.generated);
+      const { stagedComponentFacts } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔍️freshness/🟦️.ts");
+      const modules = builtPluginModulesRootIn(workspace, mode);
+      const verdicts = [...required.componentIds].map(id => preparedComponentVerdict(stagedComponentFacts(modules, id, workspace), {}));
+      requireBootVerdictsV1(required.componentIds, verdicts, id => join(modules, moduleDirectoryName(id, runtimeCatalogBuildInventoryV1().moduleDirectories)));
+      if (playgroundActivationRequiredV1(variant, mode, required.componentIds, publicationMissing(activationRoot, [ACTIVATION_RECEIPT_FILE]) ? undefined : readActivationReceipt(activationRoot))) throw Error("Activation receipt omits required boot components");
+      await verifyLiveWgpuActivationV1(workspace,invocation,variant,mode,required.componentIds);
+    }
+  };
+  if (required) {
+    const refresh = async () => {
+      const { stagedComponentFacts } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔍️freshness/🟦️.ts");
+      const modules = builtPluginModulesRootIn(workspace, mode);
+      const rows = [...required.componentIds].map(id => preparedComponentVerdict(stagedComponentFacts(modules, id, workspace), {}));
+      const decision = requiredBootDecisionV1(required.componentIds, rows);
+      if (decision.action === "refuse") requireBootVerdictsV1(required.componentIds, rows, id => join(modules, moduleDirectoryName(id, runtimeCatalogBuildInventoryV1().moduleDirectories)));
+      const selected = new Set(decision.stale);
+      for (const pass of playgroundComponentPassesV1(required.hostId, selected, required.freshLane && selected.has(required.hostId), required.strategy))
+        await preparePlaygroundModels(workspace, invocation, pass.selected, mode, "browser", required.generated, required.emitterPin, pass.freshLane);
+      activate = true;
+    };
+    await retryRequiredActivationV1(required.componentIds, attempt, refresh, {signal: invocation.control.signal});
+  } else await attempt();
   const { ServeScript } = await import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/📜️script.ts");
   const args = [variant, mode, "--port", String(playground.ports.wgpu)];
   if (playground.compositionConfigPath !== undefined) args.push("--composition", playground.compositionConfigPath);
   await new ServeScript(join(workspace, WGPU_RENDERER, "🌐️server"), workspace, invocation).run(args);
+}
+
+/** 🎮️ Serves only the already-activated source cut received from the parent. */
+export async function serveReceivedWgpuPlaygroundV1(workspace:string,invocation:ScriptInvocation,variant:string,mode:"prototype"|"release",cut:PlaygroundSourceCutV1,control:ResourceLeaseControl):Promise<void>{
+  requireReceivedPlaygroundCutControlV1(invocation,cut,control);
+  const playground=playgroundCatalog().find(row=>row.variant===variant);
+  if(!playground)throw Error(`Missing generated playground ${variant}`);
+  const args=[variant,mode,"--port",String(playground.ports.wgpu)];
+  if(playground.compositionConfigPath!==undefined)args.push("--composition",playground.compositionConfigPath);
+  const root=requireReceivedPlaygroundExecutionRootV1(invocation,cut);
+  const {ServeScript}=await import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/📜️script.ts");
+  await new ServeScript(join(root,WGPU_RENDERER,"🌐️server"),workspace,invocation).runWithPreparedCutV1(args,cut,control);
 }
 
 async function buildPlaygroundNativeHost(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release", host: unknown): Promise<void> {
@@ -447,7 +602,10 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
       return;
     }
     await ensureBrowserSupport(workspace, invocation, request.profile);
-    if (request.renderer === "wgpu") await ensureWgpuRenderer(workspace, invocation, request.profile, generated);
+    if (request.renderer === "wgpu") {
+      if (request.variant === "generation3d") await ensureWgpuBrowserInputsV1(workspace, invocation, generated);
+      else await ensureWgpuRenderer(workspace, invocation, request.profile, generated);
+    }
     const emitterPin = request.publishedEmitter === undefined ? undefined : descriptorEmitterPinArgumentsV1(request.publishedEmitter, request.profile, process.platform);
     const componentPassStrategy = request.renderer === "react" && request.profile === "prototype" ? "per-component" : "grouped";
     const { componentIds, restaged } = await ensureBootComponents(workspace, invocation, request.variant, request.profile, generated, emitterPin, request.freshLane === true, componentPassStrategy);
@@ -456,7 +614,8 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     const activationRequired = restaged || sessionRefreshed || playgroundActivationRequiredV1(request.variant, request.profile, componentIds,
       publicationMissing(activationRoot, [ACTIVATION_RECEIPT_FILE]) ? undefined : readActivationReceipt(activationRoot));
     if (request.renderer === "wgpu") {
-      await serveWgpuPlayground(workspace, invocation, request.variant, request.profile, activationRequired);
+      const required: Parameters<typeof serveWgpuPlayground>[5] = request.variant === "generation3d" ? {componentIds, generated, hostId: playgroundCatalog().find(row => row.variant === request.variant)?.pluginId ?? request.variant, freshLane: request.freshLane === true, strategy: componentPassStrategy, ...(emitterPin === undefined ? {} : {emitterPin})} : undefined;
+      await serveWgpuPlayground(workspace, invocation, request.variant, request.profile, activationRequired, required);
       return;
     }
     const contribution = loadDevContribution(workspace, resolvePlaygroundFilter(request.variant));
@@ -469,7 +628,7 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     const bundle = join(workspace, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript");
     const lane = [request.variant, request.renderer, request.profile];
     const hostId = playgroundCatalog().find(row => row.variant === request.variant)?.pluginId ?? request.variant;
-    const required = request.variant === "sourcing" ? componentIds : undefined;
+    const required = request.variant === "sourcing" || request.variant === "generation3d" ? componentIds : undefined;
     const modules = builtPluginModulesRootIn(workspace, request.profile);
     const { stagedComponentFacts } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔍️freshness/🟦️.ts");
     const verdicts = () => [...componentIds].map(id => preparedComponentVerdict(stagedComponentFacts(modules, id, workspace), {}));

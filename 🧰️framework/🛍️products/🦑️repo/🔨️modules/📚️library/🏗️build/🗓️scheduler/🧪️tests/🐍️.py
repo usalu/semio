@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🐍️ Independent oracle of the fair global scheduler. It shares no code with `../🟦️.ts`: it reads only the closed policy of the schema and replays a scenario (arrivals, cancellations, estimates, priorities) with a reference weighted-round-robin, aging and backfill implementation, printing the start order.
+"""🐍️ Independent oracle of the fair global scheduler. It shares no code with `../🟦️.ts`: it reads only the closed policy of the schema and replays a scenario (arrivals, cancellations, estimates, priorities, merge groups) with a reference weighted-round-robin, aging and backfill implementation, printing the start order.
 usage: 🐍️.py simulate <scenario.json>        print the starts [[jobId, atMs], ...] of one scenario
        🐍️.py generate <seed> <count>          print `count` JSON lines of seeded random scenarios with their starts
 Python 3.9 compatible."""
@@ -12,8 +12,10 @@ def simulate(scenario):
     p=dict(POLICY);p.update(scenario["policy"]);bands=p["priorityBands"]
     budget=scenario["budgetMegabytes"];avail=scenario.get("availableMegabytes")
     specs={j["ticket"]:j for j in scenario["jobs"]}
-    jobs={};ticket_job={};key_job={};agents={};vt=[0];seq=[0];starts=[];running_end={}
+    jobs={};ticket_job={};key_job={};group_job={};agents={};vt=[0];seq=[0];starts=[];running_end={}
     def eff(j,t): return len(bands) if j["top"] else min(len(bands)-1,bands.index(j["priority"])+(t-j["at"])//p["agingMs"])
+    windows=scenario.get("sheddingWindows",[])
+    def shedding(t): return any(a<=t<b for a,b in windows)
     def tag(j): return max(agents.get(j["owner"],{"vt":0})["vt"],vt[0])
     def pick(cands,t):
         if not cands: return None
@@ -24,6 +26,7 @@ def simulate(scenario):
     def finish(j,t):
         for k in j["tickets"]: ticket_job.pop(k,None)
         key_job.pop(j["key"],None);jobs.pop(j["id"],None);running_end.pop(j["id"],None)
+        if j["group"] is not None and group_job.get(j["group"])==j["id"]: group_job.pop(j["group"])
         if j["owner"] in agents: agents[j["owner"]]["last"]=t
     def live(j): return [k for k,v in j["tickets"].items() if v=="live"]
     def submit(s,t):
@@ -33,12 +36,21 @@ def simulate(scenario):
             j=jobs[jid]
             if len(j["tickets"])>=p["maxAttached"]: return
             j["tickets"][s["ticket"]]="live";ticket_job[s["ticket"]]=jid
+            if s.get("group") is not None: j["parts"][s["ticket"]]=s["part"]
             if bands.index(s["priority"])>bands.index(j["priority"]): j["priority"]=s["priority"]
             j["depth"]=max(j["depth"],s["depth"]);return
+        gid=group_job.get(s.get("group")) if s.get("group") is not None else None
+        if gid is not None:
+            j=jobs[gid]
+            if j["status"]=="queued" and len(j["tickets"])<p["maxAttached"] and len(set(j["parts"].values()))<p["maxMergedParts"]:
+                j["tickets"][s["ticket"]]="live";j["parts"][s["ticket"]]=s["part"];ticket_job[s["ticket"]]=gid
+                if bands.index(s["priority"])>bands.index(j["priority"]): j["priority"]=s["priority"]
+                j["depth"]=max(j["depth"],s["depth"]);j["reserve"]=max(j["reserve"],s["peakMegabytes"]);return
         if len([1 for j in jobs.values() if j["status"]=="queued"])>=p["maxQueued"]: return
         seq[0]+=1
-        jobs[s["ticket"]]={"id":s["ticket"],"key":s["key"],"owner":s["agent"],"class":s.get("class","compile"),"priority":s["priority"],"depth":s["depth"],"reserve":s["peakMegabytes"],"at":t,"seq":seq[0],"status":"queued","tickets":{s["ticket"]:"live"},"lane":s.get("lane"),"runner":None,"top":False}
+        jobs[s["ticket"]]={"id":s["ticket"],"key":s["key"],"owner":s["agent"],"class":s.get("class","compile"),"priority":s["priority"],"depth":s["depth"],"reserve":s["peakMegabytes"],"at":t,"seq":seq[0],"status":"queued","tickets":{s["ticket"]:"live"},"lane":s.get("lane"),"runner":None,"top":False,"group":s.get("group"),"parts":{s["ticket"]:s["part"]} if s.get("group") is not None else {}}
         ticket_job[s["ticket"]]=s["ticket"];key_job[s["key"]]=s["ticket"]
+        if s.get("group") is not None: group_job[s["group"]]=s["ticket"]
         a=agents.setdefault(s["agent"],{"vt":0,"last":t});a["last"]=t
     def cancel(k,t):
         jid=ticket_job.get(k)
@@ -52,24 +64,32 @@ def simulate(scenario):
     def tick(t):
         while True:
             run=[j for j in jobs.values() if j["status"]=="running"];reserved=sum(j["reserve"] for j in run)
-            if len(run)>=p["maxConcurrent"]: break
+            if len(run)>=p["maxConcurrent"] or (shedding(t) and len(run)>0): break
             lanes=p["sharedCompilerLanes"]
-            def owner_has_room(j):
-                own = [r for r in run if r["owner"] == j["owner"]]
-                if len(own) < p["maxPerAgent"]:
-                    return True
-                within_extra = len(own) - p["maxPerAgent"] < p["extraPlansPerAgent"]
-                plans_running = sum(r["class"] == "plan" for r in own)
-                return j["class"] == "plan" and within_extra and plans_running < p["extraPlansPerAgent"]
-            elig=[j for j in jobs.values() if j["status"]=="queued" and owner_has_room(j) and (j["lane"] is None or j["lane"] not in lanes or len([1 for r in run if r["lane"]==j["lane"]])<lanes[j["lane"]])]
+            def lane_fits(j): return j["lane"] is None or j["lane"] not in lanes or len([1 for r in run if r["lane"]==j["lane"]])<lanes[j["lane"]]
+            queued_work=[j for j in jobs.values() if j["status"]=="queued" and j["class"]!="service"]
+            owners={r["owner"] for r in run if r["class"]!="service"}|{j["owner"] for j in queued_work}
+            cap=max(p["maxPerAgent"],-(-p["maxConcurrent"]//max(1,len(owners))))
+            def under_share(j):
+                work=[r for r in run if r["owner"]==j["owner"] and r["class"]!="service"]
+                extra=p["extraPlansPerAgent"] if j["class"]=="plan" and sum(r["class"]=="plan" for r in work)<p["extraPlansPerAgent"] else 0
+                return len(work)<cap+extra and lane_fits(j)
+            def admissible(j):
+                if j["class"]=="service": return not any(r["owner"]==j["owner"] and r["class"]=="service" for r in run) and lane_fits(j)
+                return lane_fits(j) and (under_share(j) or not any(o["owner"]!=j["owner"] and under_share(o) for o in queued_work))
+            elig=[j for j in jobs.values() if j["status"]=="queued" and admissible(j)]
             def fits(j): return len(run)==0 or (reserved+j["reserve"]<=budget and (avail is None or j["reserve"]+p["availableHeadroomMegabytes"]<=avail))
             head=pick(elig,t)
             if head is None: break
             chosen=None
             if fits(head): chosen=head
             elif not head["top"] and t-head["at"]<p["agingMs"]: chosen=pick([j for j in elig if fits(j)],t)
+            elif not head["top"] and p["agingMs"]>0 and t-head["at"]>=2*p["agingMs"]:
+                newer=sum(r["reserve"] for r in run if r["started"]>=head["at"])
+                chosen=pick([j for j in elig if j is not head and fits(j) and newer+j["reserve"]+head["reserve"]<=budget],t)
             if chosen is None: break
-            runner=live(chosen)[0];chosen["status"]="running";chosen["runner"]=runner
+            runner=live(chosen)[0];chosen["status"]="running";chosen["runner"]=runner;chosen["started"]=t
+            if chosen["group"] is not None and group_job.get(chosen["group"])==chosen["id"]: group_job.pop(chosen["group"])
             a=agents.setdefault(chosen["owner"],{"vt":0,"last":t});start=max(a["vt"],vt[0])
             cost=max(p["minimumCostMilli"],chosen["reserve"]*1000//p["referenceMegabytes"])
             a["vt"]=start+cost*1000//p["defaultWeight"];vt[0]=start;a["last"]=t
@@ -84,7 +104,7 @@ def simulate(scenario):
     cancels=[(specs[k]["cancelAt"],k) for k in specs if "cancelAt" in specs[k]]
     arrivals=[(s["at"],s["ticket"]) for s in scenario["jobs"]]
     tops=[(specs[k]["topAt"],k) for k in specs if "topAt" in specs[k]]
-    times=set(a for a,_ in arrivals)|set(c for c,_ in cancels)|set(x for x,_ in tops)
+    times=set(a for a,_ in arrivals)|set(c for c,_ in cancels)|set(x for x,_ in tops)|set(e for w in windows for e in w)
     clock=-1
     while True:
         nxt=[x for x in times if x>clock]+[e for e in running_end.values() if e>clock]
@@ -113,6 +133,7 @@ def generate(seed):
         if rng.random()<0.3: job["lane"]=rng.choice(["rustc","tsc"])
         if rng.random()<0.12: job["cancelAt"]=job["at"]+rng.randint(0,2500)
         if rng.random()<0.08: job["topAt"]=job["at"]+rng.randint(0,2500)
+        if rng.random()<0.35: job["group"]="g%d"%rng.randint(0,2);job["part"]="p%d"%rng.randint(0,count)
         jobs.append(job)
     scenario={"id":"seed-%d"%seed,"policy":policy,"budgetMegabytes":rng.choice([2048,4096,8192]),"jobs":jobs}
     if rng.random()<0.3: scenario["availableMegabytes"]=rng.choice([1024,3000,6000])

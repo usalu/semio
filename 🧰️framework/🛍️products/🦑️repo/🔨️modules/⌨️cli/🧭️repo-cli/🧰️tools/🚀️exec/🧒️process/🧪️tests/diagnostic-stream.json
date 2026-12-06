@@ -1,0 +1,6 @@
+{
+  "stdout": "result",
+  "stderr": "progress",
+  "maximumBytes": 8,
+  "trailingStderr": " excess"
+}

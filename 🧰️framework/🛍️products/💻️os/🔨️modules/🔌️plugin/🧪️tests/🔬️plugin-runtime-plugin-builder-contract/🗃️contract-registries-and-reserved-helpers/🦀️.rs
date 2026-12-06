@@ -15,7 +15,7 @@ pub fn meta() -> ActionMeta {
 
     #[doc(hidden)]
 pub async fn settle_reserved(app: &mut VcsArtifactApp<TestApp>, admitted: semio_framework::InvocationResult, cx: &mut semio_framework_job::StepContext<'_>) -> semio_framework::InvocationResult {
-        semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(app, admitted, cx).await.expect("settle reserved")
+        crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(app, admitted, cx).await.expect("settle reserved")
     }
 
     #[doc(hidden)]
@@ -33,7 +33,7 @@ pub async fn reserved_action(app: &mut VcsArtifactApp<TestApp>, action: &str, ar
     #[doc(hidden)]
 pub async fn try_reserved_action(app: &mut VcsArtifactApp<TestApp>, action: &str, args: Option<&DslValue>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework::InvocationResult, semio_framework_job::OriginalTurnFailure> {
         let admitted = artifact_app_laws::dispatch_fixture_action(app, action, args.cloned(), &meta(), identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await?;
-        let mut settled = semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(app, admitted, cx).await?;
+        let mut settled = crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(app, admitted, cx).await?;
         let receipt = artifact_app_laws::settle_registered_typed_operation(app, meta().instance_id, artifact_app_laws::fixture_mounted_policy(), identity, cx).await.map_err(semio_framework_job::OriginalTurnFailure::from)?;
         settled.requested_effects.extend(receipt.effects);
         settled.events.extend(receipt.events);

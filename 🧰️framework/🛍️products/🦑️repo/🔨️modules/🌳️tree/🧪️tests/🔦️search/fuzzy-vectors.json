@@ -1,0 +1,1998 @@
+{
+  "version": 1,
+  "oracle": "fast-levenshtein over UTF-8 bytes",
+  "rows": [
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "x",
+      "distance": 1,
+      "matches": false
+    },
+    {
+      "text": "a",
+      "term": "b",
+      "distance": 1,
+      "matches": true
+    },
+    {
+      "text": "hello world",
+      "term": "hello",
+      "distance": 6,
+      "matches": true
+    },
+    {
+      "text": "abcde",
+      "term": "abx",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "abcdef",
+      "term": "abcxyz",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "éclair",
+      "term": "ecl",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "🐙abcé",
+      "term": "abc",
+      "distance": 6,
+      "matches": true
+    },
+    {
+      "text": "界界a",
+      "term": "界b",
+      "distance": 4,
+      "matches": true
+    },
+    {
+      "text": "bbbbbbbb",
+      "term": "aaaaaa",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "préfixsuffix",
+      "term": "suffixx",
+      "distance": 8,
+      "matches": true
+    },
+    {
+      "text": "abc def",
+      "term": "abx",
+      "distance": 5,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "界éc🐙cb",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "é界🐙c",
+      "term": "界b界",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "aé界🐙cé",
+      "term": "",
+      "distance": 13,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "ba🐙a",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "界",
+      "term": "c",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "cb界é",
+      "term": "é界",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "c",
+      "term": "céaé",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "🐙界🐙abc",
+      "term": "界🐙abc",
+      "distance": 4,
+      "matches": true
+    },
+    {
+      "text": "a🐙a",
+      "term": "a🐙",
+      "distance": 1,
+      "matches": true
+    },
+    {
+      "text": "b界🐙界b界",
+      "term": "cbcbab",
+      "distance": 14,
+      "matches": false
+    },
+    {
+      "text": "🐙",
+      "term": "b界b界",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "éa",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "界🐙aba",
+      "term": "c",
+      "distance": 10,
+      "matches": true
+    },
+    {
+      "text": "界🐙界🐙ab",
+      "term": "🐙界🐙",
+      "distance": 5,
+      "matches": true
+    },
+    {
+      "text": "🐙c🐙a🐙",
+      "term": "b",
+      "distance": 14,
+      "matches": false
+    },
+    {
+      "text": "écba🐙界",
+      "term": "cb",
+      "distance": 10,
+      "matches": true
+    },
+    {
+      "text": "🐙界é界",
+      "term": "cb界é",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "🐙界bc",
+      "term": "界🐙",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "🐙cb界",
+      "term": "界éaéc",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "🐙",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "abab",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "é界",
+      "term": "c🐙",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "b界b界🐙",
+      "term": "éa🐙c🐙a",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "a🐙界bc",
+      "term": "a🐙",
+      "distance": 5,
+      "matches": true
+    },
+    {
+      "text": "éaba🐙",
+      "term": "b界🐙界éa",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "céc🐙界",
+      "term": "界",
+      "distance": 8,
+      "matches": true
+    },
+    {
+      "text": "a",
+      "term": "",
+      "distance": 1,
+      "matches": true
+    },
+    {
+      "text": "éc",
+      "term": "a🐙界",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "a",
+      "term": "界b界bcb",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "é",
+      "term": "babaé",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "🐙aé",
+      "term": "ba",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "c",
+      "term": "aé界🐙界",
+      "distance": 13,
+      "matches": false
+    },
+    {
+      "text": "a🐙c🐙ab",
+      "term": "🐙a",
+      "distance": 7,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "b界",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "🐙",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "aé界🐙a",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "界baé",
+      "term": "é界é界",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "cé界bcb",
+      "term": "écb",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "bc",
+      "term": "aé",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "🐙",
+      "term": "écé界🐙a",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "界",
+      "term": "c🐙c",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "éab",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "b",
+      "term": "é界🐙",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "🐙abc🐙",
+      "term": "é",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "🐙cbcb",
+      "term": "🐙界é",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "c",
+      "distance": 1,
+      "matches": false
+    },
+    {
+      "text": "ab",
+      "term": "é",
+      "distance": 2,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "c🐙a🐙cb",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "🐙c",
+      "term": "",
+      "distance": 5,
+      "matches": true
+    },
+    {
+      "text": "b界",
+      "term": "aéaé",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "é界é界é",
+      "term": "🐙aé界🐙",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "b界",
+      "term": "界🐙界é界",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "c🐙",
+      "term": "écé",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "abcb界",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "é界b",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "é界🐙界🐙",
+      "term": "éc",
+      "distance": 14,
+      "matches": false
+    },
+    {
+      "text": "a",
+      "term": "céa🐙",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "a",
+      "distance": 1,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "cb",
+      "term": "baéaé界",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "aéc🐙ab",
+      "term": "é",
+      "distance": 8,
+      "matches": true
+    },
+    {
+      "text": "🐙界bc",
+      "term": "界",
+      "distance": 6,
+      "matches": true
+    },
+    {
+      "text": "界é界🐙",
+      "term": "b界",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "界",
+      "term": "aécb界",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "cb",
+      "term": "b界",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "céc",
+      "term": "cb界",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "éc",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "cbcéaé",
+      "term": "🐙界",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "a",
+      "term": "a🐙aé",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "aéabcé",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "🐙",
+      "term": "éa",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "cbc",
+      "term": "界b",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "bcéaé",
+      "term": "🐙界é",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "écb",
+      "term": "écécé",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "a",
+      "distance": 1,
+      "matches": false
+    },
+    {
+      "text": "aba",
+      "term": "",
+      "distance": 3,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "界",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "c",
+      "term": "a🐙",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "🐙aé界bc",
+      "term": "界éab",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "b界b界é",
+      "term": "b界éc",
+      "distance": 5,
+      "matches": true
+    },
+    {
+      "text": "abab",
+      "term": "é界b",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "🐙c🐙界éc",
+      "term": "aéc",
+      "distance": 12,
+      "matches": true
+    },
+    {
+      "text": "界éa🐙c",
+      "term": "abc🐙c",
+      "distance": 6,
+      "matches": true
+    },
+    {
+      "text": "界🐙",
+      "term": "🐙cécé",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "bc🐙",
+      "term": "é界",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "aéa",
+      "term": "c🐙界",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "abcbaé",
+      "term": "bc",
+      "distance": 5,
+      "matches": true
+    },
+    {
+      "text": "界🐙a🐙cé",
+      "term": "éab界🐙c",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "界b",
+      "term": "éaécba",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "界🐙界é界é",
+      "term": "",
+      "distance": 17,
+      "matches": true
+    },
+    {
+      "text": "a🐙界bc",
+      "term": "a🐙界",
+      "distance": 2,
+      "matches": true
+    },
+    {
+      "text": "界",
+      "term": "a🐙a",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "c",
+      "term": "",
+      "distance": 1,
+      "matches": true
+    },
+    {
+      "text": "🐙",
+      "term": "bab界é界",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "界🐙界b界",
+      "term": "界🐙c",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "cbc",
+      "term": "c",
+      "distance": 2,
+      "matches": true
+    },
+    {
+      "text": "界éaécé",
+      "term": "🐙cécb",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "éa🐙界éc",
+      "term": "ab界🐙界🐙",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "éc🐙c🐙a",
+      "term": "céa🐙cb",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "é界b界🐙",
+      "term": "🐙abc",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "aéc🐙c",
+      "term": "",
+      "distance": 9,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "aé",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "babc🐙a",
+      "term": "a🐙a🐙aé",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "c",
+      "distance": 1,
+      "matches": false
+    },
+    {
+      "text": "a🐙c🐙ab",
+      "term": "éab界b",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "é",
+      "term": "",
+      "distance": 2,
+      "matches": true
+    },
+    {
+      "text": "界bcb界🐙",
+      "term": "🐙",
+      "distance": 9,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "界🐙界b界",
+      "distance": 14,
+      "matches": false
+    },
+    {
+      "text": "c",
+      "term": "cécéc",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "éaba",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "céaé",
+      "term": "b",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "b界écb",
+      "term": "",
+      "distance": 8,
+      "matches": true
+    },
+    {
+      "text": "a🐙c🐙ab",
+      "term": "é",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "é界b",
+      "term": "ba🐙界éa",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "a",
+      "term": "界écéa🐙",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "b",
+      "term": "",
+      "distance": 1,
+      "matches": true
+    },
+    {
+      "text": "界bc🐙c",
+      "term": "abcéa",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "🐙cé界é",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "🐙c🐙aé",
+      "term": "éa🐙céc",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "c🐙c",
+      "term": "aé",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "é",
+      "term": "éab界é",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "b界b",
+      "term": "éa🐙",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "écé",
+      "term": "baé",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "🐙界🐙",
+      "term": "bcéaé",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "🐙界bcé",
+      "term": "ba🐙a",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "cb界é",
+      "term": "🐙界",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "界🐙",
+      "term": "🐙ab",
+      "distance": 5,
+      "matches": true
+    },
+    {
+      "text": "éa🐙界🐙",
+      "term": "",
+      "distance": 14,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "bc🐙界é",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "é",
+      "term": "é",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "é界b",
+      "term": "é界éc🐙a",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "aéa🐙a🐙",
+      "term": "b界baé界",
+      "distance": 13,
+      "matches": false
+    },
+    {
+      "text": "c🐙界é",
+      "term": "bc",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "a🐙",
+      "term": "baéa",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "界b",
+      "term": "🐙aéab界",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "界éaéc",
+      "term": "aéc🐙c",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "aé",
+      "term": "bcbaé",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "b",
+      "term": "b界🐙界🐙c",
+      "distance": 15,
+      "matches": false
+    },
+    {
+      "text": "ab界🐙",
+      "term": "",
+      "distance": 9,
+      "matches": true
+    },
+    {
+      "text": "a🐙界🐙c🐙",
+      "term": "🐙a🐙界🐙",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "🐙c",
+      "term": "界b界🐙",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "🐙c🐙c🐙界",
+      "term": "c🐙",
+      "distance": 12,
+      "matches": true
+    },
+    {
+      "text": "🐙界bc🐙",
+      "term": "🐙a🐙",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "éc🐙a🐙a",
+      "term": "界bc🐙c🐙",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "🐙cb",
+      "term": "🐙",
+      "distance": 2,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "cé界b",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "éc🐙",
+      "term": "",
+      "distance": 7,
+      "matches": true
+    },
+    {
+      "text": "a",
+      "term": "界",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "界é",
+      "term": "b界é界🐙",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "c🐙a🐙界",
+      "distance": 13,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "cba🐙c",
+      "term": "",
+      "distance": 8,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "界é界",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "a🐙界",
+      "term": "c🐙c",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "🐙c🐙aba",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "aéa🐙",
+      "term": "b界éc🐙",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "éc🐙界é界",
+      "term": "abcé界é",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "bab界",
+      "term": "a",
+      "distance": 5,
+      "matches": true
+    },
+    {
+      "text": "界baéa",
+      "term": "a",
+      "distance": 7,
+      "matches": true
+    },
+    {
+      "text": "界",
+      "term": "界é界é",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "écé界éc",
+      "term": "c🐙",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "écé界",
+      "term": "cb界é",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "bc",
+      "term": "界🐙abc",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "aéa",
+      "term": "cécbc",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "abcb",
+      "term": "",
+      "distance": 4,
+      "matches": true
+    },
+    {
+      "text": "aé界é界",
+      "term": "céa🐙a",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "a🐙界éa🐙",
+      "term": "é界bc🐙c",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "aécb",
+      "term": "🐙界bcb",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "aé界🐙",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "bcéa🐙a",
+      "term": "a🐙c🐙",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "ba",
+      "term": "界babc",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "a🐙c",
+      "term": "c🐙aéab",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "éc🐙界",
+      "term": "cé",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "cb",
+      "distance": 2,
+      "matches": false
+    },
+    {
+      "text": "écéaéc",
+      "term": "céc🐙c",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "cé界",
+      "term": "界",
+      "distance": 3,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "b界🐙a🐙界",
+      "distance": 16,
+      "matches": false
+    },
+    {
+      "text": "aécb界é",
+      "term": "",
+      "distance": 10,
+      "matches": true
+    },
+    {
+      "text": "cé界b界",
+      "term": "cba",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "céa",
+      "term": "界é",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "🐙cécb",
+      "term": "bcé界🐙",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "abc",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "aé",
+      "term": "🐙c",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "cb界é",
+      "term": "bcba",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "aba🐙",
+      "term": "",
+      "distance": 7,
+      "matches": true
+    },
+    {
+      "text": "ab",
+      "term": "🐙a",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "cbaéa🐙",
+      "term": "🐙",
+      "distance": 6,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "c",
+      "distance": 1,
+      "matches": false
+    },
+    {
+      "text": "c",
+      "term": "aéc🐙",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "é",
+      "term": "🐙界écb",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "éc",
+      "term": "",
+      "distance": 3,
+      "matches": true
+    },
+    {
+      "text": "🐙ab",
+      "term": "",
+      "distance": 6,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "界🐙",
+      "term": "bcé界éa",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "cbcb",
+      "term": "🐙a🐙a",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "a",
+      "term": "界bc",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "界b",
+      "term": "ba🐙",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "🐙界écé",
+      "term": "🐙界bcba",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "a",
+      "term": "界🐙cé界🐙",
+      "distance": 17,
+      "matches": false
+    },
+    {
+      "text": "b",
+      "term": "bc",
+      "distance": 1,
+      "matches": true
+    },
+    {
+      "text": "界🐙界🐙界🐙",
+      "term": "b界b",
+      "distance": 18,
+      "matches": false
+    },
+    {
+      "text": "bc🐙c",
+      "term": "céc",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "cécé",
+      "term": "é界é",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "b界é",
+      "term": "🐙界",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "a",
+      "term": "",
+      "distance": 1,
+      "matches": true
+    },
+    {
+      "text": "éc",
+      "term": "cb",
+      "distance": 3,
+      "matches": true
+    },
+    {
+      "text": "🐙",
+      "term": "🐙",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "🐙cba",
+      "term": "a🐙界écé",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "🐙界🐙",
+      "term": "écé界🐙a",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "界🐙c🐙界🐙",
+      "term": "éaé",
+      "distance": 19,
+      "matches": false
+    },
+    {
+      "text": "baba",
+      "term": "界é界",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "ab界🐙界b",
+      "term": "🐙céaba",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "abc",
+      "term": "aécb",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "🐙cb界",
+      "term": "cé界",
+      "distance": 6,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "",
+      "term": "b",
+      "distance": 1,
+      "matches": false
+    },
+    {
+      "text": "bab",
+      "term": "é界é界🐙",
+      "distance": 14,
+      "matches": false
+    },
+    {
+      "text": "é",
+      "term": "écba",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "ab界🐙界",
+      "term": "",
+      "distance": 12,
+      "matches": true
+    },
+    {
+      "text": "🐙cb",
+      "term": "é界🐙",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "🐙界bc",
+      "term": "cb界é",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "éabc",
+      "term": "界🐙céa",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "céa",
+      "term": "a🐙aécé",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "🐙界🐙界ba",
+      "term": "",
+      "distance": 16,
+      "matches": true
+    },
+    {
+      "text": "🐙c🐙c🐙",
+      "term": "",
+      "distance": 14,
+      "matches": true
+    },
+    {
+      "text": "cb界🐙界",
+      "term": "aé",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "界",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "cé",
+      "term": "écéab",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "é界",
+      "term": "c",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "cb界baé",
+      "term": "b",
+      "distance": 8,
+      "matches": true
+    },
+    {
+      "text": "é界é",
+      "term": "🐙cb",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "éab界",
+      "term": "aécéc",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "c🐙a",
+      "term": "aba🐙",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "cb界🐙cé",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "é界",
+      "term": "a🐙",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "ba",
+      "term": "ababc",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "ab界écé",
+      "term": "",
+      "distance": 10,
+      "matches": true
+    },
+    {
+      "text": "a🐙aéa🐙",
+      "term": "é",
+      "distance": 11,
+      "matches": true
+    },
+    {
+      "text": "éc",
+      "term": "a🐙c",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "céc",
+      "term": "a",
+      "distance": 4,
+      "matches": true
+    },
+    {
+      "text": "aé界ba",
+      "term": "a🐙a🐙",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "b界",
+      "term": "界é界🐙界",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "aba🐙",
+      "term": "b界",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "c",
+      "term": "aé界",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "cbcé界🐙",
+      "term": "🐙界é",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "éabab",
+      "term": "🐙a",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "c",
+      "term": "c",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "界éaéa🐙",
+      "term": "",
+      "distance": 13,
+      "matches": true
+    },
+    {
+      "text": "a🐙céa🐙",
+      "term": "baéc",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "céab",
+      "term": "🐙",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "céab",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "b界é界",
+      "term": "",
+      "distance": 9,
+      "matches": true
+    },
+    {
+      "text": "ba🐙a",
+      "term": "c🐙界",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "cb界🐙",
+      "term": "écb",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "c",
+      "distance": 1,
+      "matches": false
+    },
+    {
+      "text": "abab",
+      "term": "é",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "b界🐙",
+      "term": "éaba",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "aéc🐙a🐙",
+      "term": "é",
+      "distance": 11,
+      "matches": true
+    },
+    {
+      "text": "🐙a",
+      "term": "a",
+      "distance": 4,
+      "matches": true
+    },
+    {
+      "text": "界é界🐙界",
+      "term": "a🐙界🐙界",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "界🐙a",
+      "term": "cbaéc",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "aé界é",
+      "term": "écb",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "界🐙cb界",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "界ba🐙界é",
+      "term": "🐙cb界",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "a",
+      "term": "界🐙a",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "界éc",
+      "term": "c🐙cb界é",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "é界éc",
+      "term": "界bc🐙ab",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "ba",
+      "term": "界",
+      "distance": 3,
+      "matches": false
+    },
+    {
+      "text": "a🐙a🐙a",
+      "term": "aéc",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "a🐙界🐙c",
+      "term": "",
+      "distance": 13,
+      "matches": true
+    },
+    {
+      "text": "🐙界🐙a",
+      "term": "",
+      "distance": 12,
+      "matches": true
+    },
+    {
+      "text": "é界é界",
+      "term": "界ba",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "abaé界b",
+      "term": "🐙",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "éa",
+      "term": "",
+      "distance": 3,
+      "matches": true
+    },
+    {
+      "text": "é",
+      "term": "é界éc",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "界",
+      "term": "界🐙c",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "界🐙",
+      "term": "🐙cé界",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "é",
+      "distance": 2,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "",
+      "distance": 0,
+      "matches": true
+    },
+    {
+      "text": "é界é",
+      "term": "bc",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "c🐙aé",
+      "term": "éc",
+      "distance": 7,
+      "matches": true
+    },
+    {
+      "text": "界🐙abaé",
+      "term": "🐙",
+      "distance": 8,
+      "matches": true
+    },
+    {
+      "text": "🐙abcé界",
+      "term": "céa",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "界🐙a",
+      "term": "a🐙a🐙",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "éaécéc",
+      "term": "cé界é",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "bcb",
+      "term": "🐙cbcbc",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "界🐙cé",
+      "term": "bab界🐙",
+      "distance": 6,
+      "matches": false
+    },
+    {
+      "text": "ba🐙界🐙界",
+      "term": "界é",
+      "distance": 13,
+      "matches": false
+    },
+    {
+      "text": "🐙c",
+      "term": "界b界🐙c🐙",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "é",
+      "term": "",
+      "distance": 2,
+      "matches": true
+    },
+    {
+      "text": "ab",
+      "term": "é界é界🐙c",
+      "distance": 15,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "é界",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "cb界b",
+      "term": "",
+      "distance": 6,
+      "matches": true
+    },
+    {
+      "text": "abc",
+      "term": "cb界é界é",
+      "distance": 11,
+      "matches": false
+    },
+    {
+      "text": "écb界",
+      "term": "界é界",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "b界bcb",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "🐙",
+      "term": "",
+      "distance": 4,
+      "matches": true
+    },
+    {
+      "text": "cbcb",
+      "term": "🐙界é",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "éa",
+      "term": "aé",
+      "distance": 2,
+      "matches": false
+    },
+    {
+      "text": "é界b界b",
+      "term": "🐙界éc",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "a🐙",
+      "term": "é",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "é界b界",
+      "term": "céabc",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "界🐙c🐙a",
+      "term": "cb界b",
+      "distance": 12,
+      "matches": false
+    },
+    {
+      "text": "b界bc",
+      "term": "a🐙aé",
+      "distance": 8,
+      "matches": false
+    },
+    {
+      "text": "🐙c",
+      "term": "abcécé",
+      "distance": 7,
+      "matches": false
+    },
+    {
+      "text": "🐙",
+      "term": "b界🐙",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "🐙界🐙界",
+      "term": "界ba🐙",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "界bc",
+      "distance": 5,
+      "matches": false
+    },
+    {
+      "text": "界b",
+      "term": "éaba🐙界",
+      "distance": 10,
+      "matches": false
+    },
+    {
+      "text": "a🐙cb界",
+      "term": "cb界🐙",
+      "distance": 9,
+      "matches": false
+    },
+    {
+      "text": "🐙",
+      "term": "bc",
+      "distance": 4,
+      "matches": false
+    },
+    {
+      "text": "",
+      "term": "b",
+      "distance": 1,
+      "matches": false
+    },
+    {
+      "text": "é",
+      "term": "",
+      "distance": 2,
+      "matches": true
+    },
+    {
+      "text": "cécb",
+      "term": "",
+      "distance": 5,
+      "matches": true
+    }
+  ]
+}

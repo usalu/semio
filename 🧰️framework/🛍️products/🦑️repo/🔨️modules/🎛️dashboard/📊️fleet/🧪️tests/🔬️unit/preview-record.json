@@ -1,0 +1,22 @@
+{
+  "origin": "g1-m01",
+  "record": {
+    "state": "ready",
+    "ready": true,
+    "updatedMs": 1800000305000
+  },
+  "steps": [
+    {
+      "kind": "regular",
+      "preview": true
+    },
+    {
+      "kind": "directory",
+      "preview": false
+    },
+    {
+      "kind": "linked",
+      "preview": false
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+ "_comment": "Inputs hand-authored; every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript implementation. A head of the line (1536 MB) cannot fit beside five running grants while 598 to 1024 MB requests queue behind it. All grants started long before the head arrived and are settled (each counts what it holds). The requests behind the head arrive within a millisecond of it: a refused request holds the line on its own wait too, so the reservation ends for all of them together.",
+ "totalMegabytes": 16384,
+ "availableMegabytes": 6930,
+ "grantAgeSeconds": 7200,
+ "grants": [
+  [
+   1536,
+   1388
+  ],
+  [
+   1536,
+   1420
+  ],
+  [
+   1638,
+   4239
+  ],
+  [
+   1536,
+   1291
+  ],
+  [
+   768,
+   781
+  ]
+ ],
+ "headMegabytes": 1536,
+ "stream": [
+  598,
+  634,
+  1024,
+  768,
+  512
+ ],
+ "cases": [
+  {
+   "name": "head just arrived: smaller requests that fit run ahead of it",
+   "headWaitedSeconds": 10
+  },
+  {
+   "name": "head holds the line (past bypass, before the starved bound): nothing runs ahead of it",
+   "headWaitedSeconds": 45
+  },
+  {
+   "name": "head aged and still reserving (one second below the starved bound of 300 s)",
+   "headWaitedSeconds": 299
+  },
+  {
+   "name": "reservation over (one second past the starved bound): requests that fit beside the head run ahead of it",
+   "headWaitedSeconds": 301
+  },
+  {
+   "name": "the live head waited 3538 s: the 598 MB request runs, the rest waits for memory",
+   "headWaitedSeconds": 3538
+  },
+  {
+   "name": "room beside a far head bounds what runs ahead: 1952 MB beside a 5000 MB head, the 598, 634 and 512 MB requests run, the 1024 and 768 MB requests no longer fit",
+   "headWaitedSeconds": 400,
+   "availableMegabytes": 5000,
+   "grants": [
+    [
+     1536,
+     4000
+    ]
+   ],
+   "headMegabytes": 5000
+  },
+  {
+   "name": "no room beside a far head once the grants that ran when it arrived have ended (52 MB): nothing runs ahead",
+   "headWaitedSeconds": 400,
+   "availableMegabytes": 7000,
+   "grants": [
+    [
+     1536,
+     3000
+    ]
+   ],
+   "headMegabytes": 7900,
+   "stream": [
+    2500,
+    700
+   ]
+  },
+  {
+   "name": "a head that is near (1121 MB free of its 1400 MB) keeps the next free room until starvedMilliseconds: nothing runs ahead although the 598 MB request fits and the drained room would carry it",
+   "headWaitedSeconds": 1799,
+   "headMegabytes": 1400,
+   "stream": [
+    598,
+    300
+   ]
+  }
+ ]
+}

@@ -209,7 +209,7 @@ export function cacheRecencyMsV1(times:Readonly<{mtimeMs:number;atimeMs:number;c
 }
 
 /** 🧱️ One independently removable child of an area, with the newest file time inside it and the holder that proves it is in use. */
-export type CacheUnitV1=Readonly<{name:string;bytes:number;recencyMs:number;held?:string}>;
+export type CacheUnitV1=Readonly<{name:string;bytes:number;recencyMs:number;files?:number;held?:string}>;
 /** 🎯️ One thing the collector may shrink: a declared area, a retired root or the undeclared entries of a root. */
 export type CacheTargetV1=Readonly<{id:string;kind:"area"|"retired"|"undeclared";budgetBytes:number|null;unusedAgeMs:number|null;quietMs:number;heldBy?:string;pinned?:true;units:readonly CacheUnitV1[]}>;
 /** 🗑️ One planned removal and why. */
@@ -225,9 +225,9 @@ const byName=(left:string,right:string):number=>left<right?-1:left>right?1:0;
  * A unit is removed when it was unused for the target's age; if the target still exceeds its budget, the oldest remaining units go next.
  * A unit that is held, or touched within the target's quiet time, is never removed and is reported as kept instead.
  */
-export function planCacheCollectionV1(targets:readonly CacheTargetV1[],nowMs:number,reclaimBytes:number=0):readonly CacheTargetPlanV1[]{
- const plans=planCacheTargetsV1(targets,nowMs);
- return reclaimBytes>0?planCachePressureV1(targets,plans,nowMs,reclaimBytes):plans;
+export function planCacheCollectionV1(targets:readonly CacheTargetV1[],nowMs:number,reclaimBytes:number=0,reclaimFiles:number=0):readonly CacheTargetPlanV1[]{
+ const plans=planCacheTargetsV1(targets,nowMs),bytes=reclaimBytes>0?planCachePressureV1(targets,plans,nowMs,reclaimBytes):plans;
+ return reclaimFiles>0?planCacheInodePressureV1(targets,bytes,nowMs,reclaimFiles):bytes;
 }
 const planCacheTargetsV1=(targets:readonly CacheTargetV1[],nowMs:number):readonly CacheTargetPlanV1[]=>{
  return targets.map(target=>{
@@ -244,6 +244,26 @@ const planCacheTargetsV1=(targets:readonly CacheTargetV1[],nowMs:number):readonl
   return Object.freeze({id:target.id,kind:target.kind,totalBytes,retainedBytes:remaining,budgetBytes:target.budgetBytes,overBudgetBytes:target.budgetBytes===null?0:Math.max(0,remaining-target.budgetBytes),removals:Object.freeze(removals),kept:Object.freeze([...kept.values()].filter(row=>!removed.has(row.name)))});
  });
 };
+/**
+ * 📇️ Frees `reclaimFiles` file slots (inodes) more than the age and budget rules removed, the units with the most files first (`--resource=inodes`): a unit is eligible under the same custody as the byte pressure (not held, quiet, in no pinned or held target), and a unit without a file count is never chosen. Ties fall to the oldest unit, then the names, so every implementation picks the same units. Pure and language-agnostic.
+ * @see ./🧪️tests/🟦️.ts
+ */
+export function planCacheInodePressureV1(targets:readonly CacheTargetV1[],plans:readonly CacheTargetPlanV1[],nowMs:number,reclaimFiles:number):readonly CacheTargetPlanV1[]{
+ const filesOf=(target:CacheTargetV1,name:string)=>target.units.find(unit=>unit.name===name)?.files??0;
+ let remaining=reclaimFiles-plans.reduce((sum,plan)=>sum+plan.removals.reduce((inner,removal)=>inner+filesOf(targets.find(target=>target.id===plan.id)!,removal.name),0),0);
+ if(remaining<=0)return plans;
+ const gone=new Set(plans.flatMap(plan=>plan.removals.map(removal=>plan.id+"\0"+removal.name))),extra=new Map<string,CacheRemovalV1[]>();
+ const candidates=targets.flatMap(target=>target.kind!=="area"||target.heldBy!==undefined||target.pinned?[]:target.units.filter(unit=>unit.held===undefined&&(unit.files??0)>0&&nowMs-unit.recencyMs>=target.quietMs&&!gone.has(target.id+"\0"+unit.name)).map(unit=>({target,unit}))).sort((left,right)=>(right.unit.files??0)-(left.unit.files??0)||left.unit.recencyMs-right.unit.recencyMs||byName(left.target.id,right.target.id)||byName(left.unit.name,right.unit.name));
+ for(const{target,unit}of candidates){
+  if(remaining<=0)break;
+  extra.set(target.id,[...extra.get(target.id)??[],{target:target.id,name:unit.name,bytes:unit.bytes,reason:"pressure"}]);remaining-=unit.files!;
+ }
+ return plans.map(plan=>{
+  const added=extra.get(plan.id);if(added===undefined)return plan;
+  const names=new Set(added.map(row=>row.name)),bytes=added.reduce((sum,row)=>sum+row.bytes,0);
+  return Object.freeze({...plan,retainedBytes:plan.retainedBytes-bytes,overBudgetBytes:plan.budgetBytes===null?0:Math.max(0,plan.retainedBytes-bytes-plan.budgetBytes),removals:Object.freeze([...plan.removals,...added]),kept:Object.freeze(plan.kept.filter(row=>!names.has(row.name)))});
+ });
+}
 /**
  * 🗜️ Frees `reclaimBytes` more than the age and budget rules removed, oldest first across every declared area: a unit that is neither held nor touched within the quiet time of its area is stale or superseded and may go when the host disk is short, however young its age or however far below its budget the area is. Retired and undeclared targets were removed in full by the base plan already; held and quiet units stay, and so does every unit of a pinned target (`pressure: "pinned"`: a tool install that only a tool setup provisions and nothing recreates on demand, so pressure never takes it; its own age and budget still apply). Pure, so every language reproduces it from the same fixture.
  * @see ./🧪️tests/🟦️.ts

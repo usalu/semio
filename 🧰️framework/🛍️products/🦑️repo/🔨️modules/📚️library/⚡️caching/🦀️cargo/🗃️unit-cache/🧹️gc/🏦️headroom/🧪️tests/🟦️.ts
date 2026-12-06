@@ -1,6 +1,8 @@
 import {Database} from "bun:sqlite";
 import reclaimCases from "./🧫️fixtures/🕰️reclaim.json";
 import writerCases from "./🧫️fixtures/🧾️writer-observation.json";
+import writableCases from "./🧫️fixtures/💾️writable.json";
+import sampleCases from "./🧫️fixtures/📝️sample-bytes.json";
 import fullVolumeCases from "./🧫️fixtures/💽️full-volume.json";
 import {tryClaimWithBallastV1} from "../../🛟️ballast/🟦️.ts";
 import {commandWriteBytesV1} from "../../../../../../🏃️process/🦀️cargo/🚪️launcher/🟦️.ts";
@@ -16,7 +18,7 @@ import {UNIT_CACHE_POLICY_V1} from "../../../🔏️key/🟦️.ts";
 import {planGcV1,type GcInputV1} from "../../🟦️.ts";
 import {activeScriptProcessWaitsV1,admissionWaitedMillisecondsV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import {nativeImageBackingFilenameV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import {HEADROOM_POLICY_V1 as policy,admitImageHeadroomV1,createEffectiveMeasureV1,headroomImageMountV1,decideHeadroomV1,headroomEstimateV1,headroomFloorBytesV1,headroomOutstandingV1,headroomPriorV1,headroomQuantileV1,headroomTextV1,readHeadroomHistoryV1,readHeadroomLedgerV1,recordHeadroomSampleV1,type HeadroomHistoryV1,type HeadroomInputV1,type HeadroomRowV1} from "../🟦️.ts";
+import {HEADROOM_POLICY_V1 as policy,admitImageHeadroomV1,createEffectiveMeasureV1,createHonestMeasureV1,headroomWritableBytesV1,headroomSampleBytesV1,headroomImageMountV1,decideHeadroomV1,headroomEstimateV1,headroomFloorBytesV1,headroomOutstandingV1,headroomPriorV1,headroomQuantileV1,headroomTextV1,readHeadroomHistoryV1,readHeadroomLedgerV1,recordHeadroomSampleV1,type HeadroomHistoryV1,type HeadroomInputV1,type HeadroomRowV1} from "../🟦️.ts";
 import {ownProcessIdentityV1} from "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 const GIB=1024**3,volume=48*GIB,layout=UNIT_CACHE_POLICY_V1.layout;
@@ -421,4 +423,30 @@ test("live running headroom survives heartbeat aging",()=>{
    if(row.live&&row.valid&&row.state==="running"&&row.age>policy.staleMilliseconds){const decision=decideHeadroomV1({freeBytes:2*GIB,volumeBytes:volume,nowMs:now,request:{id:"other",reservedBytes:4*GIB,arrivedMs:now},rows:actual,reclaimed:true});expect(decision.running,row.id).toBe(1);expect(decision.verdict,row.id).toBe("wait");}
   }finally{rmSync(root,{recursive:true,force:true});}
  }
+});
+
+test("the bytes a command can write are the image's own free space, capped by the host only for the growth of a sparse file",()=>{
+ expect(ajv.validate({$ref:"headroom.json#/definitions/WritableCases"},writableCases),JSON.stringify(ajv.errors)).toBe(true);
+ const oracle=python(writableCases.map(row=>({kind:"writable",input:row.input})));
+ writableCases.forEach((row,at)=>{expect(headroomWritableBytesV1(row.input),row.name).toBe(row.expected);expect(oracle[at],row.name).toBe(row.expected);});
+});
+
+test("a fixed, preallocated image is measured by its own free space whatever the host has left, a sparse one by the host for its growth",()=>{
+ const root=scratch(),image=join(root,"r"),inside=join(image,"m","u");mkdirSync(inside,{recursive:true});writeFileSync(join(image,nativeImageBackingFilenameV1()),"");
+ try{
+  const base=()=>({volumeBytes:71*GIB,freeBytes:37*GIB}),host=(free:number)=>({host:()=>free});
+  expect(headroomImageMountV1(inside),"the fixture is a mounted image").toBeDefined();
+  expect(createHonestMeasureV1(base,{...host(10*GIB),allocated:()=>71*GIB})(inside,71*GIB).freeBytes,"fixed").toBe(37*GIB);
+  expect(createHonestMeasureV1(base,{...host(23*GIB),allocated:()=>48*GIB})(inside,71*GIB).freeBytes,"sparse with spare blocks").toBe(37*GIB);
+  expect(createHonestMeasureV1(base,{...host(10*GIB),allocated:()=>34*GIB})(inside,71*GIB).freeBytes,"sparse, 10 GiB of host for the growth").toBe(10*GIB);
+  expect(createHonestMeasureV1(base,{...host(10*GIB),allocated:()=>undefined})(inside,71*GIB).freeBytes,"unknown allocation").toBe(10*GIB);
+  expect(createHonestMeasureV1(base,{...host(10*GIB),allocated:()=>71*GIB})(root,71*GIB).freeBytes,"not an image").toBe(37*GIB);
+  expect(createHonestMeasureV1(()=>({volumeBytes:71*GIB,freeBytes:71*GIB,unmeasured:true}),host(0))(inside,71*GIB).unmeasured).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a command learns the image growth only while no unmeasured writer can have filled the image",()=>{
+ expect(ajv.validate({$ref:"headroom.json#/definitions/SampleCases"},sampleCases),JSON.stringify(ajv.errors)).toBe(true);
+ const oracle=python(sampleCases.map(row=>({kind:"sample",input:row.input})));
+ sampleCases.forEach((row,at)=>{expect(headroomSampleBytesV1(row.input),row.name).toBe(row.expected);expect(oracle[at],row.name).toBe(row.expected);expect(commandWriteBytesV1(row.input.laneGrownBytes,row.input.usedBeforeBytes,row.input.usedAfterBytes,row.input.exclusive,row.input.wallMs),row.name).toBe(row.expected);});
 });

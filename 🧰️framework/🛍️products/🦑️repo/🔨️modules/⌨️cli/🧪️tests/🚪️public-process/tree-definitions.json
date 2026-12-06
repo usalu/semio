@@ -1,0 +1,36 @@
+{
+  "file": "unit.ts",
+  "lines": [
+    "export function top() {}",
+    "// #region 🔖️Outer",
+    "export function outer() {}",
+    "// #region 🔖️Inner",
+    "export function inner() {}",
+    "// #endregion 🔖️Inner",
+    "// #endregion 🔖️Outer"
+  ],
+  "definitions": {
+    "top": [
+      1,
+      1
+    ],
+    "outer": [
+      3,
+      3
+    ],
+    "inner": [
+      5,
+      5
+    ]
+  },
+  "sections": {
+    "top": [],
+    "outer": [
+      "Outer"
+    ],
+    "inner": [
+      "Outer",
+      "Inner"
+    ]
+  }
+}

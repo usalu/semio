@@ -349,7 +349,7 @@ pub(super) fn child_end(result: Result<Option<JobOutcomeBorrow<'_>>, semio_frame
         None | Some(JobOutcomeBorrow::Yield { .. }) => ChildEnd::Yield,
         Some(JobOutcomeBorrow::PreviewReady { .. } | JobOutcomeBorrow::CheckpointReady { .. }) => ChildEnd::Lent,
         Some(JobOutcomeBorrow::Complete { .. }) => ChildEnd::Complete,
-        Some(JobOutcomeBorrow::Fault { .. }) => ChildEnd::Fault,
+        Some(JobOutcomeBorrow::Fault { detail, .. }) => { eprintln!("PROBE child fault: {}", String::from_utf8_lossy(&(0..detail.len()).filter_map(|i| detail.original_byte_at(i)).collect::<Vec<u8>>())); ChildEnd::Fault }
         Some(JobOutcomeBorrow::Cancelled { .. }) => ChildEnd::Cancelled,
     })
 }

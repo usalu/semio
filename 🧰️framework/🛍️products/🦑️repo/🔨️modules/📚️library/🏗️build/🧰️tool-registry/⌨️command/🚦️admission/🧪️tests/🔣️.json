@@ -1,0 +1,721 @@
+[
+  {
+    "name": "version",
+    "tool": "go",
+    "arguments": [
+      "version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "preserve go env args",
+    "tool": "go",
+    "arguments": [
+      "env",
+      "GOPATH",
+      "GOMAXPROCS",
+      "GOMOD"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "alias",
+    "tool": "go.exe",
+    "arguments": [
+      "version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "uppercase literal",
+    "tool": "go",
+    "arguments": [
+      "Version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "build"
+    }
+  },
+  {
+    "name": "normal tool format",
+    "tool": "go",
+    "arguments": [
+      "fmt"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-format",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "same owner other command",
+    "tool": "gofmt",
+    "arguments": [
+      "version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-format",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "light",
+    "tool": "go",
+    "arguments": [
+      "version"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "structured capture",
+    "tool": "go",
+    "arguments": [
+      "version"
+    ],
+    "light": false,
+    "capture": true,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "tail flag is literal",
+    "tool": "go",
+    "arguments": [
+      "--light",
+      "version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "build"
+    }
+  },
+  {
+    "name": "no authored operation prefix",
+    "tool": "go",
+    "arguments": [],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "build"
+    }
+  },
+  {
+    "name": "tool inherited-only",
+    "tool": "node",
+    "arguments": [
+      "--version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "rustfmt rule",
+    "tool": "rustfmt",
+    "arguments": [],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-format",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "cargo --version rule",
+    "tool": "cargo",
+    "arguments": [
+      "--version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "cargo -V rule",
+    "tool": "cargo",
+    "arguments": [
+      "-V"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "cargo -vV rule",
+    "tool": "cargo",
+    "arguments": [
+      "-vV"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "rustc --version rule",
+    "tool": "rustc",
+    "arguments": [
+      "--version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "rustc -V rule",
+    "tool": "rustc",
+    "arguments": [
+      "-V"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "rustc -vV rule",
+    "tool": "rustc",
+    "arguments": [
+      "-vV"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "rustdoc --version rule",
+    "tool": "rustdoc",
+    "arguments": [
+      "--version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "rustdoc -V rule",
+    "tool": "rustdoc",
+    "arguments": [
+      "-V"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "rustdoc -vV rule",
+    "tool": "rustdoc",
+    "arguments": [
+      "-vV"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "gofmt rule",
+    "tool": "gofmt",
+    "arguments": [],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-format",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "go env rule",
+    "tool": "go",
+    "arguments": [
+      "env"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "uv --version rule",
+    "tool": "uv",
+    "arguments": [
+      "--version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "uv python rule",
+    "tool": "uv",
+    "arguments": [
+      "python"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "uv run rule",
+    "tool": "uv",
+    "arguments": [
+      "run"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "uv pip rule",
+    "tool": "uv",
+    "arguments": [
+      "pip"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "cargo test default",
+    "tool": "cargo",
+    "arguments": [
+      "test"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "rustc file.rs default",
+    "tool": "rustc",
+    "arguments": [
+      "file.rs"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "uv sync default",
+    "tool": "uv",
+    "arguments": [
+      "sync"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "dependencies",
+      "kind": "build"
+    }
+  },
+  {
+    "name": "cargo --verbose --version default",
+    "tool": "cargo",
+    "arguments": [
+      "--verbose",
+      "--version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "bazel default booking",
+    "tool": "bazel",
+    "arguments": [
+      "--help"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "build"
+    }
+  },
+  {
+    "name": "docker-compose default booking",
+    "tool": "docker-compose",
+    "arguments": [
+      "--help"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "service"
+    }
+  },
+  {
+    "name": "dotnet default booking",
+    "tool": "dotnet",
+    "arguments": [
+      "--help"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "build"
+    }
+  },
+  {
+    "name": "ninja default booking",
+    "tool": "ninja",
+    "arguments": [
+      "--help"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "build"
+    }
+  },
+  {
+    "name": "uvx default booking",
+    "tool": "uvx",
+    "arguments": [
+      "--help"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "dependencies",
+      "kind": "build"
+    }
+  },
+  {
+    "name": "cargo-nextest default booking",
+    "tool": "cargo-nextest",
+    "arguments": [
+      "--help"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "build"
+    }
+  },
+  {
+    "name": "rustup default booking",
+    "tool": "rustup",
+    "arguments": [
+      "--help"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "light Cargo metadata --locked --offline",
+    "tool": "cargo",
+    "arguments": [
+      "metadata",
+      "--locked",
+      "--offline"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "light Cargo +stable metadata --frozen --format-version 1",
+    "tool": "cargo",
+    "arguments": [
+      "+stable",
+      "metadata",
+      "--frozen",
+      "--format-version",
+      "1"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "light Cargo metadata --locked",
+    "tool": "cargo",
+    "arguments": [
+      "metadata",
+      "--locked"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "light Cargo metadata --offline",
+    "tool": "cargo",
+    "arguments": [
+      "metadata",
+      "--offline"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "light Cargo metadata --locked -- --offline",
+    "tool": "cargo",
+    "arguments": [
+      "metadata",
+      "--locked",
+      "--",
+      "--offline"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "light Cargo metadata --manifest-path --frozen",
+    "tool": "cargo",
+    "arguments": [
+      "metadata",
+      "--manifest-path",
+      "--frozen"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "light Cargo test --frozen",
+    "tool": "cargo",
+    "arguments": [
+      "test",
+      "--frozen"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "light Cargo --config net.offline=true update",
+    "tool": "cargo",
+    "arguments": [
+      "--config",
+      "net.offline=true",
+      "update"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "light Cargo generate-lockfile",
+    "tool": "cargo",
+    "arguments": [
+      "generate-lockfile"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "light Cargo test -p update",
+    "tool": "cargo",
+    "arguments": [
+      "test",
+      "-p",
+      "update"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "python -V",
+    "tool": "python",
+    "arguments": [
+      "-V"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "python -V light",
+    "tool": "python",
+    "arguments": [
+      "-V"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "cc --version",
+    "tool": "cc",
+    "arguments": [
+      "--version"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "command",
+      "kind": "build"
+    }
+  },
+  {
+    "name": "rustup run nightly rustc --version light",
+    "tool": "rustup",
+    "arguments": [
+      "run",
+      "nightly",
+      "rustc",
+      "--version"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "rustup -q run --install stable -- rustfmt --check",
+    "tool": "rustup",
+    "arguments": [
+      "-q",
+      "run",
+      "--install",
+      "stable",
+      "--",
+      "rustfmt",
+      "--check"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": {
+      "operation": "tool-format",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "rustup run stable cargo build",
+    "tool": "rustup",
+    "arguments": [
+      "run",
+      "stable",
+      "cargo",
+      "build"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": null
+  },
+  {
+    "name": "rustup run stable cargo metadata --frozen light",
+    "tool": "rustup",
+    "arguments": [
+      "run",
+      "stable",
+      "cargo",
+      "metadata",
+      "--frozen"
+    ],
+    "light": true,
+    "capture": false,
+    "admission": {
+      "operation": "tool-query",
+      "kind": "script"
+    }
+  },
+  {
+    "name": "rustup run  rustc -V",
+    "tool": "rustup",
+    "arguments": [
+      "run",
+      "",
+      "rustc",
+      "-V"
+    ],
+    "light": false,
+    "capture": false,
+    "admission": null
+  }
+]

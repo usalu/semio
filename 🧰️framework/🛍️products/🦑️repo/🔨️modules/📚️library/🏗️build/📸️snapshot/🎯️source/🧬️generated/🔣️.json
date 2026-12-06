@@ -1,0 +1,20 @@
+{
+  "variables": {
+    "variant": "[a-z0-9]+(?:-[a-z0-9]+)*",
+    "renderer": "react|wgpu",
+    "transport": "stdio|http",
+    "profile": "prototype|release"
+  },
+  "families": [
+    { "id": "prepare", "owner": "@semio-tech/framework-os-dev", "name": "prepare-{variant}-{renderer}-{profile}", "outputs": [] },
+    { "id": "serve", "owner": "@semio-tech/framework-os-dev", "name": "serve-{variant}-{renderer}-{profile}", "outputs": [] },
+    { "id": "dev", "owner": "@semio-tech/framework-os-dev", "name": "dev-{variant}-{renderer}-{profile}", "outputs": [] },
+    { "id": "activate", "owner": "@semio-tech/framework-os-dev", "name": "activate-{variant}-{renderer}-{profile}", "outputs": ["{workspaceRoot}/.cache/b/p/m/browser/{profile}/runtime/{renderer}/{variant}"] },
+    { "id": "prepare-native", "owner": "@semio-tech/framework-os-dev", "name": "prepare-{variant}-native-{profile}", "outputs": ["{receipt}"] },
+    { "id": "run-native", "owner": "@semio-tech/framework-os-dev", "name": "run-{variant}-native-{profile}", "outputs": [] },
+    { "id": "smoke-native", "owner": "@semio-tech/framework-os-dev", "name": "smoke-{variant}-native-{profile}", "outputs": [] },
+    { "id": "mcp", "owner": "@semio-tech/framework-os-dev", "name": "mcp-{variant}-{transport}-{profile}", "outputs": [] },
+    { "id": "build-release", "owner": "@semio-tech/framework-os-dev", "name": "build-{variant}-react-release", "outputs": ["{receipt}"] },
+    { "id": "build", "owner": "@semio-tech/framework-os-dev", "name": "build-{variant}-react", "outputs": ["{receipt}"] }
+  ]
+}

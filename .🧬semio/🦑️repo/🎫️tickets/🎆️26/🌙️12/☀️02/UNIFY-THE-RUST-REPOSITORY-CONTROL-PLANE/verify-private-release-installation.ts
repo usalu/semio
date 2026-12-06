@@ -40,7 +40,8 @@ if(privateArg===undefined){
     const privateRoot=mkdtempSync(join(resolve(privateParent),"pub-install-")),home=join(privateRoot,"home");
     try {
         mkdirSync(home);
-        const environment={...process.env,HOME:home,USERPROFILE:home,XDG_DATA_HOME:join(privateRoot,"data"),XDG_CACHE_HOME:join(privateRoot,"cache"),
+        const {hostCapacityDirectoryV1}=await load(framework+"🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts");
+        const environment={...process.env,SEMIO_HOST_CAPACITY_DIRECTORY:hostCapacityDirectoryV1(),HOME:home,USERPROFILE:home,XDG_DATA_HOME:join(privateRoot,"data"),XDG_CACHE_HOME:join(privateRoot,"cache"),
             REPO_MCP_BIN:undefined,REPO_CLI_BIN:undefined,SEMIO_BUILD_MODE:"release",SEMIO_LANGUAGE:"en",
             SEMIO_WORKSPACE_ROOT:root,SEMIO_RUNTIME_CACHE:join(root,".cache/b/t/m")};
         const child=spawnSync(process.execPath,[fileURLToPath(import.meta.url),root,resolve(privateParent),mode,privateRoot],

@@ -50,3 +50,59 @@ fn cache_envelope_round_trips_through_the_shared_gzip_codec() {
     assert_eq!(decode_tree_cache(&payload).unwrap(), tree);
     assert!(decode_tree_cache(b"not gzip at all!!!!").is_err());
 }
+
+#[test]
+fn fuzzy_matches_independent_byte_oracle() {
+    let corpus: Value = serde_json::from_str(include_str!("../🔦️search/fuzzy-vectors.json")).unwrap();
+    assert_eq!(corpus["version"], 1);
+    for row in corpus["rows"].as_array().unwrap() {
+        let text = row["text"].as_str().unwrap();
+        let term = row["term"].as_str().unwrap();
+        assert_eq!(levenshtein(text, term), row["distance"].as_u64().unwrap() as usize, "{text:?} {term:?}");
+        assert_eq!(fuzzy_contains(text, term), row["matches"].as_bool().unwrap(), "{text:?} {term:?}");
+    }
+}
+
+#[test]
+fn assembled_and_filtered_trees_preserve_the_shared_wire_projections() {
+    let source = MemoryTreeSource::from_json(include_str!("../🧫️fixtures/🌳️tree-source.json")).unwrap();
+    let expected: Value = serde_json::from_str(include_str!("../🧫️fixtures/📤️tree-build-expectations.json")).unwrap();
+    for (include_sections, digest_key) in [(false, "contentDigest"), (true, "contentDigestWithSections")] {
+        let root = build_monorepo_tree(&source, TreeBuildOptions { include_sections });
+        assert_eq!(tree_content_digest(&root), expected[digest_key].as_str().unwrap());
+    }
+    let cases: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔎️filter-vectors.json")).unwrap();
+    let root = TreeNodeSpec::from_json(&cases["tree"].to_string()).unwrap().to_tree_node();
+    for case in cases["vectors"].as_array().unwrap() {
+        let filter = TreeFilterSpec::from_json(&case["filter"].to_string()).unwrap().to_filter();
+        let outline = tree_outline(&filter_monorepo_tree(root.clone(), Some(&filter)));
+        assert_eq!(serde_json::to_value(outline).unwrap(), case["outline"], "{}", case["id"]);
+    }
+}
+
+#[test]
+fn search_document_preserves_field_separators_raw_strings_and_compact_json() {
+    let fixture: Value = serde_json::from_str(include_str!("../🔦️search/search-document.json")).unwrap();
+    let flattened = fixture["flattened"].as_str().unwrap();
+    let mut node = leaf(TreeNodeKind::File, "id", "name");
+    node.data = Some(serde_json::from_value(fixture["data"].clone()).unwrap());
+    assert_eq!(serialize_tree_node_data(node.data.as_ref()), flattened);
+    node.children = Some(vec![leaf(TreeNodeKind::Category, "excluded", "invisible"), leaf(TreeNodeKind::Folder, "f", "child")]);
+    let fields = ["name", "id", "", "", &node.uri, "", "", node.kind.as_str(), flattened, "child", "f", "", ""];
+    assert_eq!(build_search_document_text(&node), fields.join(" "));
+}
+
+#[test]
+fn renderers_stop_on_failed_output() {
+    use std::io::{self, Write};
+
+    struct Closed;
+    impl Write for Closed {
+        fn write(&mut self, _: &[u8]) -> io::Result<usize> { Err(io::ErrorKind::BrokenPipe.into()) }
+        fn flush(&mut self) -> io::Result<()> { Ok(()) }
+    }
+    let mut root = leaf(TreeNodeKind::Category, "", "root");
+    root.children = Some(vec![leaf(TreeNodeKind::File, "file", "Grün.rs")]);
+    assert_eq!(write_monorepo_tree(&mut Closed, &root, &DefaultEntityRenderer).unwrap_err().kind(), io::ErrorKind::BrokenPipe);
+    assert_eq!(write_monorepo_tree_markdown(&mut Closed, &root, &DefaultEntityRenderer).unwrap_err().kind(), io::ErrorKind::BrokenPipe);
+}

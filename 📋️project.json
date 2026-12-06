@@ -599,8 +599,8 @@
               "de": "Remote-Build-Cache anzeigen"
             },
             "description": {
-              "en": "Report the remote cache contract, how Nx and Bazel use it, whether the server answers and what the local store holds; nothing is stored.",
-              "de": "Den Remote-Cache-Vertrag, die Umsetzung in Nx und Bazel, die Erreichbarkeit des Servers und den Inhalt des lokalen Speichers melden; es wird nichts gespeichert."
+              "en": "Inspect server reachability, protocol authorization and local cache usage. When the server reports capacity, compare free space with its reserve.",
+              "de": "Erreichbarkeit des Servers, Zugriffsrechte der Protokolle und lokale Cache-Belegung prüfen. Wenn der Server Kapazitätsdaten meldet, freien Speicher mit der Reserve vergleichen."
             },
             "verb": "inspect",
             "command": [

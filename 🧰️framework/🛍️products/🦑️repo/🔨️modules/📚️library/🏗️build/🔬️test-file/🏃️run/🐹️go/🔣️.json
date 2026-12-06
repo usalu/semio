@@ -18,6 +18,18 @@
   }
  },
  "definitions":{
+  "PlanRequest":{"type":"object","additionalProperties":false,"required":["version","cwd","files","language"],"properties":{
+   "version":{"const":1},
+   "cwd":{"type":"string","minLength":1,"maxLength":256},
+   "language":{"enum":["en","de"]},
+   "files":{"type":"array","minItems":1,"maxItems":16,"items":{"type":"string","minLength":1,"maxLength":256}}
+  }},
+  "PlanReply":{"type":"object","additionalProperties":false,"required":["version","plan","used"],"properties":{
+   "version":{"const":1},
+   "plan":{"type":"object"},
+   "used":{"type":"array","minItems":1,"maxItems":64,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":256}}
+  }},
+  "PlanPort":{"const":{"argument":"--plan-owned-test-file-go-v1","environment":"SEMIO_TEST_FILE_GO_PLANNER","maximumRequestBytes":32768,"maximumOutputBytes":65536,"maximumElapsedMilliseconds":5000}},
   "Port":{"const":{"argument":"--run-owned-test-file-go-v1","environment":"SEMIO_TEST_FILE_GO_EXECUTOR","request":"SEMIO_TEST_FILE_GO_REQUEST","maximumRequestBytes":8192,"unavailable":75}}
  }
 }

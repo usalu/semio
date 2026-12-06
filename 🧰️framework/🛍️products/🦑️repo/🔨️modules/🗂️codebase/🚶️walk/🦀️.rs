@@ -13,27 +13,39 @@ impl Codebase {
     /// 🔌️ Walks a subtree in Go's lexical `WalkDir` order and returns every relative path whose
     /// extension is allowed and which no ignore pattern excludes.
     pub fn glob_by_extension(&self, pattern_base: &str, extensions: &[&str], ignore_patterns: &[String], respect_gitignore: bool) -> Vec<String> {
-        let base = if pattern_base == "**/*" { String::new() } else { pattern_base.trim_end_matches("/**/*").to_string() };
-        let mut patterns = ignore_patterns.to_vec();
-        if respect_gitignore { patterns.extend(self.gitignore_patterns()); }
-        let extensions = extensions.iter().map(|value| value.to_lowercase()).collect();
-        let walk = inventory::Walk { codebase: self, rules: &inventory::Rules::compile(&patterns), extensions: &extensions, considered: false, folders: false, after: Path::new("") };
         let mut files = Vec::new();
-        walk.scoped(&base, &mut || true, &mut |path| { files.push(path.to_owned()); true });
+        self.visit_glob_by_extension(pattern_base, extensions, ignore_patterns, respect_gitignore, &mut || true, &mut |path| {
+            files.push(path.to_owned());
+            true
+        });
         files
+    }
+
+    fn visit_glob_by_extension(&self, pattern_base: &str, extensions: &[&str], ignore_patterns: &[String], respect_gitignore: bool,
+        check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str) -> bool) -> bool {
+        let base = if pattern_base == "**/*" { String::new() } else { pattern_base.trim_end_matches("/**/*").to_string() };
+        let visibility = if respect_gitignore { inventory::Visibility::GitIgnore } else { inventory::Visibility::All };
+        let extensions = extensions.iter().map(|value| value.to_lowercase()).collect();
+        let walk = inventory::Walk { codebase: self, rules: &inventory::Rules::compile(ignore_patterns), extensions: &extensions, visibility, files: true, folders: false, after: Path::new(""), folder_epoch: None };
+        walk.scoped(&base, check, visit)
+    }
+
+    /// 📄️ Visits the whole codebase's considered files in the original codebase walk order.
+    pub fn visit_considered_source_files(&self, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str) -> bool) -> bool {
+        self.visit_scope_files_after("", "", check, visit)
     }
 
     /// 🔎️ Selects bundle roots by the kinds of physical files under them.
     pub fn bundles_with_file_kinds(&self, bundles: &[Bundle], include: &[String], exclude: &[String]) -> BTreeSet<String> {
-        let rules = inventory::Rules::compile(&self.gitignore_patterns());
+        let rules = Self::inventory_rules();
         let extensions = BTreeSet::new();
-        let walk = inventory::Walk { codebase: self, rules: &rules, extensions: &extensions, considered: false, folders: false, after: Path::new("") };
+        let walk = inventory::Walk { codebase: self, rules: &rules, extensions: &extensions, visibility: inventory::Visibility::GitIgnore, files: true, folders: false, after: Path::new(""), folder_epoch: None };
         let mut roots = BTreeSet::new();
         for bundle in bundles {
             let mut included = include.is_empty();
             let mut excluded = false;
             walk.scoped(&bundle.root, &mut || true, &mut |path| {
-                let kind = semio_framework_repo_model::derive_file_kind(semio_framework_repo_identity::base_of(path).as_str());
+                let kind = semio_framework_repo_model::derive_file_kind(semio_framework_repo_identity::base_of(path));
                 included |= include.iter().any(|name| name == kind.as_str());
                 excluded = exclude.iter().any(|name| name == kind.as_str());
                 !excluded && (!included || !exclude.is_empty())
@@ -45,11 +57,22 @@ impl Codebase {
 
     fn visit_inventory(&self, directories: &[&str], extensions: &[&str], after: &str, folders: bool, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(usize, &str) -> bool) -> bool {
         let extensions = extensions.iter().map(|value| value.trim_start_matches('.').to_ascii_lowercase()).collect();
-        let mut patterns = self.gitignore_patterns();
-        patterns.extend(["**/node_modules/**".to_owned(), "**/.venv/**".to_owned()]);
-        let rules = inventory::Rules::compile(&patterns);
-        let walk = inventory::Walk { codebase: self, rules: &rules, extensions: &extensions, considered: true, folders, after: Path::new(after) };
+        let rules = Self::inventory_rules();
+        let walk = inventory::Walk { codebase: self, rules: &rules, extensions: &extensions, visibility: inventory::Visibility::Considered, files: !folders, folders, after: Path::new(after), folder_epoch: None };
         directories.iter().enumerate().all(|(index, directory)| walk.scoped(directory, check, &mut |path| visit(index, path)))
+    }
+
+    fn inventory_rules() -> inventory::Rules {
+        inventory::Rules::compile(&["**/node_modules/**".to_owned(), "**/.venv/**".to_owned()])
+    }
+
+    /// 🌳️ Visits considered files and their direct folders in one exact subtree or file scope.
+    pub fn visit_tree_paths(&self, scope: &str, include_files: bool, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str, bool) -> bool) -> bool {
+        if !check() { return false; }
+        let rules = Self::inventory_rules();
+        let extensions = SOURCE_EXTENSIONS.iter().map(|value| (*value).to_owned()).collect();
+        inventory::Walk { codebase: self, rules: &rules, extensions: &extensions, visibility: inventory::Visibility::Considered, files: include_files, folders: true,
+            after: Path::new(""), folder_epoch: Some(self.folder_memo_epoch()) }.tree_scope(scope, check, visit)
     }
 
     /// 📚 Visits selected file extensions across bundle roots using one compiled inventory, reporting the owning root index.

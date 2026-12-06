@@ -28,6 +28,7 @@
               "waitedMilliseconds": { "type": "integer", "minimum": 0 },
               "wardenLevel": { "enum": ["calm", "guard", "danger", null] },
               "wardenTrigger": { "type": ["string", "null"] },
+              "wardenShedding": { "type": "boolean" },
               "swapOutBytesPerSecond": { "type": "integer", "minimum": 0 },
               "granted": { "type": "boolean" },
               "alone": { "type": "boolean" },

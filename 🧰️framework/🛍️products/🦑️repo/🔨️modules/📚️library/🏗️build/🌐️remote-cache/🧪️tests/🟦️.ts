@@ -9,6 +9,7 @@ import {dirname,join} from "node:path";
 import schema from "../../🏃️execution/🧬️schema/🌐️remote-cache.json" with {type:"json"};
 import policy from "../../🔣️policy.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import statusCases from "../📊️status/🧪️tests/🔣️cases.json" with {type:"json"};
 import usageFixture from "../🧹️collector/📊️usage/🧪️tests/cases.json" with {type:"json"};
 import wire from "./🧫️fixtures/📡️wire.json" with {type:"json"};
 import bounds from "./🧫️fixtures/💾️store.json" with {type:"json"};
@@ -304,6 +305,61 @@ test("remote-cache status reports the contract, both renderings, a probe per pro
   await expect(runRemoteCacheCommandV1(["remote","clear"],context(on))).rejects.toThrow("Expected repo remote-cache serve|status|gc|rotate|evidence.");
  }finally{await server.stop();}
 },60000);
+
+test("protocol probes and authenticated server status are requested in one round",async()=>{
+ const paths=new Set<string>(),round=wire.statusRound,lines:string[]=[];
+ const barrier=Promise.withResolvers<void>();
+ const server=Bun.serve({port:0,hostname:"127.0.0.1",async fetch(request){
+  paths.add(new URL(request.url).pathname);
+  if(round.paths.every(path=>paths.has(path)))barrier.resolve();
+  await barrier.promise;
+  return new Response(null,{status:round.response});
+ }});
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
+ try{
+  const result=await remoteCacheStatusV1(["--text","--lang","de"],{root:directory("concurrent-status"),environment:{SEMIO_REMOTE_CACHE_ENDPOINT:server.url.origin,SEMIO_REMOTE_CACHE_INSTANCE:round.instance},
+   signal:controller.signal,tools:toolsFor,progress:async()=>{},write:line=>lines.push(line)}) as {probes:{status:number}[];serverFault:{reason:string}};
+  expect([...paths].sort()).toEqual(round.paths);
+  expect(result.probes.map(row=>row.status)).toEqual([round.response,round.response]);
+  expect(result.serverFault.reason).toBe("unsupported");
+  expect(lines).toEqual(["Der Cache-Server bietet keine Statusroute an (HTTP 404)."]);
+ }finally{clearTimeout(timer);barrier.resolve();server.stop(true);}
+});
+
+test("cache authorization requires an actual access decision",async()=>{
+ for(const row of statusCases.probeAccess){
+  const tools=(await toolsFor()).slice(0,row.codes.length);
+  const responses=new Map(tools.map((tool,index)=>[tool.probePath,row.codes[index]]));
+  const server=Bun.serve({port:0,hostname:"127.0.0.1",fetch(request){
+   const path=new URL(request.url).pathname;
+   for(const [suffix,code] of responses)if(path.endsWith(suffix)){
+    return new Response(null,{status:code??503});
+   }
+   return new Response(null,{status:404});
+  }});
+  try{
+   const endpoint=server.url.origin;
+   if(row.codes.some(code=>code===null))server.stop(true);
+   const result=await remoteCacheStatusV1([],{root:directory("probe-access"),environment:{SEMIO_REMOTE_CACHE_ENDPOINT:endpoint},signal:new AbortController().signal,tools:async()=>tools,progress:async()=>{},write:()=>{}}) as {probes:{authorized:boolean|null}[];remote:{authorised:boolean|null}};
+   expect(result.probes.map(probe=>probe.authorized)).toEqual(row.probes);
+   expect(result.remote.authorised).toBe(row.aggregate);
+   expect(validator("Status")(result)).toBe(true);
+  }finally{server.stop(true);}
+ }
+});
+
+test("a status body that stalls after its headers reports the deadline and retains the HTTP code",async()=>{
+ const row=wire.incompleteStatus;
+ const server=Bun.serve({port:0,hostname:"127.0.0.1",fetch(request){
+  if(new URL(request.url).pathname!=="/status")return new Response(null,{status:404});
+  return new Response(new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode(row.prefix));}}));
+ }});
+ try{
+  const result=await remoteCacheStatusV1([],{root:directory("stalled-status"),environment:{SEMIO_REMOTE_CACHE_ENDPOINT:server.url.origin,SEMIO_REMOTE_CACHE_TIMEOUT_SECONDS:String(row.timeoutSeconds)},
+   signal:new AbortController().signal,tools:toolsFor,progress:async()=>{},write:()=>{}});
+  expect(result).toMatchObject({server:null,serverFault:row.fault});
+ }finally{server.stop(true);}
+});
 
 async function listening(lines:string[]):Promise<string>{
  return new Promise<string>((resolve,reject)=>{const started=Date.now(),timer=setInterval(()=>{const line=lines.find(candidate=>candidate.startsWith("[remote-cache] listening "));if(line){clearInterval(timer);resolve(line.slice(25));}else if(Date.now()-started>20000){clearInterval(timer);reject(Error("no listening line"));}},20);});

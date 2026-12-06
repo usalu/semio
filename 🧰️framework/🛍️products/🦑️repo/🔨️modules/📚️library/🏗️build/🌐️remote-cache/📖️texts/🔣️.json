@@ -229,6 +229,14 @@
       "en": "Checking the remote-cache endpoint and authorization…",
       "de": "Remote-Cache-Endpunkt und Berechtigung werden geprüft…"
     },
+    "status.text.cas-room": {
+      "en": "CAS free space is {free}, leaving {margin} above its {reserve} reserve.",
+      "de": "Im CAS sind {free} frei. Oberhalb der Reserve von {reserve} bleiben {margin}."
+    },
+    "status.text.cas-short": {
+      "en": "CAS free space is {free}, which is {margin} below its {reserve} reserve.",
+      "de": "Im CAS sind {free} frei. Zur Reserve von {reserve} fehlen {margin}."
+    },
     "status.text.none": {
       "en": "The server reports no retention numbers yet.",
       "de": "Der Server meldet noch keine Aufbewahrungszahlen."

@@ -174,14 +174,14 @@ pub fn m02(c: &Case) -> R {
         Outcome::mpa("fctm", "Mean tensile strength f_ctm", "Mittlere Zugfestigkeit f_ctm", g.fctm, "Table 3.1".into()),
         Outcome::mpa("fctk05", "f_ctk,0.05", "f_ctk,0,05", g.fctk05, "Table 3.1".into()),
         Outcome::mpa("fctk95", "f_ctk,0.95", "f_ctk,0,95", g.fctk95, "Table 3.1".into()),
-        Outcome::mpa("ecm", "Secant modulus E_cm", "Sekantenmodul E_cm", g.ecm, "Table 3.1, 22 (f_cm/10)^0.3 GPa between grades".into()),
+        Outcome::mpa("ecm", "Secant modulus E_cm", "Sekantenmodul E_cm", g.ecm, "Table 3.1, 22 (f_cm/10)^0.3 GPa between grades".into()).steps_de("Tabelle 3.1, 22 (f_cm/10)^0,3 GPa zwischen den Festigkeitsklassen"),
         Outcome::num("eps_c1", "ε_c1 (permille)", "ε_c1 (Promille)", g.eps_c1, "min(0.7 f_cm^0.31, 2.8)".into()),
         Outcome::num("eps_c2", "ε_c2 (permille)", "ε_c2 (Promille)", g.eps_c2, "Table 3.1".into()),
         Outcome::num("eps_cu2", "ε_cu2 (permille)", "ε_cu2 (Promille)", g.eps_cu2, "Table 3.1".into()),
         Outcome::num("n", "Exponent n", "Exponent n", g.n, "Table 3.1".into()),
         Outcome::num("eps_c3", "ε_c3 (permille)", "ε_c3 (Promille)", g.eps_c3, "Table 3.1".into()),
         Outcome::num("eps_cu3", "ε_cu3 (permille)", "ε_cu3 (Promille)", g.eps_cu3, "= ε_cu2".into()),
-        Outcome::info("nonstandard", "Non-standard grade flag (1 = yes)", "Kennzeichen Nicht-Normfestigkeitsklasse (1 = ja)", QuantityKind::Dimensionless, if [12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0, 50.0, 55.0, 60.0, 70.0, 80.0, 90.0].contains(&fck) { 0.0 } else { 1.0 }, "Computed from formulas".into()),
+        Outcome::info("nonstandard", "Non-standard grade flag (1 = yes)", "Kennzeichen Nicht-Normfestigkeitsklasse (1 = ja)", QuantityKind::Dimensionless, if [12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0, 50.0, 55.0, 60.0, 70.0, 80.0, 90.0].contains(&fck) { 0.0 } else { 1.0 }, "Computed from formulas".into()).steps_de("Aus den Formeln berechnet"),
     ])
 }
 
@@ -353,7 +353,7 @@ pub fn d01(c: &Case) -> R {
         let Some(r) = cover_row(cl) else { continue };
         if r >= worst { worst = r; name = ["X0", "XC1", "XC2", "XC4", "XD1", "XD2", "XD3"][r]; }
     }
-    Ok(vec![Outcome::num("row", &format!("Governing exposure row {name}"), &format!("Maßgebende Expositionszeile {name}"), worst as f64, "The maximum over all classes governs.".into())])
+    Ok(vec![Outcome::num("row", &format!("Governing exposure row {name}"), &format!("Maßgebende Expositionszeile {name}"), worst as f64, "The maximum over all classes governs.".into()).steps_de("Der Maximalwert über alle Klassen ist maßgebend.")])
 }
 
 /// 📊 Minimum concrete strength class of Annex E (DE) in MPa f_ck.

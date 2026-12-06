@@ -215,15 +215,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             let mut scope = None;
             let mut stepped = None;
             let receiving_work = fuel.div_ceil(2).min(fuel - scope_work);
-            if !cx.with_native_receiving_quoted(&mut scope, (receiving_quote, receiving_work), |receiving, issued| {
+            let mut work_refusal = None;
+            if !cx.with_native_receiving_adaptive_work(&mut scope, (receiving_quote, receiving_work), &mut work_refusal, |receiving, issued, issued_work| {
                 let funded = receiving_quote.restricted_by(issued);
                 let body_grant = RetainedCloneGrant { maximum_copy_bytes: funded.maximum_copy_bytes.saturating_sub(capture), ..funded };
                 let grant=store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(body_grant);
                 let single=|result|(result,RetainedCloneProgress::default(),0u64);
                 let (result,prior,work)=match pending {
-                    PendingArtifactStorePublication::Artifact(publication) => {let stores=&mut *self.stores;store_unit_run(body_grant,receiving_work,|body|{let result=stores.store.advance_apply_batch_with_turn_ceiling(publication, body.maximum_copy_bytes, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(body), turn_ceiling, receiving).map_err(OriginalPublicationAdvanceFailure::Domain);(result,publication.last_turn_work(),stores.store.returned_snapshot_read_count()<=PUBLICATION_RETURNED_ROOT_ALLOWANCE)})},
-                    PendingArtifactStorePublication::Config(publication) => {let stores=&mut *self.stores;store_unit_run(body_grant,receiving_work,|body|{let result=stores.config_store.advance_apply_batch_with_turn_ceiling(publication, body.maximum_copy_bytes, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(body), turn_ceiling, receiving).map_err(OriginalPublicationAdvanceFailure::Domain);(result,publication.last_turn_work(),true)})},
-                    PendingArtifactStorePublication::Draft(publication) => {let stores=&mut *self.stores;store_unit_run(body_grant,receiving_work,|body|{let result=stores.draft_store.advance_apply_batch_with_turn_ceiling(publication, body.maximum_copy_bytes, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(body), turn_ceiling, receiving).map_err(OriginalPublicationAdvanceFailure::Domain);(result,publication.last_turn_work(),true)})},
+                    PendingArtifactStorePublication::Artifact(publication) => {let stores=&mut *self.stores;store_unit_run(body_grant,issued_work,|body|{let result=stores.store.advance_apply_batch_with_turn_ceiling(publication, body.maximum_copy_bytes, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(body), turn_ceiling, receiving).map_err(OriginalPublicationAdvanceFailure::Domain);(result,publication.last_turn_work(),stores.store.returned_snapshot_read_count()<=PUBLICATION_RETURNED_ROOT_ALLOWANCE)})},
+                    PendingArtifactStorePublication::Config(publication) => {let stores=&mut *self.stores;store_unit_run(body_grant,issued_work,|body|{let result=stores.config_store.advance_apply_batch_with_turn_ceiling(publication, body.maximum_copy_bytes, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(body), turn_ceiling, receiving).map_err(OriginalPublicationAdvanceFailure::Domain);(result,publication.last_turn_work(),true)})},
+                    PendingArtifactStorePublication::Draft(publication) => {let stores=&mut *self.stores;store_unit_run(body_grant,issued_work,|body|{let result=stores.draft_store.advance_apply_batch_with_turn_ceiling(publication, body.maximum_copy_bytes, store::os_store::one_item::ArtifactStoreOneItemGrant::from_retained(body), turn_ceiling, receiving).map_err(OriginalPublicationAdvanceFailure::Domain);(result,publication.last_turn_work(),true)})},
                     PendingArtifactStorePublication::Presence(publication) => single(self.stores.presence_store.advance_publish_one(publication, grant,receiving).map_err(|error|OriginalPublicationAdvanceFailure::Primary(error.into()))),
                     PendingArtifactStorePublication::Transient(publication) => single(self.stores.transient_store.advance_publish_one(publication, grant,receiving).map_err(|error|OriginalPublicationAdvanceFailure::Primary(error.into()))),
                     PendingArtifactStorePublication::WindowConfig(publication) => single(self.stores.window_config_store.advance(publication.as_mut(),body_grant.maximum_copy_bytes, grant, turn_ceiling, receiving).map_err(|error|OriginalPublicationAdvanceFailure::Primary(error.into()))),
@@ -291,6 +292,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     Ok(())
                 },
                 store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Blocked => {
+                    if work_refusal.is_some_and(|(_, exhausted)| exhausted) {
+                        return Err(semio_framework_value::ValueError::literal(
+                            semio_framework_value::ValueRefusalKind::WorkLimit,
+                            "typed publication cannot fund its next action from the original Source Work",
+                        ).into());
+                    }
                     match mounted.pending_artifact_publication.as_ref().and_then(PendingArtifactStorePublication::digest_witness) {
                         Some(witness) => note_publication_wait(mounted.operation.operation.0,"the commit-preflight digest made no progress (seal state bits, work quote, next copy demand)",witness),
                         None => note_publication_wait(mounted.operation.operation.0,"the store owner refused the granted page (copy bytes, capacity bytes, depth)",[grant.maximum_copy_bytes as u64,grant.maximum_capacity_bytes as u64,grant.maximum_depth as u64]),

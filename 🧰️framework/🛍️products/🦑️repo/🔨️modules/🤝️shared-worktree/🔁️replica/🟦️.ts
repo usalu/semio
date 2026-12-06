@@ -2721,7 +2721,8 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
  const checkCode=async(digest:string,aborted?:AbortSignal):Promise<RestartCheckV1>=>{
   const attempt=checks.get(digest)??0,base=options.selfCheckMilliseconds??180_000;
   checks.set(digest,attempt+1);
-  const result=await runSelfCheckV1({command:process.execPath,args:[join(watching,"🔁️replica","📜️script.ts"),"self-check"],cwd:settings.worktree,timeoutMs:Math.min(base*2**Math.min(attempt,10),Math.max(base,1_800_000)),signal:aborted});
+  const timeoutMs=Math.min(base*2**Math.min(attempt,10),Math.max(base,1_800_000));
+  const result=await runSelfCheckV1({command:process.execPath,args:[join(watching,"🔁️replica","📜️script.ts"),"self-check","--boot-seconds",String(Math.max(1,Math.floor(timeoutMs*2/3000)))],cwd:settings.worktree,timeoutMs,signal:aborted});
   if(!result.ok)return {ok:false,reason:result.reason};
   if(result.digest!==digest)return {ok:false,reason:"code changed during the check",again:true};
   const sealed=await sealCodeV1({root:settings.worktree,moduleRoot:watching,digest,digestOf:codeDigestV1,signal:aborted});
@@ -2788,18 +2789,23 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
  const bootWall=Date.now(),publishAfter=options.publishCodeMilliseconds??600_000;
  const shareRetry=Math.max(settings.pollMilliseconds,Math.min(publishAfter,CODE_SNAPSHOT_PUBLICATION_RETRY_MAXIMUM_V1));
  let shared=false,sharing=false,nextShareAt=bootWall+publishAfter,lastShareRefusal:string|null=null;
+ const shareStore=storeGuard();
  const shareCode=async():Promise<boolean>=>{
   const digest=attester.running();
-  const result=await bounded(()=>publishCodeSnapshotV1({root:settings.worktree,store:settings.storeRoot,digest,originId:settings.originId}));
-  if(!result.published&&result.reason!=="present"){
-   if(!signal.aborted&&result.reason!==null&&lastShareRefusal!==result.reason)replica.say({event:"error",stage:"code-snapshot",message:result.reason});
-   lastShareRefusal=result.reason;
-   return false;
-  }
-  const live=new Set(Object.values(await bounded(()=>readAttestationsV1(settings.storeRoot))).map(item=>item.code));
-  live.add(digest);
-  await bounded(()=>pruneStoreCodeV1(settings.storeRoot,options.codeKeep??4,live));
-  return true;
+  const turn=await shareStore.turn(async aborted=>{
+   const progress={signal:aborted,beat:shareStore.beat};
+   const result=await publishCodeSnapshotV1({root:settings.worktree,store:settings.storeRoot,digest,originId:settings.originId},progress);
+   if(!result.published&&result.reason!=="present")return result.reason;
+   const live=new Set(Object.values(await readAttestationsV1(settings.storeRoot)).map(item=>item.code));
+   live.add(digest);
+   await pruneStoreCodeV1(settings.storeRoot,options.codeKeep??4,live,Date.now(),progress);
+   return null;
+  },signal);
+  const reason=turn.status==="done"?turn.value:turn.status;
+  if(reason===null)return true;
+  if(!signal.aborted&&reason!=="aborted"&&reason!=="stalled"&&reason!=="busy"&&lastShareRefusal!==reason)replica.say({event:"error",stage:"code-snapshot",message:reason});
+  lastShareRefusal=reason;
+  return false;
  };
  let configured=false;
  await ensureHintsV1(settings.worktree).catch(()=>{});
@@ -3050,7 +3056,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
     if(wall-compactionAt>=compaction.checkMilliseconds){compactionAt=wall;const due=bookCompactionDueV1(replica,compaction);if(due!==undefined){replica.say({event:"compacted",stage:"book",reason:"restart-due",count:due.before-due.after,total:due.before});restart=true;break;}}
     if(wall-fsmonitorAt>=schema.definitions.Fsmonitor.const.checkMilliseconds&&(process.platform==="darwin"||process.platform==="win32")){fsmonitorAt=wall;void boundFsmonitorV1(settings.worktree,schema.definitions.Fsmonitor.const.maximumBytes,systemFsmonitorPortsV1()).then(found=>{if(found?.stopped===true)replica.say({event:"repaired",stage:"git",reason:"fsmonitor-bound",bytes:found.bytes});});}
     if(wall-maintainedAt>=maintenanceMilliseconds){maintainedAt=wall;await maintain(replica,options).catch(()=>{});}
-    if(!shared&&!sharing&&wall>=nextShareAt&&guard.state()==="ok"&&attester.running()!==""&&!parked&&replica.failures.summary().every(item=>wall-item.lastMs>=publishAfter)){
+    if(!shared&&!sharing&&wall>=nextShareAt&&guard.state()==="ok"&&shareStore.state()==="ok"&&attester.running()!==""&&!parked&&replica.failures.summary().every(item=>wall-item.lastMs>=publishAfter)){
      sharing=true;
      void shareCode().then(complete=>{shared=complete;},()=>{}).finally(()=>{sharing=false;nextShareAt=Date.now()+shareRetry;});
     }

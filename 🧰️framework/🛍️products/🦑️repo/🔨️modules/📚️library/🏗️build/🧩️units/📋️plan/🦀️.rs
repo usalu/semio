@@ -31,8 +31,8 @@ pub use python::{header_body as python_header_body,parse_import as parse_python_
 #[path = "../🐹️go/🦀️.rs"]
 mod go;
 pub use go::overlay::{inventory as go_overlay_inventory,Limits as GoOverlayLimits};
-#[path = "../🏗️emit/🦀️.rs"]
-mod emit;
+use semio_framework_repo_library_build_unit_emission as emit;
+pub use emit::{unit_target_name,BAZEL_RULE,NxEmission};
 #[path = "../../🟦️typescript/🧩️units/🦀️.rs"]
 pub mod typescript;
 
@@ -41,15 +41,11 @@ pub fn execute_wit(files:&[String],dependencies:&[Value],limits:&Value,cancelled
     wit::canonical::execute(files,dependencies,limits,cancelled)
 }
 
-/// 🏷️ Uses the same WIT action target identity in Bazel and Nx outputs.
-pub fn unit_target_name(id:&str) -> Option<String> {
-    id.chars().all(|character|character.is_ascii()||
-        matches!(character,'\u{1f300}'..='\u{1faff}'|'\u{fe0e}'|'\u{fe0f}'|'\u{200d}'))
-        .then(||emit::target_name(id))
-}
-
 pub const UNIT_SCHEMA: &str = include_str!("../🧬️schema/🔣️.json");
-pub const BAZEL_RULE: &str = include_str!("../🏗️emit/⚖️rule/🔣️.json");
+static NX_LAYOUT:LazyLock<Value>=LazyLock::new(||{
+    serde_json::from_str::<Value>(UNIT_SCHEMA).expect("unit schema")["definitions"]["NxEmission"]["const"].clone()
+});
+
 pub static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🔣️.json")).expect("unit policy"));
 static GRAPH: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
     let source: Value = serde_json::from_str(UNIT_SCHEMA).expect("unit schema");
@@ -113,8 +109,8 @@ impl Plan {
         finish(graph,json!(dependencies),edges,cancelled)
     }
 
-    /// 📂️ Returns the canonical spec filename for an ASCII id accepted by the Bazel planner.
-    pub fn bazel_spec(id:&str) -> Option<String> { unit_target_name(id).map(|name|format!("{name}.json")) }
+    /// 📂️ Returns the canonical spec filename for an admitted delivery id.
+    pub fn emission_spec(id:&str) -> Option<String> { unit_target_name(id).map(|name|format!("{name}.json")) }
 
     /// 📑️ Lists units in dependency depth and code-point order for publication.
     pub fn ordered_units(&self) -> impl Iterator<Item=&Value> {
@@ -124,15 +120,26 @@ impl Plan {
     /// 🪜️ Supplies the existing topological layer with each ordered unit.
     pub fn ordered_units_with_layers(&self) -> impl Iterator<Item=(usize,&Value)> {
         let rows=self.graph["units"].as_array().unwrap();
+        self.ordered_indices().map(|index|(self.depths[index],&rows[index]))
+    }
+
+    fn ordered_indices(&self)->impl Iterator<Item=usize> {
+        let rows=self.graph["units"].as_array().unwrap();
         let mut order:Vec<_>=(0..rows.len()).collect();
         order.sort_unstable_by_key(|&index|(self.depths[index],rows[index]["id"].as_str().unwrap()));
-        order.into_iter().map(|index|(self.depths[index],&rows[index]))
+        order.into_iter()
+    }
+
+    /// 🎯 Renders the ordinary Nx targets document from the admitted graph.
+    pub fn nx(&self,maximum:usize,cancelled:&dyn Fn()->bool)->Result<NxEmission,i32>{
+        emit::nx(self.graph["units"].as_array().unwrap(),self.ordered_indices(),&NX_LAYOUT,maximum,cancelled)
     }
 
     /// 📦️ Renders the Bazel build file using the admitted graph and its original inputs.
     pub fn bazel(&self, inventory:&[Value], language:&str, max_bytes:usize, max_visits:usize,
         cancelled:&dyn Fn()->bool) -> Result<Option<String>,i32> {
-        match emit::bazel(self,inventory,language,max_bytes,max_visits,cancelled) {
+        match emit::bazel(self.graph["units"].as_array().unwrap(),self.ordered_indices(),inventory,language,
+            &POLICY,max_bytes,max_visits,cancelled) {
             Ok(text)=>Ok(Some(text)),
             Err(code) if code==unavailable()=>Ok(None),
             Err(code)=>Err(code),
@@ -187,4 +194,36 @@ fn finish(graph:Value,dependencies:Value,edges:usize,cancelled:&dyn Fn()->bool)-
     let units=depths.len();
     let layers=depths.iter().max().map_or(0,|height|height+1);
     Ok(Plan{graph,units,edges,layers,depths})
+}
+
+#[cfg(test)]
+mod emission_tests {
+    use super::*;
+
+    #[test]
+    fn nx_emission_matches_neutral_bytes_and_stops_before_publication() {
+        let cases:Value=serde_json::from_str(include_str!("../🧪️tests/🔣️.json")).unwrap();
+        for case in cases["nxEmission"].as_array().unwrap(){
+            let mut graph=cases["graphs"].as_array().unwrap().iter().find(|row|row["name"]==case["graph"]).unwrap()["graph"].clone();
+            if case["consumeBoth"]==true {
+                let unit=graph["units"].as_array_mut().unwrap().iter_mut().find(|unit|unit["id"]=="go:c").unwrap();
+                unit["dependencies"][0]["use"]="both".into();
+            }
+            let plan=Plan::from_document(&graph.to_string(),65536,&||false).unwrap();
+            let maximum=case["bytes"].as_u64().unwrap_or(65536) as usize;
+            if case["sha256"].is_null() {
+                assert!(matches!(plan.nx(maximum,&||false),Err(code) if code==unavailable()));
+                continue;
+            }
+            let result=plan.nx(maximum,&||false).unwrap();
+            assert_eq!(result.bytes.len(),maximum);
+            assert_eq!(semio_framework_hash::sha256_hex(&result.bytes),case["sha256"].as_str().unwrap());
+            assert!(matches!(plan.nx(maximum-1,&||false),Err(code) if code==unavailable()));
+            let checkpoints=std::cell::Cell::new(0);
+            let stop=||{checkpoints.set(checkpoints.get()+1);checkpoints.get()>plan.units+3};
+            assert!(matches!(plan.nx(maximum,&stop),Err(CANCELLED)));
+        }
+        let empty=Plan::from_document(r#"{"version":1,"units":[]}"#,100,&||false).unwrap();
+        assert_eq!(empty.nx(3,&||false).unwrap().bytes,b"[]\n");
+    }
 }

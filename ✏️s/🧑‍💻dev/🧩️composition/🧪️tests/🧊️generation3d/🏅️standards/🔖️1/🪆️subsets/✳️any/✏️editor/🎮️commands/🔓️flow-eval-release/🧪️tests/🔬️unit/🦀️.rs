@@ -17,7 +17,7 @@ fn the_release_hop_emits_the_declared_kernel_release_through_the_command_row() {
     let doc = ArtifactView::new(&snapshot, &history);
     let cfg = ConfigView { snapshot: &config, window: None };
     let mut session = FlowEvalSession::new();
-    let payload = FlowEvalRelease { window_id: "procedural-preview-test".into(), window_kind_id: "procedural-preview".into() };
+    let payload = FlowEvalRelease { window_id: "procedural-preview-test".into(), window_kind_id: "procedural-preview".into(), brep_evaluation_parked: true, brep_tessellation_parked: true, math_parked: false };
     let emit = handle(&payload, &doc, &cfg, &mut session).expect("the release hop never faults");
     let expected: Vec<&str> = fixture["release"]["capabilities"].as_array().unwrap().iter().filter_map(serde_json::Value::as_str).collect();
     let capabilities: Vec<&str> = emit.extension_invocations.iter().map(|invocation| invocation.capability.as_str()).collect();

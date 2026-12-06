@@ -11,8 +11,8 @@ impl OriginalConstructionDemand{
 /// 🚦️ Constructor progress never substitutes a summary for its retained complete causes.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum OriginalConstructionStatus{Pending,Ready,Failed}
-/// 🧮️ The items one failure transfer posts.
-pub const ORIGINAL_CONSTRUCTION_FAILURE_ITEMS:usize=4;
+/// 🧮️ The items one failure transfer posts: the Source refusal and its child move together as one atomic transfer, so a lifecycle step funded with a single item can pay it.
+pub const ORIGINAL_CONSTRUCTION_FAILURE_ITEMS:usize=1;
 /// 🧳️ The actual child and independent original Source refusals move together.
 #[derive(Debug,semio_framework_value::RetireOwned)]
 #[value(crate="::semio_framework_value")]

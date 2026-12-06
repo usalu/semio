@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Physical overlay file byte comparison",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "argument": "--compare-overlay-bytes-v1",
+        "maximumRequestBytes": 16777216,
+        "maximumReplyBytes": 1048576,
+        "maximumMilliseconds": 120000,
+        "maximumFiles": 65536,
+        "maximumWorkers": 4
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "source",
+        "target",
+        "paths"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 65536,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "matches"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "matches": {
+          "type": "array",
+          "maxItems": 65536,
+          "items": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

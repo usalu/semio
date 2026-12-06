@@ -233,6 +233,7 @@
         "test-build-task-model",
         "test-build-task-view",
         "test-build-test-file",
+        "test-build-test-rust",
         "test-build-tool-setup",
         "test-build-typed-fixture",
         "test-build-typescript-compiler",
@@ -5477,6 +5478,33 @@
       "options": {
         "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites",
         "command": "repo ./📜️script.ts test build-cargo-closure",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          },
+          "cache": {
+            "version": 1,
+            "class": "live",
+            "reason": "exercises-host-resources"
+          }
+        }
+      }
+    },
+    "test-build-test-rust": {
+      "executor": "repo:script",
+      "cache": false,
+      "dependsOn": [],
+      "inputs": [
+        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites",
+        "command": "repo ./📜️script.ts test build-test-rust",
         "forwardAllArgs": false
       },
       "metadata": {

@@ -1,0 +1,11 @@
+# Current Source: Restore Custody and Raster Wire
+
+Read-only audit of current files; no build or runtime execution was performed. It does not establish that the previously published `091e3e7d1adb8ece0cb16752` guest contains this exact current source or that a current browser run passes.
+
+`plugin/⏪️time-travel/🗄️store-state/🦀️.rs` reserves the actual number of needed alias slots in `settle`; `retire` moves each snapshot into a reserved slot and retains snapshot and mutation factory Arc issuers, reacquiring them from the Store when needed. `snapshot_custody_available` no longer refuses solely because an earlier issuer close ticket is live. A preview base also acquires the issuers when it is produced.
+
+`plugin/⏪️time-travel/♻️retirement/🦀️.rs` first completes any active alias retirement, then admits queued alias slots with their retained snapshot issuer. Once those owners and the preview base are absent, it moves the active issuer pair into the two factory-close slots only if both slots are free; otherwise it advances the older close tickets first. `store/🔗️read/📸️snapshot-alias/🦀️.rs` takes the original alias only after its admission grant and retains a cloned snapshot issuer with its registry and alias closure. This preserves the earlier conflict-restore repair on static inspection. This audit did not prove all failure or cancellation schedules dynamically.
+
+`RasterMutation` still implements the centralized `ArtifactPersistedOperation` in `🚪️io/💾️binary/🧬️mutations/borrowed.rs`: its installed source is `projected_source` and its receiver is original tagged binary. Raster editor genesis and `raster_document_store_owners_admission` both still invoke that installer. The tag and record specifications continue to come from the Raster DSL and protocol schema. Prior focused projection results passed seven tests including nested and large-image cases, but current-source mounted conflict restore must be assessed from its own fresh run and receipt.
+
+A relevant existing regression is `plugin/🧪️tests/🧪️history-edit-acceptance/🔁️withdraw-restore-and-alternative-scenarios/🦀️.rs`, which drives `historyEditWithdraw`, `historyEditAccept`, and `historyEditRestore`. The earlier targeted log showed the restore move past the issuer fault and later encounter the separate binary-versus-JSON mismatch; this is not itself a current full pass.

@@ -17,7 +17,7 @@
     "ToolName": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
     "Requires": { "enum": ["none", "dependencies"] },
     "OperationName": {
-      "enum": ["run", "run-many", "affected", "test-file", "typecheck", "land", "stage", "limits", "exec", "watch", "graph", "show", "inputs", "reset", "tools", "preflight", "incremental", "concurrency", "bench", "conformance", "units", "dependencies", "cargo", "cache", "capacity", "leases", "fleet", "scheduler", "remote-execution", "remote-cache", "doctor", "service", "session", "claim"]
+      "enum": ["run", "run-many", "affected", "test-file", "test-rust", "typecheck", "land", "stage", "limits", "exec", "watch", "graph", "show", "inputs", "reset", "tools", "preflight", "incremental", "concurrency", "bench", "conformance", "units", "dependencies", "cargo", "cache", "capacity", "leases", "fleet", "scheduler", "remote-execution", "remote-cache", "doctor", "service", "session", "claim"]
     },
     "Remote": {
       "type": "object",
@@ -56,10 +56,17 @@
       "properties": {
         "name": { "$ref": "#/definitions/OperationName" },
         "kernel": {"enum": ["preflight", "dependencies", "runtime", "utility", "cache", "cargo", "task"]},
-        "nativeGraphRequests": {"type": "array", "uniqueItems": true, "items": {"enum": ["current-graph", "current-catalogue", "pinned-inputs", "pinned-task-plan"]}},
+        "nativeGraphRequests": {"type": "array", "uniqueItems": true, "items": {"enum": ["current-graph", "current-catalogue", "pinned-inputs", "pinned-task-plan", "pinned-catalogue", "pinned-graph"]}},
         "nativeHandlers": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*::[a-z][a-z0-9_]*$"}},
         "remote": { "$ref": "#/definitions/Remote" },
         "requires": { "$ref": "#/definitions/Requires" },
+        "toolRequirements": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/definitions/ToolName" },
+          "additionalProperties": { "$ref": "#/definitions/Requires" },
+          "description": "Dependency prerequisites that differ for an explicitly selected backend."
+        },
         "synopsis": { "type": "string", "minLength": 1 },
         "dryRun": { "type": "boolean" },
         "progress": { "type": "boolean" },

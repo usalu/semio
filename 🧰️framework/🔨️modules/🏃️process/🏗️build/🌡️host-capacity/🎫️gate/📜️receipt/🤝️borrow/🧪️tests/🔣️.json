@@ -1,0 +1,154 @@
+[
+  {
+    "name": "nominal fixed plan can exceed an authorized shrunk booking",
+    "retained": false,
+    "booked": 2964,
+    "issued": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 3072,
+      "floorMegabytes": 1536
+    },
+    "carried": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 3072,
+      "floorMegabytes": 1536
+    },
+    "expected": true
+  },
+  {
+    "name": "physical nominal plan is sufficient without ambient assistance",
+    "retained": false,
+    "booked": 2964,
+    "issued": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 3072,
+      "floorMegabytes": 1536
+    },
+    "carried": null,
+    "expected": true
+  },
+  {
+    "name": "older nonretained booking lacks nominal custody",
+    "retained": false,
+    "booked": 2964,
+    "issued": null,
+    "carried": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 3072,
+      "floorMegabytes": 1536
+    },
+    "expected": false
+  },
+  {
+    "name": "unowned fixed memory differs from issued policy plan",
+    "retained": false,
+    "booked": 2964,
+    "issued": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 3072,
+      "floorMegabytes": 1536
+    },
+    "carried": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 2964,
+      "floorMegabytes": 1536
+    },
+    "expected": false
+  },
+  {
+    "name": "unowned floor differs from issued policy plan",
+    "retained": false,
+    "booked": 2964,
+    "issued": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 3072,
+      "floorMegabytes": 1536
+    },
+    "carried": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 3072,
+      "floorMegabytes": 9999
+    },
+    "expected": false
+  },
+  {
+    "name": "authored exact plan matches the physical retained booking",
+    "retained": true,
+    "booked": 64,
+    "issued": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 64,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 1536
+    },
+    "carried": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 64,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 1536
+    },
+    "expected": true
+  },
+  {
+    "name": "retained booking without a carried plan can project its exact reservation",
+    "retained": true,
+    "booked": 64,
+    "issued": null,
+    "carried": null,
+    "expected": true
+  },
+  {
+    "name": "a carried plan cannot claim more than an existing exact booking",
+    "retained": true,
+    "booked": 64,
+    "issued": null,
+    "carried": {
+      "version": 1,
+      "id": "owned-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 128,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 1536
+    },
+    "expected": false
+  }
+]

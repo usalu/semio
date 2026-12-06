@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"id":"unit-test-allowance","valid":true,"unit":{"manifest":"history/Cargo.toml","packageName":"semio-os-history","target":"semio_os_history","kind":"test","maxSourceBytes":270336,"maxSourceFiles":32,"maxActiveLines":4096}},
+    {"id":"unknown-kind","valid":false,"unit":{"manifest":"history/Cargo.toml","packageName":"semio-os-history","target":"semio_os_history","kind":"custom","maxSourceBytes":270336,"maxSourceFiles":32,"maxActiveLines":4096}},
+    {"id":"absolute-manifest","valid":false,"unit":{"manifest":"/Cargo.toml","packageName":"semio-os-history","target":"semio_os_history","kind":"test","maxSourceBytes":270336,"maxSourceFiles":32,"maxActiveLines":4096}},
+    {"id":"extra-field","valid":false,"unit":{"manifest":"history/Cargo.toml","packageName":"semio-os-history","target":"semio_os_history","kind":"test","maxSourceBytes":270336,"maxSourceFiles":32,"maxActiveLines":4096,"extra":true}},
+    {"id":"over-maximum","valid":false,"unit":{"manifest":"history/Cargo.toml","packageName":"semio-os-history","target":"semio_os_history","kind":"test","maxSourceBytes":8388609,"maxSourceFiles":32,"maxActiveLines":4096}}
+  ]
+}

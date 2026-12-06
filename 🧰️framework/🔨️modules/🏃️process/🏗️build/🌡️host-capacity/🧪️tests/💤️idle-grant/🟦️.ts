@@ -3,7 +3,7 @@
  * @see ./🐍️oracle/🐍️.py
  * @see ../../📏️decision/🟦️.ts `idleHostMegabytesV1` */
 import {afterAll,expect,test} from "bun:test";
-import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+import {existsSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -13,6 +13,8 @@ import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️mo
 import {chargedHostMegabytesV1,evaluateHostCapacityV1,idleHostGrantReportV1,idleHostMegabytesV1,newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,withUnmanagedHostV1,formatHostCapacityV1,type HostCapacityOptionsV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../../🟦️.ts";
 import decisionFixture from "../🧫️fixtures/🔣️.json";
 import fixture from "./🔣️.json";
+import {decideLaneAdmissionV1,hostLaneRowV1} from "../../🛤️lanes/🚪️admission/🟦️.ts";
+import laneCase from "./lane.json";
 import reportFixture from "./🔣️report.json";
 
 const now=1_000_000_000,policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),{memory:{idle:_idle,...without}}=buildPolicy.hostCapacity,bare=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:without} as never);
@@ -102,5 +104,33 @@ test("the holder writes the clocks of a low grant beside its row and clears them
   const grown={...read(row),...read(stats)} as unknown as HostGrantV1;
   expect(grown.lowSinceMs,"a grown tree clears the clock").toBeUndefined();
   expect(chargedHostMegabytesV1(live,grown,Date.now()),"charged in full again").toBe(4000);
+ });
+},20000);
+
+test("the lane uses the same idle memory charge as the global budget and retains the running slot",()=>{
+ for(const row of reportFixture.cases){
+  const grant=row.grant as HostGrantV1;
+  const lane=decideLaneAdmissionV1({operation:"command",rows:[hostLaneRowV1(grant,policy,now)],waiters:[],requestId:"next",nowMs:now,needMegabytes:1,wantedMegabytes:1,budgetMegabytes:16384,waitedMilliseconds:0});
+  expect(lane.ask.generalHeldMegabytes+lane.ask.interactiveHeldMegabytes+lane.ask.highMemoryHeldMegabytes,row.name).toBe(row.expected);
+  expect(lane.ask.runningTotal,row.name).toBe(1);
+  const active={...grant,observedMegabytes:grant.reservedMegabytes};
+  expect(hostLaneRowV1(active,policy,now).heldMegabytes,row.name).toBe(grant.reservedMegabytes);
+ }
+});
+
+test("an idle holder releases lane memory to a real waiting command",async()=>{
+ const shared=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,idle:{...fixture.idle,afterMilliseconds:1000,childlessAfterMilliseconds:1000}},wait:{...decisionFixture.policy.wait,pollMilliseconds:10,heartbeatMilliseconds:20,sampleMaximumAgeMilliseconds:0,lockStaleMilliseconds:2000,staleMilliseconds:60000}});
+ const directory=mkdtempSync(join(tmpdir(),"idle-lane-"));roots.push(directory);
+ const options=(memory:number):HostCapacityOptionsV1=>({directory,policy:shared,request:{id:newHostCapacityIdV1(),operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:memory,perJobMegabytes:0,cpuPerJob:1,minimumMegabytes:memory,retainReservation:true},control:{...control,signal:AbortSignal.timeout(15000)},environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:{...host(laneCase.availableMegabytes),totalMegabytes:laneCase.totalMegabytes,atMs:Date.now()},swappedOutMegabytes:0}),observe:async()=>laneCase.observedMegabytes,children:()=>[]});
+ await withHostCapacityV1(options(laneCase.holderMegabytes),async holder=>{
+  const row=join(directory,"grants",holder.id+".json"),stats=join(directory,"grants",holder.id+".stats");
+  const limit=Date.now()+6000;
+  while(Date.now()<limit){
+   if(existsSync(stats)&&idleHostGrantReportV1(shared,{...read(row),...read(stats)} as unknown as HostGrantV1,Date.now())?.chargedMegabytes===laneCase.idleChargeMegabytes)break;
+   await sleep(20);
+  }
+  expect(idleHostGrantReportV1(shared,{...read(row),...read(stats)} as unknown as HostGrantV1,Date.now())?.chargedMegabytes).toBe(laneCase.idleChargeMegabytes);
+  const actual=await withHostCapacityV1({...options(laneCase.requestMegabytes),immediate:true},async handle=>handle.reservedMegabytes);
+  expect(actual).toBe(laneCase.requestMegabytes);
  });
 },20000);

@@ -120,6 +120,7 @@ test("the public terminal hooks use one script grant while workspace setup keeps
    expect(row.hook).toBe(entry.hook);
    const plan=readNativeRepoRecoveryPlanV1(root,entry.arguments);
    if(entry.hook===null){expect(plan).toBeUndefined();continue;}
+   if(entry.hook!=="start"&&entry.hook!=="attach")throw Error("Invalid terminal hook fixture");
    expect(plan).toEqual({kind:"terminal-hook",target:entry.hook,owner:root});
    const environment={SEMIO_HOST_CAPACITY_DIRECTORY:privateRoot,SEMIO_BUILD_TOOL:"semio"};
    expect(await invocationPlanRequestV1(root,entry.arguments,environment)).toBeUndefined();

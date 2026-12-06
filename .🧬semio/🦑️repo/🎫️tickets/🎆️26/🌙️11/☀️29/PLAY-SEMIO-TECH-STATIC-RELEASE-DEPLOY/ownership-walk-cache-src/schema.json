@@ -1,0 +1,154 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:dependencies/verified-walk-record/v1",
+  "title": "Verified dependency walk record",
+  "description": "Schema-first contract of the machine-local record that remembers one completed, confirmed ownership walk of an immutable snapshot lane. It is keyed by everything the walk read that the lane digest does not already pin: the lane (digest, generation, folder), the verifier (record protocol, walk stamp, runtime), the dependency generation (the store sync receipt and the generation the lane is bound to), the producer environment and the ready fingerprints of every scope. A record is reused only when every key field is equal; any difference, any damage and any absence means the complete walk.",
+  "$defs": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "purpose": "verified-dependency-walk",
+        "verifier": "semio.dependency-walk-record/1",
+        "directory": "dependency-walks",
+        "suffix": ".json",
+        "maximumBytes": 16777216,
+        "nameCharacters": 16,
+        "checkEvery": 1024,
+        "keyOrder": ["laneDigest", "laneGeneration", "laneRoot", "scope", "verifier", "dependencyGeneration", "boundGeneration"]
+      }
+    },
+    "Sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "Text": {"type": "string", "minLength": 1, "maxLength": 1024},
+    "Count": {"type": "integer", "minimum": 0},
+    "Key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["laneDigest", "laneGeneration", "laneRoot", "scope", "verifier", "dependencyGeneration", "boundGeneration", "producerSha256"],
+      "properties": {
+        "laneDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+        "laneGeneration": {"$ref": "#/$defs/Text"},
+        "laneRoot": {"$ref": "#/$defs/Text"},
+        "scope": {"$ref": "#/$defs/Text"},
+        "verifier": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["protocol", "walkStamp", "runtimeSha256"],
+          "properties": {
+            "protocol": {"$ref": "#/$defs/Text"},
+            "walkStamp": {"$ref": "#/$defs/Text"},
+            "runtimeSha256": {"$ref": "#/$defs/Sha256"}
+          }
+        },
+        "dependencyGeneration": {"$ref": "#/$defs/Sha256"},
+        "boundGeneration": {"$ref": "#/$defs/Text"},
+        "producerSha256": {"$ref": "#/$defs/Sha256"}
+      }
+    },
+    "Receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "generation", "fingerprint"],
+      "properties": {
+        "scope": {"$ref": "#/$defs/Text"},
+        "generation": {"$ref": "#/$defs/Text"},
+        "fingerprint": {"$ref": "#/$defs/Text"}
+      }
+    },
+    "Binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "pairs", "observationSha256"],
+      "properties": {
+        "scope": {"$ref": "#/$defs/Text"},
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "target"],
+            "properties": {"source": {"$ref": "#/$defs/Text"}, "target": {"$ref": "#/$defs/Text"}}
+          }
+        },
+        "observationSha256": {"$ref": "#/$defs/Sha256"}
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "required", "receipts", "bindings", "counts"],
+      "properties": {
+        "sha256": {"$ref": "#/$defs/Sha256"},
+        "required": {"type": "array", "items": {"$ref": "#/$defs/Text"}},
+        "receipts": {"type": "array", "items": {"$ref": "#/$defs/Receipt"}},
+        "bindings": {"type": "array", "items": {"$ref": "#/$defs/Binding"}},
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scopes", "receipts", "paths", "texts"],
+          "properties": {
+            "scopes": {"$ref": "#/$defs/Count"},
+            "receipts": {"$ref": "#/$defs/Count"},
+            "paths": {"$ref": "#/$defs/Count"},
+            "texts": {"$ref": "#/$defs/Count"}
+          }
+        }
+      }
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "purpose", "key", "result", "sha256"],
+      "properties": {
+        "version": {"const": 1},
+        "purpose": {"const": "verified-dependency-walk"},
+        "key": {"$ref": "#/$defs/Key"},
+        "result": {"$ref": "#/$defs/Result"},
+        "sha256": {"$ref": "#/$defs/Sha256"}
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "hit": "Dependency walk of lane {value} reused: no new walk.",
+          "absent": "No verified dependency walk of lane {value} yet: complete walk.",
+          "corrupt": "The verified dependency walk record of lane {value} is damaged: complete walk.",
+          "laneDigest": "The lane {value} changed its source digest: complete walk.",
+          "laneGeneration": "The lane {value} moved to another generation: complete walk.",
+          "laneRoot": "The record belongs to another lane folder than {value}: complete walk.",
+          "scope": "The record belongs to another scope than {value}: complete walk.",
+          "verifier": "The verifier of the record differs from this one ({value}): complete walk.",
+          "dependencyGeneration": "The dependency store moved to another generation ({value}): complete walk.",
+          "boundGeneration": "The lane is bound to another dependency generation ({value}): complete walk.",
+          "producer": "The installer environment changed ({value}): complete walk.",
+          "ready": "The ready receipt of scope {value} changed: complete walk.",
+          "bindings": "A lane link of scope {value} drifted: complete walk.",
+          "disabled": "Dependency walks are not recorded for {value}: it is not an immutable snapshot lane.",
+          "unrecordable": "The walk read {value} paths outside the snapshot digest: not recorded.",
+          "moved": "The lane or the store moved during the walk ({value}): not recorded.",
+          "written": "Dependency walk of lane {value} recorded.",
+          "failed": "The dependency walk record could not be written: {value}"
+        },
+        "de": {
+          "hit": "Abhängigkeitslauf der Spur {value} wiederverwendet: kein neuer Lauf.",
+          "absent": "Für die Spur {value} gibt es noch keinen geprüften Abhängigkeitslauf: vollständiger Lauf.",
+          "corrupt": "Der Datensatz des geprüften Abhängigkeitslaufs der Spur {value} ist beschädigt: vollständiger Lauf.",
+          "laneDigest": "Die Spur {value} hat ihren Quell-Digest geändert: vollständiger Lauf.",
+          "laneGeneration": "Die Spur {value} ist in eine andere Generation gewechselt: vollständiger Lauf.",
+          "laneRoot": "Der Datensatz gehört zu einem anderen Spurordner als {value}: vollständiger Lauf.",
+          "scope": "Der Datensatz gehört zu einem anderen Bereich als {value}: vollständiger Lauf.",
+          "verifier": "Der Prüfer des Datensatzes weicht von diesem ab ({value}): vollständiger Lauf.",
+          "dependencyGeneration": "Der Abhängigkeitsspeicher ist in eine andere Generation gewechselt ({value}): vollständiger Lauf.",
+          "boundGeneration": "Die Spur ist an eine andere Abhängigkeitsgeneration gebunden ({value}): vollständiger Lauf.",
+          "producer": "Die Installationsumgebung hat sich geändert ({value}): vollständiger Lauf.",
+          "ready": "Die Bereitschaftsquittung des Bereichs {value} hat sich geändert: vollständiger Lauf.",
+          "bindings": "Eine Spurverknüpfung des Bereichs {value} ist abgewichen: vollständiger Lauf.",
+          "disabled": "Abhängigkeitsläufe werden für {value} nicht festgehalten: es ist keine unveränderliche Schnappschuss-Spur.",
+          "unrecordable": "Der Lauf hat {value} Pfade außerhalb des Schnappschuss-Digests gelesen: nicht festgehalten.",
+          "moved": "Die Spur oder der Speicher hat sich während des Laufs bewegt ({value}): nicht festgehalten.",
+          "written": "Abhängigkeitslauf der Spur {value} festgehalten.",
+          "failed": "Der Datensatz des Abhängigkeitslaufs konnte nicht geschrieben werden: {value}"
+        }
+      }
+    }
+  }
+}

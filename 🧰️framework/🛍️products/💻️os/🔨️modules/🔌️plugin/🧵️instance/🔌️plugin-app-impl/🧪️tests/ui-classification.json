@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "classification": "Migrated",
+      "accepted": true
+    },
+    {
+      "classification": "Pending",
+      "accepted": false
+    },
+    {
+      "classification": "Legacy",
+      "accepted": false
+    }
+  ]
+}

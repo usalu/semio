@@ -2,6 +2,10 @@
 
 #[path = "📡️capabilities/🦀️.rs"]
 mod capabilities;
+#[path = "🛑️cancellation/🦀️.rs"]
+pub mod cancellation;
+#[path = "🚚️loopback/🦀️.rs"]
+mod loopback;
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
@@ -225,3 +229,29 @@ pub fn progress(language: Option<&str>) -> String {
 
 /// 🚧️ Reports an interrupted observation without emitting a partial report.
 pub fn observation_failed() -> String { both("status.failed", &[]) }
+
+/// 🧭️ Selects the local status request only when there is no separate capabilities probe.
+pub struct LoopbackStatus { join: String, local: loopback::Local }
+
+impl LoopbackStatus {
+    pub fn select(args: &Arguments, facts_absent: bool, env: &impl Fn(&str) -> Option<String>) -> Option<Self> {
+        if !facts_absent || filled(env, environment_name("endpoint")).is_some() { return None; }
+        let join = args.join.clone().or_else(|| filled(env, environment_name("scheduler")))?;
+        let local = loopback::Local::configured(&join, true, env)?;
+        Some(Self { join, local })
+    }
+
+    pub fn supports(root: &std::path::Path) -> bool { loopback::supports(root) }
+
+    pub fn render(self, args: &Arguments, env: &impl Fn(&str) -> Option<String>, cancelled: &dyn Fn() -> bool) -> Result<String, String> {
+        let route = &WIRE_VALUE["definitions"]["LoopbackSchedulerRead"]["const"];
+        let timeout = Duration::from_millis(limit("timeoutMilliseconds") as u64);
+        let server = self.local.request(route["method"].as_str().unwrap(), route["path"].as_str().unwrap(),
+            timeout, limit("maximumServerBytes"), cancelled).ok()
+            .filter(|(code, _)| (200..300).contains(code))
+            .and_then(|(_, data)| String::from_utf8(data).ok()).map(Value::from).unwrap_or(Value::Null);
+        let frame = object([("version", 1u64.into()), ("resolution", Value::Null),
+            ("scheduler", self.join.into()), ("grpc", Value::Null), ("server", server)]);
+        Ok(json::to_string_pretty(&report(&frame, args, env, cancelled)?) + "\n")
+    }
+}

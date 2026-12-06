@@ -88,7 +88,7 @@ export async function stageFrozenRepoReleaseV1(options:Readonly<{cut:SourceCut;f
  requireIssuedResourceControlV1(control);
  checkResourceLeaseControl(control);
  const seal=await requireCheckoutSnapshotRootV1(cut.root,cut.origin);
- if(dirname(cut.root)!==checkoutSnapshotBaseV1(cut.origin,cut.state)||seal.digest!==cut.digest)throw Error("Exact frozen checkout state required");
+ if(dirname(cut.root)!==checkoutSnapshotBaseV1(cut.origin)||seal.digest!==cut.digest)throw Error("Exact frozen checkout state required");
  const file=await lstat(source);
  if(!file.isFile()||file.nlink!==1||file.size!==facts.binary.bytes)throw Error("Frozen release executable extent differs from compiler capture");
  const scratch=await mkdtemp(join(cut.state,"fr-"));

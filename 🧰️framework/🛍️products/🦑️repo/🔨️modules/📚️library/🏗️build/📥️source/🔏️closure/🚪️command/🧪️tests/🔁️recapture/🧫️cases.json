@@ -1,0 +1,9 @@
+{
+ "attempts": 3,
+ "cases": [
+  {"name":"a refused snapshot is reported with source, size and writer and the command runs again","outcomes":["refuse","ok"],"calls":2,"reports":1,"result":"ok"},
+  {"name":"a failure that is not a snapshot refusal is never retried","outcomes":["fail","ok"],"calls":1,"reports":0,"result":"fail"},
+  {"name":"the last refusal propagates after every attempt","outcomes":["refuse","refuse","refuse"],"calls":3,"reports":2,"result":"fail"}
+ ],
+ "refusal":"error: snapshot-changed: {} {\"why\":\"digest\",\"source\":\"descriptor 3\",\"writer\":4242,\"writerAlive\":false,\"size\":48332800,\"actual\":\"8c46b93402ae\",\"expected\":\"18dbd364ff86\"}"
+}

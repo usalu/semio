@@ -11,6 +11,9 @@
     "maximum": 4000,
     "extensions": [".rs", ".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js", ".py", ".go"]
   },
+  "workerClass": {
+    "growthBasisPoints": 200
+  },
   "memory": {
     "ceilingMegabytes": 1536,
     "maximumAgeDays": 7,
@@ -149,6 +152,10 @@
     "prefix": "units-",
     "suffix": ".jsonl",
     "maximumBytes": 33554432
+  },
+  "path": {
+    "marginCharacters": 30,
+    "maximumEntries": 1000000
   },
   "roots": ["🧰️framework", "✏️s", "🌎️hub"],
   "excludedSegments": ["target", "node_modules", ".cache", ".git", "dist", "🤖️generated", "🗑️generated"],

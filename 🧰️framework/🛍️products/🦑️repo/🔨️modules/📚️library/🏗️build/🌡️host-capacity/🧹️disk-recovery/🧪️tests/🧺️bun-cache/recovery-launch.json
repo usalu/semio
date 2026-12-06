@@ -1,0 +1,32 @@
+[
+  {
+    "entry": "absent",
+    "recoveryChild": false,
+    "launch": false
+  },
+  {
+    "entry": "absent",
+    "recoveryChild": true,
+    "launch": false
+  },
+  {
+    "entry": "file",
+    "recoveryChild": false,
+    "launch": false
+  },
+  {
+    "entry": "file",
+    "recoveryChild": true,
+    "launch": false
+  },
+  {
+    "entry": "directory",
+    "recoveryChild": false,
+    "launch": true
+  },
+  {
+    "entry": "directory",
+    "recoveryChild": true,
+    "launch": false
+  }
+]

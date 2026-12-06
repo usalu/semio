@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by curve.polyline.", "de": "Typologie, die von curve.polyline erzeugt wird." },
     "reuse": { "en": "Typology produced by curve.polyline.", "de": "Typologie, die von curve.polyline erzeugt wird." }
   },
-  "actions": ["curve.polyline"],
+  "actions": ["curve.polyline", "command.addPoint"],
   "interactions": ["curve.polyline"],
   "primitiveKinds": ["curve"]
 }

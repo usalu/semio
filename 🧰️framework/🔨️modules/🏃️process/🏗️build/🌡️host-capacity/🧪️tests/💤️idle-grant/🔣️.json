@@ -4,7 +4,8 @@
   "childlessAfterMilliseconds": 120000,
   "observedBasisPoints": 1500,
   "keepMegabytes": 512,
-  "keepBasisPoints": 20000
+  "keepBasisPoints": 20000,
+  "releaseBasisPoints": 3000
  },
  "cases": [
   {
@@ -74,11 +75,11 @@
    "expected": null
   },
   {
-   "name": "a grant whose tree holds 900 MB of 5382 (16.7 percent) is not idle",
+   "name": "a grant whose tree holds 1900 MB of 5382 (35.3 percent, above the release threshold) is not idle",
    "grant": {
     "operation": "run",
     "reservedMegabytes": 5382,
-    "observedMegabytes": 900
+    "observedMegabytes": 1900
    },
    "lowAgeMilliseconds": 1800000,
    "childlessAgeMilliseconds": 1800000,
@@ -198,6 +199,17 @@
    "lowAgeMilliseconds": 1800000,
    "childlessAgeMilliseconds": 1800000,
    "expected": null
+  },
+  {
+   "name": "a tree that breathes above the start threshold (900 MB of 5382, 1672 bp) but below the release threshold stays idle once its clock runs",
+   "grant": {
+    "operation": "run",
+    "reservedMegabytes": 5382,
+    "observedMegabytes": 900
+   },
+   "lowAgeMilliseconds": 3600000,
+   "childlessAgeMilliseconds": null,
+   "expected": 1800
   }
  ],
  "admission": {

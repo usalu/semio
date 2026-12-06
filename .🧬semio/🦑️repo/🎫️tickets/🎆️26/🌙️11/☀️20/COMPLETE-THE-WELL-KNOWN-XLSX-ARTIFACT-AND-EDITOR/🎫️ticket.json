@@ -1,13 +1,14 @@
 {
   "title": "Complete the Well-Known XLSX Artifact and Editor",
   "emoji": "📗",
-  "status": "closed",
+  "status": "open",
   "description": "Deliver and verify end-to-end XLSX file recognition, workbook editing and natural-file round trips.",
   "summary": "Verified XLSX end to end in local S and the standalone editor. Fixed imported formula cache handling, workbook recalculation metadata, and blank TSV records. The fresh Office build passed both digest-pinned Chromium regressions and all 57 German browser checks. Native and independent workbook checks passed. See codex-xlsx-current-verification.md for results and Hub coverage.",
-  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-STDIO/RUNNING-XLSX",
+  "goal": "runningxlsx",
   "sessions": [
     "4623b9a5-682c-4920-b6ec-6215d3e13bbf",
-    "ad593a1b-6f36-4c8e-ae53-df29733f1cdb"
+    "ad593a1b-6f36-4c8e-ae53-df29733f1cdb",
+    "0a5b83e2-f206-4437-a7e2-7ff5a044a600"
   ],
   "interactions": [
     {
@@ -268,6 +269,15 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️20/COMPLETE-THE-WELL-KNOWN-XLSX-ARTIFACT-AND-EDITOR/XLSX-REOPEN-INVESTIGATION.md"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-05 20:10:41",
+      "author": "",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "",
+      "prompt": "Get XLSX working end to end for the user. Reverify the current shared tree and fix any remaining workflow regressions."
     }
   ]
 }

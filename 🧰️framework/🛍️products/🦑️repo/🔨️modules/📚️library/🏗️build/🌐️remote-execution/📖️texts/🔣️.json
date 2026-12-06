@@ -109,6 +109,8 @@
       "en": "Another machine joins with: repo remote-execution workers --join {url}",
       "de": "Ein anderer Rechner tritt bei mit: repo remote-execution workers --join {url}"
     },
+    "cancel.transport": {"en": "The local scheduler's cancellation response could not be read.", "de": "Die Abbruchantwort des lokalen Schedulers konnte nicht gelesen werden."},
+    "cancel.invalid": {"en": "Closed cancellation required.", "de": "Ein gültiger Abbruchbericht ist erforderlich."},
     "cancel.start": {
       "en": "Cancelling {target}.",
       "de": "Abbruch von {target}."

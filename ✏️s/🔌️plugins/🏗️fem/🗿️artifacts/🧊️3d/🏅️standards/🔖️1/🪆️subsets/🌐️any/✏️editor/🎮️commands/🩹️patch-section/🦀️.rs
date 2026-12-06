@@ -4,6 +4,7 @@
 use semio_s_artifact_fem_3d_mesh_sections::standards::v1::subsets::any::schema::mutations::change_section::ChangeSection;
 use semio_s_artifact_fem_3d_diff::standards::v1::subsets::any::schema::diff::Fem3dSectionPatch;
 use semio_s_artifact_fem_3d_mutations::standards::v1::subsets::any::schema::mutations::Fem3dMutation;
+use semio_s_artifact_fem_3d_guards::standards::v1::subsets::any::schema::guards::section_breach;
 use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
 use semio_plugin::Emit;
@@ -36,7 +37,9 @@ pub fn handle(payload: &PatchSection, doc: &ArtifactView<'_, Fem3dSnapshot>, _cf
         "j" => patch.j = Some(number()?),
         _ => return Err(Fault::from("fem3d.patch.section-field")),
     }
-    if patch.candidate(row) == *row { return Ok(Emit::default()); }
+    let candidate = patch.candidate(row);
+    if let Some(breach) = section_breach(&candidate) { return Err(semio_s_fem_app_surface::diff_guard_fault(&breach)); }
+    if candidate == *row { return Ok(Emit::default()); }
     Ok(Emit::mutations(vec![Fem3dMutation::ChangeSection(ChangeSection { id: payload.id.clone(), patch })]))
 }
 

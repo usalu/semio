@@ -133,7 +133,7 @@ export function registerCurveCommandTests(kit: BrepjsTestKit, helpers: BrepjsKer
   });
   it("concrete forest left play fixture roundtrips shape, building, energy, and structure models", async () => {
     const { readFile } = await import("node:fs/promises");
-    const fixturePath = new URL("../../../../../../../../🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🎮️play/🔣️.json", source.url);
+    const fixturePath = new URL("../../../../../🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🎮️play/🔣️.json", source.url);
     const snapshotJson = JSON.parse(await readFile(fixturePath, "utf8")) as ModelSpaceJson;
     const space = ModelSpace.fromJSON(snapshotJson);
     const shape = space.models[defaultModelDefinitionId()]!;

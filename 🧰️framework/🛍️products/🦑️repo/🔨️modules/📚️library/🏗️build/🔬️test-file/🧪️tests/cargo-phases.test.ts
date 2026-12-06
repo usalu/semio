@@ -57,3 +57,14 @@ test("an unsuccessful build cannot extend preparation and an invalid success fie
  const invalid=cargoTestDeadlineV1(10000,10000,()=>{});
  try{invalid.write(bytes('{"reason":"build-finished","success":"false"}\n'));expect(invalid.signal.aborted).toBe(true);}finally{invalid.dispose();}
 });
+
+test("a progressing cold build renews the preparation window up to its ceiling while a stalled one is still refused",()=>{
+ const artifact=bytes('{"reason":"compiler-artifact"}\n'),finished=bytes('{"reason":"build-finished","success":true}\n');
+ let now=0,starts=0;const progressing=cargoTestDeadlineV1(100,50,()=>starts++,()=>now,400);
+ try{for(const at of [90,180,270,360]){now=at;progressing.write(artifact);expect(progressing.signal.aborted,String(at)).toBe(false);}now=390;progressing.write(finished);expect(starts).toBe(1);expect(()=>progressing.finish()).not.toThrow();}finally{progressing.dispose();}
+ now=0;const stalled=cargoTestDeadlineV1(100,50,()=>{},()=>now,400);
+ try{now=90;stalled.write(artifact);now=191;stalled.write(finished);expect(()=>stalled.finish()).toThrow("preparation deadline");}finally{stalled.dispose();}
+ now=0;const capped=cargoTestDeadlineV1(100,50,()=>{},()=>now,250);
+ try{for(const at of [90,180,240])now=at,capped.write(artifact);now=251;capped.write(finished);expect(()=>capped.finish()).toThrow("preparation deadline");}finally{capped.dispose();}
+ expect(()=>cargoTestDeadlineV1(100,50,()=>{},()=>0,50)).toThrow("Finite");
+});

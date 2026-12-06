@@ -21,6 +21,13 @@ const NONE:OwnerVouchV1=Object.freeze({cleanFor:async()=>undefined,record:()=>un
 const within=<T>(work:Promise<T>,milliseconds:number):Promise<T|undefined>=>new Promise(resolve=>{const timer=setTimeout(()=>resolve(undefined),milliseconds);work.then(value=>{clearTimeout(timer);resolve(value);},()=>{clearTimeout(timer);resolve(undefined);});});
 const readLedger=(file:string,key:string):LedgerV1|undefined=>{try{const value=JSON.parse(readFileSync(file,"utf8"));return validateJsonSchemaSubset(schema.$defs.Ledger,value,schema).length===0&&value.key===key?value:undefined;}catch{return undefined;}};
 
+/** 🧊️ The change feed of a source that cannot change (the bound snapshot lane of a frozen read): its cursor is the digest of the source identity and nothing ever changed since it, so a restarted worker of the same read keeps every owner it verified vouched, and a ledger of any other source is refused.
+ * @see ./🧪️tests/🧊️immutable/🟦️.ts */
+export function immutableJournalFeedV1(identity:string):JournalFeedV1{
+ const epoch=createHash("sha256").update(identity).digest("hex"),cursor={epoch,seq:0};
+ return {excluder:()=>()=>false,cursor:async()=>cursor,since:async from=>from.epoch===epoch&&from.seq===0?{exact:true as const,cursor,rows:[]}:{exact:false as const}};
+}
+
 /** 🪪️ Opens the vouch ledger of one selected read: the owners an earlier worker of the same read verified stay vouched while the journal reports no change at, above or below a path row of theirs since the cursor of the ledger, so a restarted worker skips those probes and repeats no completed owner check. Without an exact journal, a ledger of another key or epoch, a gap or a refusal nothing is vouched and every row is probed as before; the cursor is taken before the first probe, so a change during a probe is reported by the next question.
  * @see ./🧪️tests/🟦️.ts
  * @see ../🗞️journal-clean/🟦️.ts the same trust model for the rows of an admission memo */

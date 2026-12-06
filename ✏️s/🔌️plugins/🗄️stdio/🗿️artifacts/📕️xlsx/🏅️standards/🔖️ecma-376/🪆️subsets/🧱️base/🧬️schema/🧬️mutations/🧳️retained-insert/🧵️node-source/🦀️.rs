@@ -4,7 +4,7 @@ use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetainedW
 use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
 
 /// 🧵️ Framework-owned resumable clone, publication, recovery and retirement of an exact node.
-pub type ScalarExactNodeStage = semio_os_kernel::RetainedFieldPreparation<XmlNode>;
+pub type ScalarExactNodeStage = semio_framework_replication_retained_field_prep::RetainedFieldPreparation<XmlNode>;
 
 /// 📏️ Quotes the fixed source projection before the framework issues the exact-node clone.
 pub fn scalar_exact_node_projection_demand() -> semio_framework_value::RetirementDemand { RetainedCloneRef::<Option<XmlNode>>::projection_demand::<XmlNode>() }

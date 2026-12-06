@@ -14,6 +14,17 @@
         "startMs": {"type": "integer", "minimum": 1}
       }
     },
+    "OwnerObservation": {
+      "type": "object",
+      "required": ["pid", "startMs", "bootAtMs", "nowMs"],
+      "additionalProperties": false,
+      "properties": {
+        "pid": {"type": "integer", "minimum": 1},
+        "startMs": {"type": "integer", "minimum": 1},
+        "bootAtMs": {"type": "integer", "minimum": 1},
+        "nowMs": {"type": "integer", "minimum": 1}
+      }
+    },
     "Verdict": {"enum": ["same", "gone", "reused", "unknown"]}
   },
   "oneOf": [{"$ref": "#/definitions/ProcessIdentity"}]

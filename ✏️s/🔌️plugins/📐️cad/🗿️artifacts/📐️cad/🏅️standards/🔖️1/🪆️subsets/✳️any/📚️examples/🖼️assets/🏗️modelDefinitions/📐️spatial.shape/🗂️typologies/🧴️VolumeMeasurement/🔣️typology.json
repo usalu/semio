@@ -11,6 +11,6 @@
     "reuse": { "en": "Measured volume of a solid, produced by measure.solidVolume.", "de": "Gemessenes Volumen eines Volumenkörpers, erzeugt von measure.solidVolume." }
   },
   "actions": ["measure.solidVolume"],
-  "interactions": [],
+  "interactions": ["measure.volume"],
   "primitiveKinds": ["anchor"]
 }

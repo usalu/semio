@@ -1,0 +1,13 @@
+const {readFileSync}=require("node:fs");
+const {spawnSync}=require("node:child_process");
+const {join,resolve}=require("node:path");
+const Ajv=require(require.resolve("ajv",{paths:[process.cwd()]}));
+const root=process.cwd();
+const build=join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build");
+const schema=JSON.parse(readFileSync(join(build,"🏃️execution/🧬️schema/🌐️remote-cache.json")));
+const check=new Ajv({allErrors:true,strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/ServerStatus"});
+const result=spawnSync("repo",["--repo",root,join(build,"🌐️remote-cache/📊️status/🟦️.ts")],{timeout:60000});
+if(result.status!==0)throw Error("Observation helper failed");
+const observed=JSON.parse(result.stdout);
+const matches=check(observed.server);
+console.log(JSON.stringify({matches,errors:check.errors,serverFault:observed.serverFault,capacity:observed.server?.casCapacity,readOnly:observed.server?.readOnly,codes:observed.probes.map(row=>row.status)}));

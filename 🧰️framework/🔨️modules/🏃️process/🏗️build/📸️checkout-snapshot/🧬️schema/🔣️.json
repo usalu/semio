@@ -4,6 +4,12 @@
   "title": "Checkout snapshot: one immutable, content-addressed source generation of the shared worktree",
   "description": "A release build takes hours while the shared worktree changes every few seconds. The snapshot copies the files a build reads into a short-rooted directory below the machine state directory exactly once, as ONE stable tree state (every file consumed once, two listings agree to the byte of every stamp, edits younger than the settle window are waited out), names the directory after the digest of what it holds and makes the files read-only. A build that runs with that directory as its workspace root and the live machine state directory reads one generation from start to end, and its receipts name paths relative to the root, so the source tree digest of the receipt is the digest of what was compiled.",
   "definitions": {
+    "TopologyFixture": {
+      "type": "array", "minItems": 5, "uniqueItems": true,
+      "items": {"type": "object", "additionalProperties": false, "required": ["id", "mutation", "expected"],
+        "properties": {"id": {"type": "string", "minLength": 1}, "mutation": {"enum": ["root-appearance", "remove-directory", "file-to-directory", "directory-to-file", "link-to-directory", "quiet-wait-delete"]},
+          "expected": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}}}
+    },
     "Text": {
       "type": "string",
       "minLength": 1,
@@ -140,7 +146,15 @@
     "Protocol": {
       "const": {
         "version": 1,
-        "directory": "s",
+        "stateDirectory": ".cache",
+        "directory": "c",
+        "retiredDirectories": ["s"],
+        "shortBase": {
+          "variable": "SEMIO_LAND_CACHE",
+          "chosenDirectory": "o",
+          "homeDirectory": ".l",
+          "hashCharacters": 4
+        },
         "idCharacters": 12,
         "maximumRootCharacters": 160,
         "maximumFiles": 1000000,
@@ -199,6 +213,7 @@
         "maximumTotalBytes": 8589934592,
         "minimumFreeBytes": 21474836480,
         "holdersName": ".holders",
+        "scopedHolderTokenBytes": 16,
         "stepPrefix": ".step-",
         "closureRootEntries": [
           "🧰️framework",
@@ -210,6 +225,7 @@
           "rust-toolchain.toml",
           "rustfmt.toml",
           "package.json",
+          "bun.lock",
           "bunfig.toml",
           "tsconfig.json",
           "📋️project.json",

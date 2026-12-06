@@ -67,7 +67,7 @@
     "Protocol": {
       "const": {
         "resource": "semio.host.capacity/v1",
-        "grantFormat": 3,
+        "grantFormat": 5,
         "formatSuffix": ".format",
         "foreignGrantFallbackMegabytes": 2048,
         "grantEnvironment": "SEMIO_HOST_CAPACITY_GRANT",
@@ -206,7 +206,7 @@
         },
         "prerequisite": {
           "type": "boolean",
-          "description": "The operation restores what every other lane needs to run (the locked dependencies): its request carries `prerequisite`, so it is admitted with its minimum whatever the free memory, the queue order and the per-session share say, held only by a hard stop (critical pressure or active swap)."
+          "description": "The operation restores what every other lane needs to run (the locked dependencies) or frees what every other lane waits for (maintenance: cache, CAS and remote-cache collection, which must never queue behind the commands that need its space): its request carries `prerequisite`, so it is admitted with its minimum whatever the free memory, the queue order and the per-session share say, held only by a hard stop (critical pressure or active swap)."
         },
         "minimumMegabytes": {
           "type": "integer",
@@ -444,6 +444,7 @@
                 "afterMilliseconds": {"type": "integer", "minimum": 1000},
                 "childlessAfterMilliseconds": {"type": "integer", "minimum": 1000},
                 "observedBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000},
+                "releaseBasisPoints": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "Hysteresis of the idle clock: once a grant started its clock below `observedBasisPoints`, it keeps it while its tree holds less than this share of the reservation. Absent: `observedBasisPoints`."},
                 "keepMegabytes": {"type": "integer", "minimum": 0},
                 "keepBasisPoints": {"type": "integer", "minimum": 10000, "maximum": 100000}
               }
@@ -685,6 +686,24 @@
               "minimum": 1000,
               "maximum": 86400000,
               "description": "How long a request that can never be served on this host (its least need exceeds the memory above the floor within the budget) waits through a hard stop or without a fitting reservation before it is refused as starved; a request that fits the host is never refused: it keeps waiting with progress reports and, once it has waited bypassMilliseconds, holds the memory freed by finishing grants against later requests."
+            },
+            "strayGrantMilliseconds": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 2592000000,
+              "description": "How old a file beside a grant (`<id>.upgrade`, `.phases`, `.rebuild.*`, `.need`, `.wait.*`, `.preempt`) must be, once its grant row `<id>.json` is gone, before the ledger removes it: the leftovers of a holder that died without its cleanup. Absent: never swept."
+            },
+            "farHeadBasisPoints": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "A head of the line is far from starting when the room that is free for it right now (the lesser of the observed room above the floor and the room left in the budget) is below this share of the least memory it needs. A far head cannot start before running grants end, however strictly it reserves, so its strict reservation ends after farHeadMilliseconds. Absent: no head is far."
+            },
+            "farHeadMilliseconds": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 86400000,
+              "description": "How long a far head holds the strict reservation (no later than starvedMilliseconds): from then on a request that fits the room now and beside the head's least need once every running grant has ended runs ahead of it, the grants admitted since the head arrived stay counted, so the head still starts no later than the end of the grants that ran when it arrived and the floor is never touched. Absent: starvedMilliseconds."
             }
           }
         },
@@ -1076,7 +1095,8 @@
       "required": [
         "request",
         "arrivedAtMs",
-        "pid"
+        "pid",
+        "startMs"
       ],
       "properties": {
         "request": {
@@ -1093,7 +1113,7 @@
         "startMs": {
           "type": "integer",
           "minimum": 1,
-          "description": "Creation time of the process `pid` in ms since the epoch (the identity of the holder); absent in records written before it was recorded, which are judged by pid alone."
+          "description": "Creation time of the process `pid` in ms since the epoch: the identity of the holder, required so a dead holder or a reused pid is always provable."
         },
         "session": {
           "type": "string",
@@ -1121,6 +1141,7 @@
       "type": "object",
       "required": [
         "pid",
+        "startMs",
         "admittedAtMs",
         "bootAtMs"
       ],
@@ -1139,6 +1160,11 @@
         }
       }
     },
+    "LockOwner": {
+      "description": "The owner file text of the machine-wide ledger lock: holder process id, take time in epoch milliseconds and a grant-shaped identifier, joined by colons.",
+      "type": "string",
+      "pattern": "^[1-9][0-9]*:[0-9]+:[A-Za-z0-9_-]{8,32}$"
+    },
     "Grant": {
       "type": "object",
       "additionalProperties": false,
@@ -1151,6 +1177,7 @@
         "admittedAtMs",
         "observedMegabytes",
         "pid",
+        "startMs",
         "bootAtMs"
       ],
       "properties": {
@@ -1193,7 +1220,7 @@
         "startMs": {
           "type": "integer",
           "minimum": 1,
-          "description": "Creation time of the process `pid` in ms since the epoch (the identity of the holder); absent in records written before it was recorded, which are judged by pid alone."
+          "description": "Creation time of the process `pid` in ms since the epoch: the identity of the holder, required so a dead holder or a reused pid is always provable."
         },
         "bootAtMs": {
           "type": "integer",
@@ -1252,6 +1279,31 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{8,32}$"
         },
+        "rebuildScopeMode": {
+          "const": "fixed-retained",
+          "description": "Native witness of a fixed, non-lending scope: the physical writer issued this grant as the retained booking of exactly one rebuild scope (`rebuildScope` is the grant itself). Only the native scope owner writes it."
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Physical ledger only: the count of publications of this row, 1 at admission and raised by one with every revision (heartbeat, attachment roster change), so a conditional update names the exact row it replaces."
+        },
+        "plan": {
+          "$ref": "#/definitions/Plan",
+          "description": "Physical ledger only: the plan the admission issued, recognized again by the nested processes of the grant."
+        },
+        "processAttachmentMode": {
+          "const": "tree-with-attachments",
+          "description": "Physical ledger only: the grant carries a native meter and accepts a bounded roster of attached process roots in `attachments`."
+        },
+        "attachments": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {"$ref": "#/definitions/GrantProcessAttachment"},
+          "description": "Physical ledger only: the independently sampled process trees attached to the grant, sorted by ascending `pid`; every root was born on the boot of the grant. The roster of one owner is read only under the physical writer lock."
+        },
         "rebuildBookedAtMs": {
           "type": "integer",
           "minimum": 0
@@ -1282,6 +1334,17 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{8,32}$"
         }
+      }
+    },
+    "GrantProcessAttachment": {
+      "description": "One process root attached to a physical grant: its kernel identity, so a reused pid is always provable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pid", "startMs", "bootAtMs"],
+      "properties": {
+        "pid": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+        "startMs": {"type": "integer", "minimum": 1},
+        "bootAtMs": {"type": "integer", "minimum": 1}
       }
     },
     "GrantFormat": {
@@ -1328,6 +1391,19 @@
         }
       }
     },
+    "ObservedTree": {
+      "description": "A coherent default process-tree measurement. Scope identifies the exact exclusion set; observers with attached processes or a custom sampling port publish no proof.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pid", "startMs", "bootAtMs", "megabytes", "scope"],
+      "properties": {
+        "pid": {"type": "integer", "minimum": 1},
+        "startMs": {"type": "integer", "minimum": 1},
+        "bootAtMs": {"type": "integer", "minimum": 1},
+        "megabytes": {"type": "integer", "minimum": 0},
+        "scope": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
     "GrantStats": {
       "type": "object",
       "additionalProperties": false,
@@ -1338,6 +1414,7 @@
       ],
       "description": "What a grant measured about itself, written beside its row as `<id>.stats` (a sidecar, so that processes of an older version still read every grant row): the most its process tree held at any heartbeat, how many heartbeats measured it and the standard deviation (Welford, rounded up) of the measurements. An elastic reservation (`memory.elastic`) converges to the peak plus a margin that follows the deviation; a process that does not read the sidecar charges the whole reservation, which is safe.",
       "properties": {
+        "observedTree": {"$ref": "#/definitions/ObservedTree"},
         "peakMegabytes": {
           "type": "integer",
           "minimum": 0
@@ -1619,6 +1696,7 @@
         "upgrading",
         "rebooking",
         "upgraded",
+        "upgradedUnchanged",
         "upgradedPartly",
         "upgradedReduced",
         "upgradeWithdrawn",
@@ -1930,6 +2008,9 @@
         "upgraded": {
           "type": "string"
         },
+        "upgradedUnchanged": {
+          "type": "string"
+        },
         "upgradedPartly": {
           "type": "string"
         },
@@ -2122,6 +2203,7 @@
           "upgrading": "[capacity] {operation}: work has to run, waiting {seconds}s to grow the reservation from {from} MB to {to} MB: {reason} ({spare} MB spare above the {floor} MB floor; {running} running, {ahead} ahead); behind {behind}",
           "rebooking": "[capacity] {operation}: work has to run, waiting {seconds}s to rebook the {from} MB reservation: {reason} ({spare} MB spare above the {floor} MB floor; {running} running, {ahead} ahead); behind {behind}",
           "upgraded": "[capacity] {operation}: reservation grown from {from} MB to {to} MB after {seconds}s ({jobs} job(s), {available} MB available, {floor} MB floor)",
+          "upgradedUnchanged": "[capacity] {operation}: reservation activated at {to} MB after {seconds}s ({jobs} job(s), {available} MB available, {floor} MB floor)",
           "upgradedPartly": "[capacity] {operation}: reservation grown from {from} MB to {to} MB of the {wanted} MB it asked for, after {seconds}s: nothing else of ours is running (other runs of ours only wait to grow) and only that much memory is free ({available} MB available, {floor} MB floor); the run goes on with {jobs} of {preferred} job(s)",
           "upgradedReduced": "[capacity] {operation}: reservation grown from {from} MB to {to} MB with {jobs} of {preferred} job(s) after {seconds}s: the host cannot carry more right now ({available} MB available, {floor} MB floor); the run grows to more jobs once memory and cores free up",
           "upgradeWithdrawn": "[capacity] {operation}: the request to grow the reservation was withdrawn after {seconds}s; the run keeps its {reserved} MB",
@@ -2235,6 +2317,7 @@
           "upgrading": "[capacity] {operation}: es muss Arbeit laufen, wartet seit {seconds} s darauf, die Reservierung von {from} MB auf {to} MB zu vergrößern: {reason} ({spare} MB frei oberhalb der Untergrenze von {floor} MB; {running} laufen, {ahead} davor); hinter {behind}",
           "rebooking": "[capacity] {operation}: es muss Arbeit laufen, wartet seit {seconds} s darauf, die Reservierung über {from} MB erneut zu buchen: {reason} ({spare} MB frei oberhalb der Untergrenze von {floor} MB; {running} laufen, {ahead} davor); hinter {behind}",
           "upgraded": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB vergrößert ({jobs} Job(s), {available} MB verfügbar, Untergrenze {floor} MB)",
+          "upgradedUnchanged": "[capacity] {operation}: Reservierung nach {seconds} s mit unverändert {to} MB aktiviert ({jobs} Job(s), {available} MB verfügbar, Untergrenze {floor} MB)",
           "upgradedPartly": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB der angefragten {wanted} MB vergrößert: nichts anderes von uns läuft (andere Läufe von uns warten nur auf ihr Wachstum) und mehr Speicher ist nicht frei ({available} MB verfügbar, Untergrenze {floor} MB); der Lauf geht mit {jobs} von {preferred} Job(s) weiter",
           "upgradedReduced": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB mit {jobs} von {preferred} Job(s) vergrößert: der Rechner trägt gerade nicht mehr ({available} MB verfügbar, Untergrenze {floor} MB); der Lauf wächst auf mehr Jobs, sobald Speicher und Kerne frei werden",
           "upgradeWithdrawn": "[capacity] {operation}: die Anfrage, die Reservierung zu vergrößern, wurde nach {seconds} s zurückgezogen; der Lauf behält seine {reserved} MB",
@@ -2561,6 +2644,12 @@
           "maximum": 1048576,
           "description": "The least a graph rebuild runs with: its farm at width one. A rebuild booking is shrinkable down to this and never refused for memory above it."
         },
+        "nestedPlanFloorMegabytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576,
+          "description": "The least a task operation (run, run-many, affected) reserves however little earlier runs of its class measured: its graph plan runs nested inside this grant, is charged to it and never queues behind it, so a smaller grant could never carry the plan."
+        },
         "rebuildQuantileBasisPoints": {
           "type": "integer",
           "minimum": 1,
@@ -2808,6 +2897,20 @@
         }
       },
       "description": "The most a class of runs may ever ask for, whatever its learned ratio says: a declared bound on the class key (`operation:kind:project:target`) that holds until the class has measured enough runs to be capped by its own peaks."
+    },
+    "SamplingPolicy": {
+      "description": "EN: The part of the policy that turns raw platform counters into one memory reading: the pressure thresholds and the share of the compressor's physical pages that counts as reclaimable. The sampler owns these defaults, so it needs no product; a product that tunes its own `Policy` keeps `pressure` and `memory.compressedReclaimBasisPoints` equal to them (checked by the shipped-policy test) or injects its policy. DE: Der Teil der Richtlinie, der rohe Plattformzaehler in eine Speichermessung uebersetzt: die Druckschwellen und der Anteil der physischen Kompressor-Seiten, der als rueckgewinnbar gilt. Der Sampler besitzt diese Vorgaben und braucht kein Produkt; ein Produkt mit eigener `Policy` haelt `pressure` und `memory.compressedReclaimBasisPoints` gleich (geprueft vom shipped-policy-Test) oder injiziert seine Richtlinie.",
+      "const": {
+        "memory": {"compressedReclaimBasisPoints": 5000},
+        "pressure": {
+          "psiWarnPercent": 10,
+          "psiCriticalPercent": 30,
+          "availableWarnBasisPoints": 1500,
+          "availableCriticalBasisPoints": 600,
+          "compressedWarnBasisPoints": 3500,
+          "compressedCriticalBasisPoints": 5500
+        }
+      }
     },
     "Limits": {
       "description": "EN: The probe, heartbeat and cache limits of the host capacity engine. DE: Die Probe-, Herzschlag- und Cache-Grenzen der Host-Kapazitaets-Engine.",

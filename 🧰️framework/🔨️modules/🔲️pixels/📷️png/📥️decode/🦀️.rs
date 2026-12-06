@@ -256,7 +256,7 @@ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
  pub fn next_copy_byte_demand(&self)->Result<usize,PngDecodeError>{
   if matches!(self.phase,"complete"|"transferred"){return Ok(0);}if self.pending_range_allocation(){return self.ranges.next_reserve_copy_byte_demand().map(|copy|copy+32).map_err(|_|invalid("PNG range copy demand refused"));}
   if self.phase=="chunks"{return Ok(32+self.chunk.as_ref().filter(|chunk|chunk.at==chunk.end&&matches!(&chunk.kind,b"PLTE"|b"tRNS")).map_or(0,|chunk|(chunk.end-chunk.start).min(768)));}
-  if self.phase=="inflating"{if self.output.pixels.len()<self.total_pixels*4{return Ok(32+(self.total_pixels*4-self.output.pixels.len()).min(4096));}if self.current.len()<self.stride{return Ok(32+(self.stride-self.current.len()).min(4096));}if self.previous.len()<self.stride{return Ok(32+(self.stride-self.previous.len()).min(4096));}return Ok(size_of::<PngInflater>().max(32));}Ok(32)
+  if self.phase=="inflating"{if self.output.pixels.len()<self.total_pixels*4{return Ok(32+(self.total_pixels*4-self.output.pixels.len()).min(4096));}if self.current.len()<self.stride{return Ok(32+(self.stride-self.current.len()).min(4096));}if self.previous.len()<self.stride{return Ok(32+(self.stride-self.previous.len()).min(4096));}let copy=self.inflater.as_ref().filter(|owner|self.z_header_length==2&&!self.stream_done&&owner.next_retained_allocation_bytes().is_none()).map_or(size_of::<PngInflater>(),|owner|owner.next_advance_copy_byte_demand());return Ok(32+copy);}Ok(32)
  }
  /// 🪜️ Quotes the nesting depth of the next transition, which a range reservation raises to its page path.
  pub fn next_depth_demand(&self)->Result<usize,PngDecodeError>{

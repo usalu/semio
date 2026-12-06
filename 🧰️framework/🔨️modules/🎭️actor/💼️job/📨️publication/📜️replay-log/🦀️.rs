@@ -398,7 +398,7 @@ fn replay_payload_pages(publication: &JobPublication) -> usize {
     }
 }
 
-fn replay_header_digest(mut digest: u64, route: &JobReplayRoute, header: &JobReplayRecordHeader) -> u64 {
+pub(super) fn replay_header_digest(mut digest: u64, route: &JobReplayRoute, header: &JobReplayRecordHeader) -> u64 {
     for byte in route.plugin.iter().chain(route.package.iter()).chain(route.controller.iter()).chain(route.tool.iter()).chain(route.artifact.iter()).chain(route.request_schema.iter()).chain(route.request_digest.iter()) {
         digest = replay_mix(digest, u64::from(*byte));
     }
@@ -412,6 +412,7 @@ fn replay_header_digest(mut digest: u64, route: &JobReplayRoute, header: &JobRep
         header.turn.operation.generation,
         header.turn.operation.seed,
         header.turn.step_sequence,
+        u64::from(header.turn.crossings),
         header.ordinal,
         header.granted_fuel,
         u64::from(header.deadline_class_ms),
@@ -436,7 +437,7 @@ fn replay_header_digest(mut digest: u64, route: &JobReplayRoute, header: &JobRep
     digest
 }
 
-fn replay_record_matches(expected: &JobReplayRecord, actual: &JobReplayRecord) -> bool {
+pub(super) fn replay_record_matches(expected: &JobReplayRecord, actual: &JobReplayRecord) -> bool {
     expected.header.actor == actual.header.actor
         && expected.header.turn == actual.header.turn
         && expected.header.ordinal == actual.header.ordinal

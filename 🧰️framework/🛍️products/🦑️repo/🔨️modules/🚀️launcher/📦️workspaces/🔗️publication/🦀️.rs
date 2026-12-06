@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 #[path = "🪟️windows/🦀️.rs"]
 mod windows;
 
+const REOBSERVATIONS: usize = 8;
+
 struct Plan {
     source: PathBuf,
     destination: PathBuf,
@@ -78,6 +80,11 @@ fn within(real_root: &Path, directory: &Path) -> io::Result<()> {
     Err(ErrorKind::NotFound.into())
 }
 
+/// 🔁️ Accepts a link whose resolved path is the planned source although a peer lane sync replaced the source directory identity meanwhile.
+fn names_source(plan: &Plan) -> bool {
+    matches!((plan.destination.canonicalize(), plan.source.canonicalize()), (Ok(left), Ok(right)) if left == right)
+}
+
 fn matched(plan: &Plan) -> io::Result<bool> {
     match fs::symlink_metadata(&plan.destination) {
         Ok(_) => {}
@@ -89,7 +96,8 @@ fn matched(plan: &Plan) -> io::Result<bool> {
     }
     let actual = fs::metadata(&plan.destination)
         .map_err(|_| refuse(format!("workspace package destination is dangling: {}", plan.destination.display())))?;
-    if !actual.is_dir() || !same_file(&actual, &plan.owner) {
+    if !actual.is_dir() { return Err(refuse(format!("workspace package destination names another source: {}", plan.destination.display()))); }
+    if !same_file(&actual, &plan.owner) && !names_source(plan) {
         return Err(refuse(format!("workspace package destination names another source: {}", plan.destination.display())));
     }
     Ok(true)
@@ -194,7 +202,7 @@ fn recheck(real_root: &Path, parent: &Path, parent_facts: &Metadata, plan: &Plan
     within(real_root, parent)?;
     within(real_root, &plan.source)?;
     if !same_file(parent_facts, &parent.metadata()?) || !same_file(&plan.owner, &plan.source.metadata()?) {
-        return Err(refuse(format!("workspace package owner changed before publication: {}", plan.destination.display())));
+        return Err(io::Error::new(ErrorKind::ResourceBusy, format!("workspace package owner changed before publication: {}", plan.destination.display())));
     }
     Ok(())
 }
@@ -215,7 +223,24 @@ fn create_link(real_root: &Path, parent: &Path, parent_facts: &Metadata, plan: &
     else { Ok(()) }
 }
 
+/// 🔁️ Publishes one link and re-observes the source identity when a peer lane sync replaced it mid-publication.
 fn publish(real_root: &Path, plan: &Plan, cancelled: &mut impl FnMut() -> bool) -> io::Result<()> {
+    let mut plan = Plan { source: plan.source.clone(), destination: plan.destination.clone(), owner: plan.owner.clone() };
+    for attempt in 0..REOBSERVATIONS {
+        match publish_once(real_root, &plan, cancelled) {
+            Err(error) if error.kind() == ErrorKind::ResourceBusy && attempt + 1 < REOBSERVATIONS => {
+                within(real_root, &plan.source)?;
+                let owner = fs::metadata(&plan.source)?;
+                if !owner.is_dir() { return Err(refuse(format!("workspace directory required: {}", plan.source.display()))); }
+                plan.owner = owner;
+            }
+            result => return result,
+        }
+    }
+    Err(ErrorKind::ResourceBusy.into())
+}
+
+fn publish_once(real_root: &Path, plan: &Plan, cancelled: &mut impl FnMut() -> bool) -> io::Result<()> {
     check(cancelled)?;
     if matched(plan)? { return Ok(()); }
     let parent = plan.destination.parent().ok_or(ErrorKind::InvalidInput)?;

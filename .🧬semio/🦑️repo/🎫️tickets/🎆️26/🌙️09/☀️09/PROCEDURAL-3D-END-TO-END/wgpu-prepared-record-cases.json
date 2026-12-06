@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "root": "/snapshot",
+      "renderer": "/product",
+      "expected": true
+    },
+    {
+      "name": "wrong-digest",
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "root": "/snapshot",
+      "renderer": "/product",
+      "expected": false
+    },
+    {
+      "name": "wrong-root",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "root": "/other",
+      "renderer": "/product",
+      "expected": false
+    },
+    {
+      "name": "wrong-publication",
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "root": "/snapshot",
+      "renderer": "/other",
+      "expected": false
+    }
+  ]
+}

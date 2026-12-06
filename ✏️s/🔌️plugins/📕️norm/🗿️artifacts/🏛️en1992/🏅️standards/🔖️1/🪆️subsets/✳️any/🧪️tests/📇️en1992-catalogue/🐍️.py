@@ -26,6 +26,8 @@ def adapter():
         for row in steps.run_oracle_text(script, ["--catalogue"], line + "\n").splitlines():
             _, _, key, value = row.split("|")
             answers[key] = float(value)
+            if key.endswith("@cap"):
+                answers.setdefault(key[:-4], float(value))
         return answers
 
     return steps.norm_adapter(steps.Binding(oracle_example=oracle_example))

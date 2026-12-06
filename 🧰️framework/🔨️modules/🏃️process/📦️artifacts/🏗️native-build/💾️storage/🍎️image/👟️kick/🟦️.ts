@@ -26,6 +26,8 @@ export type NativeImageKickOutcomeV1=Readonly<{beforeBytes:number;afterBytes:num
 export function nativeImageKickReturnedBytesV1(allocatedAfterWrite:number,samples:readonly number[]):number{let previous=allocatedAfterWrite,returned=0;for(const sample of samples){returned+=Math.max(0,previous-sample);previous=sample;}return returned;}
 /** 🔢️ Whether a canary of `bytes` came back: the returned bytes reach the percentage of it. Pure and language-agnostic. */
 export function nativeImageKickCanaryReturnedV1(canary:Readonly<{bytes:number}>,returnedBytes:number,percent:number=protocol.canaryReturnedPercent):boolean{return returnedBytes*100>=canary.bytes*percent;}
+/** ⏳️ Until when an image whose kick returned nothing is left alone: every kick writes a canary into the image, and an image that cannot unmap keeps those blocks on the host, so the host footprint of such an image grows with each kick. Pure and language-agnostic. */
+export function nativeImageKickBackoffUntilV1(nowMs:number,backoffMilliseconds:number=protocol.ineffectiveBackoffMilliseconds):number{return nowMs+backoffMilliseconds;}
 /** 💬️ The bilingual line of an image whose kick is ineffective. */
 export function nativeImageKickIneffectiveTextV1(language:"en"|"de",values:Readonly<{image:string;returned:string;written:string}>):string{return protocol.messages.ineffective[language].replace(/\{(\w+)\}/gu,(_,key:string)=>values[key as keyof typeof values]??"");}
 const pause=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));

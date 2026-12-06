@@ -1,0 +1,11 @@
+{
+  "schema": "semio.cargo-lock-snapshot-roots-test/v1",
+  "cases": [
+    {"name": "root workspace", "files": ["Cargo.toml", "Cargo.lock", "src/lib.rs"], "roots": [""]},
+    {"name": "nested workspaces with emoji and accent folders", "files": ["Cargo.toml", "Cargo.lock", "🧰️framework/📦️pkg/Cargo.toml", "🧰️framework/📦️pkg/Cargo.lock", "é/Cargo.toml", "é/Cargo.lock"], "roots": ["", "é", "🧰️framework/📦️pkg"]},
+    {"name": "lock without manifest is no root", "files": ["a/Cargo.lock", "b/Cargo.toml", "b/Cargo.lock"], "roots": ["b"]},
+    {"name": "manifest without lock is no root", "files": ["a/Cargo.toml"], "roots": []},
+    {"name": "excluded folders never count", "files": ["target/x/Cargo.toml", "target/x/Cargo.lock", "node_modules/y/Cargo.toml", "node_modules/y/Cargo.lock", "a/.git/Cargo.toml", "a/.git/Cargo.lock", ".cache/z/Cargo.toml", ".cache/z/Cargo.lock", "ok/Cargo.toml", "ok/Cargo.lock"], "roots": ["ok"]},
+    {"name": "similar names are not lockfiles", "files": ["a/Cargo.toml", "a/Cargo.lock.bak", "a/cargo.lock", "b/Cargo.toml", "b/XCargo.lock"], "roots": []}
+  ]
+}

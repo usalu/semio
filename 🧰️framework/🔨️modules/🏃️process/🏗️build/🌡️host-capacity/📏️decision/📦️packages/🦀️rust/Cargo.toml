@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-capacity-decision"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Deterministic capacity admission against the host policy and process roster"
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-decision"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

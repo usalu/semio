@@ -6,6 +6,7 @@ import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modul
 import {landArgumentsV1,landCheckoutV1,landDeleteV1,readLandPolicyV1,validateLandDocumentV1,type LandPolicyV1} from "../🟦️.ts";
 import {landBatchV1,type LandBatchResultV1} from "../🧺️batch/🟦️.ts";
 import {landFixedWindowV1,landReadSummariesV1} from "../🚦️admission/🟦️.ts";
+import {connectChangeJournalV1} from "../../🏡️resident/📜️journal/🟦️.ts";
 import {landResultProblemsV1,landRunV1,landWaitingTextV1,type LandFlowPortsV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {landRemoteFleetV1} from "../🛰️remote/🟦️.ts";
 import {landBaselineV1} from "../📒️baseline/🟦️.ts";
@@ -20,7 +21,8 @@ export type LandCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)
 /** 🛰️ The fleet ports of a landing: the fleet port of the gates and, for every landing that applies or checks a stage (not a `verify` of files that are already live), the live baselines (tests and type check) that tell a red caused by the stage from a red of the live tree. */
 export const landFleetPortsV1=(root:string,environment:NodeJS.ProcessEnv,policy:LandPolicyV1,baseline:boolean):LandFlowPortsV1=>{
  const remote=landRemoteFleetV1(root,environment,{},policy);
- return baseline?{remote,baseline:landBaselineV1({root,remote,tests:landTestsV1}),typecheckBaseline:landTypecheckBaselineV1({root,run:landTypecheckLiveV1})}:{remote};
+ const journal=connectChangeJournalV1(root,environment);
+ return baseline?{remote,journal,baseline:landBaselineV1({root,remote,tests:landTestsV1}),typecheckBaseline:landTypecheckBaselineV1({root,run:landTypecheckLiveV1})}:{remote,journal};
 };
 
 const modes=new Set(["checkout","delete","check","verify","apply","batch","rollback","status","baseline"]);

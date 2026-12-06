@@ -1,0 +1,183 @@
+[
+  {
+    "id": "preferences filters and launch cap",
+    "ready": [
+      {
+        "origin": "head",
+        "capabilities": [
+          "graph"
+        ],
+        "headroomMegabytes": 128
+      },
+      {
+        "origin": "idle",
+        "loadPreferred": true,
+        "headroomMegabytes": 30
+      },
+      {
+        "origin": "wrong",
+        "capabilities": [
+          "rust"
+        ],
+        "loadPreferred": true,
+        "headroomMegabytes": 800
+      },
+      {
+        "origin": "unknown"
+      },
+      {
+        "origin": "exact",
+        "headroomMegabytes": 25,
+        "capabilities": [
+          "graph"
+        ]
+      },
+      {
+        "origin": "low",
+        "headroomMegabytes": 24,
+        "loadPreferred": true
+      },
+      {
+        "origin": "claimed",
+        "headroomMegabytes": 1000,
+        "claimed": true,
+        "loadPreferred": true
+      },
+      {
+        "origin": "spare",
+        "capabilities": [
+          "graph"
+        ],
+        "headroomMegabytes": 22.5
+      }
+    ],
+    "capability": "graph",
+    "headroomMegabytes": 25,
+    "expected": [
+      "idle",
+      "head",
+      "exact",
+      "unknown"
+    ]
+  },
+  {
+    "id": "utf16 tie order",
+    "ready": [
+      {
+        "origin": ""
+      },
+      {
+        "origin": "𐐷"
+      },
+      {
+        "origin": "z"
+      },
+      {
+        "origin": "🧰"
+      },
+      {
+        "origin": "a"
+      },
+      {
+        "origin": "À"
+      }
+    ],
+    "capability": "go",
+    "headroomMegabytes": 0,
+    "expected": [
+      "a",
+      "z",
+      "À",
+      "𐐷"
+    ]
+  },
+  {
+    "id": "known empty capability excludes unknown retains",
+    "ready": [
+      {
+        "origin": "a",
+        "capabilities": []
+      },
+      {
+        "origin": "b"
+      },
+      {
+        "origin": "c",
+        "capabilities": [
+          "Go"
+        ]
+      },
+      {
+        "origin": "d",
+        "capabilities": [
+          "go"
+        ]
+      }
+    ],
+    "capability": "go",
+    "headroomMegabytes": 9,
+    "expected": [
+      "b",
+      "d"
+    ]
+  },
+  {
+    "id": "same numeric tie digits and stable duplicate names",
+    "ready": [
+      {
+        "origin": "alpha",
+        "headroomMegabytes": 3.5
+      },
+      {
+        "origin": "alpha",
+        "headroomMegabytes": 3.5
+      },
+      {
+        "origin": "beta",
+        "headroomMegabytes": 3.51
+      },
+      {
+        "origin": "negative",
+        "headroomMegabytes": -1.0
+      }
+    ],
+    "capability": "go",
+    "headroomMegabytes": -1,
+    "expected": [
+      "beta",
+      "alpha",
+      "alpha",
+      "negative"
+    ]
+  },
+  {
+    "id": "unknown behaves like zero for sorting only",
+    "ready": [
+      {
+        "origin": "alpha",
+        "headroomMegabytes": -2.0
+      },
+      {
+        "origin": "beta",
+        "headroomMegabytes": 0
+      },
+      {
+        "origin": "gamma"
+      }
+    ],
+    "capability": "go",
+    "headroomMegabytes": -3.0,
+    "expected": [
+      "beta",
+      "gamma",
+      "alpha"
+    ]
+  },
+  {
+    "id": "older observation absent workers",
+    "ready": [],
+    "capability": "",
+    "headroomMegabytes": 0,
+    "expected": []
+  }
+]

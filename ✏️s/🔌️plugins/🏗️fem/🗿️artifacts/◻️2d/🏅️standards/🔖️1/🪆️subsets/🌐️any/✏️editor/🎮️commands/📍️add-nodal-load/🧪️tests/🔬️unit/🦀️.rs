@@ -1,10 +1,9 @@
-use crate::context::{dispatch, dispatch_editor_action, dispatch_refused, fem2d_app, fem2d_empty_app};
+use crate::context::{dispatch, dispatch_refused, fem2d_app, fem2d_empty_app};
 use crate::media_ports::editing_doc;
-use semio_framework_value::DslValue;
 use semio_plugin::{ConfigView, HistoryView, NoConfig};
 use semio_s_artifact_fem_2d_editor::editor::fem2d::Fem2dCommand;
 use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::{
-    add_combination, add_load_case, add_nodal_load::{self, AddNodalLoad}, add_node, patch_combination, set_self_weight,
+    add_area_load, add_combination, add_load_case, add_member_udl, add_nodal_load::{self, AddNodalLoad}, add_node, patch_combination, set_self_weight,
 };
 use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::{FemCombinationTerm, FemDof, FemLoad};
 use semio_s_artifact_fem_2d_mutations::standards::v1::subsets::any::schema::mutations::Fem2dMutation;
@@ -29,7 +28,7 @@ async fn add_load_case_and_combination_emit_ops_2d() {
     let emitted = add_combination::handle(&add_combination::AddCombination { name: "ULS".into(), terms: format!("{dead_id}:1.35") }, &doc, &cfg).expect("lower the typed combination");
     let [Fem2dMutation::CreateCombination(mutation)] = emitted.artifact_mutations.as_slice() else { panic!("one create-combination intent") };
     assert_eq!(mutation.combination.terms, terms);
-    dispatch_editor_action(&mut app, "addCombination", DslValue::from(&serde_json::json!({ "name": "ULS", "terms": format!("{dead_id}:1.35") }))).await;
+    dispatch(&mut app, Fem2dCommand::AddCombination(add_combination::AddCombination { name: "ULS".into(), terms: format!("{dead_id}:1.35") })).await;
     let combination_id = app.snapshot_ref().combinations.last().expect("combination added").id.clone();
     dispatch(&mut app, Fem2dCommand::PatchCombination(patch_combination::PatchCombination {
         id: combination_id, field: format!("{}{dead_id}", patch_combination::TERM_FIELD_PREFIX), value: "1.35".into(),
@@ -42,7 +41,7 @@ async fn add_nodal_load_with_no_existing_case_creates_one_2d() {
     let mut app = fem2d_empty_app();
     dispatch(&mut app, Fem2dCommand::AddNode(add_node::AddNode { x: 0.0, y: 0.0 })).await;
     let node_id = app.snapshot_ref().nodes[0].id.as_str().to_owned();
-    dispatch_editor_action(&mut app, "addNodalLoad", DslValue::from(&serde_json::json!({ "nodeId": node_id, "dof": "Ty", "value": -5000.0 }))).await;
+    dispatch(&mut app, Fem2dCommand::AddNodalLoad(AddNodalLoad { node_id, dof: FemDof::Ty, value: -5000.0, case_id: None })).await;
     let snapshot = app.snapshot_ref();
     assert_eq!(snapshot.load_cases.len(), 1);
     assert!(snapshot.load_cases[0].id.starts_with("case-"));
@@ -55,7 +54,7 @@ async fn add_area_load_targets_named_case_2d() {
     let mut app = fem2d_app();
     dispatch(&mut app, Fem2dCommand::AddLoadCase(add_load_case::AddLoadCase { name: "Snow".into(), self_weight: false })).await;
     let snow_id = app.snapshot_ref().load_cases.last().expect("case added").id.clone();
-    dispatch_editor_action(&mut app, "addAreaLoad", DslValue::from(&serde_json::json!({ "regionId": "r1", "pressure": 5000.0, "caseId": &snow_id }))).await;
+    dispatch(&mut app, Fem2dCommand::AddAreaLoad(add_area_load::AddAreaLoad { region_id: "r1".into(), pressure: 5000.0, case_id: Some(snow_id.clone()) })).await;
     let snapshot = app.snapshot_ref();
     let load_case = snapshot.load_cases.iter().find(|case| case.id == snow_id).expect("the named case");
     assert!(matches!(load_case.loads.last(), Some(FemLoad::Area { region_id, .. }) if region_id == "r1"), "{:?}", load_case.loads);
@@ -66,7 +65,7 @@ async fn set_self_weight_toggles_case_2d() {
     let mut app = fem2d_empty_app();
     with_dead_case(&mut app).await;
     let case_id = app.snapshot_ref().load_cases[0].id.clone();
-    dispatch_editor_action(&mut app, "setSelfWeight", DslValue::from(&serde_json::json!({ "caseId": case_id, "enabled": true }))).await;
+    dispatch(&mut app, Fem2dCommand::SetSelfWeight(set_self_weight::SetSelfWeight { case_id, enabled: true })).await;
     assert!(app.snapshot_ref().load_cases[0].self_weight);
 }
 
@@ -84,7 +83,7 @@ async fn add_nodal_load_action_targets_named_case_2d() {
     let mut app = fem2d_app();
     dispatch(&mut app, Fem2dCommand::AddLoadCase(add_load_case::AddLoadCase { name: "Wind".into(), self_weight: false })).await;
     let wind_id = app.snapshot_ref().load_cases.last().expect("case added").id.clone();
-    dispatch_editor_action(&mut app, "addNodalLoad", DslValue::from(&serde_json::json!({ "nodeId": "n1", "dof": "Ty", "value": -5000.0, "caseId": &wind_id }))).await;
+    dispatch(&mut app, Fem2dCommand::AddNodalLoad(AddNodalLoad { node_id: "n1".into(), dof: FemDof::Ty, value: -5000.0, case_id: Some(wind_id.clone()) })).await;
     let snapshot = app.snapshot_ref();
     let load_case = snapshot.load_cases.iter().find(|case| case.id == wind_id).expect("the named case");
     assert!(matches!(load_case.loads.last(), Some(FemLoad::Nodal { node_id, value, .. }) if node_id == "n1" && *value == -5000.0), "{:?}", load_case.loads);
@@ -94,7 +93,7 @@ async fn add_nodal_load_action_targets_named_case_2d() {
 async fn add_member_udl_action_emits_op_2d() {
     let mut app = fem2d_app();
     let before: usize = app.snapshot_ref().load_cases.iter().map(|case| case.loads.len()).sum();
-    dispatch_editor_action(&mut app, "addMemberUdl", DslValue::from(&serde_json::json!({ "elementId": "e3", "wx": 0.0, "wy": -500.0 }))).await;
+    dispatch(&mut app, Fem2dCommand::AddMemberUdl(add_member_udl::AddMemberUdl { element_id: "e3".into(), wx: 0.0, wy: -500.0, case_id: None })).await;
     let snapshot = app.snapshot_ref();
     let after: usize = snapshot.load_cases.iter().map(|case| case.loads.len()).sum();
     assert_eq!(after, before + 1, "one member load lands in one case");

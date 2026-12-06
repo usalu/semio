@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "a finished phase with a later script report names the report",
+      "log": "[repo] still working after 5 s; last phase started: source.inventory.imports (done)\n[script] {\"owner\":\"repository:build\"}\n[script] build:projects · Inferring projects: 14 of 62 projects\n[script] {\"owner\":\"repository:build\"}\n",
+      "en": "Waiting for the repo graph service ({ms} ms); its latest report: build:projects · Inferring projects: 14 of 62 projects.",
+      "de": "Warte auf den Repo-Graphdienst ({ms} ms); seine letzte Meldung: build:projects · Inferring projects: 14 of 62 projects."
+    },
+    {
+      "name": "a finished phase without a later report says so instead of claiming to be in it",
+      "log": "[repo] still working after 5 s; last phase started: source.inventory.imports (done)\n[script] {\"owner\":\"repository:build\"}\n",
+      "en": "Waiting for the repo graph service ({ms} ms); it finished source.inventory.imports and has reported no phase since.",
+      "de": "Warte auf den Repo-Graphdienst ({ms} ms); er hat source.inventory.imports abgeschlossen und seither keine Phase gemeldet."
+    },
+    {
+      "name": "a report older than the last liveness line is not reported again",
+      "log": "[script] build:projects · Inferring projects: 14 of 62 projects\n[repo] still working after 50 s; last phase started: source.served\n",
+      "en": "Waiting for the repo graph service ({ms} ms); it is in source.served.",
+      "de": "Warte auf den Repo-Graphdienst ({ms} ms); er befindet sich in source.served."
+    }
+  ]
+}

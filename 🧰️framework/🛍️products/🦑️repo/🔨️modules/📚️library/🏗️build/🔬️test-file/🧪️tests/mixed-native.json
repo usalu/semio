@@ -11,5 +11,6 @@
   "modes": [
     "case",
     "go"
-  ]
+  ],
+  "preparationMs": [7200000, null]
 }

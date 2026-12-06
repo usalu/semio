@@ -4,9 +4,8 @@ import {readFileSync} from "node:fs";
 import {readdir,readFile} from "node:fs/promises";
 import {cpus,freemem,loadavg,platform as osPlatform,totalmem} from "node:os";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import {formatHostCapacityV1,hostCapacityErrorV1,readHostCapacityPolicyV1,type HostCapacityPolicyV1,type HostSampleV1} from "../📏️decision/🟦️.ts";
+import {formatHostCapacityV1,hostCapacityErrorV1,type HostCapacityPolicyV1,type HostSampleV1} from "../📏️decision/🟦️.ts";
 import {hostProfileV1} from "../🪞️profile/🟦️.ts";
-import buildPolicy from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
 import {systemDarwinFootprintPortV1,type DarwinFootprintPortV1} from "../🍏️native-footprint/🟦️.ts";
 import {systemWindowsMemoryPortV1,type WindowsMemoryFactsV1,type WindowsMemoryPortV1,type WindowsMemoryUnknownV1} from "../🪟️native-memory/🟦️.ts";
 import {refuseProcessV1} from "../../../📖️texts/🟦️.ts";
@@ -14,7 +13,12 @@ import {isRepoErrorV1,renderRepoErrorV1} from "../../../📦️packages/🟦️t
 
 const totalEnvironment=schema.definitions.Protocol.const.totalEnvironment;
 
+const SAMPLING_POLICY:HostSamplingPolicyV1=Object.freeze(schema.definitions.SamplingPolicy.const);
 const OBSERVERS=schema.definitions.Observers.const,LIMITS=Object.freeze({...schema.definitions.Limits.const}),OPTIONAL_PROBE_MILLISECONDS=LIMITS.optionalProbeMilliseconds,MEGABYTE=1048576,SCALE:Readonly<Record<string,number>>={K:1/1024,M:1,G:1024,T:1048576};
+
+/** 🎚️ The part of the host capacity policy that reduces raw counters to one sample: the pressure thresholds and the compressor reclaim share; every full `HostCapacityPolicyV1` satisfies it, and the schema `SamplingPolicy` is the default.
+ * @see ../🧬️schema/🔣️.json */
+export type HostSamplingPolicyV1=Readonly<{memory:Readonly<{compressedReclaimBasisPoints?:number}>;pressure:HostCapacityPolicyV1["pressure"]}>;
 
 /** 🧮️ Raw platform counters in bytes before the policy turns them into one sample; `null` marks a counter the platform does not offer. `swappedOutBytes` is the cumulative swap traffic (pages swapped out plus pages swapped in: `pswpout` + `pswpin`, `Swapouts` + `Swapins`), so its rate says whether swap is worked, not whether it is occupied. */
 export type HostCountersV1=Readonly<{availableBytes:number|null;compressedBytes:number|null;constrainedBytes:number|null;swapUsedBytes:number|null;swappedOutBytes:number|null;pressureLevel:"normal"|"warn"|"critical"|null;stallPercent:number|null;openFiles:number|null;openFilesMaximum:number|null;attachedImages:number|null;partial?:true}>;
@@ -44,10 +48,10 @@ function darwinImagesV1(info:string|null):number|null{
 }
 
 /** 🐧️ Parses Linux `/proc/meminfo`, `/proc/vmstat`, `/proc/pressure/memory`, the optional cgroup v2 limit files and `/proc/sys/fs/file-nr` (allocated, unused, maximum); a Linux host has no attachable images, because its partitions are directories, so the count stays unknown. */
-export function parseLinuxCountersV1(meminfo:string,vmstat:string,pressure:string|null,cgroupMaximum:string|null,cgroupCurrent:string|null,fileNr:string|null=null):HostCountersV1{
- const kib=(name:string):number|null=>{const match=new RegExp(`^${name}:\\s+(\\d+) kB`,"mu").exec(meminfo);return match?Number(match[1])*1024:null;},total=kib("SwapTotal"),free=kib("SwapFree"),out=/^pswpout (\d+)$/mu.exec(vmstat),back=/^pswpin (\d+)$/mu.exec(vmstat),some=/^some avg10=([\d.]+)/mu.exec(pressure??""),maximum=cgroupMaximum?.trim(),limit=maximum!==undefined&&/^\d+$/u.test(maximum)?Number(maximum):null,current=cgroupCurrent!==null&&/^\d+\s*$/u.test(cgroupCurrent)?Number(cgroupCurrent.trim()):null;
+export function parseLinuxCountersV1(meminfo:string,vmstat:string,pressure:string|null,bounds:CgroupMemoryBoundsV1,fileNr:string|null=null):HostCountersV1{
+ const kib=(name:string):number|null=>{const match=new RegExp(`^${name}:\\s+(\\d+) kB`,"mu").exec(meminfo);return match?Number(match[1])*1024:null;},total=kib("SwapTotal"),free=kib("SwapFree"),out=/^pswpout (\d+)$/mu.exec(vmstat),back=/^pswpin (\d+)$/mu.exec(vmstat),some=/^some avg10=([\d.]+)/mu.exec(pressure??"");
  const available=kib("MemAvailable");
- return Object.freeze({availableBytes:available===null?null:limit!==null&&current!==null?Math.min(available,Math.max(0,limit-current)):available,compressedBytes:null,constrainedBytes:limit,swapUsedBytes:total===null||free===null?null:total-free,swappedOutBytes:out?(Number(out[1])+Number(back?.[1]??0))*LIMITS.defaultPageBytes:null,pressureLevel:null,stallPercent:some?Number(some[1]):null,...linuxFilesV1(fileNr),attachedImages:null});
+ return Object.freeze({availableBytes:available===null?null:Math.min(available,bounds.room??available),compressedBytes:null,constrainedBytes:bounds.limit,swapUsedBytes:total===null||free===null?null:total-free,swappedOutBytes:out?(Number(out[1])+Number(back?.[1]??0))*LIMITS.defaultPageBytes:null,pressureLevel:null,stallPercent:some?Number(some[1]):null,...linuxFilesV1(fileNr),attachedImages:null});
 }
 
 function linuxFilesV1(fileNr:string|null):Pick<HostCountersV1,"openFiles"|"openFilesMaximum">{
@@ -55,25 +59,36 @@ function linuxFilesV1(fileNr:string|null):Pick<HostCountersV1,"openFiles"|"openF
  return row?{openFiles:Math.max(0,Number(row[1])-Number(row[2])),openFilesMaximum:Number(row[3])}:{openFiles:null,openFilesMaximum:null};
 }
 
+function cgroupDirectoriesV1(base:string,path:string):string[]{
+ const parts=path.split("/").filter(Boolean);
+ return Array.from({length:parts.length+1},(_,index)=>[base,...parts.slice(0,parts.length-index)].join("/"));
+}
+
 /** 🧬️ Names the cgroup files that bound this process's memory, innermost cgroup first and the root last: `/proc/self/cgroup` rows `N:memory:/path` (v1, also on hybrid hosts, where the memory controller lives) or `0::/path` (v2) give the path; without membership text only the root files are named. */
 export function cgroupMemoryFilesV1(membership:string|null):readonly Readonly<{maximum:string;current:string}>[]{
  const lines=(membership??"").split("\n"),v2=lines.find(line=>line.startsWith("0::")),v1=lines.find(line=>/^[0-9]+:[^:]*\bmemory\b[^:]*:/u.test(line));
- const chain=(base:string,path:string,maximum:string,current:string)=>{const parts=path.split("/").filter(Boolean);return Array.from({length:parts.length+1},(_,index)=>{const depth=parts.length-index;return{maximum:[base,...parts.slice(0,depth),maximum].join("/"),current:[base,...parts.slice(0,depth),current].join("/")};});};
+ const chain=(base:string,path:string,maximum:string,current:string)=>cgroupDirectoriesV1(base,path).map(dir=>({maximum:dir+"/"+maximum,current:dir+"/"+current}));
  if(v1!==undefined)return chain("/sys/fs/cgroup/memory",v1.split(":").slice(2).join(":"),"memory.limit_in_bytes","memory.usage_in_bytes");
  if(v2!==undefined)return chain("/sys/fs/cgroup",v2.slice(3),"memory.max","memory.current");
  return[{maximum:"/sys/fs/cgroup/memory.max",current:"/sys/fs/cgroup/memory.current"}];
 }
 
-/** 🐘️ Picks, over the chain of cgroup levels, the level that leaves the least memory; an unlimited level (`max`, or a v1 limit of 2^62 and beyond) constrains nothing. */
-export function effectiveCgroupMemoryV1(levels:readonly Readonly<{maximum:string|null;current:string|null}>[]):Readonly<{maximum:string|null;current:string|null}>{
- let best:Readonly<{maximum:string|null;current:string|null}>|undefined,room=Infinity;
+type CgroupMemoryBoundsV1=Readonly<{limit:number|null;room:number|null}>;
+
+/** 🧱️ Takes the smallest hard ceiling and the smallest remaining allowance independently across all cgroup ancestors. */
+export function effectiveCgroupMemoryV1(levels:readonly Readonly<{maximum:string|null;current:string|null}>[]):CgroupMemoryBoundsV1{
+ let limit:bigint|null=null,room:bigint|null=null;
  for(const level of levels){
-  const limit=level.maximum?.trim();if(limit===undefined||!/^[0-9]+$/u.test(limit))continue;
-  const bytes=Number(limit);if(!Number.isFinite(bytes)||bytes>=2**62)continue;
-  const used=level.current!==null&&/^[0-9]+$/u.test(level.current.trim())?Number(level.current.trim()):0;
-  if(bytes-used<room){room=bytes-used;best=level;}
+  const maximum=level.maximum?.trim(),current=level.current?.trim();
+  if(!maximum||!/^[0-9]+$/u.test(maximum))continue;
+  const cap=BigInt(maximum);
+  if(cap>=2n**62n)continue;
+  const usage=current&&/^[0-9]+$/u.test(current)?BigInt(current):cap;
+  const remaining=cap>usage?cap-usage:0n;
+  if(limit===null||cap<limit)limit=cap;
+  if(room===null||remaining<room)room=remaining;
  }
- return best??{maximum:null,current:null};
+ return {limit:limit===null?null:Number(limit),room:room===null?null:Number(room)};
 }
 
 /** 🧠️ Reads `cpu.max` rows (`max 100000` or `200000 100000`) along the cgroup chain and answers the tightest quota in whole cores, or null when no level limits the CPU. */
@@ -89,8 +104,8 @@ export function parseCpuQuotaCoresV1(rows:readonly(string|null)[]):number|null{
 /** 🧱️ Names the cgroup v1 CFS files that bound this process's CPU, innermost cgroup first and the controller root last: the `N:cpu,cpuacct:/path` (or `N:cpu:/path`) row of `/proc/self/cgroup` gives the path under `/sys/fs/cgroup/cpu,cpuacct` (also mounted as `/sys/fs/cgroup/cpu`); no such row names nothing. */
 export function cgroupV1CpuFilesV1(membership:string|null):readonly Readonly<{quota:string;period:string}>[]{
  const row=(membership??"").split("\n").find(line=>/^[0-9]+:[^:]*\bcpu\b[^:]*:/u.test(line));if(row===undefined)return[];
- const controllers=row.split(":")[1]!,mount="/sys/fs/cgroup/"+controllers,parts=row.split(":").slice(2).join(":").split("/").filter(Boolean);
- return Array.from({length:parts.length+1},(_,index)=>{const depth=parts.length-index,base=[mount,...parts.slice(0,depth)].join("/");return{quota:base+"/cpu.cfs_quota_us",period:base+"/cpu.cfs_period_us"};});
+ const controllers=row.split(":")[1]!,path=row.split(":").slice(2).join(":");
+ return cgroupDirectoriesV1("/sys/fs/cgroup/"+controllers,path).map(dir=>({quota:dir+"/cpu.cfs_quota_us",period:dir+"/cpu.cfs_period_us"}));
 }
 
 /** 🗺️ Turns `cpu.cfs_quota_us` and `cpu.cfs_period_us` rows (cgroup v1; a quota of `-1` is unlimited) into the tightest quota in whole cores, or null when no level limits the CPU. */
@@ -103,13 +118,16 @@ export function parseCfsQuotaCoresV1(rows:readonly Readonly<{quota:string|null;p
 export async function readHostCoresV1(probe:HostProbeV1,logical:number):Promise<number>{
  if(probe.platform!=="linux")return logical;
  const membership=await probe.read("/proc/self/cgroup");
- const v2=(membership??"").split("\n").some(line=>line.startsWith("0::")),v1=cgroupV1CpuFilesV1(membership);
- const quota=v2?parseCpuQuotaCoresV1(await Promise.all(cgroupMemoryFilesV1(membership).map(row=>probe.read(row.maximum.replace(/memory\.max$/u,"cpu.max"))))):v1.length?parseCfsQuotaCoresV1(await Promise.all(v1.map(async row=>({quota:await probe.read(row.quota),period:await probe.read(row.period)})))):null;
+ const v1=cgroupV1CpuFilesV1(membership);
+ const v2=(membership??"").split("\n").find(line=>line.startsWith("0::"));
+ const quota=v1.length
+  ?parseCfsQuotaCoresV1(await Promise.all(v1.map(async row=>({quota:await probe.read(row.quota),period:await probe.read(row.period)}))))
+  :v2===undefined?null:parseCpuQuotaCoresV1(await Promise.all(cgroupDirectoriesV1("/sys/fs/cgroup",v2.slice(3)).map(dir=>probe.read(dir+"/cpu.max"))));
  return quota===null?logical:Math.min(logical,quota);
 }
 
 /** 🔭️ Turns raw counters, host facts and the previous record into one sample; the rate of swap-out needs the earlier cumulative counter. The available memory is the reclaimable memory: what the kernel hands out without swapping (`availableBytes`: free, speculative, inactive, file-backed and purgeable pages) plus `memory.compressedReclaimBasisPoints` of the physical pages the compressor occupies, which the kernel can evict to swap, counted only while the pressure is normal; neither the uncompressed size the compressor stores nor the swap in use is added, both are out of memory already, so nothing is counted twice. */
-export function reduceHostSampleV1(policy:HostCapacityPolicyV1,facts:Readonly<{platform:HostSampleV1["platform"];cores:number;totalMegabytes:number;physicalMegabytes?:number;atMs:number;load:number|null}>,counters:HostCountersV1,previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>):HostSampleV1{
+export function reduceHostSampleV1(policy:HostSamplingPolicyV1,facts:Readonly<{platform:HostSampleV1["platform"];cores:number;totalMegabytes:number;physicalMegabytes?:number;atMs:number;load:number|null}>,counters:HostCountersV1,previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>):HostSampleV1{
  const megabytes=(bytes:number|null)=>bytes===null?null:Math.floor(bytes/MEGABYTE),constrained=megabytes(counters.constrainedBytes),total=constrained===null?facts.totalMegabytes:Math.min(facts.totalMegabytes,constrained);
  const physical=facts.physicalMegabytes??facts.totalMegabytes,pressureTotal=constrained===null?physical:Math.min(physical,constrained);
  const share=(megabytes(counters.availableBytes)??pressureTotal)*10000/pressureTotal,fromAvailable=share<policy.pressure.availableCriticalBasisPoints?"critical" as const:share<policy.pressure.availableWarnBasisPoints?"warn" as const:"normal" as const;
@@ -158,7 +176,7 @@ export async function readHostCountersV1(probe:HostProbeV1):Promise<HostCounters
   const[vmStat,swap,level,files,images]=await Promise.all([probe.run("vm_stat",[],probe.signal),probe.run("sysctl",["-n","vm.swapusage"],probe.signal),probe.run("sysctl",["-n","kern.memorystatus_vm_pressure_level"],probe.signal),optional("sysctl",["kern.num_files","kern.maxfiles"]),optional("/usr/bin/hdiutil",["info"])]);
   return parseDarwinCountersV1(vmStat,swap,level,files??"",images);
  }
- if(probe.platform==="linux"){const[meminfo,vmstat,pressure,fileNr,membership]=await Promise.all(["/proc/meminfo","/proc/vmstat","/proc/pressure/memory","/proc/sys/fs/file-nr","/proc/self/cgroup"].map(path=>probe.read(path)));if(meminfo==null||vmstat==null)throw hostCapacityErrorV1("countersUnavailable");const limit=effectiveCgroupMemoryV1(await Promise.all(cgroupMemoryFilesV1(membership??null).map(async row=>({maximum:await probe.read(row.maximum),current:await probe.read(row.current)}))));return parseLinuxCountersV1(meminfo,vmstat,pressure??null,limit.maximum,limit.current,fileNr??null);}
+ if(probe.platform==="linux"){const[meminfo,vmstat,pressure,fileNr,membership]=await Promise.all(["/proc/meminfo","/proc/vmstat","/proc/pressure/memory","/proc/sys/fs/file-nr","/proc/self/cgroup"].map(path=>probe.read(path)));if(meminfo==null||vmstat==null)throw hostCapacityErrorV1("countersUnavailable");const limit=effectiveCgroupMemoryV1(await Promise.all(cgroupMemoryFilesV1(membership??null).map(async row=>({maximum:await probe.read(row.maximum),current:await probe.read(row.current)}))));return parseLinuxCountersV1(meminfo,vmstat,pressure??null,limit,fileNr??null);}
  let failure:(language:"en"|"de")=>string=()=>"the platform probe is unavailable";
  if(probe.platform==="win32"){
   const facts=(probe.windows??systemWindowsMemoryPortV1()).memory();
@@ -170,16 +188,20 @@ export async function readHostCountersV1(probe:HostProbeV1):Promise<HostCounters
 }
 
 /** 🔌️ The ports of the one synchronous reader of the memory a host can still give out; every one defaults to the running machine. */
-export type HostAvailablePortsV1=Readonly<{platform?:NodeJS.Platform;read?:(path:string)=>string;run?:()=>string;pressure?:()=>string;policy?:HostCapacityPolicyV1;free?:()=>number;total?:()=>number;environment?:Readonly<Record<string,string|undefined>>;now?:()=>number;notify?:(line:string)=>void}>;
+export type HostAvailablePortsV1=Readonly<{platform?:NodeJS.Platform;read?:(path:string)=>string;run?:()=>string;pressure?:()=>string;policy?:HostSamplingPolicyV1;free?:()=>number;total?:()=>number;environment?:Readonly<Record<string,string|undefined>>;now?:()=>number;notify?:(line:string)=>void}>;
 
-/** 🌡️ Makes the one reader of the memory this host can still give out in bytes, the single answer every build-system memory decision starts from (the capacity gate samples the same counters with `readHostCountersV1`): macOS parses `vm_stat` and reduces it with the very function of the capacity gate and the warden (`reduceHostSampleV1`: free pages plus the larger of the inactive and speculative pages and the file-backed and purgeable pages, plus the policy share of the compressor's physical pages while the pressure is normal: `os.freemem()` counts the free pages alone, 100 to 300 MB on a healthy 16 GB Mac that has 7 GB to give), Linux `MemAvailable` of `/proc/meminfo`, Windows the operating system's available physical memory (`os.freemem()` there), any other platform the same; a simulated host (`SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES`) never has more available than its total; an answer is reused for `Limits.availableAgeMilliseconds` and a source that cannot be read answers undefined (said once in every language), never a wrong number.
+/** 🌡️ Makes the one reader of the memory this host can still give out in bytes, the single answer every build-system memory decision starts from (the capacity gate samples the same counters with `readHostCountersV1`): macOS parses `vm_stat` and reduces it with the very function of the capacity gate and the warden (`reduceHostSampleV1`: free pages plus the larger of the inactive and speculative pages and the file-backed and purgeable pages, plus the policy share of the compressor's physical pages while the pressure is normal: `os.freemem()` counts the free pages alone, 100 to 300 MB on a healthy 16 GB Mac that has 7 GB to give), Linux `MemAvailable` of `/proc/meminfo` bounded by the remaining allowance of every finite memory cgroup, Windows the operating system's available physical memory (`os.freemem()` there), any other platform the same; a simulated host (`SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES`) never has more available than its total; an answer is reused for `Limits.availableAgeMilliseconds` and a source that cannot be read answers undefined (said once in every language), never a wrong number.
  * @see ../🧬️schema/🔣️.json */
 export function createHostAvailableBytesV1(ports:HostAvailablePortsV1={}):()=>number|undefined{
  const platform=ports.platform??osPlatform(),read=ports.read??((path:string)=>readFileSync(path,"utf8")),free=ports.free??freemem,total=ports.total??totalmem,environment=ports.environment??process.env,now=ports.now??(()=>performance.now());
  const run=ports.run??((()=>{const result=spawnSync("vm_stat",[],{encoding:"utf8",timeout:LIMITS.availableCommandMilliseconds});if(result.error!==undefined||result.status!==0)throw result.error??Error("vm_stat exited with "+result.status);return result.stdout;}));
- const policy=ports.policy??readHostCapacityPolicyV1(buildPolicy.hostCapacity),level=ports.pressure??((()=>{const result=spawnSync("sysctl",["-n","kern.memorystatus_vm_pressure_level"],{encoding:"utf8",timeout:LIMITS.availableCommandMilliseconds});return result.error===undefined&&result.status===0?result.stdout:"";}));
+ const policy=ports.policy??SAMPLING_POLICY,level=ports.pressure??((()=>{const result=spawnSync("sysctl",["-n","kern.memorystatus_vm_pressure_level"],{encoding:"utf8",timeout:LIMITS.availableCommandMilliseconds});return result.error===undefined&&result.status===0?result.stdout:"";}));
  const source=():number|undefined=>{
-  if(platform==="linux")return parseLinuxCountersV1(read("/proc/meminfo"),"",null,null,null).availableBytes??undefined;
+  if(platform==="linux"){
+   const optional=(path:string)=>{try{return read(path)??null;}catch{return null;}};
+   const bounds=effectiveCgroupMemoryV1(cgroupMemoryFilesV1(optional("/proc/self/cgroup")).map(row=>({maximum:optional(row.maximum),current:optional(row.current)})));
+   return parseLinuxCountersV1(read("/proc/meminfo"),"",null,bounds).availableBytes??undefined;
+  }
   if(platform==="darwin"){const text=run();if(!/^Pages free:/mu.test(text))throw Error("vm_stat names no free pages");const counters=parseDarwinCountersV1(text,"",level()),size=Math.floor(total()/MEGABYTE);return reduceHostSampleV1(policy,{platform:"darwin",cores:1,totalMegabytes:size,atMs:0,load:null},counters).availableMegabytes*MEGABYTE;}
   const bytes=free();return Number.isFinite(bytes)&&bytes>=0?bytes:undefined;
  };
@@ -347,4 +369,15 @@ export async function observeTreeMegabytesV1(pid:number,run:HostCommandRunnerV1=
  if(!bytes.size){fallback(failure);return treeMegabytesV1(rows,pid,scope);}
  const resident=new Map(rows.map(row=>[row.pid,row.rssKilobytes*1024] as const));
  return Math.floor(members.reduce((total,member)=>total+(bytes.get(member)??resident.get(member)??0),0)/MEGABYTE);
+}
+
+type ObserveTailV1=Parameters<typeof observeTreeMegabytesV1> extends readonly [number,...infer Rest]?Rest:never;
+
+/** 🫧️ Observes what the descendants of one pid hold, not the pid itself: the footprint of its whole tree less the footprint of the process alone, never below zero, and null once the pid is gone. A resident daemon (the replica supervisor) that takes a grant for one unit of work answers with this, so the grant is charged what that work holds while it runs and nothing while the daemon waits or idles, instead of being charged its static reservation with nothing observed (`n/a`).
+ * @see ../🧪️tests/👁️descendants/🟦️.ts */
+export async function observeDescendantsMegabytesV1(pid:number,...ports:ObserveTailV1):Promise<number|null>{
+ const whole=await observeTreeMegabytesV1(pid,...ports);if(whole===null)return null;
+ const alone=[...ports] as unknown[];alone[6]={attached:[],excluded:new Set<number>(),alone:true};
+ const own=await observeTreeMegabytesV1(pid,...alone as ObserveTailV1);
+ return Math.max(0,whole-(own??0));
 }

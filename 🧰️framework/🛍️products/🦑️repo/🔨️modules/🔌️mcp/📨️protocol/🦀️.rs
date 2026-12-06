@@ -397,13 +397,13 @@ impl Content {
         Content { kind: "text".to_string(), text: text.to_string(), data: String::new(), mime_type: String::new(), uri: String::new() }
     }
 
-    pub(super) fn json(&self) -> J {
+    pub(super) fn into_json(self) -> J {
         J::object(vec![
-            ("type", Some(J::Str(self.kind.clone()))),
-            ("text", (!self.text.is_empty()).then(|| J::Str(self.text.clone()))),
-            ("data", (!self.data.is_empty()).then(|| J::Str(self.data.clone()))),
-            ("mimeType", (!self.mime_type.is_empty()).then(|| J::Str(self.mime_type.clone()))),
-            ("uri", (!self.uri.is_empty()).then(|| J::Str(self.uri.clone()))),
+            ("type", Some(J::Str(self.kind))),
+            ("text", (!self.text.is_empty()).then_some(J::Str(self.text))),
+            ("data", (!self.data.is_empty()).then_some(J::Str(self.data))),
+            ("mimeType", (!self.mime_type.is_empty()).then_some(J::Str(self.mime_type))),
+            ("uri", (!self.uri.is_empty()).then_some(J::Str(self.uri))),
         ])
     }
 }
@@ -418,20 +418,20 @@ pub struct CallToolResult {
 }
 
 impl CallToolResult {
-    fn wire_structured_content(&self) -> Option<String> {
-        let raw = self.structured_content.as_deref()?.trim();
-        match raw.as_bytes().first()? {
-            b'{' => Some(raw.to_string()),
-            _ if raw == "null" => None,
-            _ if self.output_schema_declared => Some(format!("{{\"result\":{raw}}}")),
-            _ => None,
-        }
-    }
-
-    pub(super) fn json(&self) -> J {
+    pub(super) fn into_json(self) -> J {
+        let structured = self.structured_content.and_then(|source| {
+            let raw = source.trim();
+            match raw.as_bytes().first()? {
+                b'{' if raw.len() == source.len() => Some(source),
+                b'{' => Some(raw.to_owned()),
+                _ if raw == "null" => None,
+                _ if self.output_schema_declared => Some(format!("{{\"result\":{raw}}}")),
+                _ => None,
+            }
+        });
         J::object(vec![
-            ("content", Some(J::Arr(self.content.iter().map(Content::json).collect()))),
-            ("structuredContent", self.wire_structured_content().map(J::Raw)),
+            ("content", Some(J::Arr(self.content.into_iter().map(Content::into_json).collect()))),
+            ("structuredContent", structured.map(J::Raw)),
             ("isError", self.is_error.then_some(J::Bool(true))),
         ])
     }
@@ -447,12 +447,13 @@ pub struct ResourceContent {
 }
 
 impl ResourceContent {
-    pub(super) fn json(&self) -> J {
+    pub(super) fn into_json(self) -> J {
+        let binary = !self.blob.is_empty();
         J::object(vec![
-            ("uri", Some(J::Str(self.uri.clone()))),
-            ("mimeType", (!self.mime_type.is_empty()).then(|| J::Str(self.mime_type.clone()))),
-            ("text", self.blob.is_empty().then(|| J::Str(self.text.clone()))),
-            ("blob", (!self.blob.is_empty()).then(|| J::Str(self.blob.clone()))),
+            ("uri", Some(J::Str(self.uri))),
+            ("mimeType", (!self.mime_type.is_empty()).then_some(J::Str(self.mime_type))),
+            ("text", (!binary).then_some(J::Str(self.text))),
+            ("blob", binary.then_some(J::Str(self.blob))),
         ])
     }
 }
@@ -465,12 +466,12 @@ pub struct GetPromptResult {
 }
 
 impl GetPromptResult {
-    pub(super) fn json(&self) -> J {
+    pub(super) fn into_json(self) -> J {
         J::object(vec![
-            ("description", (!self.description.is_empty()).then(|| J::Str(self.description.clone()))),
+            ("description", (!self.description.is_empty()).then_some(J::Str(self.description))),
             (
                 "messages",
-                Some(J::Arr(self.messages.iter().map(|(role, content)| J::Obj(vec![("role".to_string(), J::Str(role.clone())), ("content".to_string(), content.json())])).collect())),
+                Some(J::Arr(self.messages.into_iter().map(|(role, content)| J::Obj(vec![("role".to_string(), J::Str(role)), ("content".to_string(), content.into_json())])).collect())),
             ),
         ])
     }

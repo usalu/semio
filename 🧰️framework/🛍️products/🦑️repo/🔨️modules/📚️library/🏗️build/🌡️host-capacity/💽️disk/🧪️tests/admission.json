@@ -1,0 +1,404 @@
+{
+  "state": {
+    "version": 1,
+    "atMs": 40000,
+    "pid": 1,
+    "mode": "enforce",
+    "enabled": true,
+    "platform": "darwin",
+    "source": "default",
+    "level": "hard",
+    "gc": {
+      "state": "idle"
+    },
+    "counters": {
+      "started": 0,
+      "escalated": 0,
+      "cancelled": 0,
+      "failed": 0,
+      "futile": 0
+    }
+  },
+  "freshness": [
+    {
+      "name": "absent",
+      "state": null,
+      "now": 40000,
+      "fresh": false
+    },
+    {
+      "name": "invalid",
+      "state": {
+        "version": 1,
+        "atMs": 40000,
+        "pid": 1,
+        "mode": "enforce",
+        "enabled": true,
+        "platform": "darwin",
+        "source": "default",
+        "level": "hard",
+        "gc": {
+          "state": "idle"
+        },
+        "counters": {
+          "started": 0,
+          "escalated": 0,
+          "cancelled": 0,
+          "failed": 0,
+          "futile": 0
+        },
+        "unexpected": true
+      },
+      "now": 40000,
+      "fresh": false
+    },
+    {
+      "name": "stale",
+      "state": {
+        "version": 1,
+        "atMs": 40000,
+        "pid": 1,
+        "mode": "enforce",
+        "enabled": true,
+        "platform": "darwin",
+        "source": "default",
+        "level": "hard",
+        "gc": {
+          "state": "idle"
+        },
+        "counters": {
+          "started": 0,
+          "escalated": 0,
+          "cancelled": 0,
+          "failed": 0,
+          "futile": 0
+        }
+      },
+      "now": 70001,
+      "fresh": false
+    },
+    {
+      "name": "boundary",
+      "state": {
+        "version": 1,
+        "atMs": 40000,
+        "pid": 1,
+        "mode": "enforce",
+        "enabled": true,
+        "platform": "darwin",
+        "source": "default",
+        "level": "hard",
+        "gc": {
+          "state": "idle"
+        },
+        "counters": {
+          "started": 0,
+          "escalated": 0,
+          "cancelled": 0,
+          "failed": 0,
+          "futile": 0
+        }
+      },
+      "now": 70000,
+      "fresh": true
+    },
+    {
+      "name": "future",
+      "state": {
+        "version": 1,
+        "atMs": 40000,
+        "pid": 1,
+        "mode": "enforce",
+        "enabled": true,
+        "platform": "darwin",
+        "source": "default",
+        "level": "hard",
+        "gc": {
+          "state": "idle"
+        },
+        "counters": {
+          "started": 0,
+          "escalated": 0,
+          "cancelled": 0,
+          "failed": 0,
+          "futile": 0
+        }
+      },
+      "now": 1,
+      "fresh": true
+    },
+    {
+      "name": "disabled",
+      "state": {
+        "version": 1,
+        "atMs": 40000,
+        "pid": 1,
+        "mode": "enforce",
+        "enabled": false,
+        "platform": "darwin",
+        "source": "default",
+        "level": "hard",
+        "gc": {
+          "state": "idle"
+        },
+        "counters": {
+          "started": 0,
+          "escalated": 0,
+          "cancelled": 0,
+          "failed": 0,
+          "futile": 0
+        }
+      },
+      "now": 40000,
+      "fresh": true
+    },
+    {
+      "name": "observe",
+      "state": {
+        "version": 1,
+        "atMs": 40000,
+        "pid": 1,
+        "mode": "observe",
+        "enabled": true,
+        "platform": "darwin",
+        "source": "default",
+        "level": "hard",
+        "gc": {
+          "state": "idle"
+        },
+        "counters": {
+          "started": 0,
+          "escalated": 0,
+          "cancelled": 0,
+          "failed": 0,
+          "futile": 0
+        }
+      },
+      "now": 40000,
+      "fresh": true
+    }
+  ],
+  "selection": [
+    {
+      "program": "repo",
+      "hasStore": true,
+      "result": "proceed"
+    },
+    {
+      "program": "C:\\bin\\repo.CmD",
+      "hasStore": true,
+      "result": "proceed"
+    },
+    {
+      "program": "/bin/Repo.exe",
+      "hasStore": true,
+      "result": "wait"
+    },
+    {
+      "program": "node",
+      "hasStore": false,
+      "result": "proceed"
+    },
+    {
+      "program": "node",
+      "hasStore": true,
+      "result": "wait"
+    }
+  ],
+  "wait": [
+    {
+      "name": "at-floor",
+      "host": [
+        100
+      ],
+      "expected": "clear",
+      "notices": []
+    },
+    {
+      "name": "unknown-host",
+      "host": [
+        null
+      ],
+      "expected": "clear",
+      "notices": []
+    },
+    {
+      "name": "recovers",
+      "host": [
+        99,
+        100
+      ],
+      "expected": "waited",
+      "notices": [
+        "pending",
+        "done"
+      ]
+    },
+    {
+      "name": "image-recovers",
+      "host": [
+        100,
+        100
+      ],
+      "image": [
+        99,
+        100
+      ],
+      "expected": "waited",
+      "notices": [
+        "image-pending",
+        "done"
+      ]
+    },
+    {
+      "name": "gone",
+      "host": [
+        99,
+        99
+      ],
+      "mode": "gone-after-start",
+      "expected": "no-controller",
+      "notices": [
+        "pending"
+      ]
+    },
+    {
+      "name": "observe",
+      "host": [
+        99,
+        100
+      ],
+      "mode": "observe",
+      "expected": "waited",
+      "notices": [
+        "observing",
+        "done"
+      ]
+    },
+    {
+      "name": "disabled",
+      "host": [
+        99,
+        100
+      ],
+      "mode": "disabled",
+      "expected": "waited",
+      "notices": [
+        "observing",
+        "done"
+      ]
+    },
+    {
+      "name": "cools",
+      "host": [
+        99,
+        100
+      ],
+      "mode": "cooling",
+      "expected": "waited",
+      "notices": [
+        "cooling",
+        "done"
+      ]
+    },
+    {
+      "name": "starts",
+      "host": [
+        99,
+        100
+      ],
+      "mode": "running",
+      "expected": "waited",
+      "notices": [
+        "starting",
+        "done"
+      ]
+    },
+    {
+      "name": "aborted",
+      "host": [
+        99,
+        99
+      ],
+      "mode": "aborted-after-start",
+      "expected": "cancelled",
+      "notices": [
+        "pending"
+      ]
+    },
+    {
+      "name": "deadline",
+      "host": [
+        99,
+        99
+      ],
+      "mode": "deadline-after-start",
+      "expected": "gave-up",
+      "notices": [
+        "pending",
+        "timeout"
+      ]
+    }
+  ],
+  "marks": [
+    {
+      "platform": "darwin",
+      "total": 536870912000,
+      "expected": 16106127360
+    },
+    {
+      "platform": "linux",
+      "total": 10737418240,
+      "expected": 536870912
+    },
+    {
+      "platform": "win32",
+      "total": 1073741824,
+      "expected": 268435456
+    },
+    {
+      "platform": "darwin",
+      "total": 107374182400,
+      "override": {
+        "hard": {
+          "percent": 3
+        }
+      },
+      "expected": 3221225472
+    },
+    {
+      "platform": "darwin",
+      "total": 107374182400,
+      "override": {
+        "hard": {
+          "percent": 99,
+          "bytes": 17179869184
+        },
+        "soft": {
+          "percent": 1,
+          "bytes": 268435456
+        }
+      },
+      "expected": 6442450944
+    },
+    {
+      "platform": "darwin",
+      "image": true,
+      "total": 10737418240,
+      "expected": 536870912
+    },
+    {
+      "platform": "darwin",
+      "image": true,
+      "total": 107374182400,
+      "override": {
+        "images": {
+          "hard": {
+            "percent": 2
+          }
+        }
+      },
+      "expected": 2147483648
+    }
+  ]
+}

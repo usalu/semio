@@ -76,7 +76,7 @@ pub fn check_parameter_label(parameter: &CheckParameter, locale: Locale) -> Stri
     format!("{}{clause} [{badge}]", parameter.symbol)
 }
 
-/// 🏳️ The inspector section "Check parameters" of the selected check; `None` when it cites no parameter. A parameter row shows its id, value and annex; with a factor override in the document the row activates `setSelectedCheckIndex` for the governing check of that override row, which selects the override in the outliner, the properties and the viewport.
+/// 🏳️ The inspector section "Check parameters" of the selected check; `None` when it cites no parameter. A parameter row shows its id, value and annex; with a factor override in the document the row activates `setSelectedCheckId` for the governing check of that override row, which selects the override in the outliner, the properties and the viewport.
 pub fn check_parameters_section(report: &CheckReport, index: usize, root: &DslValue, locale: Locale, controller_id: &'static str) -> UiAssemblyResult<Option<BuiltNode>> {
     let Some(check) = report.checks.get(index) else { return Ok(None) };
     let parameters = check_parameters(check, root, locale);
@@ -91,8 +91,8 @@ pub fn check_parameters_section(report: &CheckReport, index: usize, root: &DslVa
         let label = norm_ui_label(check_parameter_label(parameter, locale))?;
         let row = match target {
             Some(target) => {
-                let args = action_args_map(vec![("index", UiValue::Number(target as f64))])?;
-                tree_item_with_action(id, label, Some(format!("{description} → {}", parameter.override_row.as_deref().unwrap_or_default())), norm_action(controller_id, "setSelectedCheckIndex", Some(args))?)?
+                let args = action_args_map(vec![("id", ui_value_text(&report.checks[target].id)?)])?;
+                tree_item_with_action(id, label, Some(format!("{description} → {}", parameter.override_row.as_deref().unwrap_or_default())), norm_action(controller_id, "setSelectedCheckId", Some(args))?)?
             }
             None => tree_item_desc(id, label, Some(description))?,
         };

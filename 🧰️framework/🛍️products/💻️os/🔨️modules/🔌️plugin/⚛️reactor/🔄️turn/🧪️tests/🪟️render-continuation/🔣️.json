@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "pending": "blueprint",
+      "copyReady": false,
+      "dirty": [
+        "artifact",
+        "preview"
+      ],
+      "expected": [],
+      "deferred": [
+        "artifact",
+        "preview"
+      ]
+    },
+    {
+      "pending": "blueprint",
+      "copyReady": true,
+      "dirty": [
+        "blueprint",
+        "artifact",
+        "preview"
+      ],
+      "expected": [
+        "blueprint"
+      ],
+      "deferred": [
+        "blueprint",
+        "artifact",
+        "preview"
+      ]
+    }
+  ]
+}

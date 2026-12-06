@@ -459,3 +459,26 @@ fn retained_owner_demand_distinguishes_structural_work_from_exact_string_allocat
     assert!(close_to_empty(structural) < PROCESS3D_MAXIMUM_DOMAIN_BYTES);
 }
 
+
+/// 📏️ The host admits only what the store opens: its document maximum is the store's retained-snapshot bound (half its member envelope maximum, history keeps the rest), a
+/// timeline grows to the last step that fits and the next step is refused, never admitted and left for the store to refuse.
+#[test]
+fn document_maximum_is_the_store_retained_snapshot_maximum_and_refuses_the_step_beyond_it() {
+    use super::envelope::{process3d_document_bytes, PROCESS3D_DOCUMENT_MAXIMUM_BYTES, PROCESS3D_DOCUMENT_TEXT_BYTES};
+    use semio_s_artifact_process_process3d_model::snapshot::{Pose, ProcessMeasure};
+    assert_eq!(PROCESS3D_DOCUMENT_MAXIMUM_BYTES, store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_RETAINED_SNAPSHOT_MAXIMUM_BYTES);
+    assert_eq!(PROCESS3D_DOCUMENT_MAXIMUM_BYTES * 2, store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES);
+    let label = "x".repeat(PROCESS3D_DOCUMENT_TEXT_BYTES);
+    let mut document = semio_s_artifact_process_process3d_model::standards::v1::subsets::any::io::text::snapshot::default_document();
+    let mut admitted = process3d_document_bytes(&document).expect("the default document is admitted");
+    let mut count = 0usize;
+    let refusal = loop {
+        document.step_payloads.push(ProcessStep { id: format!("s{count:05}"), label: label.clone(), enabled: false, origin: None, measure: ProcessMeasure::Drill { radius: 0.125, depth: 0.5, pose: Pose::default() } });
+        match process3d_document_bytes(&document) {
+            Ok(bytes) => { admitted = bytes; count += 1; }
+            Err(error) => break error,
+        }
+    };
+    assert!(admitted <= PROCESS3D_DOCUMENT_MAXIMUM_BYTES && count > 0);
+    assert!(matches!(refusal.kind, semio_framework_value::ValueRefusalKind::OwnershipLimit));
+}

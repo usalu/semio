@@ -20,6 +20,26 @@
       "kind": "hub",
       "line": "[dev-local-hub] ready at http://evil.example:8787; admin capability in /private",
       "url": null
+    },
+    {
+      "kind": "gis2d",
+      "line": "[dev] serving gis2d for agent example at http://0.0.0.0:6040",
+      "url": "http://127.0.0.1:6040/"
+    },
+    {
+      "kind": "gis2d",
+      "line": "[dev] serving s for agent example at http://127.0.0.1:6070",
+      "url": null
+    },
+    {
+      "kind": "gis2d",
+      "line": "[dev] gis2d already served at http://127.0.0.1:6040",
+      "url": null
+    },
+    {
+      "kind": "gis2d",
+      "line": "[dev] serving gis2d for agent example at http://elsewhere.test:6040",
+      "url": null
     }
   ],
   "offered": [
@@ -93,6 +113,103 @@
         "reservedMegabytes": "4096"
       },
       "valid": false
+    }
+  ],
+  "privatePackages": "stdio,gis",
+  "privateLinks": [
+    {
+      "fault": "none",
+      "valid": true
+    },
+    {
+      "fault": "origin",
+      "valid": false
+    },
+    {
+      "fault": "digest",
+      "valid": false
+    },
+    {
+      "fault": "run",
+      "valid": false
+    },
+    {
+      "fault": "secret",
+      "valid": false
+    },
+    {
+      "fault": "profileType",
+      "valid": false
+    },
+    {
+      "fault": "profileLength",
+      "valid": false
+    }
+  ],
+  "standaloneCut": [
+    {
+      "args": [
+        "--standalone-gis2d"
+      ],
+      "sourceCut": "--source-cut"
+    },
+    {
+      "args": [
+        "--standalone-gis2d=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      ],
+      "sourceCut": "--source-cut=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "args": [
+        "--standalone-gis2d=gis"
+      ],
+      "sourceCut": null
+    },
+    {
+      "args": [
+        "--standalone-gis2d=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "--retained-hub"
+      ],
+      "sourceCut": null
+    },
+    {
+      "args": [
+        "--retained-hub"
+      ],
+      "sourceCut": null
+    }
+  ],
+  "retainedHubCut": [
+    {
+      "args": [
+        "--retained-hub"
+      ],
+      "sourceCut": "--source-cut"
+    },
+    {
+      "args": [
+        "--retained-hub=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      ],
+      "sourceCut": "--source-cut=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "args": [
+        "--retained-hub=gis"
+      ],
+      "sourceCut": null
+    },
+    {
+      "args": [
+        "--retained-hub=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "--standalone-gis2d"
+      ],
+      "sourceCut": null
+    },
+    {
+      "args": [
+        "--standalone-gis2d"
+      ],
+      "sourceCut": null
     }
   ]
 }

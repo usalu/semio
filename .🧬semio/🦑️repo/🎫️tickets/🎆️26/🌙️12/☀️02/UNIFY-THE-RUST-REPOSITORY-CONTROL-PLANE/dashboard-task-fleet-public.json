@@ -1,0 +1,14 @@
+{
+  "tool": "tracked-probe",
+  "origin": "g1-private",
+  "secondOrigin": "g2-private",
+  "arguments": ["two words", "--literal=Größe", ""],
+  "started": "PRIVATE-WORK-STARTED",
+  "completed": "PRIVATE-WORK-COMPLETED",
+  "exit": 130,
+  "deadlineSeconds": 16,
+  "locales": {
+    "en": {"newTask": "New task", "commands": "commands", "matched": "1 of", "start": "[ Start ]", "ready": "1/2 ready", "updated": "2/2 ready", "running": "running", "exited": "exited", "stop": "Ctrl+B c stop"},
+    "de": {"newTask": "Neue Aufgabe", "commands": "Befehle", "matched": "1 von", "start": "[ Starten ]", "ready": "1/2 bereit", "updated": "2/2 bereit", "running": "läuft", "exited": "beendet", "stop": "Ctrl+B c anhalten"}
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "authorizedHealth": {"unauthorized":503,"authorized":200,"healthPath":"/healthz"},
+  "cases": [
+    {"server": "first", "instance": "main", "refused": true},
+    {"server": "second", "instance": "main", "refused": false},
+    {"server": "first", "instance": "other", "refused": false}
+  ]
+}

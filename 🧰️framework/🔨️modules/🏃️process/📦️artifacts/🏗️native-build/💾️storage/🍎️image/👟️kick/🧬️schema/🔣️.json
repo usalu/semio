@@ -9,6 +9,7 @@
         "settleStablePolls": 3,
         "maximumSettleMilliseconds": 20000,
         "minimumIntervalMilliseconds": 60000,
+        "ineffectiveBackoffMilliseconds": 3600000,
         "commandMilliseconds": 60000,
         "scratchPrefix": "semio-kick-",
         "canaryFile": ".semio-canary",

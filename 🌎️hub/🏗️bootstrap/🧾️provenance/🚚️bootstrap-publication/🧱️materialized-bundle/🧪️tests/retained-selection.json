@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "package",
+      "accepted": false
+    },
+    {
+      "mutation": "emitter-test",
+      "accepted": false
+    },
+    {
+      "mutation": "emitter-args",
+      "accepted": false
+    },
+    {
+      "mutation": "missing-packet",
+      "accepted": false
+    }
+  ]
+}

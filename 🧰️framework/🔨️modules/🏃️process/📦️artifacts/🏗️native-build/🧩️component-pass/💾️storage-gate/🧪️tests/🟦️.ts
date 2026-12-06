@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
+import { createScriptProcessEnvelope, createIssuedResourceControlV1, withScriptProcessEnvelope, withIssuedResourceOperationV1 } from "../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import { Database } from "bun:sqlite";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { spawnSync } from "node:child_process";
@@ -18,6 +19,91 @@ const oracle = fileURLToPath(new URL("./🐍️oracle/🐍️.py", import.meta.u
 const python = (cases: unknown): unknown[] => { const result = spawnSync(testPythonV1() ?? "python3", ["-I", oracle], { input: JSON.stringify(cases), encoding: "utf8", maxBuffer: 1 << 26 }); expect(result.status, result.stderr).toBe(0); return JSON.parse(result.stdout); };
 const GiB = 1024 ** 3, MiB = 1024 ** 2;
 const scratch = (): string => mkdtempSync(join(tmpdir(), "o26-"));
+
+test("runtime reserve identifies only the exclusively limiting compiler lane",async()=>{
+ const rows=await Bun.file(new URL("./🧫️fixtures/runtime-lane.json",import.meta.url)).json() as {name:string;lane:string;home:string;host:number;need:number;mounts:{device:string;available:number}[];stage:boolean;effects?:boolean;device:string|null}[];
+ const {runtimeLaneShortfallDeviceV1}=await import("../🟦️.ts"),db=new Database(":memory:");
+ try{const valid=new Ajv().compile(schema.definitions.RuntimeLaneShortfall);db.run("CREATE TABLE mount(device TEXT, available INTEGER)");for(const row of rows){db.run("DELETE FROM mount");for(const mount of row.mounts)db.run("INSERT INTO mount VALUES (?,?)",[mount.device,mount.available]);const oracle=db.query("SELECT ?1 <> ?2 AND ?3 >= ?4 AND NOT ?5 AND NOT ?6 AND EXISTS(SELECT 1 FROM mount WHERE device=?1 AND available<?4) AND NOT EXISTS(SELECT 1 FROM mount WHERE device<>?1 AND available<?4) AS accepted").get(row.lane,row.home,row.host,row.need,Number(row.stage),Number(row.effects??false)) as {accepted:number};const facts={laneDevice:row.lane,homeDevice:row.home,hostBytes:row.host,neededBytes:row.need,mounts:row.mounts,stageActive:row.stage,effectsStarted:row.effects??false};expect(valid(facts),row.name).toBe(true);const actual=runtimeLaneShortfallDeviceV1(facts)??null;expect(actual,row.name).toBe(row.device);expect(Number(actual!==null),row.name).toBe(oracle.accepted);}}finally{db.close();}
+});
+
+test("only a settled attributed pass retries once after owned lane growth",async()=>{
+ const {retryNativeBuildLaneStorageV1,NativeBuildReserveShortfallV1}=await import("../🟦️.ts");
+ for(const scenario of [{device:"lane",growth:true,expected:2},{device:"other",growth:true,expected:1},{device:undefined,growth:true,expected:1},{device:"lane",growth:false,expected:1}]){
+  const failure=new NativeBuildReserveShortfallV1(3,4,scenario.device),events:string[]=[];let calls=0;
+  const run=async()=>{events.push("begin");try{if(++calls===1)throw failure;return "same-cut";}finally{events.push("settled");}};
+  let result:unknown;try{result=await retryNativeBuildLaneStorageV1(run,{signal:new AbortController().signal,laneDevice:()=>"lane",recover:async needed=>{expect(needed).toBe(4);events.push("recover");return scenario.growth;}});}catch(error){result=error;}
+  expect(calls).toBe(scenario.expected);expect(result).toBe(scenario.expected===2?"same-cut":failure);if(events.includes("recover"))expect(events.indexOf("settled")).toBeLessThan(events.indexOf("recover"));
+ }
+ expect((await import("../🟦️.ts")).runtimeLaneShortfallDeviceV1({laneDevice:"lane",homeDevice:"home",hostBytes:8,neededBytes:4,mounts:[{device:"lane",available:3}],stageActive:false,effectsStarted:true})).toBeUndefined();
+ const cancel=new AbortController(),reason=Error("cancelled"),failure=new NativeBuildReserveShortfallV1(3,4,"lane");let calls=0,growths=0;
+ await expect(retryNativeBuildLaneStorageV1(async()=>{calls++;throw failure;},{signal:cancel.signal,laneDevice:()=>"lane",recover:async()=>{growths++;cancel.abort(reason);return true;}})).rejects.toBe(reason);
+ expect(calls).toBe(1);expect(growths).toBe(1);
+ calls=0;growths=0;await expect(retryNativeBuildLaneStorageV1(async()=>{calls++;throw failure;},{signal:new AbortController().signal,laneDevice:()=>"lane",recover:async()=>{growths++;return true;}})).rejects.toBe(failure);
+ expect(calls).toBe(2);expect(growths).toBe(1);
+});
+
+test("owned preflight lane shortfalls retry only after proven growth",async()=>{
+ const rows=await Bun.file(new URL("./🧫️fixtures/lane-retry.json",import.meta.url)).json() as {name:string;device:string|null;grow:boolean;repeat:boolean;runs:number;recoveries:number;success:boolean}[];
+ const {retryNativeBuildLaneStorageV1,NativeBuildStorageShortfallV1}=await import("../🟦️.ts"),db=new Database(":memory:");
+ try{for(const row of rows){const oracle=db.query("SELECT CASE WHEN ?1 = \"lane\" THEN 1 ELSE 0 END AS recoveries, CASE WHEN ?1 = \"lane\" AND ?2 THEN 2 ELSE 1 END AS runs, CASE WHEN ?1 = \"lane\" AND ?2 AND NOT ?3 THEN 1 ELSE 0 END AS success").get(row.device,Number(row.grow),Number(row.repeat)) as {runs:number;recoveries:number;success:number};const failure=new NativeBuildStorageShortfallV1(9029,"refused",row.device??undefined),events:string[]=[];let calls=0,growths=0;
+ const result=await retryNativeBuildLaneStorageV1(async()=>{events.push("begin");try{if(++calls===1||row.repeat)throw failure;return "same-cut";}finally{events.push("settled");}},{signal:new AbortController().signal,laneDevice:()=>"lane",recover:async needed=>{expect(needed,row.name).toBe(9029);growths++;events.push("recover");return row.grow;}}).catch(error=>error);
+ expect(calls,row.name).toBe(row.runs);expect(growths,row.name).toBe(row.recoveries);expect(result,row.name).toBe(row.success?"same-cut":failure);expect(calls,row.name).toBe(oracle.runs);expect(growths,row.name).toBe(oracle.recoveries);expect(Number(result==="same-cut"),row.name).toBe(oracle.success);if(growths)expect(events.indexOf("settled"),row.name).toBeLessThan(events.indexOf("recover"));
+ }}finally{db.close();}
+});
+
+test("component storage retries reopen only the proven limiting scope",async()=>{
+ const rows=await Bun.file(new URL("./🧫️fixtures/component-retry.json",import.meta.url)).json() as {name:string;kind:string;recover:boolean;reopen:boolean;backings:number}[];
+ const {retryComponentBuildStorageV1,NativeBuildStorageShortfallV1}=await import("../🟦️.ts"),db=new Database(":memory:");
+ try{for(const row of rows){const oracle=db.query("SELECT CASE WHEN ?1 = \"backing\" THEN 1 ELSE 0 END AS backings, CASE WHEN ?1 = \"lane\" OR (?1 = \"backing\" AND ?2) THEN 1 ELSE 0 END AS reopen").get(row.kind,Number(row.recover)) as {backings:number;reopen:number};const failure=row.kind==="other"?Error("unrelated"):new NativeBuildStorageShortfallV1(9029,"refused",row.kind==="lane"?"lane":undefined),events:string[]=[],inputs:(number|undefined)[]=[];let backings=0;
+  const envelope=createScriptProcessEnvelope({version:1,owner:"fixture:storage-scope",maximumElapsedMilliseconds:0},{fixture:"component storage"},Date.now());
+  const result=await withScriptProcessEnvelope(envelope,invocation=>{
+   const control=createIssuedResourceControlV1(invocation,"fixture:storage",0);
+   return retryComponentBuildStorageV1(async(_attempt,minimum)=>{
+    inputs.push(minimum);events.push("begin");
+    try{if(inputs.length===1)throw failure;return "same-cut";}finally{events.push("settled");}
+   },{control,recoverBacking:async minimum=>{expect(minimum,row.name).toBe(9029);backings++;events.push("backing");return row.recover;}}).catch(error=>error);
+  });
+ expect(inputs,row.name).toEqual(row.reopen?[undefined,row.kind==="lane"?9029:undefined]:[undefined]);expect(backings,row.name).toBe(row.backings);expect(result,row.name).toBe(row.reopen?"same-cut":failure);expect(backings,row.name).toBe(oracle.backings);expect(Number(inputs.length===2),row.name).toBe(oracle.reopen);if(inputs.length===2)expect(events.indexOf("settled"),row.name).toBeLessThan(events.lastIndexOf("begin"));if(backings)expect(events.indexOf("settled"),row.name).toBeLessThan(events.indexOf("backing"));
+ }
+ const abort=new AbortController(),reason=Error("cancelled"),failure=new NativeBuildStorageShortfallV1(9029,"refused");let calls=0;
+ const envelope=createScriptProcessEnvelope({version:1,owner:"fixture:storage-cancel",maximumElapsedMilliseconds:0},{fixture:"component storage"},Date.now());
+ await withScriptProcessEnvelope(envelope,async invocation=>{
+  const control=createIssuedResourceControlV1(invocation,"fixture:storage",0,abort.signal);
+  await expect(retryComponentBuildStorageV1(async()=>{calls++;throw failure;},{control,recoverBacking:async()=>{abort.abort(reason);return true;}})).rejects.toBe(reason);
+ });
+ expect(calls).toBe(1);
+ }finally{db.close();}
+});
+
+test("a tracked storage refusal permits the same Original to reopen the lane",async()=>{
+ const {retryComponentBuildStorageV1}=await import("../🟦️.ts");
+ const envelope=createScriptProcessEnvelope({version:1,owner:"fixture:storage-reopen",maximumElapsedMilliseconds:0},{fixture:"component storage"},Date.now());
+ const minimumFreeBytes=9_084_140_232;
+ const failure=new NativeBuildStorageShortfallV1(minimumFreeBytes,"typed preflight refusal","lane");
+ const attempts:(number|undefined)[]=[];
+ using database=new Database(":memory:");
+ const oracle=database.query("select null as initial, ? as reopened").get(minimumFreeBytes) as {initial:null;reopened:number};
+ await withScriptProcessEnvelope(envelope,async invocation=>{
+  const control=createIssuedResourceControlV1(invocation,"fixture:storage",0);
+  const completed=await retryComponentBuildStorageV1((attempt,requested)=>withIssuedResourceOperationV1(attempt,async()=>{
+   attempts.push(requested);
+   if(attempts.length===1)throw failure;
+   return "same Original";
+  }),{control,recoverBacking:async()=>{throw Error("unexpected backing growth");}});
+  expect(completed).toBe("same Original");
+  expect(await withIssuedResourceOperationV1(control,async()=>true)).toBe(true);
+ });
+ expect(attempts).toEqual([oracle.initial??undefined,oracle.reopened]);
+});
+
+test("the real warden and generic full-image wrappers preserve a runtime reserve refusal",async()=>{
+ const {retryNativeBuildLaneStorageV1,NativeBuildReserveShortfallV1}=await import("../🟦️.ts"),{retryOnImageFullV1}=await import("../../../💾️storage/🍎️image/🪫️relief/🟦️.ts"),{retryComponentPassWardenV1}=await import("../../../🧯️warden-retry/🟦️.ts");
+ for(const device of [undefined,"lane"]){const failure=new NativeBuildReserveShortfallV1(3,4,device),signal=new AbortController().signal;let runs=0,reclaims=0,growths=0;
+  const run=()=>retryComponentPassWardenV1(()=>retryOnImageFullV1(async()=>{runs++;throw failure;},{image:"lane",facts:()=>undefined,reclaim:async()=>{reclaims++;return 0;},sleep:async()=>{},retryable:error=>!(error instanceof NativeBuildReserveShortfallV1)}),{signal,report:()=>{}});
+  const result=await retryNativeBuildLaneStorageV1(run,{signal,laneDevice:()=>"lane",recover:async()=>{growths++;return true;}}).catch(error=>error);
+  expect(result).toBe(failure);expect(reclaims).toBe(0);expect(growths).toBe(device?1:0);expect(runs).toBe(device?2:1);
+ }
+});
 
 test("only a quiet owned lane that uniquely constrains the pass can request growth", () => {
   const valid = new Ajv().compile(schema.definitions.LaneShortfall), db = new Database(":memory:");
@@ -273,4 +359,23 @@ test("write mounts resolve missing leaves and measure each device once",()=>{
  const result=measureWriteMountsV1("home",["/lane/build/missing","/lane/target","/root/report"],path=>{const dev=paths.get(path);return dev===undefined?undefined:{dev};},path=>{reads.push(path);return 3;});
  expect(result).toEqual([{device:"lane",available:3}]);expect(reads).toEqual(["/lane/build"]);
  expect(()=>measureWriteMountsV1("home",["/missing"],()=>undefined,()=>0)).toThrow("Existing write mount ancestor required");
+});
+
+
+test("confirmed in-flight reserve refusal retains measured facts and ENOSPC semantics", async () => {
+  const rows = await Bun.file(new URL("./🧫️fixtures/reserve.json", import.meta.url)).json() as {name:string;initial:number;confirmed:number;reserve:number;refused:boolean;confirms:number}[];
+  const schema = await Bun.file(new URL("./🧫️fixtures/reserve.schema.json", import.meta.url)).json();
+  expect(new Ajv({strict:true}).validate(schema,rows)).toBe(true);
+  const { nativeBuildStorageFloorV1, NativeBuildReserveShortfallV1 } = await import("../🟦️.ts");
+  const db = new Database(":memory:");
+  try {
+    for (const row of rows) {
+      const expected = db.query("SELECT CASE WHEN ? < ? AND ? < ? THEN 1 ELSE 0 END AS refused, CASE WHEN ? < ? THEN 1 ELSE 0 END AS confirms").get(row.initial,row.reserve,row.confirmed,row.reserve,row.initial,row.reserve) as {refused:number;confirms:number};
+      let confirms=0;
+      const error=nativeBuildStorageFloorV1(row.initial,row.reserve,()=>{confirms++;return row.confirmed;});
+      expect(Boolean(error),row.name).toBe(row.refused);expect(Number(Boolean(error)),row.name).toBe(expected.refused);
+      expect(confirms,row.name).toBe(row.confirms);expect(confirms,row.name).toBe(expected.confirms);
+      if(error){expect(error).toBeInstanceOf(NativeBuildReserveShortfallV1);expect(error.code).toBe("ENOSPC");expect(error.availableBytes).toBe(row.confirmed);expect(error.reserveBytes).toBe(row.reserve);}
+    }
+  } finally { db.close(); }
 });

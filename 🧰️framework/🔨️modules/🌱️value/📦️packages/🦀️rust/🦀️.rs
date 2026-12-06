@@ -64,9 +64,11 @@ pub use semio_framework_value_retirement_contract::{OriginalRetirementCloseLoan,
 
 #[cfg(test)]
 use semio_framework_value_testing_allocator as _;
-#[cfg(test)]
+/// 🧪️ Shared original-effect fixture driving retirement turns inside one actual original Work action; owners reach it through the `testkit` feature instead of path-including it.
+#[cfg(any(test,feature="testkit"))]
+#[doc(hidden)]
 #[path="../../♻️retirement/📦️owner/🧪️work/effect.rs"]
-mod effect_fixture;
+pub mod effect_fixture;
 
 pub use semio_framework_value_persistent::work;
 pub use semio_framework_value_persistent::list::persistent;

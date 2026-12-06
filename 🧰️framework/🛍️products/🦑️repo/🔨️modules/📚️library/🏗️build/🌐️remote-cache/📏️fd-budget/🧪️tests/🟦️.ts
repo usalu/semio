@@ -42,3 +42,16 @@ test("two processes' scans of one directory never overlap: the second waits for 
  expect(results.map(row=>row.status)).toEqual(["rejected","fulfilled","fulfilled"]);
  await first.close();await second.close();
 });
+
+test("a wrapped command line starts with the soft file limit raised to the hard limit, at most 65536, and a budget computed there is larger than the 256 descriptor default",async()=>{
+ const {raiseRemoteCacheFileLimitCommandV1,REMOTE_CACHE_FILE_LIMIT_CEILING_V1}=await import("../🟦️.ts");
+ expect(raiseRemoteCacheFileLimitCommandV1(["a","b"],"win32")).toEqual(["a","b"]);
+ const argv=raiseRemoteCacheFileLimitCommandV1(["/bin/sh","-c","ulimit -n"],"linux");
+ expect(argv.slice(-3)).toEqual(["/bin/sh","-c","ulimit -n"]);
+ const hard=Bun.spawnSync(["/bin/sh","-c","ulimit -Hn"]).stdout.toString().trim(),got=Number(Bun.spawnSync([...argv],{env:process.env}).stdout.toString().trim());
+ const expected=Math.min(REMOTE_CACHE_FILE_LIMIT_CEILING_V1,hard==="unlimited"?Infinity:Number(hard));
+ expect(got).toBeGreaterThanOrEqual(Math.min(expected,10240));
+ const before=Bun.spawnSync(["/bin/sh","-c","ulimit -n"]).stdout.toString().trim();expect(got,"never lowered, never raised past the ceiling").toBeLessThanOrEqual(Math.max(REMOTE_CACHE_FILE_LIMIT_CEILING_V1,before==="unlimited"?Infinity:Number(before)));
+ const low=Bun.spawnSync(["/bin/sh","-c",`ulimit -S -n 256; exec "$@"`,"sh",...argv],{env:process.env}).stdout.toString().trim();expect(Number(low),"raised from the macOS default").toBeGreaterThanOrEqual(Math.min(expected,10240));
+ expect(remoteCacheFileBudgetV1({maxFiles:245760,perProcess:122880,soft:got})).toBeGreaterThanOrEqual(remoteCacheFileBudgetV1({maxFiles:245760,perProcess:122880,soft:256}));
+});

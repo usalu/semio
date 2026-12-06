@@ -1,0 +1,7 @@
+{
+  "own": "observed",
+  "zero": "unknown",
+  "outsideProcessRange": "unknown",
+  "childRunning": "observed",
+  "childReaped": "unknown"
+}

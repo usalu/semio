@@ -105,7 +105,7 @@ use serde_json::json;
 use semio_framework_artifact_reference::ArtifactRef;
 use pack::snapshot::ArtifactPack;
 use semio_os_kernel::os_store::backbone::Backbone;
-use semio_os_kernel::{MemberFactory, SpaceMember};
+use semio_os_kernel::{MemberFactory, ReferenceSpaceMember, SpaceMember};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::TestSnapshot;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::{MAXIMUM_CHILD_CLONES, MAXIMUM_CHILD_ENCODINGS, MAXIMUM_CHILD_PROBE_BYTES};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
@@ -121,5 +121,4 @@ include!("🪦️snapshot-retirement-gesture-and-agent-transaction/🦀️.rs");
 include!("🧷️composed-checkpoint-commit/🦀️.rs");
 include!("🧹️child-root-maintenance-and-rates/🦀️.rs");
 include!("↪️reserved-undo-ui-stamping-and-selection/🦀️.rs");
-include!("../🔬️child-read-capture/🦀️.rs");
     mod mounted_owned_child_laws { include!("../🔬️plugin-runtime-plugin-builder-contract/🪟️mounted-owned-child/🦀️.rs"); }

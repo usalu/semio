@@ -1,20 +1,14 @@
 //! 🧬 Public readers and delegated operations on the mounted instance.
 use semio_plugin_decl_app::ArtifactApp;
+#[cfg(any(test,feature="artifact-app-testing"))]
+use semio_plugin_decl_views::child_view::ChildContentView;
 use semio_framework_artifact_reference::ArtifactDialect;
 use semio_plugin_document_media::{ArtifactEnvelopeDecodeOperationHandle, ArtifactEnvelopeDecodeOperationPoll};
-use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
-use pack::snapshot::ArtifactPack;
-use store::{ArtifactStore, MemberFactory, Mutation, ReferenceSpaceMember};
+use store::{MemberFactory, ReferenceSpaceMember};
 use semio_plugin_operation::original_catalog_constructor::{ArtifactStoreConstructorKind, ArtifactStoreConstructorPhase};
-use semio_plugin_decl_views::child_view::ChildContentView;
 use semio_plugin_child::{ChildMemberRegistrationError, OwnedDocumentMemberIngress};
-use semio_plugin_decl_emission::Emit;
-use semio_framework::{Fault, FaultFrom, ViewModel};
+use semio_framework::{Fault, ViewModel};
 use semio_plugin_job::reserved_jobs::FrameworkReservedCommitProgress;
-use std::future::Future;
-use semio_plugin_instance_extension::InstanceExtension;
-use protocol::OpText;
-use semio_plugin_reactor_app::PluginApp;
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress};
 use semio_plugin_operation::ToolCancellationHandle;
 use crate::VcsArtifactApp;
@@ -23,7 +17,6 @@ use semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure;
 use semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
 use store::os_store::owned_schema_decode::{ArtifactEnvelopeDecodePage, OwnedSchemaDecodePages};
 use semio_plugin_window_transient::window_transient::WindowTransientSnapshot;
-use semio_ui_contract::*;
 
 pub use semio_plugin_instance_children::children_query_frame::OwnedChildQueryFrame;
 

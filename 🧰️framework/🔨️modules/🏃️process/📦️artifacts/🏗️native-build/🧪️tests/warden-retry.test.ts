@@ -1,12 +1,68 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import cases from "./warden-retry.json" with {type:"json"};
-import {cargoCleanupSupersedesV1,cargoWardenCancelsV1,cargoPlanningWardenCancelsV1,retryCargoArtifactAttemptV1} from "../🧯️warden-retry/🟦️.ts";
+import {cargoCleanupSupersedesV1,cargoWardenCancelsV1,cargoPlanningWardenCancelsV1,componentPassWardenCancelV1,componentPassReplayStagesV1,retryCargoArtifactAttemptV1,retryComponentPassWardenV1,runContainedComponentPassV1} from "../🧯️warden-retry/🟦️.ts";
 import {HostWardenCancelledErrorV1} from "../../../🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {join} from "node:path";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1,withIssuedResourceOperationV1} from "../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
 import planningCases from "./warden-planning.json" with {type:"json"};
 import planningSchema from "./warden-planning.schema.json" with {type:"json"};
+import componentCases from "./warden-component.json" with {type:"json"};
+
+test("component restart binds a single unpublished warm attempt to its exact signalled child",()=>{
+ const oracle=new Ajv().compile({type:"object",required:["pid","started","ended","signal","aborted","eligible","recordPid","recordAt"],properties:{pid:{const:42},started:{const:10},ended:{const:20},signal:{enum:["SIGTERM","SIGKILL"]},aborted:{const:false},eligible:{const:true},recordPid:{const:42},recordAt:{type:"integer",minimum:10,maximum:20}}});
+ for(const row of componentCases){const record={pid:row.recordPid,start:"exact",atMs:row.recordAt};expect(oracle(row)).toBe(row.retry);expect(componentPassWardenCancelV1({pid:row.pid,start:"exact"},row.started,row.ended,row.signal,row.aborted,row.eligible,record)).toBe(row.retry);expect(componentPassWardenCancelV1({pid:row.pid,start:"different"},row.started,row.ended,row.signal,row.aborted,row.eligible,record)).toBe(false);}
+});
+
+test("successful provenance and reclaim bookkeeping permit recovery, publication and failed cleanup do not",()=>{
+ const records=[{component:"prototype-00-lean",stage:"provenance",ok:true},{component:"prototype-00-lean",stage:"reclaim",ok:true}];
+ expect(componentPassReplayStagesV1("prototype-00-lean",records)).toBe(true);
+ expect(componentPassReplayStagesV1("prototype-00-lean",[...records,{component:"prototype-00-lean",stage:"browser",ok:true}])).toBe(false);
+ expect(componentPassReplayStagesV1("prototype-00-lean",[records[0]!,{...records[1]!,ok:false}])).toBe(false);
+ expect(componentPassReplayStagesV1("prototype-00-lean",[{...records[0]!,component:"other"}])).toBe(false);
+});
+
+test("component restart re-enters only after an authenticated, fully unwound failure",async()=>{
+ const cancel={version:1 as const,pid:42,start:"exact",kind:"cargo",owner:"test",command:"cargo",megabytes:1,atMs:10,reason:"danger" as const,ancestors:[]};
+ const original=Error("Cargo exited 143"),events:string[]=[],options={directory:join(import.meta.dir,"absent-warden-test"),report:()=>{}};
+ let attempts=0;
+ expect(await retryComponentPassWardenV1(async()=>{events.push("enter");if(++attempts===1){const error=new HostWardenCancelledErrorV1([cancel]);Object.defineProperty(error,"cause",{value:original});events.push("unwound");throw error;}events.push("complete");return 2;},options)).toBe(2);
+ expect(events).toEqual(["enter","unwound","enter","complete"]);
+ for(const failure of [original,new AggregateError([new HostWardenCancelledErrorV1([cancel]),Error("cleanup")],"cleanup")]){let runs=0;await expect(retryComponentPassWardenV1(async()=>{runs++;throw failure;},options)).rejects.toBe(failure);expect(runs).toBe(1);}
+ let runs=0;const capped=new HostWardenCancelledErrorV1([{...cancel,reason:"cap"}]);Object.defineProperty(capped,"cause",{value:original});await expect(retryComponentPassWardenV1(async()=>{runs++;throw capped;},options)).rejects.toBe(capped);expect(runs).toBe(1);expect(capped.cause).toBe(original);
+});
+
+test("component replay contains a tracked driver failure before reacquiring inputs",async()=>{
+ const cancel={version:1 as const,pid:42,start:"exact",kind:"cargo",owner:"test",command:"cargo",megabytes:1,atMs:10,reason:"danger" as const,ancestors:[]};
+ const events:string[]=[],envelope=createScriptProcessEnvelope({version:1,owner:"test:contained-component-retry",maximumElapsedMilliseconds:0},{},Date.now());let attempt=0;
+ await withScriptProcessEnvelope(envelope,async invocation=>{
+  const control=createIssuedResourceControlV1(invocation,"law:component-retry",0);
+  const value=await retryComponentPassWardenV1(()=>runContainedComponentPassV1(control,child=>withIssuedResourceOperationV1(child,async()=>{events.push(`inputs:${++attempt}`);if(attempt===1){try{throw new HostWardenCancelledErrorV1([cancel]);}finally{events.push("cleanup");}}return 2;})),{directory:join(import.meta.dir,"absent-warden-test"),report:()=>{}});
+  expect(value).toBe(2);await withIssuedResourceOperationV1(control,async()=>{events.push("parent-open");});
+ });
+ expect(events).toEqual(["inputs:1","cleanup","inputs:2","parent-open"]);
+});
+
+test("an uncontained tracked cancellation closes the Original despite a retry wrapper",async()=>{
+ const cancel={version:1 as const,pid:42,start:"exact",kind:"cargo",owner:"test",command:"cargo",megabytes:1,atMs:10,reason:"danger" as const,ancestors:[]};
+ const error=new HostWardenCancelledErrorV1([cancel]),envelope=createScriptProcessEnvelope({version:1,owner:"test:uncontained-component-retry",maximumElapsedMilliseconds:0},{},Date.now());let entered=0;
+ await expect(withScriptProcessEnvelope(envelope,async invocation=>{const control=createIssuedResourceControlV1(invocation,"law:uncontained-retry",0);return retryComponentPassWardenV1(()=>withIssuedResourceOperationV1(control,async()=>{entered++;throw error;}),{directory:join(import.meta.dir,"absent-warden-test"),report:()=>{}});})).rejects.toBe(error);
+ expect(entered).toBe(1);
+});
+
+test("contained component attempts preserve terminal failures and original cancellation",async()=>{
+ const cancel={version:1 as const,pid:42,start:"exact",kind:"cargo",owner:"test",command:"cargo",megabytes:1,atMs:10,reason:"danger" as const,ancestors:[]};
+ const ordinary=Error("compiler failed"),cleanup=new AggregateError([new HostWardenCancelledErrorV1([cancel]),Error("cleanup failed")],"cleanup"),cap=new HostWardenCancelledErrorV1([{...cancel,reason:"cap"}]);
+ for(const failure of [ordinary,cleanup,cap]){let runs=0;const envelope=createScriptProcessEnvelope({version:1,owner:"test:terminal-component-retry",maximumElapsedMilliseconds:0},{},Date.now());await expect(withScriptProcessEnvelope(envelope,async invocation=>{const control=createIssuedResourceControlV1(invocation,"law:terminal-retry",0);return retryComponentPassWardenV1(()=>runContainedComponentPassV1(control,child=>withIssuedResourceOperationV1(child,async()=>{runs++;throw failure;})),{directory:join(import.meta.dir,"absent-warden-test"),report:()=>{}});})).rejects.toBe(failure);expect(runs).toBe(1);}
+ const abort=new AbortController(),reason=Error("caller cancelled"),envelope=createScriptProcessEnvelope({version:1,owner:"test:cancel-component-retry",maximumElapsedMilliseconds:0},{},Date.now());let runs=0;
+ await expect(withScriptProcessEnvelope(envelope,async invocation=>{const control=createIssuedResourceControlV1(invocation,"law:cancel-retry",0,abort.signal);return retryComponentPassWardenV1(()=>runContainedComponentPassV1(control,child=>withIssuedResourceOperationV1(child,async()=>{runs++;abort.abort(reason);throw reason;})),{directory:join(import.meta.dir,"absent-warden-test"),signal:abort.signal,report:()=>{}});})).rejects.toBe(reason);expect(runs).toBe(1);
+});
+
+test("each inner recovery receives a freshly contained driver and fresh input control",async()=>{
+ const envelope=createScriptProcessEnvelope({version:1,owner:"test:inner-component-retry",maximumElapsedMilliseconds:0},{},Date.now()),events:string[]=[];let attempt=0;
+ await withScriptProcessEnvelope(envelope,async invocation=>{const control=createIssuedResourceControlV1(invocation,"law:inner-retry",0),run=()=>runContainedComponentPassV1(control,child=>withIssuedResourceOperationV1(child,async()=>{events.push(`inputs:${++attempt}`);if(attempt===1)throw Error("disk full");return 2;}));let value:number;try{value=await run();}catch(error){expect((error as Error).message).toBe("disk full");value=await run();}expect(value).toBe(2);await withIssuedResourceOperationV1(control,async()=>{events.push("parent-open");});});
+ expect(events).toEqual(["inputs:1","inputs:2","parent-open"]);
+});
 
 test("planning retries require the exact live child and its own Warden cancellation",()=>{
  expect(new Ajv().validate(planningSchema,planningCases)).toBe(true);

@@ -1,5 +1,6 @@
 import {chmodSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
-import {basename,isAbsolute,join,resolve} from "node:path";
+import {join,resolve} from "node:path";
+import { CARGO_RESOLVER_LOCK_KEY_V1 } from "./📋️argument/🟦️.ts";
 import {readPhysicalFileV1} from "../../../../../📁️filesystem/🧾️observation/🟦️.ts";
 import {concurrentEditV1,retryOnConcurrentEditV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {projectCargoLockClosureV1} from "../../../../🦀️cargo-workspace/🔒️lock/📐️closure/🟦️.ts";
@@ -10,7 +11,7 @@ import {cargoProvenancePhysicalControlV1} from "../../🧾️receipt/🟦️.ts"
 import {requireNativeStorageReservationV1,type NativeStorageReservationV1} from "../../💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../💾️storage/🌐️platform/📋️contract/🟦️.ts";
 
-export const CARGO_RESOLVER_LOCK_KEY_V1="resolver.lockfile-path=";
+export { CARGO_RESOLVER_LOCK_KEY_V1 } from "./📋️argument/🟦️.ts";
 type Scope={control:ResourceLeaseControl;storage:NativeStorageReservationV1;source:string;path:string;digest:string;closure:string;roots:readonly string[]};
 declare const brand:unique symbol;
 export type CargoResolverLockV1=Readonly<{[brand]:true}>;
@@ -63,16 +64,7 @@ export function cargoResolverLockArgumentsV1(lock:CargoResolverLockV1,control:Re
  return [...args.slice(0,split),"--config",selector,...args.slice(split)];
 }
 
-/** 📄️ Reads the exact alternate lock selected by a recorded Cargo command. */
-export function cargoResolverLockPathV1(args:readonly string[]):string|undefined{
- const tail=args.indexOf("--"),selected=tail<0?args:args.slice(0,tail);
- const paths=selected.map((arg,index)=>arg==="--config"?selected[index+1]:arg.startsWith("--config=")?arg.slice(9):undefined).filter((arg):arg is string=>arg?.startsWith(CARGO_RESOLVER_LOCK_KEY_V1)===true);
- if(!paths.length)return;
- if(paths.length!==1)throw Error("One exact recorded Cargo resolver lock required");
- const path:unknown=JSON.parse(paths[0]!.slice(CARGO_RESOLVER_LOCK_KEY_V1.length));
- if(typeof path!=="string"||!isAbsolute(path)||resolve(path)!==path||basename(path)!=="Cargo.lock")throw Error("Canonical recorded Cargo resolver lock required");
- return path;
-}
+export { cargoResolverLockPathV1 } from "./📋️argument/🟦️.ts";
 
 /** 🔎️ Checks exact private bytes and that the shared workspace still selects the same lock closure. */
 export async function recheckCargoResolverLockV1(lock:CargoResolverLockV1,control:ResourceLeaseControl):Promise<void>{

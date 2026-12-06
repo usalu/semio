@@ -1,0 +1,16 @@
+import json,os,plistlib,shutil,subprocess,sys,tempfile
+from pathlib import Path
+T=Path(__file__).parent;G=T/"🗑️generated";root=Path.cwd();area=Path(tempfile.mkdtemp(prefix="stage-image-",dir=G)).resolve();image=area/"stage.sparseimage";disk=None;verified=False;attach_started=False
+
+def call(tool,*args):return subprocess.run(["repo","--lang=en","tools","exec","--light",tool,"--",*map(str,args)],capture_output=True,check=True,timeout=60).stdout
+try:
+ call("hdiutil","create","-size","256m","-fs","APFS","-type","SPARSE","-volname","semio-stage-fixture",image)
+ attach_started=True;info=plistlib.loads(call("hdiutil","attach","-nobrowse","-plist",image));entities=info["system-entities"];mounts=[Path(e["mount-point"]) for e in entities if "mount-point" in e];assert len(mounts)==1;mount=mounts[0]
+ images=plistlib.loads(call("hdiutil","info","-plist"))["images"];matched=[e for e in images if Path(e.get("image-path","/")).resolve()==image and any(x.get("mount-point")==str(mount) for x in e.get("system-entities",[]))];assert len(matched)==1;disks=[x["dev-entry"] for x in matched[0]["system-entities"] if x.get("content-hint")=="GUID_partition_scheme"];assert len(disks)==1;disk=disks[0];verified=True
+ beforeSpace={str(x):os.statvfs(x).f_bavail*os.statvfs(x).f_frsize for x in (G,root/".cache/b/r/m")};candidate=Path(os.environ.get("SEMIO_STAGE_CANDIDATE",str(G/"accepted/b176cad9b110aa6e-24551b0eb601ec39/repo"))).resolve(strict=True);cargo=Path("/Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/cargo");env=dict(os.environ,SEMIO_PROOF_STAGE_LIVE_DIAGNOSTICS="1",SEMIO_PROOF_STAGE_LOCK_LANGUAGE="en",SEMIO_CARGO_TIMING="1");env.pop("SEMIO_EDIT_HEALTH_WAITED",None);env.pop("SEMIO_FLEET_STORE_ROOT",None);args=["repo","--lang=en","tools","exec","--light","python","--",str(T/"verify-public-native-stage-lock.py"),str(candidate),str(cargo),str(mount)];health=os.environ.get("SEMIO_STAGE_PRIVATE_HEALTH")=="1"
+ if health:
+  env["SEMIO_STAGE_SHORT"]=str(mount);env["SEMIO_STAGE_PROOF_SCRIPT"]="verify-public-native-stage-lock.py";args=["repo","--lang=en","tools","exec","--light","bun","--",str(T/"verify-stage-lock-private-health.ts"),str(candidate),str(cargo)]
+ print(json.dumps({"argv":args,"backing":str(image),"device":disk,"mount":str(mount),"delta":{k:env.get(k) for k in ("SEMIO_PROOF_STAGE_LIVE_DIAGNOSTICS","SEMIO_PROOF_STAGE_LOCK_LANGUAGE","SEMIO_CARGO_TIMING","SEMIO_FLEET_STORE_ROOT","SEMIO_EDIT_HEALTH_WAITED")}}),flush=True);result=subprocess.run(args,cwd=root,env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=1050);label=os.environ.get("SEMIO_STAGE_REPORT_LABEL","health" if health else "baseline");assert label.replace("-","").isalnum();afterSpace={str(x):os.statvfs(x).f_bavail*os.statvfs(x).f_frsize for x in (G,root/".cache/b/r/m")};(G/f"routes/stage-mounted-{label}.space.json").write_text(json.dumps({"before":beforeSpace,"after":afterSpace}));(G/f"routes/stage-mounted-{label}.stdout").write_bytes(result.stdout);(G/f"routes/stage-mounted-{label}.stderr").write_bytes(result.stderr);print(result.stdout.decode(errors="replace"),result.stderr.decode(errors="replace")[-12000:],flush=True);sys.exit(result.returncode)
+finally:
+ if verified:call("hdiutil","detach",disk)
+ if not attach_started or verified:shutil.rmtree(area)

@@ -22,8 +22,8 @@ test("the budget table validates against its schema and is closed; public startu
  const ajv=new Ajv({strict:false}),validate=ajv.compile({$schema:latencySchemaV1.$schema,definitions:latencySchemaV1.definitions,$ref:"#/definitions/Budgets"});
  expect(validate(latencyBudgetsV1),JSON.stringify(validate.errors)).toBe(true);
  expect(latencyBudgetIssuesV1()).toEqual([]);
- expect(latencyBudgetsV1.commands.map(row=>row.id)).toEqual(["help","version","build-routes","missing-target","inputs","run","test-file","typecheck","fleet-status"]);
- for(const row of latencyBudgetsV1.commands){if(["help","version","build-routes","missing-target"].includes(row.id)){expect(row.phases).toEqual({});expect(row.trips).toEqual({});continue;}expect(Object.keys(row.phases).length,row.id).toBeGreaterThan(0);expect(Object.keys(row.trips).sort(),row.id).toEqual(["cacheLookup","graphService","spawn"]);expect(row.title.en.length>0&&row.title.de.length>0).toBe(true);}
+ expect(latencyBudgetsV1.commands.map(row=>row.id)).toEqual(["help","version","build-routes","missing-target","mcp-init","inputs","run","test-file","typecheck","fleet-status"]);
+ for(const row of latencyBudgetsV1.commands){if(["help","version","build-routes","missing-target"].includes(row.id)){expect(row.phases).toEqual({});expect(row.trips).toEqual({});continue;}expect(Object.keys(row.phases).length,row.id).toBeGreaterThan(0);expect(Object.keys(row.trips).sort(),row.id).toEqual(row.id==="mcp-init"?[]:["cacheLookup","graphService","spawn"]);expect(row.title.en.length>0&&row.title.de.length>0).toBe(true);}
  expect(latencyBudgetIssuesV1({...latencyBudgetsV1,commands:[{...command("inputs"),args:["inputs","{nowhere}"],phases:{graph:999999}},command("inputs")]}).length).toBe(3);
  expect(latencyArgumentsV1(command("test-file"))).toEqual(["test-file",latencyBudgetsV1.targets.file]);
  expect(latencyArgumentsV1(command("run"))).toEqual(["run",latencyBudgetsV1.targets.project,"--exclude-dependencies","--dry-run"]);
@@ -107,6 +107,24 @@ test("the refusal budget requires its declared outcome on every repetition",asyn
  const mixed=await runLatencyV1(request,ports([sample(2),sample(0)]).ports);
  expect(mixed.results[0]).toMatchObject({status:"failed",reason:"exit 0",verdict:null});
  expect(mixed.results[0]!.samples.map(sample=>sample.exit)).toEqual([2,0]);
+});
+
+test("MCP initialization requires the exact timed phase on every dry-run sample",async()=>{
+ const definition=command("mcp-init"),expected=definition.requiredProfile!;
+ expect(latencyArgumentsV1(definition)).toEqual(["mcp","codex","--dry-run"]);
+ expect(definition.wallMs).toBe(50);
+ for(const row of corpus.requiredProfile){
+  const fake=ports(row.phases.map(phase=>({exit:0,wallMs:10,stderr:phase===null?expected.phase:profileText([{phase,self:4}])})));
+  const report=await runLatencyV1({root:"/r",executable:"repo",commands:["mcp-init"],runs:row.runs,environment:{}},fake.ports);
+  const result=report.results[0]!;
+  expect(result.status,row.id).toBe(row.status as typeof result.status);
+  expect(result.mode).toBe("dry-run");
+  expect(fake.calls.every(call=>JSON.stringify(call)===JSON.stringify(["repo","mcp","codex","--dry-run","json"]))).toBe(true);
+  if(row.status==="ran")expect(result.verdict?.rows[1]).toMatchObject({metric:"phase:mcp",value:4,budget:50});
+  else{expect(result.verdict).toBeNull();expect(result.reason).toContain(expected.phase);}
+ }
+ const host={write:()=>{},writeText:async()=>{},environment:{SEMIO_LANGUAGE:"en"},root:"/r",executable:"repo",runs:ports([{exit:0,wallMs:10,stderr:""}]).ports};
+ await expect(runLatencyCommandV1(["--commands=mcp-init","--runs=1","--json","--strict"],host)).rejects.toThrow(/Required latency measurements failed: mcp-init/u);
 });
 
 test("a failing run is recorded with its reason and an unknown command is refused in both languages",async()=>{

@@ -1,0 +1,31 @@
+[package]
+name = "semio-framework-capacity-schema"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../.."
+description = "Authored schema and focused validation for host capacity"
+build = "../../🏗️compile/build.rs"
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-schema"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[features]
+validation = ["dep:semio-framework-schema-validator"]
+
+[dependencies]
+semio-framework-schema-validator = { workspace = true, optional = true }
+serde_json.workspace = true
+
+[build-dependencies]
+serde_json.workspace = true
+
+[dev-dependencies]
+semio-framework-schema-validator.workspace = true

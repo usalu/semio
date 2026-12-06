@@ -1118,7 +1118,7 @@
      "kind": "k10",
      "rank": 10,
      "elapsedSeconds": 5,
-     "megabytes": 10,
+     "megabytes": 100,
      "suspended": false,
      "suspendedSeconds": 0,
      "canSuspend": true,
@@ -1130,7 +1130,7 @@
      "kind": "k11",
      "rank": 11,
      "elapsedSeconds": 5,
-     "megabytes": 10,
+     "megabytes": 100,
      "suspended": false,
      "suspendedSeconds": 0,
      "canSuspend": true,
@@ -1142,7 +1142,7 @@
      "kind": "k12",
      "rank": 12,
      "elapsedSeconds": 5,
-     "megabytes": 10,
+     "megabytes": 100,
      "suspended": false,
      "suspendedSeconds": 0,
      "canSuspend": true,
@@ -1154,7 +1154,7 @@
      "kind": "k13",
      "rank": 13,
      "elapsedSeconds": 5,
-     "megabytes": 10,
+     "megabytes": 100,
      "suspended": false,
      "suspendedSeconds": 0,
      "canSuspend": true,
@@ -1166,7 +1166,7 @@
      "kind": "k14",
      "rank": 14,
      "elapsedSeconds": 5,
-     "megabytes": 10,
+     "megabytes": 100,
      "suspended": false,
      "suspendedSeconds": 0,
      "canSuspend": true,
@@ -1178,7 +1178,7 @@
      "kind": "k15",
      "rank": 15,
      "elapsedSeconds": 5,
-     "megabytes": 10,
+     "megabytes": 100,
      "suspended": false,
      "suspendedSeconds": 0,
      "canSuspend": true,
@@ -1190,7 +1190,7 @@
      "kind": "k16",
      "rank": 16,
      "elapsedSeconds": 5,
-     "megabytes": 10,
+     "megabytes": 100,
      "suspended": false,
      "suspendedSeconds": 0,
      "canSuspend": true,
@@ -1882,7 +1882,7 @@
      "elapsedSeconds": 10,
      "megabytes": 500,
      "suspended": true,
-     "suspendedSeconds": 10,
+     "suspendedSeconds": 30,
      "canSuspend": true,
      "canCancel": true
     },
@@ -1894,7 +1894,7 @@
      "elapsedSeconds": 10,
      "megabytes": 900,
      "suspended": true,
-     "suspendedSeconds": 10,
+     "suspendedSeconds": 30,
      "canSuspend": true,
      "canCancel": true
     },
@@ -1906,7 +1906,7 @@
      "elapsedSeconds": 10,
      "megabytes": 900,
      "suspended": true,
-     "suspendedSeconds": 10,
+     "suspendedSeconds": 30,
      "canSuspend": true,
      "canCancel": true
     }
@@ -2050,7 +2050,7 @@
      "elapsedSeconds": 10,
      "megabytes": 500,
      "suspended": true,
-     "suspendedSeconds": 10,
+     "suspendedSeconds": 30,
      "canSuspend": true,
      "canCancel": true
     }
@@ -2984,7 +2984,7 @@
      "elapsedSeconds": 10,
      "megabytes": 500,
      "suspended": true,
-     "suspendedSeconds": 10,
+     "suspendedSeconds": 30,
      "canSuspend": true,
      "canCancel": true
     }
@@ -4138,7 +4138,7 @@
      "elapsedSeconds": 30,
      "megabytes": 800,
      "suspended": true,
-     "suspendedSeconds": 10,
+     "suspendedSeconds": 30,
      "canSuspend": true,
      "canCancel": true
     },
@@ -12612,7 +12612,7 @@
    }
   },
   {
-   "name": "swap-free danger without room: 421 MB free swap on a volume that cannot grow by one more swap file is critical whatever the available memory",
+   "name": "swap-free stays calm on a full but idle swap: 421 MB free swap on a volume that cannot grow, 5664 MB available, normal pressure and no swap-out",
    "host": {
     "totalMegabytes": 16384,
     "availableMegabytes": 5664,
@@ -12620,6 +12620,54 @@
     "swapOutMegabytesPerSecond": 0,
     "compressedMegabytes": null,
     "pressure": "normal",
+    "swapFreeMegabytes": 421,
+    "swapVolumeFreeMegabytes": 5000,
+    "swapFileMegabytes": 1024
+   },
+   "subjects": [
+    {
+     "id": "p1",
+     "pid": 101,
+     "kind": "test",
+     "rank": 50,
+     "elapsedSeconds": 300,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "capMegabytes": 8192
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "calm",
+    "calmTicks": 1,
+    "swapMilliseconds": 0,
+    "hold": false,
+    "trigger": null,
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": 983,
+    "headroomMegabytes": 6647,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": []
+   }
+  },
+  {
+   "name": "swap-free danger without room: 421 MB free swap on a volume that cannot grow by one more swap file is critical while the OS pressure is warn, whatever the available memory",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 5664,
+    "swapUsedMegabytes": 2650,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": null,
+    "pressure": "warn",
     "swapFreeMegabytes": 421,
     "swapVolumeFreeMegabytes": 5000,
     "swapFileMegabytes": 1024
@@ -13216,7 +13264,7 @@
      "elapsedSeconds": 600,
      "megabytes": 3348,
      "suspended": true,
-     "suspendedSeconds": 10,
+     "suspendedSeconds": 30,
      "canSuspend": true,
      "canCancel": true,
      "grantMegabytes": 5400,
@@ -15756,6 +15804,1351 @@
       "action": "suspend",
       "id": "p203",
       "reason": "danger"
+     }
+    ]
+   }
+  },
+  {
+   "name": "victim table: an MCP or stdio server (service) is never suspended, however large its footprint, while an ordinary batch process is",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 21600,
+     "megabytes": 616,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "service": true,
+     "residentMegabytes": 9,
+     "lastResort": true,
+     "keepsProgress": true,
+     "grantMegabytes": 0
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 30,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "suspend",
+      "id": "p102",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "victim table: a service in danger is never a victim; the ordinary subjects are cancelled largest first",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 300,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 21600,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "service": true
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 60,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 40,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "danger",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "cancel",
+      "id": "p102",
+      "reason": "danger"
+     },
+     {
+      "action": "cancel",
+      "id": "p103",
+      "reason": "danger"
+     }
+    ]
+   }
+  },
+  {
+   "name": "victim table: a stopped service is resumed at once, whatever the level",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 21600,
+     "megabytes": 616,
+     "suspended": true,
+     "suspendedSeconds": 5,
+     "canSuspend": true,
+     "canCancel": true,
+     "service": true
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 30,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "resume",
+      "id": "p101",
+      "reason": "calm"
+     },
+     {
+      "action": "suspend",
+      "id": "p102",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "victim table: a subject whose resident part is negligible (9 MB of a 616 MB footprint) is no victim, the one that frees 400 MB is",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 850,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 100,
+     "megabytes": 616,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "residentMegabytes": 9
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 30,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "residentMegabytes": 400
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "suspend",
+      "id": "p102",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "victim table: the resident part must reach victimDeficitBasisPoints of the deficit (788 MB short, 78 MB): 70 MB is below it, 85 MB above",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 850,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 30,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "residentMegabytes": 70
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 31,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "residentMegabytes": 85
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "suspend",
+      "id": "p102",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "victim table: a growing subject is suspended before a cheaper one that does not grow",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1400,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 3000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "growing": true
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 30,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 6000,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "suspend",
+      "id": "p101",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "victim table: without growth the cheaper young subject goes first (the same table without the flag)",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1400,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 3000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 30,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 6000,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "suspend",
+      "id": "p102",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "oscillation: a subject was resumed 20 s ago and the host is below the resume line: nothing is suspended again, the youngest cancellable subject is cancelled and requeued",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 40,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 900,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "guard",
+    "calmTicks": 0,
+    "resumedSeconds": 20
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "cancel",
+      "id": "p101",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "oscillation: the same tick without a resume in the last 120 s suspends the cheapest subject",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 40,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 900,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "guard",
+    "calmTicks": 0,
+    "resumedSeconds": 300
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "suspend",
+      "id": "p101",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "oscillation: above the resume line a subject over its grant is not suspended again 20 s after a resume and nothing is cancelled (admission holds new work back instead)",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3200,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 40,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 100
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 900,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "guard",
+    "calmTicks": 0,
+    "resumedSeconds": 20
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 1,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "pressure",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": []
+   }
+  },
+  {
+   "name": "oscillation: the same host and subjects suspend the subject over its grant once the hold window is over",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 3200,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "warn",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 40,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "grantMegabytes": 100
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 900,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "guard",
+    "calmTicks": 0,
+    "resumedSeconds": 300
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 1,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "pressure",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "suspend",
+      "id": "p101",
+      "reason": "guard"
+     },
+     {
+      "action": "suspend",
+      "id": "p102",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "oscillation: a subject suspended flapMaximumSuspensions times is cancelled and requeued, not suspended a third time (below the resume line)",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 40,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "suspensions": 2
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "guard",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "cancel",
+      "id": "p101",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "resume hysteresis: three calm ticks that sum to 2 s do not resume a suspended subject",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 8000,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 300,
+     "megabytes": 800,
+     "suspended": true,
+     "suspendedSeconds": 30,
+     "canSuspend": true,
+     "canCancel": true,
+     "nonresidentMegabytes": 100
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 30,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 5,
+    "calmMilliseconds": 1500
+   },
+   "expect": {
+    "level": "calm",
+    "calmTicks": 6,
+    "swapMilliseconds": 0,
+    "hold": false,
+    "trigger": null,
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": []
+   }
+  },
+  {
+   "name": "resume hysteresis: 20 s of unbroken calm resume it",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 8000,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 300,
+     "megabytes": 800,
+     "suspended": true,
+     "suspendedSeconds": 30,
+     "canSuspend": true,
+     "canCancel": true,
+     "nonresidentMegabytes": 100
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 30,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 40,
+    "calmMilliseconds": 20000
+   },
+   "expect": {
+    "level": "calm",
+    "calmTicks": 41,
+    "swapMilliseconds": 0,
+    "hold": false,
+    "trigger": null,
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "resume",
+      "id": "p101",
+      "reason": "calm"
+     }
+    ]
+   }
+  },
+  {
+   "name": "resume hysteresis: a subject suspended only 5 s ago is not resumed even after 20 s of calm (no suspend and resume within seconds)",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 8000,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 300,
+     "megabytes": 800,
+     "suspended": true,
+     "suspendedSeconds": 5,
+     "canSuspend": true,
+     "canCancel": true,
+     "nonresidentMegabytes": 100
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 30,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "calm",
+    "calmTicks": 40,
+    "calmMilliseconds": 20000
+   },
+   "expect": {
+    "level": "calm",
+    "calmTicks": 41,
+    "swapMilliseconds": 0,
+    "hold": false,
+    "trigger": null,
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": []
+   }
+  },
+  {
+   "name": "oscillation: a subject resumed for having been suspended too long in this very tick is not followed by a suspension of another: the youngest is cancelled and requeued",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 300,
+     "megabytes": 700,
+     "suspended": true,
+     "suspendedSeconds": 130,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 40,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "guard",
+    "calmTicks": 0
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "resume",
+      "id": "p101",
+      "reason": "overdue"
+     },
+     {
+      "action": "cancel",
+      "id": "p102",
+      "reason": "guard"
+     }
+    ]
+   }
+  },
+  {
+   "name": "oscillation: the guard cancels at most one subject per resumeSettleSeconds: 5 s after the last cancel nothing happens",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 40,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 900,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "guard",
+    "calmTicks": 0,
+    "resumedSeconds": 20,
+    "cancelledSeconds": 5
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": []
+   }
+  },
+  {
+   "name": "oscillation: 40 s after the last cancel the next youngest subject is cancelled",
+   "host": {
+    "totalMegabytes": 16384,
+    "availableMegabytes": 1500,
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "compressedMegabytes": 0,
+    "pressure": "normal",
+    "swapFreeMegabytes": null,
+    "swapVolumeFreeMegabytes": null
+   },
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 40,
+     "megabytes": 500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p102",
+     "pid": 102,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 900,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    },
+    {
+     "id": "p103",
+     "pid": 103,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 5000,
+     "megabytes": 800,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true
+    }
+   ],
+   "previous": {
+    "level": "guard",
+    "calmTicks": 0,
+    "resumedSeconds": 20,
+    "cancelledSeconds": 40
+   },
+   "expect": {
+    "level": "guard",
+    "calmTicks": 0,
+    "swapMilliseconds": 0,
+    "hold": true,
+    "trigger": "available",
+    "guardMegabytes": 1638,
+    "dangerMegabytes": 819,
+    "resumeMegabytes": 2457,
+    "swapRoomMegabytes": null,
+    "headroomMegabytes": null,
+    "headroomGuardMegabytes": 3440,
+    "headroomDangerMegabytes": 2048,
+    "actions": [
+     {
+      "action": "cancel",
+      "id": "p101",
+      "reason": "guard"
      }
     ]
    }
@@ -20538,6 +21931,65 @@
    "nowMs": 1010000,
    "operation": "cargo",
    "expect": true
+  },
+  {
+   "name": "backpressure: a guard level with room for the unit still holds it while the warden holds suspended subjects",
+   "state": {
+    "hold": true,
+    "atMs": 1000000,
+    "level": "guard",
+    "guardMegabytes": 1638,
+    "host": {
+     "availableMegabytes": 4159
+    },
+    "suspended": [
+     {
+      "id": "1.a",
+      "pid": 1,
+      "start": "s",
+      "kind": "granted",
+      "sinceMs": 999000
+     }
+    ]
+   },
+   "nowMs": 1010000,
+   "needMegabytes": 256,
+   "operation": "cargo",
+   "expect": true
+  },
+  {
+   "name": "backpressure: the same guard level with nothing suspended lets the unit pass",
+   "state": {
+    "hold": true,
+    "atMs": 1000000,
+    "level": "guard",
+    "guardMegabytes": 1638,
+    "host": {
+     "availableMegabytes": 4159
+    },
+    "suspended": []
+   },
+   "nowMs": 1010000,
+   "needMegabytes": 256,
+   "operation": "cargo",
+   "expect": false
+  },
+  {
+   "name": "backpressure: a critical (danger) level holds a unit that would fit",
+   "state": {
+    "hold": true,
+    "atMs": 1000000,
+    "level": "danger",
+    "guardMegabytes": 1638,
+    "host": {
+     "availableMegabytes": 9000
+    },
+    "suspended": []
+   },
+   "nowMs": 1010000,
+   "needMegabytes": 256,
+   "operation": "cargo",
+   "expect": true
   }
  ],
  "charges": [
@@ -21055,6 +22507,93 @@
      "signal": "SIGTERM",
      "lastResort": true,
      "grantMegabytes": 7254
+    }
+   ]
+  },
+  {
+   "name": "a grant that books 0 MB (decayed, idle for hours) is no subject and shelters nothing: the holder of a plain process tree stays a plain process and a subject below it carries no grant",
+   "nowMs": 1795800000000,
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 540,
+     "parent": 1,
+     "group": 540,
+     "memoryKilobytes": 9000,
+     "stopped": false,
+     "elapsedSeconds": 21600,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "bun script.ts dev mcp stdio os"
+    },
+    {
+     "pid": 541,
+     "parent": 540,
+     "group": 540,
+     "memoryKilobytes": 600000,
+     "stopped": false,
+     "elapsedSeconds": 21600,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "/tmp/semio-os-mcp stdio --folder x"
+    },
+    {
+     "pid": 70,
+     "parent": 1,
+     "group": 70,
+     "memoryKilobytes": 1000000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Tue Nov 24 03:01:00 2026",
+     "command": "cargo build"
+    }
+   ],
+   "subjects": [
+    {
+     "id": "p70",
+     "pid": 70,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 300,
+     "megabytes": 1000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true
+    }
+   ],
+   "grants": [
+    {
+     "id": "idle",
+     "pid": 540,
+     "reservedMegabytes": 0
+    },
+    {
+     "id": "run",
+     "pid": 70,
+     "reservedMegabytes": 2000
+    }
+   ],
+   "expect": [
+    {
+     "id": "p70",
+     "pid": 70,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 300,
+     "megabytes": 1000,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "grantMegabytes": 2000
     }
    ]
   }
@@ -22631,6 +24170,697 @@
    ],
    "expect": [
     120
+   ]
+  },
+  {
+   "name": "a service (the graph service, an MCP server) is never unadmitted: the same roots with the heavy ones marked service stay out of the list",
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1024,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:01:00 2026",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 70,
+     "parent": 1,
+     "group": 70,
+     "memoryKilobytes": 50000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:10:00 2026",
+     "command": "/bin/zsh"
+    },
+    {
+     "pid": 71,
+     "parent": 70,
+     "group": 71,
+     "memoryKilobytes": 300000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:11:00 2026",
+     "command": "/Users/dev/.cargo/bin/cargo test"
+    },
+    {
+     "pid": 72,
+     "parent": 71,
+     "group": 72,
+     "memoryKilobytes": 900000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:12:00 2026",
+     "command": "rustc --crate-name a /w/a.rs"
+    },
+    {
+     "pid": 80,
+     "parent": 1,
+     "group": 80,
+     "memoryKilobytes": 50000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:20:00 2026",
+     "command": "/Users/dev/.local/bin/repo capacity run -- cargo test"
+    },
+    {
+     "pid": 81,
+     "parent": 80,
+     "group": 81,
+     "memoryKilobytes": 300000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:21:00 2026",
+     "command": "/Users/dev/.cargo/bin/cargo test"
+    },
+    {
+     "pid": 82,
+     "parent": 81,
+     "group": 82,
+     "memoryKilobytes": 900000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:22:00 2026",
+     "command": "rustc --crate-name b /w/b.rs"
+    },
+    {
+     "pid": 90,
+     "parent": 1,
+     "group": 90,
+     "memoryKilobytes": 50000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:30:00 2026",
+     "command": "/bin/zsh"
+    },
+    {
+     "pid": 91,
+     "parent": 90,
+     "group": 91,
+     "memoryKilobytes": 700000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:31:00 2026",
+     "command": "bun /w/node_modules/typescript/lib/tsc.js"
+    },
+    {
+     "pid": 92,
+     "parent": 90,
+     "group": 92,
+     "memoryKilobytes": 1500000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:32:00 2026",
+     "command": "/t/cad-test/debug/deps/suite-0123456789abcdef"
+    },
+    {
+     "pid": 93,
+     "parent": 1,
+     "group": 93,
+     "memoryKilobytes": 600000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "Sun Nov 29 15:33:00 2026",
+     "command": "cargo build"
+    }
+   ],
+   "subjects": [
+    {
+     "id": "p71",
+     "pid": 71,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 60,
+     "megabytes": 1200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 1536,
+     "parent": 70,
+     "service": true
+    },
+    {
+     "id": "p72",
+     "pid": 72,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "parent": 71
+    },
+    {
+     "id": "p81",
+     "pid": 81,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 60,
+     "megabytes": 1200,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 1536,
+     "parent": 80,
+     "service": true
+    },
+    {
+     "id": "p82",
+     "pid": 82,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 60,
+     "megabytes": 900,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "parent": 81
+    },
+    {
+     "id": "p91",
+     "pid": 91,
+     "kind": "tsc",
+     "rank": 48,
+     "elapsedSeconds": 60,
+     "megabytes": 700,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 2048,
+     "parent": 90,
+     "service": true
+    },
+    {
+     "id": "p92",
+     "pid": 92,
+     "kind": "test-binary",
+     "rank": 55,
+     "elapsedSeconds": 60,
+     "megabytes": 1500,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 1024,
+     "parent": 90,
+     "service": true
+    },
+    {
+     "id": "p93",
+     "pid": 93,
+     "kind": "cargo",
+     "rank": 65,
+     "elapsedSeconds": 60,
+     "megabytes": 600,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 1536,
+     "parent": 1,
+     "service": true
+    }
+   ],
+   "grants": [
+    {
+     "id": "g80",
+     "pid": 80,
+     "reservedMegabytes": 2048
+    }
+   ],
+   "expect": []
+  }
+ ],
+ "marks": [
+  {
+   "name": "the tree of `repo mcp` (an MCP entry with its reaper and the semio-os-mcp stdio binary) is a service, an ordinary compile tree is not; the resident part is the footprint minus the nonresident part",
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 540,
+     "parent": 1,
+     "group": 540,
+     "memoryKilobytes": 630000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "bun /w/script.ts dev mcp stdio os --catalog x",
+     "nonresidentKilobytes": 620000
+    },
+    {
+     "pid": 627,
+     "parent": 540,
+     "group": 627,
+     "memoryKilobytes": 2048,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "bun /w/reaper/script.ts 540",
+     "nonresidentKilobytes": 0
+    },
+    {
+     "pid": 1117,
+     "parent": 540,
+     "group": 1117,
+     "memoryKilobytes": 5280,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "/tmp/semio-mcp-X/semio-os-mcp stdio --folder y",
+     "nonresidentKilobytes": 0
+    },
+    {
+     "pid": 70,
+     "parent": 1,
+     "group": 70,
+     "memoryKilobytes": 2000000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "rustc --crate-name a",
+     "nonresidentKilobytes": 1500000
+    },
+    {
+     "pid": 71,
+     "parent": 70,
+     "group": 71,
+     "memoryKilobytes": 100000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "cc",
+     "nonresidentKilobytes": 20000
+    }
+   ],
+   "subjects": [
+    {
+     "id": "p540",
+     "pid": 540,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 100,
+     "megabytes": 616,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree"
+    },
+    {
+     "id": "p70",
+     "pid": 70,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 100,
+     "megabytes": 2050,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree"
+    }
+   ],
+   "expect": [
+    {
+     "id": "p540",
+     "pid": 540,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 100,
+     "megabytes": 616,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree",
+     "service": true,
+     "residentMegabytes": 16
+    },
+    {
+     "id": "p70",
+     "pid": 70,
+     "kind": "local-unit",
+     "rank": 20,
+     "elapsedSeconds": 100,
+     "megabytes": 2050,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree",
+     "residentMegabytes": 566
+    }
+   ]
+  },
+  {
+   "name": "a client that holds an MCP server below it is a service by its scope; a table without nonresident parts leaves the resident part unknown; a command that merely mentions mcp inside an argument is none",
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 411,
+     "parent": 1,
+     "group": 411,
+     "memoryKilobytes": 300000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "/Apps/claude --output-format stream-json --permission-prompt-tool=stdio"
+    },
+    {
+     "pid": 539,
+     "parent": 411,
+     "group": 539,
+     "memoryKilobytes": 9000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "repo mcp"
+    },
+    {
+     "pid": 80,
+     "parent": 1,
+     "group": 80,
+     "memoryKilobytes": 5000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "git log --grep=mcp"
+    },
+    {
+     "pid": 90,
+     "parent": 1,
+     "group": 90,
+     "memoryKilobytes": 7000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "bun test --name mcp-tools"
+    }
+   ],
+   "subjects": [
+    {
+     "id": "p411",
+     "pid": 411,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 100,
+     "megabytes": 300,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree"
+    },
+    {
+     "id": "p80",
+     "pid": 80,
+     "kind": "foreign-git-read",
+     "rank": 56,
+     "elapsedSeconds": 10,
+     "megabytes": 5,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "scope": "tree"
+    },
+    {
+     "id": "p90",
+     "pid": 90,
+     "kind": "test",
+     "rank": 50,
+     "elapsedSeconds": 10,
+     "megabytes": 7,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree"
+    }
+   ],
+   "expect": [
+    {
+     "id": "p411",
+     "pid": 411,
+     "kind": "granted",
+     "rank": 70,
+     "elapsedSeconds": 100,
+     "megabytes": 300,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree",
+     "service": true
+    },
+    {
+     "id": "p80",
+     "pid": 80,
+     "kind": "foreign-git-read",
+     "rank": 56,
+     "elapsedSeconds": 10,
+     "megabytes": 5,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": false,
+     "canCancel": true,
+     "scope": "tree"
+    },
+    {
+     "id": "p90",
+     "pid": 90,
+     "kind": "test",
+     "rank": 50,
+     "elapsedSeconds": 10,
+     "megabytes": 7,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree"
+    }
+   ]
+  },
+  {
+   "name": "the graph service (`service host run`) and a child of it are services though the child's own command line names nothing; the same loader run for another command is not",
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 100,
+     "parent": 1,
+     "group": 100,
+     "memoryKilobytes": 280000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "bun --eval const{inflateRawSync}=await import('node:zlib'); -- 47b4 service host run"
+    },
+    {
+     "pid": 101,
+     "parent": 100,
+     "group": 101,
+     "memoryKilobytes": 90000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "bun --eval const{inflateRawSync}=await import('node:zlib'); worker"
+    },
+    {
+     "pid": 200,
+     "parent": 1,
+     "group": 200,
+     "memoryKilobytes": 270000,
+     "stopped": false,
+     "elapsedSeconds": 100,
+     "start": "s",
+     "command": "bun --eval const{inflateRawSync}=await import('node:zlib'); -- 47b4 test-file x"
+    }
+   ],
+   "subjects": [
+    {
+     "id": "p100",
+     "pid": 100,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 100,
+     "megabytes": 273,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree",
+     "admission": 512
+    },
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 90,
+     "megabytes": 88,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree",
+     "admission": 512
+    },
+    {
+     "id": "p200",
+     "pid": 200,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 10,
+     "megabytes": 263,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree",
+     "admission": 512
+    }
+   ],
+   "expect": [
+    {
+     "id": "p100",
+     "pid": 100,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 100,
+     "megabytes": 273,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree",
+     "admission": 512,
+     "service": true
+    },
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 90,
+     "megabytes": 88,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree",
+     "admission": 512,
+     "service": true
+    },
+    {
+     "id": "p200",
+     "pid": 200,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 10,
+     "megabytes": 263,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "scope": "tree",
+     "admission": 512
+    }
+   ]
+  }
+ ],
+ "growings": [
+  {
+   "name": "a subject that gains 128 MB per minute over a 10 s window is growing; a flat one and one that shrinks are not; the baseline moves only after the window",
+   "samples": [
+    {
+     "atMs": 0,
+     "megabytes": 500
+    },
+    {
+     "atMs": 4000,
+     "megabytes": 900
+    },
+    {
+     "atMs": 10000,
+     "megabytes": 520
+    },
+    {
+     "atMs": 20000,
+     "megabytes": 560
+    },
+    {
+     "atMs": 30000,
+     "megabytes": 560
+    },
+    {
+     "atMs": 40000,
+     "megabytes": 540
+    }
+   ],
+   "expect": [
+    false,
+    false,
+    false,
+    true,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "a clock that runs backwards starts a new baseline, a later sample past the window flags the growth since it",
+   "samples": [
+    {
+     "atMs": 50000,
+     "megabytes": 500
+    },
+    {
+     "atMs": 1000,
+     "megabytes": 900
+    },
+    {
+     "atMs": 12000,
+     "megabytes": 2500
+    }
+   ],
+   "expect": [
+    false,
+    false,
+    true
    ]
   }
  ]

@@ -25,6 +25,7 @@ path = "../../🦀️.rs"
 semio-framework-filesystem-workspace = { workspace = true }
 semio-framework-hash = { workspace = true }
 semio-framework-process-metrics = { path = "../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-readiness = { path = "../../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📦️packages/🦀️rust" }
 semio-framework-schema-validator = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -88,7 +88,7 @@ async function materialize(root:string,lightweight=false){
      if(digest(retained)!==expected)throw Error("Sealed fixture material changed: "+path);
      files.set(path,retained);
     }else{
-     if(!path.startsWith(".storybook/")){excluded.add(path);continue;}
+     if(!path.startsWith(".storybook/")||process.env.SEMIO_PROOF_STRICT_SEALED==="1"){excluded.add(path);continue;}
      files.set(path,bytes);
      extra.add(path);
     }
@@ -116,7 +116,7 @@ async function materialize(root:string,lightweight=false){
   const modules=join(root,"node_modules"), installed=join(source,"node_modules");
   await mkdir(modules);
   const linkPackage=async(name:string)=>{
-   const actual=await realpath(join(installed,name)),local=relative(source,actual);
+   const actual=await realpath(join(installed,name)),local=relative(inventoryRoot??source,actual);
    const privatePackage=!local.startsWith("../")&&!local.startsWith(".cache/")&&!local.startsWith("/");
    const copied=privatePackage&&await lstat(join(root,local)).then(status=>status.isDirectory(),()=>false);
    await symlink(copied?join(root,local):actual,join(modules,name));
@@ -133,7 +133,13 @@ async function materialize(root:string,lightweight=false){
  const ingressLaw=library+"/🏗️build/📥️inputs/⌨️command/ingress.json",ingressSource=process.env.SEMIO_PROOF_INPUTS_CONTRACT;
  const storageLaw="🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json";
  const manyLaws=["SEMIO_PROOF_PINNED_RUN_MANY","SEMIO_PROOF_PINNED_AFFECTED","SEMIO_PROOF_PINNED_RUN"].some(name=>process.env[name]==="1")?[library+"/🏗️build/🧭️selection/🏃️run-many/🧬️schema/🔣️.json",library+"/🏗️build/🧬️schema/🚪️admission.json",library+"/🏗️build/📊️reporting/🧬️schema/🔣️.json",library+"/🏗️build/📊️reporting/🔣️policy.json",...process.env.SEMIO_PROOF_PINNED_RUN==="1"?[library+"/🏗️build/🧬️schema/📋️project/🔣️.json"]:[]]:[];
- const paths=[registryRelative,entry,testPolicy,...dependencyProof?[dependencyLaw]:[],...ingressSource?[ingressLaw,storageLaw]:[],...manyLaws].map(path=>path.split("/")),records=new Map<string,Set<string>>();
+ const pinnedCatalogueProof=process.env.SEMIO_PROOF_PINNED_CATALOGUE_COMPARATOR!==undefined||process.env.SEMIO_PROOF_PINNED_PROJECT_COMPARATOR!==undefined||process.env.SEMIO_PROOF_PINNED_GRAPH_COMPARATOR!==undefined;
+ const graphRecords=library+"/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph";
+ const pinnedWorkerLaw=library+"/🏗️build/🕸️graph/🕰️generations/📖️documents/📡️worker/🔣️.json";
+ const pinnedCatalogueLaws=pinnedCatalogueProof?[ingressLaw,storageLaw,graphRecords+"/🔣️policy.json",graphRecords+"/📇️records/🧬️schema/🔣️manifest.json",pinnedWorkerLaw]:[];
+ if(process.env.SEMIO_PROOF_PINNED_PROJECT_COMPARATOR)pinnedCatalogueLaws.push(library+"/🏗️build/🧬️schema/🚪️admission.json");
+ if(process.env.SEMIO_PROOF_PINNED_GRAPH_REPORT)pinnedCatalogueLaws.push(library+"/🏗️build/📊️reporting/🧬️schema/🔣️.json",library+"/🏗️build/📊️reporting/🔣️policy.json");
+ const paths=[registryRelative,entry,testPolicy,...dependencyProof?[dependencyLaw]:[],...ingressSource?[ingressLaw,storageLaw]:[],...manyLaws,...pinnedCatalogueLaws].map(path=>path.split("/")),records=new Map<string,Set<string>>();
  for(const path of paths)for(let length=1;length<path.length;length++){
   const key=path.slice(0,length).join("/");
   (records.get(key)??records.set(key,new Set()).get(key)!).add(path[length]!);
@@ -148,6 +154,8 @@ async function materialize(root:string,lightweight=false){
    await symlink(join(original,name),link);
   }
  }
+ const workerCut=process.env.SEMIO_PROOF_PINNED_GRAPH_CONTRACT_CUT;
+ for(const path of pinnedCatalogueLaws)await writeFile(join(root,path),await readFile(path===pinnedWorkerLaw&&process.env.SEMIO_PROOF_PINNED_GRAPH_CONTRACT_FILE?process.env.SEMIO_PROOF_PINNED_GRAPH_CONTRACT_FILE:join(path===pinnedWorkerLaw&&workerCut?workerCut:source,path)));
  const door=join(dirname(fileURLToPath(import.meta.url)),"input-fixture-door.ts");
  await writeFile(join(root,entry),`import ${JSON.stringify(pathToFileURL(door).href)};\n`);
  await writeFile(join(root,registryRelative),registry);
@@ -957,6 +965,15 @@ test.skipIf(process.env.SEMIO_PROOF_NATIVE_CACHE!=="1")("public native cache key
 const catalogue=process.env.SEMIO_PROOF_SHOW_CATALOGUE==="1";
 test.skipIf(!projectOnly)(catalogue?"public show project and target catalogues use the admitted worker":"public show project renders the exact admitted selected owner",async()=>{
  const root=repo.root,declared=await materialize(root),projects=sourceFixture.graph.projects;
+ const projectComparator=process.env.SEMIO_PROOF_PINNED_PROJECT_COMPARATOR,graphComparator=process.env.SEMIO_PROOF_PINNED_GRAPH_COMPARATOR;
+ if(projectComparator||graphComparator||process.env.SEMIO_PROOF_PINNED_CATALOGUE_COMPARATOR)await repo.prepare("tools","dependencies","products","diagnostics","nx","rust");
+ if(process.env.SEMIO_PROOF_PINNED_GRAPH_REPORT){
+  const {withRepositoryCacheStoreV1}=await from(library+"/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts");
+  await repo.invoke(async original=>{
+   const phase=createIssuedResourceControlV1(original,"test:pin-diagnostics",0);
+   await withRepositoryCacheStoreV1(root,"diagnostics",original,phase,async store=>{await store.recheck();});
+  },{owner:"pinned-graph-diagnostics-proof",maximumElapsedMilliseconds:20000,arguments:["graph"]});
+ }
  const owners=Object.values(projects).map(value=>{
   const {name,root}=value as {name:string;root:string};
   return {name,root,manifest:join(root,"📋️project.json"),packages:[]};
@@ -973,9 +990,14 @@ test.skipIf(!projectOnly)(catalogue?"public show project and target catalogues u
   return {project,files,observedFiles:files,dependencies};
  });
  const withheld={project:"waiting",root:"src/waiting",source:"src/waiting/📋️project.json",sha256:digest("fixture waiting owner"),reason:"fixture parser witness"};
- const graph=readBuildGraphV1({...sourceFixture.graph,...catalogue?{unavailable:[withheld]}:{},admission:{selection,registry:digest(registry),closure:digest(closure)}});
+ const externalNodes=graphComparator?Object.fromEntries(Array.from({length:515},(_,index)=>{
+  const name=index<2?String(index===0?2:10):"npm:fixture-"+index;
+  return [name,{name,type:"npm",data:{packageName:name,version:"0.0.0"}}];
+ })):undefined;
+ const graph=readBuildGraphV1({...sourceFixture.graph,...externalNodes?{externalNodes}:{},...catalogue||projectComparator||process.env.SEMIO_PROOF_PINNED_SHOW_REPORT?{unavailable:[withheld]}:{},admission:{selection,registry:digest(registry),closure:digest(closure)}});
  await repo.invoke(async original=>{
   const phase=createIssuedResourceControlV1(original,"graph:public-project-publish",0);
+  let checkCancellation:(()=>Promise<void>)|undefined;
   await withRepositoryBuildGraphArtifactV1(root,graph,original,phase,async(pin:{path:string;digest:string})=>{
    expect(createHash("sha256").update(await readFile(pin.path)).digest("hex")).toBe(pin.digest);
    const invoke=async(command:readonly string[],language:string,worker:string|undefined,checksum=pin.digest)=>{
@@ -985,6 +1007,42 @@ test.skipIf(!projectOnly)(catalogue?"public show project and target catalogues u
     const timer=setTimeout(()=>child.kill("SIGTERM"),16000);
     try{const [code,output,errors]=await Promise.all([child.exited,new Response(child.stdout).text(),new Response(child.stderr).text()]);return {code,output,errors};}finally{clearTimeout(timer);}
    };
+   const catalogueComparator=process.env.SEMIO_PROOF_PINNED_CATALOGUE_COMPARATOR;
+   if(catalogueComparator||projectComparator||graphComparator){
+    const {assertPinnedCatalogues,assertPinnedCatalogueCancellation}=await import("./verify-public-pinned-catalogue.ts");
+    const {describeUnavailableProjectV1}=await from(library+"/🏗️build/🕸️graph/🕰️generations/🗣️messages/🟨️.mjs");
+    const environment={...process.env,SEMIO_REPO_PROFILE:"1",SEMIO_BUILD_SERVICE:"off",SEMIO_PRIVATE_REPOSITORY:root,SEMIO_INPUTS_PROOF_SOURCE:source,
+     SEMIO_INPUTS_REQUEST:JSON.stringify(request),SEMIO_INPUTS_OWNER_DECLARATIONS:JSON.stringify(declared),SEMIO_RUNTIME_CACHE:runtimeCache};
+    const notice=(language:string)=>describeUnavailableProjectV1(withheld,language);
+    const projectProof=projectComparator?await import("./verify-public-pinned-project.ts"):undefined;
+    const graphProof=graphComparator?await import("./verify-public-pinned-graph.ts"):undefined;
+    if(graphProof&&graphComparator){
+     const custody=process.env.SEMIO_PROOF_PINNED_GRAPH_REPORT?await (async()=>{
+      const [{acquireResourceLease},{machinePathV1}]=await Promise.all([
+       from("🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),
+       from("🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts"),
+      ]);
+      const directory=machinePathV1(root,".cache/b/l/m/data");
+      return {directory,holdWriter:()=>acquireResourceLease({directory,resource:"repository-build-reports",mode:"exclusive",signal:phase.signal,control:phase})};
+     })():undefined;
+     await graphProof.assertPinnedWholeGraph(root,gate,graphComparator,environment,pin,graph,notice,custody);
+    }
+    else if(projectProof&&projectComparator)await projectProof.assertPinnedProject(root,gate,projectComparator,environment,pin,graph.projects.app,notice);
+    else if(catalogueComparator&&process.env.SEMIO_PROOF_PINNED_CATALOGUE_CANCEL_ONLY!=="1")await assertPinnedCatalogues(root,gate,catalogueComparator,environment,pin,graph,notice);
+    if(!process.env.SEMIO_PROOF_PINNED_GRAPH_REPORT&&process.platform!=="win32")checkCancellation=async()=>{
+     const [{acquireResourceLease},{machinePathV1}]=await Promise.all([
+      from("🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),
+      from("🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts"),
+     ]);
+     const directory=machinePathV1(root,".cache/b/l/m/data"),writer=await acquireResourceLease({directory,resource:"build-graph:"+pin.path,mode:"exclusive",signal:phase.signal,control:phase});
+     try{
+      const args=graphProof?.pinnedGraphCommand??projectProof?.pinnedProjectCommand,marker=graphProof?.pinnedGraphMarker??projectProof?.pinnedProjectMarker;
+      await assertPinnedCatalogueCancellation(root,gate,environment,pin,directory,true,args,marker);
+      await assertPinnedCatalogueCancellation(root,graphComparator??projectComparator??catalogueComparator!,environment,pin,directory,false,args,marker);
+     }finally{writer.release();}
+    };
+    return;
+   }
    if(process.env.SEMIO_PROOF_PINNED_GRAPH_KERNEL==="1"){
     const {projects,dependencies,...header}=graph,expectedGraph=JSON.stringify({...header,projects,dependencies},null,2)+"\n";
     const cases= catalogue?
@@ -1100,6 +1158,7 @@ test.skipIf(!projectOnly)(catalogue?"public show project and target catalogues u
    expect(missing.output).toBe("");
    expect(missing.errors).toContain("Unknown build project: absent");
   });
+  await checkCancellation?.();
  },{owner:"public-project-publisher",maximumElapsedMilliseconds:240000,arguments:request});
 },240000);
 }

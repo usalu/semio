@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by solid.sphere.", "de": "Typologie, die von solid.sphere erzeugt wird." },
     "reuse": { "en": "Typology produced by solid.sphere.", "de": "Typologie, die von solid.sphere erzeugt wird." }
   },
-  "actions": ["command.finish"],
+  "actions": ["command.finish", "command.addPoint"],
   "interactions": ["solid.sphere"],
   "primitiveKinds": ["solid"]
 }

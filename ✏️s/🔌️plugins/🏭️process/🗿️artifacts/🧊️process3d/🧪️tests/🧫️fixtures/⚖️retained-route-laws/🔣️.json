@@ -24,7 +24,13 @@
     "stepMicros": 7500,
     "storeBytes": 16384,
     "documentGrantBytes": 4096,
-    "documentMaximumBytes": 524288
+    "documentMaximumBytes": 131072,
+    "documentMaximumBytesOwner": {
+      "source": "../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs",
+      "symbol": "ARTIFACT_ENVELOPE_RETAINED_SNAPSHOT_MAXIMUM_BYTES",
+      "envelopeSymbol": "ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES",
+      "divisor": 2
+    }
   },
   "groups": [
     {

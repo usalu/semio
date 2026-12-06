@@ -52,11 +52,14 @@ pub fn fire_utilisation_at(member: &AluminiumMember, section: &AluminiumSection,
     let alloy = part_1_1::resolve_alloy_for_section(&material.designation, section)?;
     let gov = part_en1990::fire_member_effects(member);
     let r = fire_resistance(section, member, &alloy, &na_de::AnnexParams::for_choice(annex), theta, None);
-    Some(fire_ratio(gov.n_ed.max(0.0), r.n_t) + fire_ratio((-gov.n_ed).max(0.0), r.n_c) + fire_ratio(gov.m_y_ed, r.m_y) + fire_ratio(gov.m_z_ed, r.m_z))
+    Some((fire_ratio(gov.n_ed.max(0.0), r.n_t) + fire_ratio((-gov.n_ed).max(0.0), r.n_c) + fire_ratio(gov.m_y_ed, r.m_y) + fire_ratio(gov.m_z_ed, r.m_z)).min(FIRE_UTILISATION_CEILING))
 }
 
+/// 🔥️ Ceiling of every fire utilisation: a vanishing resistance (k_θ = 0 above 550 °C) is an infinite ratio, reported as this one finite value for a single term and for the sum of terms alike.
+const FIRE_UTILISATION_CEILING: f64 = 1.0e6;
+
 fn fire_ratio(x: f64, r: f64) -> f64 {
-    if x.abs() < 1e-12 { 0.0 } else if r <= 1e-12 { 1.0e6 } else { (x.abs() / r).min(1.0e6) }
+    if x.abs() < 1e-12 { 0.0 } else if r <= 1e-12 { FIRE_UTILISATION_CEILING } else { (x.abs() / r).min(FIRE_UTILISATION_CEILING) }
 }
 
 pub fn check_fire(
@@ -83,7 +86,7 @@ pub fn check_fire(
     let r20 = fire_resistance(section, member, &alloy, &params, 20.0, None);
     let (n, my, mz) = (gov.n_ed, gov.m_y_ed, gov.m_z_ed);
     let nc = (-n).max(0.0);
-    let sum = |rs: &FireResistance| fire_ratio(n.max(0.0), rs.n_t) + fire_ratio(nc, rs.n_c) + fire_ratio(my, rs.m_y) + fire_ratio(mz, rs.m_z);
+    let sum = |rs: &FireResistance| (fire_ratio(n.max(0.0), rs.n_t) + fire_ratio(nc, rs.n_c) + fire_ratio(my, rs.m_y) + fire_ratio(mz, rs.m_z)).min(FIRE_UTILISATION_CEILING);
     let u_cs = sum(&r);
     let u_buck = fire_ratio(nc, r.n_b);
     let u_ltb = fire_ratio(my, r.m_b);
@@ -119,7 +122,7 @@ pub fn check_fire(
                 rem.push(Remedy::at_least(SubjectRef::new(&i.id, format!("fireInsulations[id={}].thickness", i.id), loc("Fire insulation", "Brandschutzbekleidung")), q_length(i.thickness), q_length(d), loc("Thicken the fire insulation.", "Brandschutzbekleidung verstärken.")));
             }
         }
-        if u < 1.0e6 && mu0 < 1.0e6 {
+        if u < FIRE_UTILISATION_CEILING && mu0 < FIRE_UTILISATION_CEILING {
             rem.extend(leaf_remedies("members", &member.id, &carried, u_loads, &member_label(&member.id), "Reduce the fire-situation load", "Last der Brandsituation senken", reads));
             if rem.is_empty() {
                 rem.extend(leaf_remedies("members", &member.id, &carried, u.max(1.0001), &member_label(&member.id), "Reduce the fire-situation load", "Last der Brandsituation senken", reads));

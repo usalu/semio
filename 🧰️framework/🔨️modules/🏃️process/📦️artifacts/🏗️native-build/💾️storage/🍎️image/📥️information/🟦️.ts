@@ -1,4 +1,9 @@
 import{setTimeout as pause}from"node:timers/promises";
+import{captureOwnedCommandV1}from"../../../../../🎛️owned-execution/🟦️.ts";
+import type{ResourceLeaseControl}from"../../../../../🔒️leases/🟦️.ts";
+import{nativeImageHdiutilProgramV1}from"../🛠️hdiutil/🟦️.ts";
+import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
+const protocol=schema.definitions.ImageProtocol.const;
 
 /** 🏷️ Decodes the system tool's plist primitives without a runtime XML library. */
 export function nativeImageInformationV1(xml:string):Record<string,unknown>{
@@ -35,4 +40,9 @@ export async function observeNativeImageInventoryV1<T>(capture:()=>Promise<strin
   try{return accept(nativeImageInventoryV1(text),text);}catch(error){failure=error;}
  }
  throw failure instanceof Error?new Error(failure.message+" ("+policy.attempts+" consistent inventory attempts exhausted)",{cause:failure}):failure;
+}
+
+/** 📄️ Captures complete bounded system image metadata before strict structural admission. */
+export async function readNativeImageInformationV1(directory:string,control:ResourceLeaseControl):Promise<Record<string,unknown>>{
+ return observeNativeImageInventoryV1(()=>captureOwnedCommandV1(nativeImageHdiutilProgramV1,["info","-plist"],directory,{control,output:{maximumBytes:protocol.informationMaximumBytes,maximumLines:protocol.informationMaximumLines}}),information=>information,{attempts:protocol.informationAttempts,backoffMilliseconds:protocol.informationBackoffMilliseconds,signal:control.signal});
 }

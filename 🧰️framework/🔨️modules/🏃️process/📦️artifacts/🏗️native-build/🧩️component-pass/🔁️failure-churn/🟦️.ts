@@ -159,6 +159,7 @@ export async function admitWarmCargoRetryGraphV1<Graph>(request:Readonly<{
   observe:(suffix:string)=>Promise<Graph>;
   admit:()=>Promise<unknown>;
   replacementFits:(next:Graph)=>ReplacementFitV1|Promise<ReplacementFitV1>;
+  requireSameGraph?:boolean;
 }>):Promise<Graph> {
   const planned=await request.observe(request.suffix+"-plan");
   await request.admit();
@@ -166,6 +167,7 @@ export async function admitWarmCargoRetryGraphV1<Graph>(request:Readonly<{
   const refuse=(reason:string)=>concurrentEditV1("input",request.manifest,reason,"build");
   if (!isDeepStrictEqual(planned,admitted)) throw refuse("Cargo unit graph changed during retry source admission");
   if (!isDeepStrictEqual(request.previous,admitted)) {
+    if(request.requireSameGraph)throw refuse("Grouped retry requires its original Cargo unit graph");
     const fit=await request.replacementFits(admitted);
     if (fit!==true) {
       const message="Replacement Cargo unit graph does not fit the held component plan";
@@ -178,6 +180,16 @@ export async function admitWarmCargoRetryGraphV1<Graph>(request:Readonly<{
 /** 🔄️ A single warm Cargo pass can retry before publishing any linked component. */
 export function retryableWarmComponentPassV1(generation: string, passes: readonly Readonly<{ packages: readonly unknown[] }>[]): boolean {
   return generation === "warm" && passes.length === 1 && (passes[0]?.packages.length ?? 0) > 0;
+}
+
+/** 🧵️ A single non-fleet profile lane with one slot also runs passes serially. */
+export function warmGroupedSerialV1(input:Readonly<{serialMode:boolean;fleet:boolean;slots:number;profiles:readonly string[]}>):boolean{
+ return input.serialMode||(!input.fleet&&input.slots===1&&new Set(input.profiles).size===1);
+}
+
+/** 🧭️ Limits grouped retry to the first unpublished live pass of a warm serial plan. */
+export function retryableWarmGroupedPassV1(input:Readonly<{generation:string;passes:number;packages:number;jobs:number;live:boolean;serial:boolean;first:boolean;effects:boolean}>):boolean{
+ return input.generation==="warm"&&input.passes>1&&input.packages>0&&input.jobs===0&&input.live&&input.serial&&input.first&&!input.effects;
 }
 
 type WarmDriftRetryV1 = (drift:CargoSourceDriftV1)=>boolean;

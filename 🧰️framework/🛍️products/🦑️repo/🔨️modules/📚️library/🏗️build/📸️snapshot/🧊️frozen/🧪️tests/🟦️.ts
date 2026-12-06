@@ -337,7 +337,7 @@ test("snapshot watch verdict values match both localized templates",scratch(asyn
  for(const row of fixture.watchNotices){
   const place=join(directory,row.edit?"changed":"unchanged"),root=tree(place),base=join(place,"base"),receipt=await snapshotCaptureV1({root,lane:"main"},{base,heavyMembers:[],link:async()=>{},sleep:async()=>{}});let clock=1000,calls=0;
   const watch=snapshotWatchV1({liveRoot:root,base,manifest:join(base,"main."+policy.storage.manifestFile),files:receipt.files,command:"run",digest:receipt.digest,heavyMembers:[],now:()=>clock,notice:(key,values)=>{
-   calls++;expect(key).toBe(row.key);expect(Object.keys(values).sort()).toEqual(row.fields);
+   calls++;expect(key).toBe(row.key as typeof key);expect(Object.keys(values).sort()).toEqual(row.fields);
    for(const language of ["en","de"] as const){
     const template=texts.messages[key][language],oracle=spawnSync("python3",["-I","-c","import json,string,sys; print(json.dumps(sorted({name for _,name,_,_ in string.Formatter().parse(sys.stdin.read()) if name})))"],{input:template,encoding:"utf8"});
     expect(oracle.status).toBe(0);const fields=JSON.parse(oracle.stdout) as string[];expect(fields).toEqual(row.fields);expect(new Ajv().validate({type:"object",required:fields,properties:Object.fromEntries(fields.map(field=>[field,{}])),additionalProperties:false},values)).toBe(true);expect(snapshotTextV1(language,key,values)).toBeTruthy();

@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "name": "unchanged",
+      "addition": null,
+      "shared": true,
+      "projections": 1,
+      "warm": true,
+      "phases": [
+        "known",
+        "complete"
+      ],
+      "generation": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "new-project",
+      "addition": {
+        "path": "new/📋️project.json",
+        "manifest": {
+          "name": "fresh",
+          "targets": {
+            "verify": {}
+          }
+        }
+      },
+      "shared": false,
+      "projections": 2,
+      "warm": true,
+      "phases": [
+        "known",
+        "complete"
+      ],
+      "generation": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "changed-known",
+      "addition": {
+        "path": "📋️project.json",
+        "manifest": {
+          "name": "workspace",
+          "targets": {
+            "extra": {}
+          }
+        }
+      },
+      "warm": true,
+      "phases": [
+        "known",
+        "sources",
+        "complete"
+      ],
+      "shared": false,
+      "projections": 2,
+      "generation": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "cold",
+      "addition": null,
+      "warm": false,
+      "phases": [
+        "known",
+        "sources",
+        "complete"
+      ],
+      "shared": false,
+      "projections": 2,
+      "generation": [
+        0,
+        1,
+        1
+      ]
+    }
+  ]
+}

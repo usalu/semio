@@ -2,7 +2,7 @@
 use super::{scratch_growth::ScratchGrowth, RevisionTreeFrame, WorksheetAddressCursor, WorksheetAddressStatus, XlsxSnapshot};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError};
 use std::mem::size_of;
-use semio_os_kernel::os_store::snapshot_read::SnapshotRead;
+use semio_framework_value_snapshot_read::SnapshotRead;
 
 pub use super::scratch_growth::{WorksheetScratchFailure, WorksheetScratchPhase};
 

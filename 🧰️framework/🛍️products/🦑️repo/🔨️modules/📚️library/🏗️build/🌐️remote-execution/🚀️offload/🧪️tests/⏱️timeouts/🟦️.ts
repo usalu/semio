@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {createHash} from "node:crypto";
-import {existsSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {startClusterV1} from "../../../🧪️tests/🧰️cluster/🟦️.ts";
@@ -39,6 +39,16 @@ test("a bounded phase aborts the work it started when its time is spent, ends on
  await expect(runBoundedOffloadPhaseV1(async()=>{throw Error("disk");},{cancelled:new AbortController().signal,milliseconds:5000})).rejects.toThrow("disk");
 });
 
+test("preparation that held the JS thread beyond its budget discards the staged result",async()=>{
+ const discarded:string[]=[];
+ const result=await runBoundedOffloadPhaseV1(async()=>{
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,20);
+  return "staged";
+ },{cancelled:new AbortController().signal,milliseconds:5,discard:value=>discarded.push(value)});
+ expect(result).toEqual({kind:"timeout"});
+ expect(discarded).toEqual(["staged"]);
+});
+
 test("an upload that the timeout aborts is aborted in the transport: the request is cancelled and the server sees the connection close",async()=>{
  let closed=false,received=false;
  const server=Bun.serve({port:0,hostname:"127.0.0.1",fetch(request){received=true;request.signal.addEventListener("abort",()=>{closed=true;});return new Promise<Response>(()=>{});}});
@@ -73,10 +83,34 @@ test("a unit whose upload hangs is cut at the upload limit, the request is cance
   const environment={...checkout.environment("c"),...testRustEnvironmentV1(),SEMIO_REMOTE_EXECUTION_ENDPOINT:"grpc://127.0.0.1:1",SEMIO_REMOTE_CACHE_ENDPOINT:`http://127.0.0.1:${store.port}`,SEMIO_REMOTE_CACHE_INSTANCE:"main"};
   const started=Date.now(),outcome=await offloadRustcUnitV1({args:checkout.arguments("c",["b"]),environment,cwd:checkout.root,root,crate:"c",key:"a".repeat(64),compiler:["rustc"],ports:{uploadMilliseconds:300}});
   expect(outcome).toMatchObject({kind:"local",reason:"infrastructure",detail:"upload"});expect(Date.now()-started).toBeLessThan(8000);
+  const receipt=JSON.parse(readFileSync(join(root,"x","offload.jsonl"),"utf8").trim());
+  expect(receipt.phaseMilliseconds.plan).toBeGreaterThanOrEqual(0);
+  expect(receipt.phaseMilliseconds.upload).toBeGreaterThan(0);
+  expect(receipt.phaseMilliseconds.execute).toBeUndefined();
   for(let waited=0;!closed&&waited<3000;waited+=25)await Bun.sleep(25);
   expect(closed).toBe(true);
  }finally{await store.stop(true);rmSync(root,{recursive:true,force:true});}
 });
+
+test("a measured local unit abandons a stalled offer before remote execution",async()=>{
+ let closed=false;
+ const checkout=createTestCheckoutV1("measured-offer");
+ const store=Bun.serve({port:0,idleTimeout:60,hostname:"127.0.0.1",fetch(request){
+  if(new URL(request.url).pathname==="/healthz")return Response.json({status:"ok"});
+  request.signal.addEventListener("abort",()=>{closed=true;},{once:true});
+  return never();
+ }});
+ try{
+  checkout.crate("sample","pub fn sample() {}");
+  mkdirSync(join(checkout.base,"c"),{recursive:true});
+  writeFileSync(join(checkout.base,"c","sample"),"1000");
+  const environment=testRustEnvironmentV1({...checkout.environment("sample"),SEMIO_REMOTE_EXECUTION_ENDPOINT:"grpc://127.0.0.1:1",SEMIO_REMOTE_CACHE_ENDPOINT:store.url.origin,SEMIO_REMOTE_CACHE_INSTANCE:"main"});
+  const outcome=await offloadRustcUnitV1({args:checkout.arguments("sample"),environment,cwd:checkout.root,root:checkout.base,crate:"sample",key:"a".repeat(64),compiler:["rustc"]});
+  expect(outcome).toMatchObject({kind:"local",reason:"infrastructure",detail:"offer preparation"});
+  for(let waited=0;!closed&&waited<3000;waited+=25)await Bun.sleep(25);
+  expect(closed).toBe(true);
+ }finally{await store.stop(true);rmSync(checkout.base,{recursive:true,force:true});}
+},45000);
 
 test("the stages of an offloaded unit reach the caller and the machine's progress lines in both languages",async()=>{
  const root=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"offload-stage-")));

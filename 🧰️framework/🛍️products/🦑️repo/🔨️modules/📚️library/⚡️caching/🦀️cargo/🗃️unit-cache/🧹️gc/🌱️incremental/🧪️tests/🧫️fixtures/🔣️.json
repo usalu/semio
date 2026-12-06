@@ -271,13 +271,17 @@
   ],
   "discovery": {
     "directories": [
+      "u/l/d1/b/aarch64-unknown-linux-musl/debug/incremental",
+      "u/l/d1/b/x86_64-pc-windows-gnu/debug/incremental",
+      "u/l/d1/m/prototype/incremental",
       "u/l/d1/prototype/incremental",
-      "u/l/d1/wasm32-unknown-unknown/prototype/incremental",
       "u/l/d1/t/prototype/incremental",
       "u/l/d1/v/prototype/incremental",
-      "u/l/d1/m/prototype/incremental"
+      "u/l/d1/wasm32-unknown-unknown/prototype/incremental"
     ],
     "expected": [
+      "u/l/d1/b/aarch64-unknown-linux-musl/debug/incremental",
+      "u/l/d1/b/x86_64-pc-windows-gnu/debug/incremental",
       "u/l/d1/prototype/incremental",
       "u/l/d1/t/prototype/incremental",
       "u/l/d1/wasm32-unknown-unknown/prototype/incremental"

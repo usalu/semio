@@ -23,3 +23,5 @@ export function adoptRecordedRootsV1(index:{rows:ArrayLike<{kind:string;path:str
 
 /** 🧩️ Keeps relocated row identity stable for one validation round under the current root mapping. */
 export function createRowRebaserV1():<Row extends {path:string;fact:unknown}>(rows:ArrayLike<Row>&Iterable<Row>)=>ArrayLike<Row>&Iterable<Row>;
+/** 🚚️ The value as it reads under `live` when it was recorded under `former`; undefined when the roots cannot be told apart by text. */
+export function rebaseBetweenRootsV1<T>(value:T,former:string,live:string):T|undefined;

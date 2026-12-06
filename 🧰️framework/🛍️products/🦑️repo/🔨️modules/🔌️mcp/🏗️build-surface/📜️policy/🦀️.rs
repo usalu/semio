@@ -222,6 +222,8 @@ pub(super) struct Positional {
     pub optional: bool,
     #[serde(default)]
     pub argv: bool,
+    #[serde(rename = "allowEmpty", default)]
+    pub allow_empty: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, serde::Serialize)]

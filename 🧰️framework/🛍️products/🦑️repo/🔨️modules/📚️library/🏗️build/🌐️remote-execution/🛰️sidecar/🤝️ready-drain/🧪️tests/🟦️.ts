@@ -1,3 +1,4 @@
+import{tmpdir}from"node:os";
 import {expect,test} from "bun:test";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {readyDrainAcknowledgableV1} from "../🟦️.ts";
@@ -15,7 +16,7 @@ test("the drain gate and all tracked cleanup must settle before acknowledgment",
 });
 
 test("supervised readiness completes its drain before parent retirement",async()=>{
- const root=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️31/GET-CAD-WORKING-END-TO-END/🗑️generated");mkdirSync(root,{recursive:true});const scratch=mkdtempSync(join(root,"ready-drain-")),events=join(scratch,"events"),cancel=new AbortController(),drain=new AbortController(),work={busy:false,restartPending:false},child=superviseGraphChildV1({root:process.cwd(),environment:{MODE:"wrong",EVENTS:events},signal:cancel.signal,drain:drain.signal,work,write:()=>{}},join(import.meta.dir,"🧪️child.mjs"),"ready",{graceMilliseconds:1000});
+ const root=tmpdir();mkdirSync(root,{recursive:true});const scratch=mkdtempSync(join(root,"ready-drain-")),events=join(scratch,"events"),cancel=new AbortController(),drain=new AbortController(),work={busy:false,restartPending:false},child=superviseGraphChildV1({root:process.cwd(),environment:{MODE:"wrong",EVENTS:events},signal:cancel.signal,drain:drain.signal,work,write:()=>{}},join(import.meta.dir,"🧪️child.mjs"),"ready",{graceMilliseconds:1000});
  try{
   for(let i=0;i<100;i++){try{if(readFileSync(events,"utf8").includes("started"))break;}catch{}await Bun.sleep(20);}
   expect(readFileSync(events,"utf8")).toContain("started");drain.abort();await child.stop();

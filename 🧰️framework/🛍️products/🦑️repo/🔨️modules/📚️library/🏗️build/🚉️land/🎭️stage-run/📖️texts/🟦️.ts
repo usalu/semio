@@ -13,3 +13,9 @@ export const stageRunTextV1=(language:"en"|"de",key:StageRunTextKeyV1,values:Tex
 
 /** 🚨️ Builds one refusal of this catalogue as data; the command renders it in the resolved language. */
 export const refuseStageRunV1=(code:RepoErrorCodeV1,key:StageRunTextKeyV1,values:TextValuesV1={}):RepoErrorV1=>repoErrorV1(STAGE_RUN_TEXTS_V1,code,key,values);
+
+/** 🧭️ Renders the reason of a full walk of an overlay (a refusal of the change journal or a rule of the sync) in the chosen language; an unknown code is shown as it is. */
+export const stageRunReasonV1=(language:"en"|"de",code:string,detail?:string):string=>{
+ const key=("sync.reason."+code) as StageRunTextKeyV1;
+ return key in texts.messages?stageRunTextV1(language,key,texts.messages[key].en.includes("{detail}")?{detail:detail??""}:{}):stageRunTextV1(language,"sync.reason.other",{code,detail:detail??""});
+};

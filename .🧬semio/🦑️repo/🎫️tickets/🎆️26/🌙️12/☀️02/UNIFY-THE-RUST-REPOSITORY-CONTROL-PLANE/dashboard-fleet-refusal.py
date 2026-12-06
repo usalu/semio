@@ -57,10 +57,11 @@ try:
             send(b"\x02");time.sleep(.06);send(key.encode())
         try:
             wait("New task" if locale=="en" else "Neue Aufgabe");print("opened",locale,flush=True)
-            leader("W");wait(origin)
+            leader("W");print("fleet requested",locale,flush=True);wait(origin);print("worker visible",locale,flush=True)
             leader("i");time.sleep(.4);send(origin.encode()+b"\r");time.sleep(.4)
-            leader("Y");wait("File" if locale=="en" else "Datei");print("form",locale,flush=True)
-            send(file.encode()+b"\x1b[B\x1b[B\x1b[B\r")
+            leader("Y");wait("Fleet worker:" if locale=="en" else "Flotten-Worker:");print("form",locale,flush=True)
+            send(b"\x1b[200~"+file.encode()+b"\x1b[201~");time.sleep(.2)
+            send(b"\x1b[B\x1b[B\x1b[B\r")
             deadline=time.monotonic()+40
             receipt=None
             while time.monotonic()<deadline:
@@ -71,11 +72,21 @@ try:
             logs=command("logs",receipt["session"])
             if "SEMIO_FLEET_NATIVE_SOURCE" not in logs: raise RuntimeError("Expected typed pre-admission refusal: "+logs[-3000:])
             if "accepted" in logs.lower() or "angenommen" in logs.lower(): raise RuntimeError("Unexpected worker acceptance")
-            leader("h");wait("fleet-test-worker")
-            print(json.dumps({"language":locale,"session":receipt["session"],"worker":origin,"file":file,"code":receipt["code"],"refusal":"SEMIO_FLEET_NATIVE_SOURCE"}))
+            records=[]
+            for path in (root/".cache/f/runs").glob("*/run.json"):
+                value=json.loads(path.read_text())
+                if value.get("pid")==receipt["pid"]: records.append(value)
+            expected=f"repo fleet run --on={origin} test-file -- {file}"
+            if len(records)!=1 or records[0].get("command")!=expected or records[0].get("exitCode")!=2:
+                raise RuntimeError("Actual Repo run record mismatch: "+repr(records))
+            print(json.dumps({"language":locale,"session":receipt["session"],"worker":origin,"file":file,"code":receipt["code"],"command":expected,"refusal":"SEMIO_FLEET_NATIVE_SOURCE"}),flush=True)
+            leader("h");wait("exited" if locale=="en" else "beendet")
         finally:
             os.kill(pid, signal.SIGKILL)
-            os.waitpid(pid,0)
+            until=time.monotonic()+2
+            while time.monotonic()<until:
+                if os.waitpid(pid,os.WNOHANG)[0]: break
+                time.sleep(.05)
             os.close(master)
 finally:
     subprocess.run([dashboard,"daemon","stop","--root",root],cwd=root,env=env,capture_output=True,timeout=20)

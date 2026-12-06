@@ -6,7 +6,7 @@ import { preloadReceipt } from "./chromium-preload.mjs";
 import { loadRendererProof } from "./browser-renderer-receipt.mjs";
 const rendererProof = loadRendererProof(resolve(import.meta.dir, "../../../../../../.."), process.env.PROCESS_RENDERER_PROOF_MANIFEST);
 const preload = preloadReceipt(process.env.PROCESS_PRELOAD_BASE64, process.env.PROCESS_PRELOAD_SHA256);
-const browser = await chromium.launch({ headless: true, args: ["--disable-dev-shm-usage"] });
+const browser = await chromium.launch({ channel: "chromium", headless: true, args: ["--disable-dev-shm-usage"] });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors: string[] = [];

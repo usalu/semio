@@ -11,9 +11,10 @@ import generationSchema from "../../../🕰️generations/🧬️schema/🔣️.
 import {renderGenerationMessageV1} from "../../../🕰️generations/🔌️load/🟨️.mjs";
 import {withImplementationPinV1} from "../../../../📥️inputs/🔏️revision/🟨️.mjs";
 import {buildRepairCommandV1} from "../../../../⚙️operations/🔤️options/🟦️.ts";
+import {registryAskV1} from "../../../🧾️registry-reads/🟨️.mjs";
 import {ownerRegistryRefusalV1,ownerRegistrySettledLineV1,settleOwnerRegistryV1,withOwnerRegistryCustodyV1} from "../🟦️.ts";
 import {publishSettledOwnerRows} from "../../../🧾️registry-consistency/🟦️.ts";
-import {readBuildOwnerRegistrySourceV1} from "../../../📥️inference/🟨️.mjs";
+import {readBuildOwnerRegistrySourceV1,settleBuildOwnerRegistrySourceV1} from "../../../📥️inference/🟨️.mjs";
 import {requireBuildOwnerRegistrySourceV1} from "../../../🔐️authority/🟦️.ts";
 import {readBuildOwnerRegistryTextV1} from "../../../🚪️admission/🟦️.ts";
 import {pinnedAuthorityReadV1} from "../../../../📥️inputs/🔏️revision/🟨️.mjs";
@@ -169,4 +170,13 @@ test("a registry that changed before the source boundary is a typed bilingual re
  expect(registryChangedOfV1(Error("other"))).toBeUndefined();
  const messages=residentSchema.definitions.Policy.const.messages as Record<string,Record<string,string>>;
  for(const language of Object.keys(messages))if(messages[language]!["host-graph-replica-unsettled"]!==undefined)expect(messages[language]!["host-graph-registry-changed"]).toContain("{message}");
+});
+
+test("the registry a snapshot settled to is carried to child processes by the shared request builder while it holds, and for no other root",()=>{
+ const snapshot=scratch(),other=scratch();write(snapshot,"📋️build-owners.json","{}\n");write(other,"📋️build-owners.json","{}\n");
+ expect(registryAskV1(snapshot,null).registrySource).toBeUndefined();
+ settleBuildOwnerRegistrySourceV1(snapshot,"settled\n");
+ try{expect(registryAskV1(snapshot,null).registrySource).toBe("settled\n");expect(registryAskV1(other,null).registrySource).toBeUndefined();expect(readBuildOwnerRegistrySourceV1(snapshot)).toBe("settled\n");}
+ finally{settleBuildOwnerRegistrySourceV1(snapshot,undefined);}
+ expect(registryAskV1(snapshot,null).registrySource).toBeUndefined();
 });

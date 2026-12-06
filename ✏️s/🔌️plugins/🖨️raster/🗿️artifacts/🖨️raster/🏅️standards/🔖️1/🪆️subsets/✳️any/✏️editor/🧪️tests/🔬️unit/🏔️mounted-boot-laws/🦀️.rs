@@ -48,20 +48,6 @@ pub mod mounted {
     }
 }
 
-/// 🔡️ The composite scene is a packed record (`"bytes":[…]` arrays in the projected tree) — decodes
-/// every byte array lossily and returns the flattened text.
-fn packed_scene_text(json: &str) -> String {
-    let mut text = String::new();
-    let mut rest = json;
-    while let Some(start) = rest.find("\"bytes\":[") {
-        let body = &rest[start + 9..];
-        let end = body.find(']').unwrap_or(body.len());
-        let bytes: Vec<u8> = body[..end].split(',').filter_map(|token| token.trim().parse::<u8>().ok()).collect();
-        text.push_str(&String::from_utf8_lossy(&bytes));
-        rest = &body[end..];
-    }
-    text
-}
 
 /// 🚀️ Shell boot loads the demo once through the retained example route.
 #[semio_framework_async_macros::async_test]

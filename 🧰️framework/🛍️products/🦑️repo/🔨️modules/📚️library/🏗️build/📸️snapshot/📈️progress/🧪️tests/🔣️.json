@@ -1,0 +1,18 @@
+{
+  "clock": [
+    {"ms":0,"records":["{\"version\":1,\"completed\":128}"],"completed":128},
+    {"ms":200000,"records":["{\"version\":1,\"completed\":128}","{\"version\":1,\"completed\":127}","{\"version\":2,\"completed\":400}","{\"version\":1,\"completed\":401,\"extra\":true}","{\"version\":1,\"completed\":1.25}"],"completed":128},
+    {"ms":590000,"records":["{\"version\":1,\"completed\":256}"],"completed":256},
+    {"ms":600000,"records":["{\"version\":1,\"completed\":256}"],"completed":256},
+    {"ms":1190000,"records":[],"completed":256}
+  ],
+  "stall": [false,false,false,false,true],
+  "sourceFiles": 272,
+  "publication": [
+    {"ms":0,"settled":127,"emitted":[]},
+    {"ms":0,"settled":1,"emitted":[128]},
+    {"ms":1,"settled":1024,"emitted":[128]},
+    {"ms":5000,"settled":0,"emitted":[128]},
+    {"ms":5000,"settled":1,"emitted":[128,1153]}
+  ]
+}

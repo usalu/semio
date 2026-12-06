@@ -5,7 +5,7 @@ import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readlinkSync,rmS
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {createHash} from "node:crypto";
-import {STAGE_RUN_PROTOCOL_V1,stageMirrorTreeV1,stageOverlayLockV1,stageOverlayNameV1,stageOverlayPathV1,stageTestV1,stageTypecheckV1,withStageOverlayV1} from "../🟦️.ts";
+import {type StageRunResultV1,STAGE_RUN_PROTOCOL_V1,stageMirrorTreeV1,stageOverlayLockV1,stageOverlayNameV1,stageOverlayPathV1,stageTestV1,stageTypecheckV1,withStageOverlayV1} from "../🟦️.ts";
 import {runStageCliV1,stageArgumentsV1} from "../⌨️command/🟦️.ts";
 import {stageRunTextV1} from "../📖️texts/🟦️.ts";
 import {landHashV1,readLandPolicyV1} from "../../🟦️.ts";
@@ -122,7 +122,7 @@ test("the staged overlay holds live plus stage, real sibling folders, and runs t
 
 test("stage verdicts preserve typed outcomes and cancellation during the final file",scratch(async directory=>{
  const {live,stage}=staged(directory),file="🧰️framework/m/🟦️.ts";
- const cases=JSON.parse(readFileSync(join(import.meta.dir,"test-verdicts.json"),"utf8")) as {runs:string[];status:string}[];
+ const cases=JSON.parse(readFileSync(join(import.meta.dir,"test-verdicts.json"),"utf8")) as {runs:string[];status:StageRunResultV1["status"]}[];
  const db=new Database(":memory:");
  try{
   const verdict=db.query("SELECT CASE WHEN max(value='cancel') THEN 'cancelled' WHEN max(value IN ('failed','mixed')) THEN 'failed' WHEN max(value IN ('unavailable','expired','unverified')) THEN 'unverified' ELSE 'passed' END AS status FROM json_each(?)");
@@ -141,8 +141,30 @@ test("stage verdicts preserve typed outcomes and cancellation during the final f
      expired:kind==="expired"?[{file,holder:"busy"}]:[],unverified:kind==="unverified"};
    }
   });
-  expect(result.status).toBe(row.status);
+  expect(result.status).toBe(row.status as typeof result.status);
   expect(runs).toEqual([]);
+ }
+}));
+
+test("stage reports missing prerequisites and expired grants in the requested language",scratch(async directory=>{
+ const {live,stage}=staged(directory),file="🧰️framework/m/🟦️.ts";
+ const cases=JSON.parse(readFileSync(join(import.meta.dir,"incomplete-diagnostics.json"),"utf8")) as {language:"en"|"de";missing:string;expired:string}[];
+ for(const row of cases){
+  const progress:string[]=[];
+  const result=await stageTestV1({root:live,directory:stage,files:[file],language:row.language,environment:{},notice:line=>progress.push(line)},{
+   rule:{...STAGE_RUN_PROTOCOL_V1,maximumOverlayCharacters:512},journal:null,overlayBase:join(directory,"base"),
+   build:async(_root,overlay)=>{put(overlay,file,"test");},
+   tests:async request=>{
+    request.notice?.(String(request.language));
+    return {passed:false,lines:[],notVerified:[{file,missing:"compiler"}],expired:[{file,holder:"worker-1"}]};
+   }
+  });
+  expect(result.status).toBe("unverified");
+  expect(result.lines[0]).toContain(row.missing);
+  expect(result.lines[0]).toContain("compiler");
+  expect(result.lines[1]).toContain(row.expired);
+  expect(result.lines[1]).toContain("worker-1");
+  expect(progress).toContain(row.language);
  }
 }));
 
@@ -184,4 +206,19 @@ test("a warm run applies only the rows of the journal (a change it does not repo
  rmSync(join(stage,"tree/✏️s/c/new.txt"));const j=JSON.parse(readFileSync(join(stage,"stage.json"),"utf8"));delete j.bases["✏️s/c/new.txt"];writeFileSync(join(stage,"stage.json"),JSON.stringify(j));
  await stageTestV1(request,run);
  expect(existsSync(join(overlay,"✏️s/c/new.txt"))).toBe(false);
+ put(live,"✏️s/c/Cargo.toml","[package]\nname=3\n");rows=[["m",0,"✏️s/c/Cargo.toml"]];
+ const interrupted={...run,build:async()=>{throw new Error("interrupted refresh");}};
+ await expect(stageTestV1(request,interrupted)).rejects.toThrow("interrupted refresh");
+ put(live,"✏️s/c/silent.txt","s2\n");rows=[["m",0,"✏️s/c/Cargo.toml"],["m",0,"✏️s/c/silent.txt"]];
+ lines.length=0;
+ await stageTestV1(request,run);
+ expect(lines.some(line=>line.includes("full walk"))).toBe(false);
+ expect(lines.some(line=>line.includes("change journal"))).toBe(true);
+ expect(readFileSync(join(overlay,"✏️s/c/Cargo.toml"),"utf8")).toBe(readFileSync(join(live,"✏️s/c/Cargo.toml"),"utf8"));
+ expect(readFileSync(join(overlay,"✏️s/c/silent.txt"),"utf8")).toBe("s2\n");
+ expect(existsSync(join(overlay,"✏️s/c/new.txt"))).toBe(false);
+ lines.length=0;
+ await stageTestV1(request,run);
+ expect(lines.some(line=>line.includes("full walk"))).toBe(false);
+
 }));

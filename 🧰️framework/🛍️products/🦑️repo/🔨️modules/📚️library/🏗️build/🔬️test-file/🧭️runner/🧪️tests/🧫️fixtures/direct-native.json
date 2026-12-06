@@ -1,11 +1,26 @@
 {
   "version": 1,
   "caseFeatures": [
-    {"file": "owner/🧪️tests/🧭️route/🦀️.rs", "feature": "owner/🧪️tests/🧭️route/🥒️.feature"},
-    {"file": "🧪️tests/🧭️route/🐹️.go", "feature": "🧪️tests/🧭️route/🥒️.feature"},
-    {"file": "owner/🧪️tests/🧭️route/test_example.go", "feature": null},
-    {"file": "owner/🧪️tests/🧭️route/pkg/🦀️.rs", "feature": null},
-    {"file": "owner/tests/🧭️route/🦀️.rs", "feature": null}
+    {
+      "file": "owner/🧪️tests/🧭️route/🦀️.rs",
+      "feature": "owner/🧪️tests/🧭️route/🥒️.feature"
+    },
+    {
+      "file": "🧪️tests/🧭️route/🐹️.go",
+      "feature": "🧪️tests/🧭️route/🥒️.feature"
+    },
+    {
+      "file": "owner/🧪️tests/🧭️route/test_example.go",
+      "feature": null
+    },
+    {
+      "file": "owner/🧪️tests/🧭️route/pkg/🦀️.rs",
+      "feature": null
+    },
+    {
+      "file": "owner/tests/🧭️route/🦀️.rs",
+      "feature": null
+    }
   ],
   "cargo": [
     {
@@ -63,8 +78,22 @@
         "isolated/tests/journey/main.rs": ""
       },
       "selection": {
-        "crate": "example", "kind": "test", "target": "journey", "manifest": "isolated/Cargo.toml", "program": "repo",
-        "arguments": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "example", "--test", "journey"]
+        "crate": "example",
+        "kind": "test",
+        "target": "journey",
+        "manifest": "isolated/Cargo.toml",
+        "program": "repo",
+        "arguments": [
+          "cargo",
+          "--store=shared",
+          "--configuration=prototype",
+          "--",
+          "test",
+          "-p",
+          "example",
+          "--test",
+          "journey"
+        ]
       }
     },
     {
@@ -85,10 +114,27 @@
         "isolated/src/checks.rs": "mod sample;\n",
         "isolated/src/checks/sample.rs": "#[test] fn sample() {}\n"
       },
-      "moduleOwners": {"isolated/src/lib.rs": ["isolated/src/checks/sample.rs"]},
+      "moduleOwners": {
+        "isolated/src/lib.rs": [
+          "isolated/src/checks/sample.rs"
+        ]
+      },
       "selection": {
-        "crate": "example", "kind": "lib", "target": null, "manifest": "isolated/Cargo.toml", "program": "repo",
-        "arguments": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "example", "--lib"]
+        "crate": "example",
+        "kind": "lib",
+        "target": null,
+        "manifest": "isolated/Cargo.toml",
+        "program": "repo",
+        "arguments": [
+          "cargo",
+          "--store=shared",
+          "--configuration=prototype",
+          "--",
+          "test",
+          "-p",
+          "example",
+          "--lib"
+        ]
       },
       "deferred": true
     },
@@ -109,8 +155,22 @@
         "isolated/tests/demo.rs": ""
       },
       "selection": {
-        "crate": "example", "kind": "test", "target": "other", "manifest": "isolated/Cargo.toml", "program": "repo",
-        "arguments": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "example", "--test", "other"]
+        "crate": "example",
+        "kind": "test",
+        "target": "other",
+        "manifest": "isolated/Cargo.toml",
+        "program": "repo",
+        "arguments": [
+          "cargo",
+          "--store=shared",
+          "--configuration=prototype",
+          "--",
+          "test",
+          "-p",
+          "example",
+          "--test",
+          "other"
+        ]
       }
     },
     {
@@ -236,6 +296,14 @@
       },
       "deferred": true,
       "refusal": "runner.cargo-target"
+    },
+    {
+      "file": "isolated/suite/driver.rs",
+      "files": {
+        "isolated/Cargo.toml": "[package]\nname = \"solo\"\nversion = \"0.1.0\"\n[workspace]\n[features]\nextra = []\n[[test]]\nname = \"optional\"\npath = \"suite/driver.rs\"\nrequired-features = [\"extra\"]\n",
+        "isolated/suite/driver.rs": "#[test] fn optional_driver() {}"
+      },
+      "deferred": true
     }
   ],
   "go": [

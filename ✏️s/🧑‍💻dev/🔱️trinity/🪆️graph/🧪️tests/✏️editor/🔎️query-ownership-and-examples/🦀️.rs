@@ -22,7 +22,7 @@ async fn query_action_publishes_one_live_child_edit_and_undo_restores_it() {
 
     let args = semio_framework_pack_json::json!({ "query": fixture["create"].as_str().unwrap() });
     let admitted = artifact_app_laws::dispatch_fixture_action(&mut app.app, "runQuery", Some(semio_framework_pack_json::to_dsl_value(&args)), &meta, &mut artifact_app_laws::fixture_identity(), cx, trinity_mounted_owner_policy().close).await.unwrap();
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap();
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap();
     assert_eq!(drive_query_ownership_operations(&mut app, cx).await.unwrap(), (0, 0, 1));
     {
         let window = app.window_transient_snapshot(&results).unwrap().unwrap();
@@ -59,7 +59,7 @@ async fn query_action_publishes_one_live_child_edit_and_undo_restores_it() {
     }
 
     let admitted = artifact_app_laws::dispatch_fixture_action(&mut app.app, "undo", None, &meta, &mut artifact_app_laws::fixture_identity(), cx, trinity_mounted_owner_policy().close).await.unwrap();
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap();
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap();
     drive_query_ownership_operations(&mut app, cx).await.unwrap();
     let restored = live_scene(&app).await;
     assert_eq!(restored.nodes, initial.nodes);
@@ -82,7 +82,7 @@ async fn query_action_publishes_one_live_child_edit_and_undo_restores_it() {
     assert_eq!(live_scene(&app).await.edges.len(), fixture["afterRootDeletionEdges"].as_u64().unwrap() as usize);
 
     let admitted = artifact_app_laws::dispatch_fixture_action(&mut app.app, "undo", None, &meta, &mut artifact_app_laws::fixture_identity(), cx, trinity_mounted_owner_policy().close).await.unwrap();
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap();
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap();
     drive_query_ownership_operations(&mut app, cx).await.unwrap();
     let restored = live_scene(&app).await;
     assert_eq!(app.snapshot().unwrap().root_node_id.as_deref(), Some(root));
@@ -257,7 +257,7 @@ async fn jack_query_is_document_content_shared_by_every_editor_while_results_sta
     let reloaded = <jack::standards::v1::subsets::any::schema::snapshot::JackSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&pack::snapshot::ArtifactPack::encode_pack(&document)).expect("the document pack decodes");
     assert_eq!(reloaded.query, left_query, "the query persists with the document");
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app,"undo",None,&semio_plugin::ActionMeta { view_state: Some(editor_right.clone().into()), ..meta(semio_os_kernel::LOCAL_ACTOR_ID) },&mut semio_plugin::artifact_app_laws::fixture_identity(),cx,jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy().close).await.unwrap_or_else(|fault| panic!("undo admission: {fault:?}"));
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap_or_else(|fault| panic!("undo settles: {fault:?}"));
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap_or_else(|fault| panic!("undo settles: {fault:?}"));
     drive_query_ownership_operations(&mut app,cx).await.expect("undo publishes");
     assert_eq!(app.snapshot().expect("document after undo").query, jack::standards::v1::subsets::any::schema::graph::TRINITY_JACK_DEFAULT_QUERY, "one undo from either editor reverts the query edit");
     app.close(cx);

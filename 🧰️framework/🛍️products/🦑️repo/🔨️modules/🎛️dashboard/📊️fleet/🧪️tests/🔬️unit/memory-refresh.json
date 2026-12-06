@@ -1,0 +1,8 @@
+[
+  {"record":null,"percent":null},
+  {"record":{"host":{"totalMegabytes":100,"availableMegabytes":75}},"percent":25},
+  {"record":{"host":{"totalMegabytes":100,"availableMegabytes":25}},"percent":75},
+  {"record":{"host":{"totalMegabytes":0,"availableMegabytes":0}},"percent":null},
+  {"record":{"host":{"totalMegabytes":200,"availableMegabytes":5}},"percent":97.5},
+  {"record":null,"percent":null}
+]

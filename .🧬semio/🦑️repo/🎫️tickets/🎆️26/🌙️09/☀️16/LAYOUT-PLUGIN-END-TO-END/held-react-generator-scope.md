@@ -1,0 +1,5 @@
+# Held React Generator Scope
+
+Held preparation previously scanned all generated owners even for a selected React app. It now calls the same `reactPlaygroundGeneratedArgumentsV1` used by normal React launch, with the selected variant and the exact catalog publication already authenticated by preparation. Non-React preparation continues to use the whole-workspace selector. The existing selector derives allowed generator targets from the selected component and renderer Cargo consumer closure, rather than a hardcoded owner list.
+
+The prepared-path test first failed because Layout React called the unscoped scanner; after the change the managed suite passed 6 tests and 231 assertions for Layout, s and generation3d React and generation3d WGPU. A separate language-neutral three-owner fixture and SQLite oracle exercise the real missing-mount scanner: a selected missing owner is retained, an unrelated missing owner and a selected present owner are excluded (1 test, 2 assertions). The retained `react-generated-scope-probe.ts` ran the actual current Layout selector and returned `[]`. No full build or graph was launched.

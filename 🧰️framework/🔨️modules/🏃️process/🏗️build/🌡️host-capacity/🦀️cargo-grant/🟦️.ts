@@ -1,6 +1,7 @@
 import {createHash}from"node:crypto";
 import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync}from"node:fs";
 import {dirname,join}from"node:path";
+import {readTomlStringV1}from"../../../../⚙️runtime/🪶️portable/📄️toml/🟦️.ts";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 
 const policy=Object.freeze({...schema.definitions.Policy.const});
@@ -126,9 +127,8 @@ export function cargoHostTripleV1(platform:NodeJS.Platform=process.platform,arch
 
 /** 📌️ The toolchain a `rust-toolchain.toml` pins, named for rustup (`<channel>-<triple>`; a channel that already names a triple, or a version channel without one, is used as written plus the triple only when it is a dated or named channel); `null` when the file pins none. */
 export function cargoPinnedToolchainV1(file:string,triple:string):string|null{
- const match=/^\s*channel\s*=\s*["']([^"']+)["']/mu.exec(file);
- if(match===null)return null;
- const channel=match[1]!;
+ const channel=readTomlStringV1(file,["toolchain","channel"]);
+ if(channel===null||channel==="")return null;
  return /-(?:apple|pc|unknown)-/u.test(channel)?channel:/^(?:nightly|beta|stable)(?:-\d{4}-\d{2}-\d{2})?$/u.test(channel)?`${channel}-${triple}`:channel;
 }
 
@@ -147,11 +147,11 @@ export function cargoGrantEnvironmentV1(jobs:number,environment:Readonly<Record<
  return Object.freeze({[policy.jobsVariable]:String(jobs),...pinned===null?{}:{RUSTUP_TOOLCHAIN:pinned}});
 }
 
-/** 🧮️ The memory the process that orchestrates a Cargo build holds for a graph of `units` compilation units: the measured base plus the measured share per unit, with the margin, never under `fixedMegabytes` (the flat reservation of a small graph).
+/** 🧮️ The memory the process that orchestrates a Cargo build holds for a graph of `units` compilation units: the measured base plus the measured share per unit, with the margin, never under the declared floor (`orchestration.floorMegabytes`, at most `fixedMegabytes`): the flat reservation of a small or unknown graph.
  * @see ./🧪️tests/🟦️.ts */
 export function cargoOrchestrationMegabytesV1(fixedMegabytes:number,units:number|undefined):number{
- const rule=policy.orchestration;
- return units===undefined||!(units>0)?fixedMegabytes:Math.max(fixedMegabytes,Math.ceil((rule.baseMegabytes+units*rule.perUnitKilobytes/1024)*(10000+rule.marginBasisPoints)/10000));
+ const rule=policy.orchestration,floor=Math.min(fixedMegabytes,rule.floorMegabytes);
+ return units===undefined||!(units>0)?floor:Math.max(floor,Math.ceil((rule.baseMegabytes+units*rule.perUnitKilobytes/1024)*(10000+rule.marginBasisPoints)/10000));
 }
 
 const hintPath=(directory:string,lineage:readonly string[]):string=>join(directory,policy.orchestration.hintDirectory,createHash("sha256").update(lineage.join("\n")).digest("hex").slice(0,32)+".json");

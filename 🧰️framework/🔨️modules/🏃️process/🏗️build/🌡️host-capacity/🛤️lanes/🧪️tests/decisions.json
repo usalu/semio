@@ -1,0 +1,181 @@
+{
+  "base": {
+    "phase": "compile",
+    "interactive": false,
+    "needMegabytes": 500,
+    "wantedMegabytes": 800,
+    "budgetMegabytes": 8000,
+    "generalHeldMegabytes": 0,
+    "highMemoryHeldMegabytes": 0,
+    "highMemoryRunning": 0,
+    "interactiveHeldMegabytes": 0,
+    "runningTotal": 0,
+    "oldestHighMemoryWaitMilliseconds": 0,
+    "waitedMilliseconds": 0
+  },
+  "cases": [
+    {
+      "change": {},
+      "expected": {
+        "lane": "general",
+        "verdict": "admit",
+        "reason": "fits",
+        "grantMegabytes": 800,
+        "retryMilliseconds": 0,
+        "roomMegabytes": 6464
+      }
+    },
+    {
+      "change": {
+        "needMegabytes": 8001
+      },
+      "expected": {
+        "lane": "general",
+        "verdict": "refuse",
+        "reason": "exceeds-budget",
+        "grantMegabytes": 0,
+        "retryMilliseconds": 0,
+        "roomMegabytes": 6464
+      }
+    },
+    {
+      "change": {
+        "phase": "link",
+        "highMemoryRunning": 1
+      },
+      "expected": {
+        "lane": "highMemory",
+        "verdict": "wait",
+        "reason": "high-memory-busy",
+        "grantMegabytes": 0,
+        "retryMilliseconds": 15000,
+        "roomMegabytes": 6464
+      }
+    },
+    {
+      "change": {
+        "phase": "final",
+        "highMemoryRunning": 1,
+        "interactive": true
+      },
+      "expected": {
+        "lane": "interactive",
+        "verdict": "admit",
+        "reason": "fits",
+        "grantMegabytes": 800,
+        "retryMilliseconds": 0,
+        "roomMegabytes": 8000
+      }
+    },
+    {
+      "change": {
+        "oldestHighMemoryWaitMilliseconds": 120000
+      },
+      "expected": {
+        "lane": "general",
+        "verdict": "wait",
+        "reason": "starved-high-memory-drain",
+        "grantMegabytes": 0,
+        "retryMilliseconds": 15000,
+        "roomMegabytes": 6464
+      }
+    },
+    {
+      "change": {
+        "oldestHighMemoryWaitMilliseconds": 119999
+      },
+      "expected": {
+        "lane": "general",
+        "verdict": "admit",
+        "reason": "fits",
+        "grantMegabytes": 800,
+        "retryMilliseconds": 0,
+        "roomMegabytes": 6464
+      }
+    },
+    {
+      "change": {
+        "generalHeldMegabytes": 6200,
+        "needMegabytes": 600
+      },
+      "expected": {
+        "lane": "general",
+        "verdict": "wait",
+        "reason": "no-room",
+        "grantMegabytes": 0,
+        "retryMilliseconds": 15000,
+        "roomMegabytes": 264
+      }
+    },
+    {
+      "change": {
+        "generalHeldMegabytes": 6200,
+        "needMegabytes": 600,
+        "waitedMilliseconds": 600000
+      },
+      "expected": {
+        "lane": "general",
+        "verdict": "alone",
+        "reason": "alone-fits",
+        "grantMegabytes": 600,
+        "retryMilliseconds": 0,
+        "roomMegabytes": 264
+      }
+    },
+    {
+      "change": {
+        "interactiveHeldMegabytes": 2000
+      },
+      "expected": {
+        "lane": "general",
+        "verdict": "admit",
+        "reason": "fits",
+        "grantMegabytes": 800,
+        "retryMilliseconds": 0,
+        "roomMegabytes": 6000
+      }
+    },
+    {
+      "change": {
+        "generalHeldMegabytes": 6464,
+        "interactive": true,
+        "needMegabytes": 1000,
+        "wantedMegabytes": 1000
+      },
+      "expected": {
+        "lane": "interactive",
+        "verdict": "admit",
+        "reason": "fits",
+        "grantMegabytes": 1000,
+        "retryMilliseconds": 0,
+        "roomMegabytes": 1536
+      }
+    },
+    {
+      "change": {
+        "wantedMegabytes": 1
+      },
+      "expected": {
+        "lane": "general",
+        "verdict": "admit",
+        "reason": "fits",
+        "grantMegabytes": 500,
+        "retryMilliseconds": 0,
+        "roomMegabytes": 6464
+      }
+    },
+    {
+      "change": {
+        "budgetMegabytes": 0
+      },
+      "expected": {
+        "lane": "general",
+        "verdict": "refuse",
+        "reason": "exceeds-budget",
+        "grantMegabytes": 0,
+        "retryMilliseconds": 0,
+        "roomMegabytes": 0
+      }
+    }
+  ]
+}

@@ -7,8 +7,12 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import policy from "../🔣️policy.json" with {type:"json"};
 import texts from "../📖️texts/🔣️.json" with {type:"json"};
 import fixtures from "./🧫️fixtures/🔣️.json" with {type:"json"};
+import inodeRankings from "./🧫️fixtures/📇️inode-ranking.json" with {type:"json"};
+import {spawnSync} from "node:child_process";
+import {join} from "node:path";
+import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import commandRunner from "../../../../../../../../⚙️configuration/🏃️process/🔣️.json" with {type:"json"};
-import {cacheAreaBudgetBytesV1,cacheAreaDirectoryV1,cacheLedgerV1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,formatCacheReportV1,planCacheCollectionV1,readCacheLedgerV1,requireDeclaredCacheSegmentsV1,type CacheLanguageV1,type CacheReportV1,type CacheTargetV1} from "../🟦️.ts";
+import {cacheAreaBudgetBytesV1,cacheAreaDirectoryV1,cacheLedgerV1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,formatCacheReportV1,planCacheCollectionV1,planCacheInodePressureV1,readCacheLedgerV1,requireDeclaredCacheSegmentsV1,type CacheLanguageV1,type CacheReportV1,type CacheTargetV1} from "../🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {CATALOG_LANGUAGES_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 
@@ -237,4 +241,17 @@ test("a retired path inside a control area is carved out of it: accepted only st
  expect(()=>readCacheLedgerV1(wholeArea),"the area itself cannot be retired").toThrow();
  const twice=clone(policy);twice.retirements.push(clone(twice.retirements.find(row=>(row as {within?:string}).within!==undefined)!) as never);
  expect(()=>readCacheLedgerV1(twice),"the same carved-out path twice").toThrow();
+});
+
+test("an inode reclaim takes the units with the most files first and ends where the independent Python model ends",()=>{
+ const run=spawnSync(requirePinnedTestToolV1("python"),["-I",join(import.meta.dir,"./🐍️oracle/📇️inode-ranking.py")],{input:JSON.stringify(inodeRankings),encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ const oracle=JSON.parse(run.stdout) as string[][];
+ inodeRankings.forEach((row,at)=>{
+  const targets=row.targets as unknown as CacheTargetV1[],plans=planCacheInodePressureV1(targets,planCacheCollectionV1(targets,row.nowMs),row.nowMs,row.reclaimFiles),names=plans.flatMap(plan=>plan.removals.map(removal=>plan.id+"/"+removal.name));
+  const expected=row.expected as string[];
+  expect([...names].sort(),row.name).toEqual([...expected].sort());
+  expect(oracle[at],row.name).toEqual(expected);
+  expect(planCacheCollectionV1(targets,row.nowMs,0,row.reclaimFiles).flatMap(plan=>plan.removals.map(removal=>plan.id+"/"+removal.name)).sort(),row.name).toEqual([...expected].sort());
+ });
 });

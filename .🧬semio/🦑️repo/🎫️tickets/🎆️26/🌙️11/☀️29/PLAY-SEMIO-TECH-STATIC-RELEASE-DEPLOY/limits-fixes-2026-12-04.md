@@ -1,4 +1,4 @@
-# Limits fixes 2026-12-04 (status: edited live, NOT yet compiled or locked)
+# Limits fixes 2026-12-04 (status: consistent, locks hand-patched, compile left to the frozen Play release)
 
 Host capacity was starved by the Play build (cargo and test-file requests waited 900 s for a grant), so no compile, test or lock regeneration finished. Everything below is unverified.
 
@@ -18,3 +18,9 @@ False positive for the 98 nested bridge/oracle workspaces: `.gitignore` forbids 
 
 ## Process note
 Edits were made live before the staged-changeset requirement arrived; the carves should be completed to a consistent state (locks) before any further live changes.
+
+## Update: locks and limits
+- Hand-patched (no version moved) the new crate entries and host dependency edges into every lock that resolves a host crate: bitmap, 3d, grid3d, wfc bridge, procedural generation3d, procedural bridge, puzzle 2d/3d/5d, puzzle bridge, dev composition, dev fixture-sweep, hub. The procedural model lost its schema-registry edge, the descriptor gained it. The bitmap lock was written by cargo itself during the first check.
+- Standalone compiles were stopped on request (host cannot support them); the bitmap fill check was killed by the memory warden before a verdict.
+- `repo limits` on the touched manifests, crate folders, schema folders and a bridge manifest: 0 over, no lock finding. Near: bitmap-bitmap 3422/4000 lines, grid3d-editor 3215/4000 lines, procedural-generation3d 240169 bytes, architect program snapshot 228841 bytes (crate not touched by the TS split).
+- Not verified: compilation of the four new crates, their tests, the lock test run, the architect TS typecheck.

@@ -1,0 +1,159 @@
+{
+  "schema": "spatial.interaction",
+  "id": "measure.volume",
+  "version": "1.0.0",
+  "label": {
+    "native": {
+      "en": "Volume",
+      "de": "Volumen"
+    },
+    "reuse": {
+      "en": "Volume",
+      "de": "Volumen"
+    }
+  },
+  "key": "n",
+  "guards": [
+    {
+      "name": "hasSolid",
+      "expr": {
+        "kind": "exists",
+        "target": {
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "pickedId"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "machine": {
+    "initial": "selectSolid",
+    "states": [
+      {
+        "name": "selectSolid",
+        "selection": {
+          "accept": [
+            "solid"
+          ],
+          "multiple": false,
+          "prompt": {
+            "native": {
+              "en": "Pick solid",
+              "de": "Volumenkörper wählen"
+            },
+            "reuse": {
+              "en": "Pick solid",
+              "de": "Volumenkörper wählen"
+            }
+          }
+        },
+        "on": [
+          {
+            "event": "selection.changed",
+            "transitions": [
+              {
+                "target": "ready",
+                "effects": [
+                  {
+                    "mutation": "assign",
+                    "target": {
+                      "root": "context",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "pickedId"
+                        }
+                      ]
+                    },
+                    "value": {
+                      "kind": "path",
+                      "root": "event",
+                      "segments": [
+                        {
+                          "kind": "field",
+                          "name": "targets"
+                        },
+                        {
+                          "kind": "index",
+                          "index": 0
+                        },
+                        {
+                          "kind": "field",
+                          "name": "id"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "event": "cancel",
+            "transitions": [
+              {
+                "target": "selectSolid"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ready",
+        "on": [
+          {
+            "event": "confirm",
+            "transitions": [
+              {
+                "target": "committed",
+                "guard": "hasSolid"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "committed",
+        "final": true
+      }
+    ]
+  },
+  "commit": {
+    "when": "hasSolid",
+    "fromStates": [
+      "ready"
+    ],
+    "operation": {
+      "kind": "action",
+      "action": "measure.solidVolume",
+      "params": {
+        "solidId": {
+          "kind": "path",
+          "root": "context",
+          "segments": [
+            {
+              "kind": "field",
+              "name": "pickedId"
+            }
+          ]
+        }
+      }
+    },
+    "outputDataPath": {
+      "root": "context",
+      "segments": [
+        {
+          "kind": "field",
+          "name": "volume"
+        }
+      ]
+    }
+  },
+  "produces": {
+    "typology": "spatial.shape.measure.volume"
+  }
+}

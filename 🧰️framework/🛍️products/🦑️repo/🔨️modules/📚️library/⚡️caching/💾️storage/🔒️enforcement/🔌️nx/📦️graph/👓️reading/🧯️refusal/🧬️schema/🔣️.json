@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio://repo/caching/nx-graph-reader-refusal/v1",
+  "title": "Nx graph reader admission refusal",
+  "description": "A graph reader pool refused a read: the typed error names the namespace and why (the pool is closed, an earlier read failed, or the pending limit is reached); after a failed read it carries that first failure with its message and code as the cause.",
+  "definitions": {
+    "Reason": {"enum": ["closed", "failed", "pending-limit"]},
+    "Refusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "code", "reason", "namespace", "first", "en", "de"],
+      "properties": {
+        "version": {"const": 1},
+        "code": {"const": "nx-graph-reader-refused"},
+        "reason": {"$ref": "#/definitions/Reason"},
+        "namespace": {"type": "string", "maxLength": 4096},
+        "first": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["message", "code"],
+              "properties": {"message": {"type": "string", "maxLength": 2048}, "code": {"type": ["string", "null"], "maxLength": 256}}
+            }
+          ]
+        },
+        "en": {"type": "string", "minLength": 1, "maxLength": 8192},
+        "de": {"type": "string", "minLength": 1, "maxLength": 8192}
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Physical headroom for offline Cargo lockfiles
+
+The signed `6eb4` CLI passed 11 planner checks and 18 CLI/MCP interface checks. Startup, MCP initialization, named placement, default Stage, fleet streaming, and continuation also passed. Its Stage Cargo case opened the actual private Stage overlay and delegated the normal offline Cargo lock update. The nested command stayed at `repo:compiler-writer:headroom` for the whole 360-second observation while the measured image free space was 1.9–2.0 GiB. Cargo never started. Cooperative cancellation and the overlay's ordinary owner cleanup completed.
+
+The registry resolution owner entered the compiler writer without selecting its already-authored offline-lock publication mode. This default charged the 4 GiB workspace allocation even after the admitted selection identified a Cargo lock resolution with an actual offline command flag.
+
+The corrected owner checks every admitted selection with the existing schema-backed Cargo lock classifier. Fully offline lock resolutions use the existing 1 MiB publication headroom. It retains the issued registry readership, shared writer custody, and native allocation recheck. An empty, online, mixed, or compiler selection continues through the existing full writer. The neutral corpus covers a real Stage request, frozen lock generation, online and mixed resolution, compile, empty selection, flag-shaped option values, and child arguments.
+
+The narrow regression failed against the original owner. After the change all nine maintained registry ordering and writer tests passed with 102 assertions. The same signed `6eb4` executable, paired with the corrected live retained Cargo source that its ordinary Stage command invokes, passed both English and German public Stage Cargo cases while host free space was below 2 GiB. The cases produced the same lockfiles as independently pinned Cargo and took 12.55 and 5.55 seconds respectively. The owned overlays retired. The original immutable `6eb4` source does not contain this correction.
+
+Exact paths are listed in [the material roster](cargo-offline-lock-headroom-materials.txt). Evidence is in `🗑️generated/routes/6eb4-offline-cargo-writer-{red,green}.log`, `6eb4b878316c-macos-stage-cargo.log` and `6eb4-stage-cargo-live-writer-green.log`.

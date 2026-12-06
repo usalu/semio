@@ -294,7 +294,18 @@ impl StepWriteContext {
         let solid = body.solids.get(solid_id).ok_or(StepError::Syntax("missing solid".to_string()))?;
         let shell = self.write_shell(body, solid.outer)?;
         let brep = self.next_id();
-        self.write_entity(brep, "MANIFOLD_SOLID_BREP", &format!("'', #{shell})"));
+        if solid.inners.is_empty() {
+            self.write_entity(brep, "MANIFOLD_SOLID_BREP", &format!("'', #{shell})"));
+            return Ok(brep);
+        }
+        let mut voids = Vec::new();
+        for &inner in &solid.inners {
+            let void_shell = self.write_shell(body, inner)?;
+            let oriented = self.next_id();
+            self.write_entity(oriented, "ORIENTED_CLOSED_SHELL", &format!("'', *, #{void_shell}, .T.)"));
+            voids.push(format!("#{oriented}"));
+        }
+        self.write_entity(brep, "BREP_WITH_VOIDS", &format!("'', #{shell}, ({}))", voids.join(", ")));
         Ok(brep)
     }
 

@@ -37,9 +37,17 @@ pub fn report_wait_notice(resource:&str, language:&str) -> Option<&'static str> 
 /// 📥️ Publishes a validated graph document on the existing diagnostics partition.
 pub fn publish_existing_report(workspace:&Path, budget:&Path, backend:GraphStoreBackend, name:&str, document:&[u8], deadline:Instant,
     cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<PathBuf,ReportFailure> {
+    publish_existing_report_guarded(workspace,budget,backend,name,document,deadline,cancelled,progress,&||true)
+}
+
+/// 🪢️ Rechecks the producer authority alongside the Diagnostics contract before mutating reports.
+pub fn publish_existing_report_guarded(workspace:&Path, budget:&Path, backend:GraphStoreBackend, name:&str, document:&[u8], deadline:Instant,
+    cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str), authorized:&dyn Fn()->bool) -> Result<PathBuf,ReportFailure> {
     let changed=Cell::new(false);
     let stopped=||cancelled() || Instant::now()>=deadline;
     let contract=|| {
+        if stopped() { return Err(Cancelled); }
+        if !authorized() { return Err(Changed); }
         let source=Workspace::new(workspace).map_err(observation_error)?;
         for (path,expected) in [("🧬️schema/🔣️.json",SCHEMA),("🔣️policy.json",POLICY)] {
             let mut observed=Vec::new();
@@ -58,7 +66,8 @@ pub fn publish_existing_report(workspace:&Path, budget:&Path, backend:GraphStore
     result.map_err(|error|ReportFailure {error,changed:changed.get()})
 }
 
-fn report_name(name:&str) -> bool { CONTRACT.2.validate_value(&name.into()).is_ok() }
+/// 🔖️ Checks a diagnostics destination against the authored publication schema.
+pub fn report_name(name:&str) -> bool { CONTRACT.2.validate_value(&name.into()).is_ok() }
 
 fn writer(store:&GraphStoreRead<'_>, resource:&str, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<LeaseWriteTransaction,GraphReservationError> {
     let mut last=None;
@@ -87,6 +96,7 @@ fn publish(store:&GraphStoreRead<'_>, name:&str, document:&[u8], cancelled:&dyn 
     let lock=writer(store,layout["resource"].as_str().ok_or(Invalid)?,cancelled,progress)?;
     let admit=|| { store.recheck(cancelled)?; if lock.original() { Ok(()) } else { Err(Changed) } };
     admit()?;
+    contract()?;
     let mount=Workspace::new(store.admitted_root()).map_err(observation_error)?;
     mount.ensure_owned_directory(directory).map_err(observation_error)?;
     let path=store.admitted_root().join(directory);
@@ -126,6 +136,7 @@ fn publish(store:&GraphStoreRead<'_>, name:&str, document:&[u8], cancelled:&dyn 
         if rows.get(index+1).is_some_and(|next|facts.modified==next.0.modified) { return Err(Unsupported); }
         occupied-=blocks;count-=1;retire.push((facts,file));
     }
+    contract()?;
     for (facts,file) in retire.into_iter().chain(temporary_rows.iter().map(|(facts,file)|(facts,file))) {
         check()?;
         reports.retire_owned_file(file,facts).map_err(observation_error)?;

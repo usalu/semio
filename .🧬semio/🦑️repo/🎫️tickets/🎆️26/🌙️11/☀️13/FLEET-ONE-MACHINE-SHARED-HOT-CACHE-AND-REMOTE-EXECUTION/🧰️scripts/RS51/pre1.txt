@@ -1,0 +1,164 @@
+FO1d OK
+SR2i OK
+CL2 OK
+PN1d OK
+N5f OK
+H476d OK
+GI1g OK
+TY2d ['conflict:📖️texts', 'chain-conflict:🔬️typecheck@TY2d', 'chain-conflict:🔬️typecheck@TY2d', 'chain-conflict:🧪️tests@TY2d', 'conflict:🧬️schema']
+RP1c OK
+US1c OK
+LR1b OK
+LR2a OK
+H444d OK
+H445A0n OK
+H445A1e OK
+H445Bd OK
+H447f ['conflict:🌡️host-capacity']
+H461g ['chain-conflict:🧪️tests@H461g']
+H478f OK
+H469c OK
+L5c OK
+N6c OK
+G1l ['chain-conflict:🌡️host-capacity@H447f', 'conflict:🎟️ticket']
+N9b OK
+N7e OK
+N4e OK
+D1 OK
+F1c OK
+N4b2 ['conflict:🚪️launcher']
+SA1h OK
+A1j ['chain-conflict:🌡️host-capacity@H447f']
+J1c OK
+R8d ['conflict:⏱️tick']
+WS1d ['live-gone:🧾️attempts', 'live-gone:🧪️tests', 'live-gone:🧪️tests', 'live-gone:🧬️schema']
+F2ac OK
+F2kb ['conflict:🦀️rust', 'conflict:🦀️rust', 'conflict:🦀️rust', 'conflict:🦀️rust']
+F2d OK
+F2b1b ['conflict:🛂️descriptor-emission', 'conflict:🦀️rust', 'conflict:📐️surface-lane', 'conflict:📸️render-snapshot']
+F2b2 OK
+F2b3 ['conflict:📸️snapshot']
+F2b4 ['conflict:🦀️rust']
+F2b5b ['conflict:🧪️tests', 'conflict:🥞️flatten-layers', 'conflict:🚀️store-initialization', 'conflict:🧩️mutation-candidate', 'conflict:🧬️mutations', 'conflict:🧬️mutations', 'conflict:🧬️mutations', 'conflict:🔲write-pixel-region', 'conflict:🦀️rust', 'conflict:🎯️select-pixels']
+F2b6b ['conflict:🦀️rust', 'conflict:🔬️unit']
+F2b7 OK
+F2b8b ['conflict:🌉️publication-error-and-bridge', 'conflict:🧪️tests', 'conflict:🧪️tests', 'conflict:🔤️json', 'conflict:🧮️parser-and-grammar-cursor', 'conflict:🦀️rust', 'conflict:🧪️tests', 'conflict:✅️validator', 'conflict:🗂️registries', 'conflict:📜️pair', 'conflict:🧩️operation', 'conflict:🧬️native', 'conflict:🌱️derived', 'conflict:📤️failure', 'conflict:📤️receipt', 'conflict:🌉️call', 'live-gone:🔒️close-ladder', 'conflict:🧬️composer-api', 'live-gone:🪜️maintenance-ladder', 'live-gone:🔒️close-terminal', 'live-gone:🔖️reserved-mount', 'conflict:🔌️plugin-app-impl', 'conflict:🔌️extension-invocation-and-command-ingress', 'conflict:🦀️rust', 'conflict:👷️work', 'conflict:♻️retirement', 'conflict:🗄️store-state', 'conflict:🛬️receiving', 'conflict:🎟️capture', 'conflict:🧪️tests', 'conflict:🔒️epoch', 'conflict:🧪️tests', 'conflict:🎨️paint', 'conflict:🖊️stroke']
+IM1b OK
+J2d OK
+A1Rc ['conflict:📖️status']
+PS1d OK
+TD1c ['conflict:🧪️tests']
+PB1b OK
+IM2c OK
+RT1e ['chain-conflict:🔐️session@RM1i', 'chain-conflict:🚀️entrypoint@RM1i']
+TT1b OK
+WS4 OK
+N2f OK
+N9d OK
+SC1b OK
+H448a9 OK
+H388f1c OK
+H388f3b OK
+M1b OK
+L9d OK
+A2f OK
+F1a3 OK
+W3e OK
+N3f OK
+M2c OK
+RR1 OK
+MM1a4 OK
+MM1b5 OK
+HR1b OK
+SC1s1b OK
+SC1s2f OK
+SC1s3 OK
+JH1b OK
+MM2a2 OK
+MM2b2 OK
+MM2c2 OK
+FV1a2 OK
+FV1b OK
+RR2 OK
+RR2b OK
+SC2s1b OK
+SC2s2 OK
+SC2s3c OK
+SC2s4 OK
+MM1d1 OK
+MM1d3 OK
+MM1e1 OK
+MM1e2 OK
+MM1e7 ['chain-conflict:🌡️host-capacity@H447f']
+MM1c-a6 OK
+MM1c-b5 OK
+FV2a2 OK
+FV2b ['conflict:📐️policy', 'conflict:🔌️client']
+FV2c2 OK
+TX1a OK
+TX1b OK
+RR3a OK
+RR3b OK
+SC3s1 OK
+SC3s2c OK
+SC3s3c OK
+HR2a OK
+HR2b2f OK
+HR2b3b OK
+HR2b4c OK
+HR2f OK
+JH2a6 OK
+JH2b6 ['chain-conflict:🌡️host-capacity@H447f', 'conflict:⌨️command']
+MM1f1 OK
+MM1f2c OK
+FX1a2 OK
+FX1b OK
+FX1c OK
+FX1d OK
+MM1g-a5 OK
+MM1g-b4 OK
+CL3 OK
+SC4s1b OK
+FX3a OK
+FX3b OK
+JH2c OK
+MM1h1b ['conflict:\U0001faaa️agent-sessions', 'chain-conflict:📏️decision@MM1h1b']
+MM1h2c ['chain-conflict:📖️status@A1Rc']
+SI1d OK
+LC1c OK
+RR4b ['chain-conflict:🧩️component-pass@RR4b']
+LB1b OK
+SC5s1 OK
+SC5s2b OK
+FX4a ['conflict:🧰️tool-setup']
+BS1 ['conflict:🔬️gates', 'conflict:🧬️schema']
+PY1a ['conflict:🧰️tool-setup']
+PY1b OK
+ST1 OK
+FX5a2 OK
+FX5b2 OK
+FX5c OK
+LT2b ['conflict:⚙️operations']
+MM1h3b ['chain-conflict:📖️status@A1Rc']
+FX6a OK
+FX6b OK
+RB1a ['chain-conflict:🧰️tool-setup@FX4a']
+RB1b OK
+FX7 OK
+FX11 OK
+IN1 ['chain-conflict:🔬️gates@BS1', 'chain-conflict:🧬️schema@BS1']
+FX12a OK
+FX12b ['conflict:🧩️component-pass']
+FX9 ['conflict:⌨️command']
+FS1 OK
+FX15 OK
+FX13a OK
+FX13b OK
+FX14 OK
+FX16a OK
+H388f4c OK
+FS2a OK
+FS2b ['conflict:🗄️content']
+GT1 ['chain-conflict:🔬️gates@BS1', 'chain-conflict:🧬️schema@BS1']
+RM1i ['conflict:⚡️caching', 'conflict:🔐️session', 'conflict:🚀️entrypoint']
+HL1 OK

@@ -110,12 +110,14 @@ export function register(): void {
   core.registerSpatialKernelCommand("structure.solidfem.constructSolidElementFromCurveAndHeight", core.constructPrismFromCurve);
   core.registerSpatialKernelCommand("structure.structure.constructOneWayReinforcedConcreteSlabFrom2PointsAndHeight", core.constructBoxFromPoints);
   core.registerSpatialKernelCommand("structure.structure.constructOneWayReinforcedConcreteSlabFromCurveAndHeight", core.constructPrismFromCurve);
-  core.registerSpatialKernelCommand("structure.structure.constructReinforcedConcreteColumnFrom2PointsAndHeight", core.constructBoxFromPoints);
+  core.registerSpatialKernelCommand("structure.structure.constructReinforcedConcreteColumnFrom2PointsAndHeight", core.constructColumn);
   core.registerSpatialKernelCommand("structure.structure.constructReinforcedConcreteColumnFromCurveAndHeight", core.constructPrismFromCurve);
   core.registerSpatialKernelCommand("structure.structure.constructReinforcedConcreteExternalWallFrom2PointsAndHeight", core.constructLinearPrism);
   core.registerSpatialKernelCommand("structure.structure.constructReinforcedConcreteExternalWallFromCurveAndHeight", core.constructPrismFromCurve);
   core.registerSpatialKernelCommand("structure.structure.constructReinforcedConcreteInternalWallFrom2PointsAndHeight", core.constructLinearPrism);
   core.registerSpatialKernelCommand("structure.structure.constructReinforcedConcreteInternalWallFromCurveAndHeight", core.constructPrismFromCurve);
+  core.registerSpatialKernelCommand("building.wall.placeConcreteWallFrom2PointsAndHeight", core.constructLinearPrism);
+  core.registerSpatialKernelCommand("building.mushroomcolumn.placeMushroomColumnFrom2PointsAndHeight", core.constructColumn);
   core.registerSpatialKernelCommand("structure.surfacefem.constructSurfaceElementFrom2PointsAndHeight", core.constructBoxFromPoints);
   core.registerSpatialKernelCommand("structure.surfacefem.constructSurfaceElementFromCurveAndHeight", core.constructPrismFromCurve);
 

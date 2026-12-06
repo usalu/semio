@@ -16,3 +16,9 @@ export function resultModeUsesShape(mode: ResultMode): boolean {
 export function resultModeEigenvalue(mode: ResultMode, eigenvalue: number): number | null {
   return mode === "static" ? null : mode === "buckling" ? eigenvalue : Math.sqrt(Math.max(0, eigenvalue)) / (2 * Math.PI);
 }
+
+/** 🎯️ Projects a stored index onto the modes supported by the current document. */
+export function supportedResultModeIndex(mode: ResultMode, index: number, modalCount: number, bucklingCount: number): number {
+  if (mode === "static") return index;
+  return Math.min(index, Math.max(0, (mode === "modal" ? modalCount : bucklingCount) - 1));
+}

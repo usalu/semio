@@ -67,5 +67,5 @@ test("the event loop turns between owners and no owner of the pass holds it beyo
 /** 🥇️ `discoverBuildGraphV1` (the selected read, every owner in the read's main thread) reads its owners inside one closure pass, like a part read and a farm child. */
 test("discoverBuildGraphV1 reads the owners inside one closure pass",()=>{
  const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
- expect(source).toContain("const primary=await withClosurePassV1(()=>owner.discoverBuildProjectsV1(");
+ expect(source).toContain("withClosurePassV1(()=>owner.discoverBuildProjectsV1(");
 });

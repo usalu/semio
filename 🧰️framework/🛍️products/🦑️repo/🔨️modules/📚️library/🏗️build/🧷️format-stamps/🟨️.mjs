@@ -7,6 +7,7 @@ import{dirname,join,resolve}from"node:path";
 import{fileURLToPath}from"node:url";
 import{abortLeaseRootV1,registerLeaseImplementationProviderV1,registerLeaseYieldHandlerV1}from"../../../../../../🔨️modules/🏃️process/🔒️leases/📈️standing/🟦️.ts";
 import{implementationPinnedV1,physicalSourceOriginV1}from"../📥️inputs/🔏️revision/🟨️.mjs";
+import{laneBoundPathV1}from"../📸️snapshot/🧲️lane-bound/🟨️.mjs";
 import{STALE_IMPLEMENTATION_CODE_V1,STALE_IMPLEMENTATION_CODES_V1,churnReasonTextV1,churnTextV1,concurrentEditDiagnosticV1,concurrentEditOfV1,restartExpectedV1,installRestartableFailureHandlerV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 const protocol=JSON.parse(JSON.stringify(schemaContract.$defs.Protocol.const));
 const staleCode=STALE_IMPLEMENTATION_CODE_V1,tableCode="SEMIO_STAMP_TABLE_INVALID";
@@ -75,10 +76,10 @@ function liveJsonReader(limits){
 /** 🔖️ Creates one stamp registry over a workspace library root: processes declare the stamps they loaded, the registry compares them with the table declared on disk now. */
 export function createFormatStampsV1({base,table=protocol,environment=process.env,read}={}){
  if(typeof base!=="string"||!base)throw Error("Library root of the stamp table required");
- const entries=new Map(table.stamps.map(entry=>[entry.id,entry])),owned=new Map(),reader=read??liveJsonReader(table);
+ const root=laneBoundPathV1(base,environment),entries=new Map(table.stamps.map(entry=>[entry.id,entry])),owned=new Map(),reader=read??liveJsonReader(table);
  const entryOf=id=>{const entry=entries.get(id);if(!entry)throw invalid(formatStampLanguagesV1(environment),"unknown",{id});return entry;};
  const live=id=>{
-  const entry=entryOf(id),path=join(base,...entry.schema.split("/"));let document;
+  const entry=entryOf(id),path=join(root,...entry.schema.split("/"));let document;
   try{document=reader(path);}catch(error){throw invalid(formatStampLanguagesV1(environment),"unreadable",{path,reason:String(error?.message??error)});}
   return extract(entry,document,formatStampLanguagesV1(environment),path);
  };

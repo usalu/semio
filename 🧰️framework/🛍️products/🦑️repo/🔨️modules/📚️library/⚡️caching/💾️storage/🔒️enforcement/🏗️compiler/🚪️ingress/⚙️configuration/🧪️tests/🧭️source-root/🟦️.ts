@@ -21,8 +21,8 @@ const build="/live/.cache/b/r/m/u/l/p5c2c93",target=build+"/t";
 const passArguments=(manifest:string)=>["build","--locked","--manifest-path",manifest,"-p","semio-hub-playbook-component","--lib","--target","wasm32-wasip2","--profile","release","--keep-going","--message-format=json"];
 
 test("the storage admission accepts the --config path the argument builder names, inside a snapshot and for a live manifest, for a lean-profile root",()=>{
- const options={workspace:"/live",sourceRoot:"/live/.cache/s/0123456789ab"};
- for(const manifest of ["/live/.cache/s/0123456789ab/🌎️hub/Cargo.toml","/live/🧰️framework/scheduler/Cargo.toml"]){
+ const options={workspace:"/live",sourceRoot:"/live/.l/3f08/c/0123456789ab"};
+ for(const manifest of ["/live/.l/3f08/c/0123456789ab/🌎️hub/Cargo.toml","/live/🧰️framework/scheduler/Cargo.toml"]){
   const request={workspace:options.workspace,sourceRoot:options.sourceRoot,manifest},arguments_=cargoConfigurationArgumentsV1(passArguments(manifest),repositoryCargoConfigurationPathV1(options,manifest),build);
   const context={version:1 as const,compilerConfiguration:join(sourceRootOfV1(request),".cargo/config.toml"),buildDirectory:build,targetDirectory:target};
   expect(()=>repositoryCargoStorageArgumentsV1(arguments_,context)).not.toThrow();
@@ -31,7 +31,7 @@ test("the storage admission accepts the --config path the argument builder names
 });
 
 test("a --config path of the other root, and a profile selector among the storage arguments, are refused",()=>{
- const options={workspace:"/live",sourceRoot:"/live/.cache/s/0123456789ab"},manifest="/live/.cache/s/0123456789ab/🌎️hub/Cargo.toml";
+ const options={workspace:"/live",sourceRoot:"/live/.l/3f08/c/0123456789ab"},manifest="/live/.l/3f08/c/0123456789ab/🌎️hub/Cargo.toml";
  const context={version:1 as const,compilerConfiguration:join(options.sourceRoot,".cargo/config.toml"),buildDirectory:build,targetDirectory:target};
  const live=cargoConfigurationArgumentsV1(passArguments(manifest),"/live/.cargo/config.toml",build);
  expect(()=>repositoryCargoStorageArgumentsV1(live,context)).toThrow("Cargo configuration belongs to original repository admission");
@@ -40,7 +40,7 @@ test("a --config path of the other root, and a profile selector among the storag
 });
 
 test("every spelling of a manifest's --config selectors goes through one builder: a further step under a snapshot view never names the live config, the old live-root spelling is refused",()=>{
- const options={workspace:"/live",sourceRoot:"/live/.cache/s/0123456789ab"},manifest="/live/.cache/s/0123456789ab/🌎️hub/Cargo.toml";
+ const options={workspace:"/live",sourceRoot:"/live/.l/3f08/c/0123456789ab"},manifest="/live/.l/3f08/c/0123456789ab/🌎️hub/Cargo.toml";
  const context={version:1 as const,compilerConfiguration:join(options.sourceRoot,".cargo/config.toml"),buildDirectory:build,targetDirectory:target};
  const first=repositoryCargoManifestArgumentsV1(options,manifest,passArguments(manifest),build);
  const step=repositoryCargoManifestArgumentsV1(options,manifest,[...first,"-Z","unstable-options","--unit-graph"],build);

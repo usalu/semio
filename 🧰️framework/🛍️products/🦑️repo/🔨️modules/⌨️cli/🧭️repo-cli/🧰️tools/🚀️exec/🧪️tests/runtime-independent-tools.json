@@ -1,0 +1,60 @@
+[
+  {
+    "language": "en",
+    "tool": "python",
+    "arguments": [
+      "-c",
+      "print(6 * 7)"
+    ],
+    "capture": false
+  },
+  {
+    "language": "de",
+    "tool": "python",
+    "arguments": [
+      "-c",
+      "print(7 * 8)"
+    ],
+    "capture": false
+  },
+  {
+    "language": "en",
+    "tool": "go",
+    "arguments": [
+      "env",
+      "GOOS",
+      "GOARCH"
+    ],
+    "capture": false
+  },
+  {
+    "language": "en",
+    "tool": "go",
+    "arguments": [
+      "env",
+      "GOOS",
+      "GOARCH"
+    ],
+    "capture": true
+  },
+  {
+    "language": "de",
+    "tool": "go",
+    "arguments": [
+      "env",
+      "GOOS",
+      "GOARCH"
+    ],
+    "capture": false
+  },
+  {
+    "language": "de",
+    "tool": "go",
+    "arguments": [
+      "env",
+      "GOOS",
+      "GOARCH"
+    ],
+    "capture": true
+  }
+]

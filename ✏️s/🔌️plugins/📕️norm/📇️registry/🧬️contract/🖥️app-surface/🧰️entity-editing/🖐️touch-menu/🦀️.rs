@@ -23,9 +23,9 @@ pub fn render_touch_menu(entries: &[TouchMenuEntry], controller_id: &'static str
     for entry in entries {
         let id = format!("norm-touch-menu.{}", entry.action_id);
         let label = norm_ui_label(entry_text(entry, locale))?;
-        let row = if let (Some(index), true) = (entry.check, entry.enabled) {
-            let args = action_args_map(vec![("index", UiValue::Number(index as f64))])?;
-            tree_item_with_action(id, label, None, norm_action(controller_id, "setSelectedCheckIndex", Some(args))?)?
+        let row = if let (Some(check), true) = (entry.check.as_deref(), entry.enabled) {
+            let args = action_args_map(vec![("id", ui_value_text(check)?)])?;
+            tree_item_with_action(id, label, None, norm_action(controller_id, "setSelectedCheckId", Some(args))?)?
         } else if entry.enabled {
             let verb = if entry.action_id == select_all { semio_framework::SELECT_ALL_ACTION_ID } else { entry.action_id.as_str() };
             let args = if verb == semio_framework::SELECT_ALL_ACTION_ID { Some(action_args_map(select_all_args().iter().map(|(key, value)| Ok((key.as_str(), ui_value_text(value)?))).collect::<UiAssemblyResult<Vec<_>>>()?)?) } else { None };

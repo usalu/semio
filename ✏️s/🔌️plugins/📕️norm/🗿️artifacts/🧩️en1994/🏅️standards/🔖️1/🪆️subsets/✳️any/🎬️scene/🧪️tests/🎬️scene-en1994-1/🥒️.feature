@@ -1,6 +1,6 @@
-@capability-en1994-1-evaluate
-@oracle-en1994-1-compliance-independent
-@comparison-numerical-v1
+@capability-en1994-1-scene
+@no-oracle-en1994-scene-projection-laws
+@comparison-ordered-json-v1
 Feature: EN 1994 structural scene
   The composite snapshot and its check report project to a locale-free 3D scene, 2D diagrams and drag handles.
   Every spatial part, every governing diagram and every editable dimension is reproduced by an independent library.
@@ -23,3 +23,17 @@ Feature: EN 1994 structural scene
   - Out-of-range materials raise a failure glyph: Given a beam with a concrete strength of 90 MPa When the scene is projected Then the failure glyph "beam-B1:failure-materials" exists exactly when the check "en1994.3.materials.beam-B1" fails or warns
   - The slab reinforcement grip writes the area per metre: Given the default EN 1994 snapshot When the handle "slab-S1:rebar-area" is dragged from 0 to half the strip width Then the resolved write targets "slabs[id=slab-S1].asM2PerM" with the values 0 and 4 % of the slab thickness
   - Every evaluated design case has a result diagram: Given the twelve catalogue demo cases When the diagrams are projected Then each case with results has a "case-results" diagram whose markers are bound to existing checks
+
+  The rows below are specification vectors of the production projection: each names one entity of the committed default document and the kind, drag handle count and diagram count its scene projection, handle set and focused diagrams must give. The remaining assertions above stay with the Rust unit tests of the scene crate.
+
+  @id-scene-law
+  @level-quick
+  @mode-conformance
+  Scenario Outline: the entity <entity> of the default document projects to its kind, handles and diagrams
+    Given the committed document shared://📄️documents/📍️default/🔣️.json
+    When the scene is projected
+    Then entity "<entity>" is of kind "<kind>" with <handles> handles and <diagrams> diagrams
+    Examples:
+      | id | entity | kind | handles | diagrams |
+      | beam-B1 | beam-B1 | solid | 0 | 0 |
+      | col-C1 | col-C1 | solid | 0 | 0 |

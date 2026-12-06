@@ -1,4 +1,8 @@
 import {parseComponentSourcesV1} from "../../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
+import {requireComponentSourceV1,requireComponentSourceDeclarationV1} from "../../🏗️build/🧩️driver-stages/📸️plan/🧭️authority/🟦️.ts";
+import type {RetainedComponentClaimV1} from "../../🏗️build/🧩️driver-stages/📸️plan/🔏️retained/🟦️.ts";
+import {componentStageTargetV1} from "../../🖨️describe/🧩️component-stage/🟦️.ts";
+import {sourceCutProductsRootV1} from "../../../🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🟦️.ts";
 import { withRepositoryCacheStoreV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, readNativeCallerAuthorityV1, type RepositoryArtifactV1,sameCallerCheckoutV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -19,9 +23,14 @@ import {basename,join,resolve} from "node:path";
 import {lstat} from "node:fs/promises";
 export interface ComponentModelV1{readonly intent:ComponentModelIntentV1;readonly root:string;readonly component:string;readonly descriptor:string;readonly descriptorPack:string;readonly receiptPath:string;readonly receipt:ComponentReceiptV1;readonly pair:OwnerDescriptorPairV1;readonly preparation?:ActorPreparationReceiptV1;readonly descriptorEmitter?:DescriptorEmitterBindingV1;readonly control:ResourceLeaseControl;recheck():Promise<void>}
 /** 📌️ Retains the actual model publication through a checked Original consumer and every accepted task. */
-export function withComponentModelV1<T>(workspace:string,invocation:ScriptInvocation,value:unknown,control:ResourceLeaseControl,body:(model:ComponentModelV1)=>Promise<T>):Promise<T>{
- requireIssuedResourceControlInvocationV1(control,invocation);const intent=readComponentModelIntentV1(value),authority=readNativeCallerAuthorityV1(invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,workspace)||intent.mode!==authority.original.buildMode||typeof body!=="function")throw Error("Actual model reader workspace and consumer required");
- return withRepositoryCacheStoreV1(workspace,"products",invocation,control,(store,storePhase)=>withResolvedComponentModelV1(store.root,intent,storePhase.signal,(request,started)=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{const model=await readRetainedComponentModelV1(intent,artifact);started();return body(model);}))));
+export function withComponentModelV1<T>(workspace:string,invocation:ScriptInvocation,value:unknown,control:ResourceLeaseControl,body:(model:ComponentModelV1)=>Promise<T>,retainedClaim?:RetainedComponentClaimV1):Promise<T>{
+ requireIssuedResourceControlInvocationV1(control,invocation);const intent=readComponentModelIntentV1(value),authority=readNativeCallerAuthorityV1(invocation.capabilities),source={retainedClaim},cut=requireComponentSourceV1(source,invocation,control);if(!sameCallerCheckoutV1(authority.original,workspace)||intent.mode!==authority.original.buildMode||typeof body!=="function")throw Error("Actual model reader workspace and consumer required");
+ const target=cut?componentStageTargetV1(cut.sourceRoot,join(cut.sourceRoot,intent.cratePath,"Cargo.toml")):undefined;
+ if(target){if(target.pluginId!==intent.pluginId||target.cratePath!==intent.cratePath)throw Error("Exact retained model target required");requireComponentSourceDeclarationV1(source,invocation,control,join(workspace,intent.cratePath,"Cargo.toml"),target.packageName);}
+ return withRepositoryCacheStoreV1(workspace,"products",invocation,control,(store,storePhase)=>{const held=requireComponentSourceV1(source,invocation,storePhase),products=held?sourceCutProductsRootV1(store.root,{version:1,sourceDigest:held.sourceDigest}):store.root;return withResolvedComponentModelV1(products,intent,storePhase.signal,(request,started)=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{
+  requireComponentSourceV1(source,invocation,artifact.control);const model=await readRetainedComponentModelV1(intent,artifact);if(target&&model.receipt.packageId!==target.packageId)throw Error("Exact retained model package required");started();
+  if(!cut)return body(model);const checked=Object.freeze({...model,recheck:async()=>{requireComponentSourceV1(source,invocation,artifact.control);await model.recheck();requireComponentSourceV1(source,invocation,artifact.control);}});const result=await body(checked);requireComponentSourceV1(source,invocation,artifact.control);return result;
+ })));});
 }
 
 /** 🧾️ Verifies the model bytes and their binding within the caller's retained artifact task. */

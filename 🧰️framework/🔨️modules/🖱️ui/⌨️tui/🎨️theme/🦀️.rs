@@ -227,7 +227,8 @@ pub struct Theme {
 impl Theme {
     pub fn new(appearance: AppearanceName) -> Self {
         let p: &ChromePalette = appearance.chrome();
-        let surfaces = [rgb(p.level_base), rgb(p.level_window), rgb(p.level_pane), rgb(p.level_panel)];
+        let surfaces = [rgb(p.level_base), rgb(p.level_window), rgb(p.level_pane), rgb(p.level_panel), rgb(p.level_dialog), rgb(p.level_menu)];
+        let accent = legible(rgb(p.accent), &surfaces, 4.5);
         Self {
             appearance,
             glyphs: GlyphSet::default(),
@@ -235,12 +236,12 @@ impl Theme {
             level_window: surfaces[1],
             level_pane: surfaces[2],
             level_panel: surfaces[3],
-            level_dialog: rgb(p.level_dialog),
-            level_menu: rgb(p.level_menu),
+            level_dialog: surfaces[4],
+            level_menu: surfaces[5],
             foreground: rgb(p.foreground),
-            muted_foreground: rgb(p.muted_foreground),
-            accent: rgb(p.accent),
-            accent_foreground: rgb(p.accent_foreground),
+            muted_foreground: legible(rgb(p.muted_foreground), &surfaces, 4.5),
+            accent,
+            accent_foreground: legible(rgb(p.accent_foreground), &[accent], 4.5),
             active_base: rgb(p.active_base),
             active_foreground: rgb(p.active_foreground),
             border_normal: rgb(p.border_normal),

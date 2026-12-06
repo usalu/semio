@@ -42,6 +42,12 @@ pub fn volume(path: &Path) -> io::Result<Volume> {
     Err(io::Error::new(io::ErrorKind::Unsupported, "filesystem observation does not know this platform"))
 }
 
+/// 🍎️ Reads allocated bytes for an exact mounted APFS volume through its held directory.
+#[cfg(target_os = "macos")]
+pub fn apfs_volume_used_bytes(mount: &Path) -> io::Result<Option<u64>> {
+    unix::apfs_volume_used_bytes(mount)
+}
+
 /// 📏️ Reads the host's available bytes for the nearest existing owner of `directory`.
 pub fn available_bytes(directory: &Path) -> io::Result<u64> {
     Ok(volume(nearest_existing(directory))?.available_bytes)

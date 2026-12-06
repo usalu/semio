@@ -1,0 +1,25 @@
+not ready: FI2a + FI2b are staged (/Users/ueli/semio-wave-sp/1205/FI2/a, /b; 18 + 9 files) but NOT proven and NOT queued: the proof overlay ~/.l/3f08/boot-FI2 (APFS clone of live, load 54) had not finished cloning, so no test, tsc or precheck ran. Do not land before the proof below ran green.
+
+# FI2 (12/05): sealed is the only mode, every landing promotes
+
+## Dedupe
+- FI1 (queued) = exit 75 for half-written module loads; untouched here. AW1a/AW1b (staged, not queued) edit land flow/batch apply lines; FI2b edits other lines of the same files (the `promote` port lives in `LandGatePortsV1`, not in the `LandFlowPortsV1` line AW1b changes). Queue FI2a `after` AW1b? Only FI2b touches land; FI2b `after` FI2a,AW1b.
+- Existing, reused: `🏛️sealed` store/trampoline/partition pin (children inherit `SEMIO_SEALED_PARTITION_PIN`), `explicit` promotion rule, host reload (`🏡️resident/🔄️reload` + `hostReloadIdentityV1` follows the pointer, quiet 90 s, drain). No parallel module besides `🛬️landing` (the promote call).
+
+## Change
+FI2a (sealed core): `live` mode removed (refused like any unknown value, en/de); `defaultMode` is the constant `sealed` (kept because four Rust fast paths read it; under sealed they return None and the TS door answers); door script always runs the trampoline; `startImplementationV1` has no live callback; `📥️execution` no longer captures the live tree; no promotable snapshot, or a snapshot that does not start here, ends exit 75 (the second withdraws the pointer so the next start promotes again); `promote` mode promotes the whole generation (door + every kernel) and prints the digest; drift texts no longer mention `=live` (information only); `🧭️mode` deleted; door/startup/output/zero-touch tests drive the door main through `🚪️door/🧪️tests/🏃️direct/📜️driver.ts` instead of `SEMIO_REPO_SEAL=live`; README, schema, store/trampoline tests updated.
+FI2b (landing): `🏛️sealed/🛬️landing` runs the live front door once in `promote` mode (env without `SEMIO_SEALED_*`/run dir; script of the landed root only); `🚉️land/🛬️promotion` calls it after apply + landings entry in `landRunV1` (land and rollback) and once per batch; blocked/unavailable is a bilingual notice, never a failed landing; new `🧪️tests/🧊️frozen-run` (real processes: a peer edit to a tooling file during a run, valid then unparseable, never reaches the running command or a concurrent command; a landing's promotion moves the next one; blocked promotion keeps the last good generation; plain unfrozen import proves the edit is real); land test for the promotion order/blocked/check; build-guide en/de.
+Resident hosts: already follow the pointer (reload identity); with sealed as the only mode a days-old host is replaced after the quiet period. No new code; covered by the existing reload tests, not re-run.
+
+## Not run (must run before landing)
+Overlay with AW1b + FI1 + FI2a + FI2b via `repo stage chain`; tsc restricted to the chain; tests (direct bun, --timeout 120000): sealed `🧪️tests/{🗂️store,🚦️trampoline,🧊️frozen-run,👥️processes,🔀️interleavings}`, `🚪️door/🧪️tests` (+startup, output), zero-touch, `🚉️land/🧪️tests`, `🏡️resident` reload/revision tests, `⏱️profile/📊️cpu` test; `precheck conflicts.py`. Expect to fix: door tests that executed commands through the live path (now need a pin; use `--help`/refusal rows only), startup budget rows.
+
+## Findings requested by COORD (live/execute modules)
+`🚪️command/🌱️live` is imported only by `📥️execution` (now unhooked) and its own test. `🚪️command/🏃️execute` is still imported by tests: `⌨️command/🧪️tests`, `⏱️profile/📊️cpu/🧪️tests`, `📥️source/🔏️closure/🔁️dependencies/🧪️tests`, `🚪️command/🧪️tests`; queued stage SI1 (1204/SI1/stage) edits the same files. Not deleted in FI2a (would conflict and the tests prove ingress behaviour); numbered follow-up 2.
+
+## Follow-ups
+1. Live-load gap (stays on live code at every start): `🏛️sealed/🚦️trampoline/🟦️.ts`, `🏛️sealed/🟦️.ts` (store reader), `🏛️sealed/🔁️promoter/🟦️.ts` and `🏛️sealed/📤️promotion/🟦️.ts` (only on promotion), `🚪️door/📜️script.ts` with its preamble imports `🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts` and `📜️run-record/🧵️tee/🟦️.ts`, `🚪️door/🔭️status/🟦️.ts`, `🏡️resident/⌨️command/🌐️host/🔭️status/🟨️.mjs`, `⌨️command/🧭️selection/🟦️.ts`, `🔀️partition/📌️retention/🟦️.ts`, `🧠️memory/🐏️child-environment/🟨️.mjs`. Make the trampoline a tiny bootstrap stored outside the tree (copied into the store at promotion) so no tooling file is live-loaded.
+2. Delete `🌱️live` and `🏃️execute` (+ rows, tests) after SI1 lands and the four test importers move to the sealed path.
+3. Rust fast paths (`🪪️identity`, `🗓️scheduler/⌨️command`, `execution-status`, `rust-change/⌨️command`) are dead under sealed: rework them to read the pointer, then drop `defaultMode`.
+4. `hostImplementationV1`/`hostReloadIdentityV1` live branches and `settledHostImplementationV1` serve only processes outside a door; remove with the host tests.
+5. Graph service start: lost-start retry for `half-edited-module` (FI1 follow-up 3) now unnecessary for tooling; re-measure.

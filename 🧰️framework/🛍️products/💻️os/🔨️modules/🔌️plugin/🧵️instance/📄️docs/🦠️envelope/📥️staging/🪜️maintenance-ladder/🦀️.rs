@@ -4,7 +4,7 @@
 //! in which an empty stage never consumes the call. Every unit quotes its next demand on all axes and spends the caller's
 //! unchanged grant on exactly one owner; the same module drives the envelope-ingress, store-replacement and archive-load
 //! frontiers for both the live rotation and the close ladder.
-use semio_plugin_document_media::{STORE_REPLACEMENT_STAGES, ActiveArtifactStoreReplacementState, ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadPhase, ActiveDocumentArchiveLoadState, ArtifactEnvelopeDecodeOperationPoll, PendingDocumentArchiveMember};
+use semio_plugin_document_media::{STORE_REPLACEMENT_STAGES, ActiveArtifactStoreReplacementState, ActiveDocumentArchiveLoad, ActiveDocumentArchiveLoadPhase, ActiveDocumentArchiveLoadState, ArtifactEnvelopeDecodeOperationPoll, ArtifactStoreReplacementRefusal, PendingDocumentArchiveMember};
 use semio_plugin_decl_app::{ArtifactApp, DOCUMENT_LOAD_FAILED_CODE, DOCUMENT_LOAD_HISTORY_INVALID_CODE, document_load_fault};
 use store::os_store::store_schema::ArtifactEnvelope;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
@@ -509,7 +509,11 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     active.note_replacement_decoded(replacement.decoded);
                 }
                 let target = match self.poll_artifact_store_replacement(handle) {
-                    ArtifactEnvelopeDecodeOperationPoll::Pending | ArtifactEnvelopeDecodeOperationPoll::Progress => return Ok(PluginLifecycleStep::Progress(empty)),
+                    ArtifactEnvelopeDecodeOperationPoll::Pending | ArtifactEnvelopeDecodeOperationPoll::Progress => {
+                        let refused = self.store_replacement_jobs.get(handle.operation.0).and_then(|replacement| replacement.refusal).and_then(ArtifactStoreReplacementRefusal::load_fault);
+                        if let Some(fault) = refused { active.request_fault(&fault); }
+                        return Ok(PluginLifecycleStep::Progress(empty));
+                    }
                     ArtifactEnvelopeDecodeOperationPoll::Ready => ActiveDocumentArchiveLoadState::Ready,
                     ArtifactEnvelopeDecodeOperationPoll::Cancelled => ActiveDocumentArchiveLoadState::Cancelled,
                     ArtifactEnvelopeDecodeOperationPoll::Fault => ActiveDocumentArchiveLoadState::Fault,

@@ -69,6 +69,7 @@
         "--area",
         "--budget",
         "--reclaim",
+        "--resource",
         "--json"
       ],
       "examples": [

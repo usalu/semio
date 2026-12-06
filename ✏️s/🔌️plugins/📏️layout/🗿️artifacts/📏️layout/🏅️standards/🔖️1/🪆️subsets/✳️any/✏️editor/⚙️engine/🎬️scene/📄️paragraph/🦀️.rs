@@ -67,7 +67,79 @@ impl LayoutParagraphState{
  pub fn begin_story_frame(&mut self,snapshot:&LayoutSnapshot,frame:&Frame,story:usize)->Result<(),&'static str>{let Frame::Text{bounds,inset,..}=frame else{return Err("layout-text-frame-required".into());};let x=inset.x.max(0.0);let y=inset.y.max(0.0);let width=(bounds.width.min(inset.x+inset.width)-x).max(0.0);self.begin_story_box(snapshot,story,[bounds.x+x,bounds.y+y],width,bounds.rotation as f32,[(bounds.x+bounds.width*0.5)as f32,(bounds.y+bounds.height*0.5)as f32])}
  pub fn begin_story_box(&mut self,snapshot:&LayoutSnapshot,story:usize,origin:[f64;2],width:f64,rotation:f32,center:[f32;2])->Result<(),&'static str>{if self.has_active()||story>=snapshot.stories.len(){return Err("layout-paragraph-source-invalid".into());}let paragraph=snapshot.paragraph_styles.first();let size=paragraph.map_or(12.0,|p|p.font_size);let line_height=paragraph.map_or(14.4,|p|p.leading);let tracking=paragraph.map_or(0.0,|p|p.tracking);let alignment=match paragraph.map(|p|p.alignment.as_str()).unwrap_or("left"){"center"|"middle"=>ParagraphAlignment::Center,"right"=>ParagraphAlignment::Right,"justify"|"justified"=>ParagraphAlignment::Justify,_=>ParagraphAlignment::Left};let count=snapshot.stories[story].style_runs.len().checked_add(1).ok_or("layout-paragraph-style-count")?;self.owners.active=Some(TextPlan{base_span:FontRunSpan{start:0,end:snapshot.stories[story].content.len(),size,tracking,face:face_index(paragraph.map_or("Layout Sans",|p|p.font_family.as_str()),self.font_count)},base_color:[0.0,0.0,0.0,1.0],base_italic:false,base_metadata:StyleRef{paragraph:(!snapshot.paragraph_styles.is_empty()).then_some(0),character:None,weight:paragraph.map_or(400,|style|style.font_weight),italic:false},base_ready:false,style_count:count,document:Some(snapshot as*const LayoutSnapshot as usize),flow:None,height:None,region_finished:false,empty:width<=0.0,source:TextSource::Story(story),spans:Vec::new(),colors:Vec::new(),italics:Vec::new(),metadata:Vec::new(),cursor:None,output:None,style:ParagraphStyle{width:width.max(1.0),origin,size,line_height,tracking,alignment},rotation,center,style_at:0,glyph_at:0,lookup_at:0,paragraph:None,character:None,lookup_phase:0});Ok(())}
  fn initialize(plan:&mut TextPlan,work:&mut RetainedWorkLedger,effect:&mut Effect<'_>)->Result<bool,&'static str>{if plan.base_ready{return Ok(true);}if !work.contiguous(&mut plan.spans,plan.style_count,effect.actual())?||!work.contiguous(&mut plan.colors,plan.style_count,effect.actual())?||!work.contiguous(&mut plan.italics,plan.style_count,effect.actual())?||!work.contiguous(&mut plan.metadata,plan.style_count,effect.actual())?{return Ok(false);}if !work.vec_slot(&mut plan.spans)?||!work.vec_slot(&mut plan.colors)?||!work.vec_slot(&mut plan.italics)?||!work.vec_slot(&mut plan.metadata)?{return Ok(false);}work.vec_push(&mut plan.spans,plan.base_span).map_err(|_|"layout-paragraph-base-span-copy")?;work.vec_push(&mut plan.colors,plan.base_color).map_err(|_|"layout-paragraph-base-color-copy")?;work.vec_push(&mut plan.italics,plan.base_italic).map_err(|_|"layout-paragraph-base-italic-copy")?;work.vec_push(&mut plan.metadata,plan.base_metadata).map_err(|_|"layout-paragraph-base-style-copy")?;plan.base_ready=true;Ok(true)}
- fn ready_one(owners:&mut TextOwners,font_count:usize,font_at:&mut usize,work:&mut RetainedWorkLedger,effect:&mut Effect<'_>)->Result<bool,&'static str>{if owners.line.is_none(){if owners.line_job.advance(1,work,effect)?.done{owners.line=Some(owners.line_job.take_result()?);}return Ok(false);}if owners.unicode.is_none(){if owners.unicode_job.advance(1,work,effect)?.done{owners.unicode=Some(owners.unicode_job.take_result()?);}return Ok(false);}if *font_at==font_count{return Ok(true);}if owners.font_job.is_none(){let source=export_font_source(*font_at).ok_or("layout-export-font-source-missing")?;owners.font_job=Some(FontFaceAdmissionJob::new(StaticFontBytes(source),FontOutlineLimits::default()));return Ok(false);}if !owners.font_job.as_mut().unwrap().advance(1,work)?.done{return Ok(false);}if !slot(work,&mut owners.font_jobs,effect)?{return Ok(false);}if !work.contiguous(&mut owners.fonts,font_count,effect.actual())?||!work.vec_slot(&mut owners.fonts)?{return Ok(false);}work.vec_push(&mut owners.fonts,owners.font_job.as_mut().unwrap().take_result()?).map_err(|_|"layout-paragraph-font-copy-authority")?;{let value=owners.font_job.take().unwrap();work.push(&mut owners.font_jobs,value)}.map_err(|_|"layout-export-font-child-reservation")?;*font_at+=1;Ok(false)}
+ fn admission_batch(
+     work: &mut RetainedWorkLedger,
+     effect: &mut Effect<'_>,
+     mut step: impl FnMut(&mut RetainedWorkLedger, &mut Effect<'_>) -> Result<bool, &'static str>,
+ ) -> Result<bool, &'static str> {
+     for _ in 0..64 {
+         let remaining = work.remaining().maximum_items;
+         if remaining == 0 || effect.remaining_work_units().map_err(|_| "layout-paragraph-work-authority")? == 0 {
+             return Ok(false);
+         }
+         if !effect.performed(1).map_err(|_| "layout-paragraph-work-authority")? {
+             return Ok(false);
+         }
+         let done = step(work, effect)?;
+         if work.blocked() {
+             return Ok(false);
+         }
+         if remaining > 1 {
+             work.note_source(true);
+         }
+         if done {
+             return Ok(true);
+         }
+         if remaining <= 1 {
+             return Ok(false);
+         }
+     }
+     Ok(false)
+ }
+ fn ready_one(
+     owners: &mut TextOwners,
+     font_count: usize,
+     font_at: &mut usize,
+     work: &mut RetainedWorkLedger,
+     effect: &mut Effect<'_>,
+ ) -> Result<bool, &'static str> {
+     if owners.line.is_none() {
+         if Self::admission_batch(work, effect, |work, effect| Ok(owners.line_job.advance(1, work, effect)?.done))? {
+             owners.line = Some(owners.line_job.take_result()?);
+         }
+         return Ok(false);
+     }
+     if owners.unicode.is_none() {
+         if Self::admission_batch(work, effect, |work, effect| Ok(owners.unicode_job.advance(1, work, effect)?.done))? {
+             owners.unicode = Some(owners.unicode_job.take_result()?);
+         }
+         return Ok(false);
+     }
+     if *font_at == font_count {
+         return Ok(true);
+     }
+     if owners.font_job.is_none() {
+         let source = export_font_source(*font_at).ok_or("layout-export-font-source-missing")?;
+         owners.font_job = Some(FontFaceAdmissionJob::new(StaticFontBytes(source), FontOutlineLimits::default()));
+         return Ok(false);
+     }
+     if owners.font_job.as_ref().unwrap().result().is_err() {
+         Self::admission_batch(work, effect, |work, _| Ok(owners.font_job.as_mut().unwrap().advance(1, work)?.done))?;
+         return Ok(false);
+     }
+     if !slot(work, &mut owners.font_jobs, effect)? {
+         return Ok(false);
+     }
+     if !work.contiguous(&mut owners.fonts, font_count, effect.actual())? || !work.vec_slot(&mut owners.fonts)? {
+         return Ok(false);
+     }
+     work.vec_push(&mut owners.fonts, owners.font_job.as_mut().unwrap().take_result()?)
+         .map_err(|_| "layout-paragraph-font-copy-authority")?;
+     let value = owners.font_job.take().unwrap();
+     work.push(&mut owners.font_jobs, value).map_err(|_| "layout-export-font-child-reservation")?;
+     *font_at += 1;
+     Ok(false)
+ }
  pub fn begin_label(&mut self,content:String,x:f32,y:f32,size:f32,color:[f32;4],rotation:f32,center:[f32;2],width:f64)->Result<(),(&'static str,String)>{if self.has_active(){return Err(("layout-paragraph-source-active",content));}let end=content.len();self.owners.active=Some(TextPlan{base_span:FontRunSpan{start:0,end,size:f64::from(size),tracking:0.0,face:0},base_color:color,base_italic:false,base_metadata:StyleRef{paragraph:None,character:None,weight:400,italic:false},base_ready:false,style_count:1,document:None,flow:None,height:None,region_finished:false,empty:false,source:TextSource::Label(content),spans:Vec::new(),colors:Vec::new(),italics:Vec::new(),metadata:Vec::new(),cursor:None,output:None,style:ParagraphStyle{width,origin:[f64::from(x),f64::from(y)],size:f64::from(size),line_height:f64::from(size)*1.2,tracking:0.0,alignment:ParagraphAlignment::Left},rotation,center,style_at:0,glyph_at:0,lookup_at:0,paragraph:None,character:None,lookup_phase:0});Ok(())}
  pub fn begin_story_flow(&mut self,snapshot:&LayoutSnapshot,story:usize,head:usize)->Result<(),&'static str>{self.begin_story_box(snapshot,story,[0.0,0.0],1.0,0.0,[0.0,0.0])?;self.owners.active.as_mut().unwrap().flow=Some(FlowPlan{head,target:None,cursor:TextFlowCursor::new(head,0).map_err(|code|code)?,regions:PagedList::new(),active:false,overset:false});Ok(())}
  fn advance_flow_in<S:FlowFrameSource+?Sized>(&mut self,snapshot:&LayoutSnapshot,frames:&S,work:&mut RetainedWorkLedger,effect:&mut Effect<'_>)->Result<LayoutParagraphTurn,&'static str>{self.advance_source(snapshot,None,Some(frames),work,effect)}

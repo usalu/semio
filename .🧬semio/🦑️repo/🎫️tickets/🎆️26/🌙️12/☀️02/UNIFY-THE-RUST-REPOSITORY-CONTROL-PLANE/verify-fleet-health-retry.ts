@@ -1,0 +1,14 @@
+import {writeFileSync} from "node:fs";
+import {join} from "node:path";
+import {pathToFileURL} from "node:url";
+const root=process.cwd(),module="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build";
+const fleet=await import(pathToFileURL(join(root,module,"🌐️remote-cache/🛰️fleet/🟦️.ts")).href);
+const offload=await import(pathToFileURL(join(root,module,"🌐️remote-execution/🚀️offload/🟦️.ts")).href);
+const resolved=fleet.resolveRemoteCacheV1(process.env,{root});if(!resolved)throw Error("No configured cache");
+const base=fleet.remoteCacheFetchV1({...process.env,...resolved.environment},{root});
+const observations:{status:number;retryAfter:string|null;atMs:number}[]=[];
+const wrapped=(async(input:RequestInfo|URL,init?:RequestInit)=>{const response=await base(input,init);observations.push({status:response.status,retryAfter:response.headers.get("retry-after"),atMs:Date.now()});return response;}) as typeof fetch;
+const start=performance.now(),answer=await offload.probeCacheHealthV1(resolved.contract.endpoint,new AbortController().signal,5000,wrapped);
+const report={endpointSource:resolved.endpointFrom,answer,observations,elapsedMs:Math.round(performance.now()-start)};
+writeFileSync(new URL("./🗑️generated/routes/fleet-health-retry-live.json",import.meta.url),JSON.stringify(report,null,2)+"\n");
+console.log(JSON.stringify(report));

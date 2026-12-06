@@ -142,7 +142,8 @@ use semio_s_plugin_norm_compliance::AnnexChoice;
 #[path = "🧪️tests/🎯️oracle-wiring/🦀️.rs"]
 pub mod oracle_wiring;
 
-pub use semio_s_artifact_norm_en1998_schema_formulas::{case_catalogue, horizontal};
+pub use semio_s_artifact_norm_en1998_schema_formulas::horizontal;
+pub use semio_s_artifact_norm_en1998_schema_formulas_catalogue as case_catalogue;
 
 #[path = "🌉️bridge/🦀️.rs"]
 pub mod bridge;

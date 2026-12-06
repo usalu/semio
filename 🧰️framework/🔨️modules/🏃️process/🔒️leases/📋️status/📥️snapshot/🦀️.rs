@@ -50,11 +50,22 @@ fn open(path: &Path) -> Option<File> {
     found.is_file().then_some(file)
 }
 
-pub(crate) fn document(path: &Path) -> Option<Value> {
+fn document_bytes(path:&Path)->Option<Vec<u8>>{
     let mut bytes=Vec::new();
     open(path)?.take((MAX_DOCUMENT+1) as u64).read_to_end(&mut bytes).ok()?;
-    if bytes.len()>MAX_DOCUMENT {return None;}
-    serde_json::from_slice(&bytes).ok()
+    (bytes.len()<=MAX_DOCUMENT).then_some(bytes)
+}
+
+pub(crate) fn document(path:&Path)->Option<Value>{
+    serde_json::from_slice(&document_bytes(path)?).ok()
+}
+
+pub(crate) fn agrees(bytes:&[u8],expected:&[u8],semantic:impl FnOnce(&Value)->bool)->bool{
+    bytes==expected || serde_json::from_slice(bytes).is_ok_and(|document|semantic(&document))
+}
+
+pub(crate) fn matches_document(path:&Path,expected:&[u8],semantic:impl FnOnce(&Value)->bool)->bool{
+    document_bytes(path).is_some_and(|bytes|agrees(&bytes,expected,semantic))
 }
 
 fn tail(path: &Path, cancelled: &dyn Fn()->bool) -> Option<(Vec<u8>,bool)> {

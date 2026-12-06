@@ -10,7 +10,7 @@
     "native": { "en": "Concrete column with a widened head that carries the slab: extruded, quadratic or rectangular.", "de": "Betonstütze mit verbreitertem Kopf, der die Decke trägt: extrudiert, quadratisch oder rechteckig." },
     "reuse": { "en": "Concrete column with a widened head that carries the slab: extruded, quadratic or rectangular.", "de": "Betonstütze mit verbreitertem Kopf, der die Decke trägt: extrudiert, quadratisch oder rechteckig." }
   },
-  "actions": ["building.mushroomcolumn.constructExtrudedMushroomColumn", "building.mushroomcolumn.constructFullyQuadraticMushroomColumn", "building.mushroomcolumn.constructMushroomColumn", "building.mushroomcolumn.constructRectangularMushroomColumnWithQuadraticSlab"],
-  "interactions": [],
+  "actions": ["building.mushroomcolumn.constructExtrudedMushroomColumn", "building.mushroomcolumn.constructFullyQuadraticMushroomColumn", "building.mushroomcolumn.constructMushroomColumn", "building.mushroomcolumn.constructRectangularMushroomColumnWithQuadraticSlab", "building.mushroomcolumn.placeMushroomColumnFrom2PointsAndHeight"],
+  "interactions": ["building.mushroomcolumn.placeMushroomColumn"],
   "primitiveKinds": ["solid"]
 }

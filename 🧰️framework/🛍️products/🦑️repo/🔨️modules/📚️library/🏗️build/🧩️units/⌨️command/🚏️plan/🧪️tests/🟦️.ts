@@ -327,6 +327,129 @@ test.skipIf(!binary||!artifacts)("public indexed Python emission uses the regist
  }finally{rmSync(area,{force:true,recursive:true});}
 },60000);
 
+for (const language of ["wit","python"] as const) {
+ test.skipIf(!binary||!artifacts)(`public native ${language} Nx emission matches the retained bytes`,()=>{
+  const area=mkdtempSync(join(realpathSync(artifacts!), "unx-")),source=join(area,"source"),out=join(area,"nx"),retained=join(area,"retained");
+  try{
+   const files=language==="wit"?indexed.files:python.files;
+   for(const [path,value] of Object.entries(files)){const file=join(source,path);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,value);}
+   if(language==="wit")writeFileSync(join(source,".gitignore"),indexed.ignore);
+   writeFixtureIndex(source,language==="wit"?[indexed.staged,indexed.removed]:python.indexed);
+   const env={...process.env,SEMIO_LANGUAGE:"en",SEMIO_REPO_PROFILE:"1"};
+   const locale=language==="wit"?"de":"en";
+   const emit=(destination:string,environment:typeof env)=>Bun.spawnSync([binary!,"units","emit","nx",`--for=${language}`,"--root",source,"--out",destination,`--lang=${locale}`],{
+    cwd:root,env:environment,stdout:"pipe",stderr:"pipe",timeout:30000,
+   });
+   const result=emit(out,env),reference=emit(retained,{...env,SEMIO_BUILD_WORKERS:"off"} as typeof env);
+   expect(result.exitCode,result.stderr.toString()).toBe(0);
+   expect(reference.exitCode,reference.stderr.toString()).toBe(0);
+   expect(result.stderr.toString()).toContain("units.native-nx-emit.served");
+   expect(result.stderr.toString()).not.toContain("door.load");
+   expect(reference.stderr.toString()).not.toContain("units.native-nx-emit.served");
+   expect(result.stdout.toString()).toBe(reference.stdout.toString().replace(retained,out));
+   const bytes=readFileSync(join(out,"targets.json"),"utf8"),targets=JSON.parse(bytes);
+   expect(bytes).toBe(readFileSync(join(retained,"targets.json"),"utf8"));
+   expect(new Ajv({strict:false}).validate({$ref:"#/definitions/NxTargets",definitions:unitSchema.definitions},targets)).toBe(true);
+   const policyV1=readUnitsPolicyV1(policy),read=(path:string)=>readFileSync(join(source,path),"utf8");
+   const toolchain=JSON.parse(readFileSync(join(out,targets[0].command[4]),"utf8")).toolchain.id as string;
+   const graph=language==="wit"?planWitUnitsV1({files:indexed.inventory,read},{policy:policyV1,toolchain}).graph
+    :planPythonUnitsV1({files:Object.keys(files),read},{policy:policyV1,toolchain,roots:[""],pins:{}}).graph;
+   const plan=planUnitsV1(readUnitGraphV1(graph));
+   expect(bytes).toBe(JSON.stringify(nxUnitTargetsV1(plan,{outputRoot:".units",specRoot:"specs",command:["repo","units"]}),null,2)+"\n");
+   for(const [path,value] of Object.entries(unitSpecsV1(plan,"specs"))){
+    expect(readFileSync(join(out,path),"utf8")).toBe(value);
+    expect(readFileSync(join(retained,path),"utf8")).toBe(value);
+   }
+  }finally{rmSync(area,{force:true,recursive:true});}
+ },90000);
+}
+
+test("retained Nx renderer matches the independent neutral byte oracle",()=>{
+ const validator=new Ajv({strict:false}).compile({$ref:"#/definitions/NxTargets",definitions:unitSchema.definitions});
+ for(const row of vectors.nxEmission){
+  const graph=structuredClone(vectors.graphs.find(({name})=>name===row.graph)!.graph);
+  if(row.consumeBoth)graph.units.find(({id})=>id==="go:c")!.dependencies[0]!.use="both";
+  const targets=nxUnitTargetsV1(planUnitsV1(readUnitGraphV1(graph)),{specRoot:"specs",outputRoot:".units",command:["repo","units"]});
+  expect(validator(targets),row.graph).toBe(true);
+  if(row.sha256===null)continue;
+  const bytes=Buffer.from(JSON.stringify(targets,null,2)+"\n");
+  expect(bytes.byteLength,row.graph).toBe(row.bytes);
+  expect(createHash("sha256").update(bytes).digest("hex"),row.graph).toBe(row.sha256);
+ }
+});
+
+for (const language of ["wit","python"] as const) {
+ test.skipIf(!binary||!artifacts)(`public native ${language} Nx emission matches the retained bytes`,async()=>{
+  const area=mkdtempSync(join(realpathSync(artifacts!), "unx-")),source=join(area,"source"),out=join(area,"nx"),retained=join(area,"retained");
+  try{
+   const files=language==="wit"?indexed.files:python.files;
+   for(const [path,value] of Object.entries(files)){const file=join(source,path);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,value);}
+   if(language==="wit")writeFileSync(join(source,".gitignore"),indexed.ignore);
+   writeFixtureIndex(source,language==="wit"?[indexed.staged,indexed.removed]:python.indexed);
+   const env={...process.env,SEMIO_LANGUAGE:"en",SEMIO_REPO_PROFILE:"1"};
+   const locale=language==="wit"?"de":"en";
+   const emit=(destination:string,environment:NodeJS.ProcessEnv)=>Bun.spawnSync([binary!,"units","emit","nx",`--for=${language}`,"--root",source,"--out",destination,`--lang=${locale}`],{
+    cwd:root,env:environment,stdout:"pipe",stderr:"pipe",timeout:30000,
+   });
+   const began=performance.now(),result=emit(out,env),nativeElapsed=performance.now()-began;
+   expect(result.exitCode,result.stderr.toString()).toBe(0);
+   expect(result.stderr.toString()).toContain("units.native-nx-emit.served");
+   expect(result.stderr.toString()).not.toContain("door.load");
+   const bytes=readFileSync(join(out,"targets.json"),"utf8"),targets=JSON.parse(bytes);
+   expect(new Ajv({strict:false}).validate({$ref:"#/definitions/NxTargets",definitions:unitSchema.definitions},targets)).toBe(true);
+   const policyV1=readUnitsPolicyV1(policy),read=(path:string)=>readFileSync(join(source,path),"utf8");
+   const toolchain=JSON.parse(readFileSync(join(out,targets[0].command[4]),"utf8")).toolchain.id as string;
+   if(language==="wit")expect(toolchain).toBe("owned wit parser v1");
+   else expect(toolchain).toMatch(/^Python 3\.\d+\.\d+/);
+   const retainedLines:string[]=[];
+   await runUnitsCommandV1(root,["emit","nx",`--for=${language}`,"--root",source,"--out",retained,`--lang=${locale}`],{
+    write:line=>retainedLines.push(line),language:preferred=>preferred??locale,
+    progress:async()=>{},check:()=>{},signal:new AbortController().signal,
+    files:async directory=>{expect(directory).toBe(source);return language==="wit"?indexed.inventory:Object.keys(files);},
+    run:async argv=>{expect(argv).toEqual(["python3","--version"]);return {code:0,output:toolchain+"\n"};},
+   });
+   expect(result.stdout.toString()).toBe(retainedLines.join("\n").replace(retained,out)+"\n");
+   expect(bytes).toBe(readFileSync(join(retained,"targets.json"),"utf8"));
+   if(process.env.SEMIO_UNITS_TEST_RETAINED_PUBLIC==="1"){
+    const retainedPublic=join(area,"retained-public");
+    const start=performance.now(),reference=emit(retainedPublic,{...env,SEMIO_BUILD_WORKERS:"off"});
+    expect(reference.exitCode,reference.stderr.toString()).toBe(0);
+    expect(reference.stderr.toString()).not.toContain("units.native-nx-emit.served");
+    expect(result.stdout.toString()).toBe(reference.stdout.toString().replace(retainedPublic,out));
+    expect(bytes).toBe(readFileSync(join(retainedPublic,"targets.json"),"utf8"));
+    console.log(`Units Nx ${language}: public retained ${(performance.now()-start).toFixed(1)} ms`);
+   }
+   const graph=language==="wit"?planWitUnitsV1({files:indexed.inventory,read},{policy:policyV1,toolchain}).graph
+    :planPythonUnitsV1({files:Object.keys(files),read},{policy:policyV1,toolchain,roots:[""],pins:{}}).graph;
+   const plan=planUnitsV1(readUnitGraphV1(graph));
+   expect(bytes).toBe(JSON.stringify(nxUnitTargetsV1(plan,{outputRoot:".units",specRoot:"specs",command:["repo","units"]}),null,2)+"\n");
+   for(const [path,value] of Object.entries(unitSpecsV1(plan,"specs"))){
+    expect(readFileSync(join(out,path),"utf8")).toBe(value);
+    expect(readFileSync(join(retained,path),"utf8")).toBe(value);
+   }
+   if(language==="wit"){
+    const first=targets[0] as NxUnitTargetV1,receipts=join(area,"receipts");
+    const useSpec=Bun.spawnSync([binary!,"units","exec","--root",source,"--spec",join(out,first.command[4]!),"--out-root",receipts],{
+     cwd:root,env,stdout:"pipe",stderr:"pipe",timeout:30000,
+    });
+    expect(useSpec.exitCode,useSpec.stderr.toString()).toBe(0);
+    expect(JSON.parse(readFileSync(join(receipts,first.name,"out.json"),"utf8"))).toMatchObject({ok:true,unit:first.unit});
+    const refused=join(area,"refused"),occupied=join(refused,"targets.json");
+    mkdirSync(occupied,{recursive:true});
+    writeFileSync(join(occupied,"owner"),"original bytes");
+    const failed=emit(refused,env);
+    expect(failed.exitCode).toBe(1);
+    expect(failed.stdout.toString()).toBe("");
+    expect(failed.stderr.toString()).toContain("units.native-nx-emit.served");
+    expect(failed.stderr.toString()).not.toContain("door.load");
+    expect(readFileSync(join(occupied,"owner"),"utf8")).toBe("original bytes");
+    expect(readFileSync(join(refused,first.command[4]!),"utf8")).toBe(readFileSync(join(out,first.command[4]!),"utf8"));
+   }
+   console.log(`Units Nx ${language}: public native ${nativeElapsed.toFixed(1)} ms`);
+  }finally{rmSync(area,{force:true,recursive:true});}
+ },90000);
+}
+
 test.skipIf(!binary||!artifacts)("public native .NET plans preserve compile ownership and package edges",()=>{
  const area=mkdtempSync(join(realpathSync(artifacts!), "ud-")),source=join(area,"source"),out=join(area,"out.json");
  try{
@@ -464,7 +587,7 @@ test.skipIf(!binary || !artifacts)("public native WIT run uses the retained rece
   const shared=join(area,"shared"),args=[binary!,"units",...common,"--receipts",shared];
   const concurrent=[0,1,2].map(()=>Bun.spawn(args,{cwd:root,env,stdout:"pipe",stderr:"pipe"}));
   for(const child of concurrent){
-   const [code,stderr,stdout]=await Promise.all([child.exited,child.stderr.text(),child.stdout.text()]);
+   const [code,stderr,stdout]=await Promise.all([child.exited,new Response(child.stderr).text(),new Response(child.stdout).text()]);
    expect(code,stderr).toBe(0);
    expect(stderr).toContain("units.native-wit-run.served");
    expect(stable(JSON.parse(stdout)).units.map((unit:any)=>unit.key)).toEqual(observed.units.map((unit:any)=>unit.key));

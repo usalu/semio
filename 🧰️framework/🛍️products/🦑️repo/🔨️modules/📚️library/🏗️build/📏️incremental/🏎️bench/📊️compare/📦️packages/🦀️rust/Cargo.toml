@@ -17,6 +17,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-repo-profile = { path = "../../../../../⏱️profile/📦️packages/🦀️rust" }
 semio-framework-schema-validator = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

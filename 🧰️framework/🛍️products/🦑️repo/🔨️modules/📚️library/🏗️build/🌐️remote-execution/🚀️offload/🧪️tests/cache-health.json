@@ -1,0 +1,80 @@
+{
+  "cases": [
+    {
+      "response": 503,
+      "health": {
+        "kind": "http",
+        "status": 503
+      },
+      "en": "the cache health endpoint returned HTTP 503",
+      "de": "die Cache-Zustandsprüfung hat HTTP 503 gemeldet"
+    },
+    {
+      "response": 401,
+      "health": {
+        "kind": "http",
+        "status": 401
+      },
+      "en": "the cache health endpoint returned HTTP 401",
+      "de": "die Cache-Zustandsprüfung hat HTTP 401 gemeldet"
+    },
+    {
+      "response": 200,
+      "health": "healthy"
+    },
+    {
+      "response": "held",
+      "health": {
+        "kind": "timeout"
+      }
+    },
+    {
+      "response": "cancelled",
+      "health": "cancelled"
+    },
+    {
+      "response": "refused",
+      "health": {
+        "kind": "connection"
+      }
+    }
+  ],
+  "retryHints": [
+    {
+      "header": "1",
+      "seconds": 1
+    },
+    {
+      "header": "2",
+      "seconds": 2
+    },
+    {
+      "header": "0",
+      "seconds": null
+    },
+    {
+      "header": "3",
+      "seconds": null
+    },
+    {
+      "header": "1.5",
+      "seconds": null
+    },
+    {
+      "header": "-1",
+      "seconds": null
+    },
+    {
+      "header": "Wed, 21 Oct 2015 07:28:00 GMT",
+      "seconds": null
+    },
+    {
+      "header": "9999999999999999999999999999",
+      "seconds": null
+    },
+    {
+      "header": "garbage",
+      "seconds": null
+    }
+  ]
+}

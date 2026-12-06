@@ -1,0 +1,113 @@
+{
+  "paths": [
+    ".hidden.ts",
+    "src/.a.ts",
+    "src/a.ts",
+    "src/a/[literal].ts",
+    "src/a/stem/c.ts",
+    "src/b.ts",
+    "src/x/a.ts",
+    "src/x/za.ts",
+    "src/𐀀.ts",
+    "src/.ts",
+    "src-any.ts",
+    "x/a",
+    "xa"
+  ],
+  "cases": [
+    {
+      "name": "recursive extension and output exclusion",
+      "include": [
+        "**/*.ts"
+      ],
+      "exclude": [
+        "src/a/**",
+        "src/b.ts"
+      ],
+      "selected": [
+        ".hidden.ts",
+        "src-any.ts",
+        "src/.a.ts",
+        "src/a.ts",
+        "src/x/a.ts",
+        "src/x/za.ts",
+        "src/𐀀.ts",
+        "src/.ts"
+      ]
+    },
+    {
+      "name": "literal duplicates and union",
+      "include": [
+        "src/a.ts",
+        "src/*.ts",
+        "src/a.ts",
+        "missing.ts"
+      ],
+      "exclude": [
+        "src/.a.ts"
+      ],
+      "selected": [
+        "src/a.ts",
+        "src/b.ts",
+        "src/𐀀.ts",
+        "src/.ts"
+      ]
+    },
+    {
+      "name": "recursive suffix, depth zero and nested",
+      "include": [
+        "**/a.ts"
+      ],
+      "exclude": [
+        "src/x/**"
+      ],
+      "selected": [
+        "src/a.ts"
+      ]
+    },
+    {
+      "name": "empty includes",
+      "include": [],
+      "exclude": [
+        "src/**"
+      ],
+      "selected": []
+    },
+    {
+      "name": "leading negation in exclusion",
+      "include": [
+        "**/*.ts"
+      ],
+      "exclude": [
+        "!src/**"
+      ],
+      "selected": null
+    },
+    {
+      "name": "embedded double star",
+      "include": [
+        "x**a",
+        "src/b.ts"
+      ],
+      "exclude": [],
+      "selected": null
+    },
+    {
+      "name": "escaped class",
+      "include": [
+        "src/a/\\[literal\\].ts"
+      ],
+      "exclude": [],
+      "selected": null
+    },
+    {
+      "name": "alternation and class",
+      "include": [
+        "src/{a,b}.ts",
+        "src/[a-z].ts"
+      ],
+      "exclude": [],
+      "selected": null
+    }
+  ]
+}

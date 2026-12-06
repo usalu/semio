@@ -3,6 +3,8 @@
 dir=$(cd "$(dirname "$0")" && pwd)
 PATH="$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
 export PATH
+hard=$(ulimit -Hn); want=65536; [ "$hard" = unlimited ] || [ "$hard" -ge "$want" ] || want=$hard
+soft=$(ulimit -n); { [ "$soft" = unlimited ] || [ "$soft" -ge "$want" ]; } || ulimit -n "$want" 2>/dev/null || ulimit -n 10240 2>/dev/null || true
 SEMIO_FLEET_ENTRY=boot
 export SEMIO_FLEET_ENTRY
 stopping=

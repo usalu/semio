@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio://repo/build/graph/owner-recycle/v1",
+  "title": "Owner Recycle",
+  "description": "EN: A slice worker that reads the owners of a selection hands the read to a fresh worker between two owners once its live heap passes the recycle threshold, after the owner checkpoint is flushed, so the live set of one worker never has to hold every owner of a large closure. DE: Ein Slice-Worker, der die Projekte einer Auswahl liest, übergibt das Lesen zwischen zwei Projekten an einen frischen Worker, sobald sein lebendiger Heap die Recycle-Schwelle überschreitet und nachdem der Projektprüfpunkt geschrieben ist, damit die lebendige Menge eines Workers nie alle Projekte einer grossen Hülle halten muss.",
+  "$defs": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "everyOwners": 8,
+        "minimumOwners": 16
+      }
+    }
+  }
+}

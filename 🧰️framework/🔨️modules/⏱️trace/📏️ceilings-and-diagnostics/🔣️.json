@@ -1,0 +1,34 @@
+{
+ "rows": [
+  {
+   "id": "frame-sized-turn-keeps-the-floor",
+   "floorUs": 2000,
+   "turnRemainingUs": 16000,
+   "budgetUs": 2000
+  },
+  {
+   "id": "exhausted-turn-keeps-the-floor",
+   "floorUs": 2000,
+   "turnRemainingUs": 0,
+   "budgetUs": 2000
+  },
+  {
+   "id": "headless-two-second-turn-gets-a-sixteenth",
+   "floorUs": 2000,
+   "turnRemainingUs": 2000000,
+   "budgetUs": 125000
+  },
+  {
+   "id": "boundary-at-the-floor",
+   "floorUs": 2000,
+   "turnRemainingUs": 32000,
+   "budgetUs": 2000
+  },
+  {
+   "id": "just-above-the-floor",
+   "floorUs": 2000,
+   "turnRemainingUs": 48000,
+   "budgetUs": 3000
+  }
+ ]
+}

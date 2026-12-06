@@ -45,7 +45,7 @@ async fn drawing_viewer_restores_edited_archive_and_preserves_history() {
             let (replica, instance) = if row["actor"] == "observer" { (&mut observer, meta.instance_id + 3) } else { (&mut reopened, meta.instance_id + 2) };
             let history_meta = semio_plugin::ActionMeta { instance_id: instance, ..laws::meta(fixture[row["actor"].as_str().unwrap()].as_str().unwrap()) };
             let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut **replica, action, None, &history_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.map_err(|error| format!("{error:?}"))?;
-            semio_plugin::app::settle_framework_reserved_admission(&mut **replica, admitted, scope.cx()).await.map_err(|error| format!("{error:?}"))?;
+            semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut **replica, admitted, scope.cx()).await.map_err(|error| format!("{error:?}"))?;
             laws::settle_registered_typed_operation(&mut **replica, history_meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
             let snapshot = replica.snapshot().map_err(|error| format!("{error:?}"))?;
             if snapshot.layers.len() != count { return Err(format!("{action} lost the pre-switch rectangle history")); }

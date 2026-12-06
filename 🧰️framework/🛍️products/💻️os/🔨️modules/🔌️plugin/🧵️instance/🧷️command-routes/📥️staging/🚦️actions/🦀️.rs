@@ -320,7 +320,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let catalogue_tool_owned = <A::Command as ::protocol::OpBinary>::TOOL_JOB_IDS.contains(&command_id)
             || self.tools.app_tool_registrations.contains_key(command_id)
             || self.tools.framework_tool_registrations.contains_key(command_id);
-        if catalogue_example_fallback(command_id, A::ROLE, self.tools.registry.get(command_id).is_some(), Some(kind), catalogue_tool_owned) {
+        if catalogue_example_fallback(command_id, A::ROLE, self.tools.has_action(command_id), Some(kind), catalogue_tool_owned) {
             if !self.prepare_action_typing_before(command_id, &mut source, source_meta, identity, cx).await? { return Ok(None); }
             if source.original_tool_dispatch == Some(true) && self.tools.original_scrub_dispatch.is_none() {
                 self.original_emission.admit_empty(command_id, source_meta, cx)?; return Ok(None);

@@ -13,7 +13,9 @@ import { lstatSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathS
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import ts from "typescript";
+import browserBundleSchema from "./🧬️schema/🔣️.json" with { type: "json" };
 import { browserWasiInterfaces } from "./🌐️wasi/🟦️.ts";
 import { DOCUMENT_BROWSER_ACTOR_MAX_BYTES as browserActorMaximumBytes } from "../../../../../📦️packages/🟦️typescript/📇️directory/🧬️schema/🌐️browser-actor/🟦️.ts";
 import { browserActorModuleSource } from "./🧩️actor-module/🟦️.ts";
@@ -27,11 +29,15 @@ export type BrowserComponentCore = Readonly<{ name: string; bytes: Uint8Array }>
 export type BrowserComponentFactoryControl = Readonly<{ importInterfaces?: readonly string[]; cancelled?: () => boolean; progress?: (completedBytes: number, totalBytes: number) => void }>;
 export type BrowserActorPort = import("./🌐️host/🟦️.ts").BrowserHostPort & Readonly<{ wasi?: import("./🌐️wasi/🟦️.ts").BrowserWasiPort }>;
 export type BrowserActorPhysicalInputV1 = Readonly<{ logicalPath:string;path:string;sha256:string;byteLength:number }>;
-export type ClosedBrowserActorArtifactV1 = Readonly<{ schema: "semio.os.closed-browser-actor.v1"; codegenPolicy: "semio.os.browser-jco-1.34.0-jspi.v1"; policySha256: string; policyCanonical: string; componentSha256: string; sha256: string; byteLength: number; importInterfaces: readonly string[]; bytes: Uint8Array; producer: Readonly<{runtime: Readonly<{path:string;sha256:string;byteLength:number}>;inputs:readonly BrowserActorPhysicalInputV1[];compiler:Readonly<{bytes:Uint8Array;sha256:string;byteLength:number}>}> }>;
+export type ClosedBrowserActorArtifactV1 = Readonly<{ schema: "semio.os.closed-browser-actor.v1"; codegenPolicy: "semio.os.browser-jco-1.39.0-jspi.v1"; policySha256: string; policyCanonical: string; componentSha256: string; sha256: string; byteLength: number; importInterfaces: readonly string[]; bytes: Uint8Array; producer: Readonly<{runtime: Readonly<{path:string;sha256:string;byteLength:number}>;inputs:readonly BrowserActorPhysicalInputV1[];compiler:Readonly<{bytes:Uint8Array;sha256:string;byteLength:number}>}> }>;
 export type BrowserActorBuildControl = Readonly<{ cancelled?: () => boolean; progress?: (phase: "snapshot" | "policy" | "codegen" | "closure" | "hash", completedBytes: number, totalBytes: number) => void }>;
 
+const browserActorRequireV1=createRequire(fileURLToPath(import.meta.url)) as NodeRequire & {resolveAdmitted?:(specifier:string)=>string};
+if(import.meta.semioCapturedImplementationIdentity!==undefined&&!browserActorRequireV1.resolveAdmitted)throw Error("Captured actor package resolver required");
 const browserBundleDirectory = dirname(fileURLToPath(import.meta.url));
 const browserActorRepoRoot = resolve(browserBundleDirectory, "../../../../../..");
+let retainedActorCapturedWorkerV1=false;
+const browserActorToolchain = Object.freeze({ ...browserBundleSchema.$defs.BrowserActorToolchain.const, packages: Object.freeze(browserBundleSchema.$defs.BrowserActorToolchain.const.packages.map(row => Object.freeze({ ...row }))) });
 
 type SchemaValidator = ((value: unknown) => boolean) & { readonly errors?: unknown };
 
@@ -203,14 +209,14 @@ export function browserActorImportAdmissionV1(component: Uint8Array): BrowserAct
   return Object.freeze({ admitted: Object.freeze([...admitted].sort()), refused: Object.freeze([...refused].sort()) });
 }
 
-type BrowserActorCodegenManifest = Readonly<{ version: "1.34.0"; runtime: "bun@1.4.2"; importInterfaces: readonly string[]; files: readonly string[] }>;
+type BrowserActorCodegenManifest = Readonly<{ version: string; runtime: string; importInterfaces: readonly string[]; files: readonly string[] }>;
 
 /** 🚪️ Admits exact canonical generated-file and interface names independently of the codegen subprocess. */
 export function parseBrowserActorCodegenManifest(value: unknown): BrowserActorCodegenManifest {
   const denied = (): never => { throw new Error("browser actor artifact: invalid generated manifest"); };
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).sort().join(",") !== "files,importInterfaces,runtime,version") return denied();
   const record = value as Record<string, unknown>;
-  if (record.version !== "1.34.0" || record.runtime !== "bun@1.4.2") return denied();
+  if (record.version !== browserActorToolchain.packages[0].version || record.runtime !== browserActorToolchain.runtime) return denied();
   const strings = (value: unknown, maximum: number, valid: (entry: string) => boolean): readonly string[] => {
     if (!Array.isArray(value) || value.length > maximum || !value.every((entry, index) => typeof entry === "string" && valid(entry) && (index === 0 || value[index - 1] < entry))) return denied();
     return Object.freeze([...value]);
@@ -218,7 +224,7 @@ export function parseBrowserActorCodegenManifest(value: unknown): BrowserActorCo
   const importInterfaces = strings(record.importInterfaces, browserActorInterfaces.length, name => browserActorInterfaces.includes(name));
   const files = strings(record.files, 65, name => name === "browser-actor.js" || /^browser-actor\.core\d*\.wasm$/.test(name));
   if (files.length < 2 || files.filter(name => name === "browser-actor.js").length !== 1) return denied();
-  return Object.freeze({ version: "1.34.0", runtime: "bun@1.4.2", importInterfaces, files });
+  return Object.freeze({ version: browserActorToolchain.packages[0].version, runtime: browserActorToolchain.runtime, importInterfaces, files });
 }
 
 /** 🧊️ Replaces the compiler's exact two file loaders with captured core bytes and rejects residual module IO. */
@@ -319,20 +325,21 @@ function captureBrowserCodegenPolicyInputs(runtime: BrowserActorRuntimeSnapshot,
     return hash(canonicalJson(row));
   };
   const packageRoots = [
-    { name: "@bytecodealliance/jco", version: "1.34.0", path: dirname(dirname(fileURLToPath(import.meta.resolve("@bytecodealliance/jco/component")))) },
-    { name: "@bytecodealliance/jco-transpile", version: "0.14.0", path: dirname(dirname(fileURLToPath(import.meta.resolve("@bytecodealliance/jco-transpile/component")))) },
-    { name: "@bytecodealliance/preview2-shim", version: "0.25.0", path: dirname(dirname(dirname(fileURLToPath(import.meta.resolve("@bytecodealliance/preview2-shim/io"))))) },
+    { ...browserActorToolchain.packages[0], path: dirname(dirname((browserActorRequireV1.resolveAdmitted?.("@bytecodealliance/jco/component")??browserActorRequireV1.resolve("@bytecodealliance/jco/component")))) },
+    { ...browserActorToolchain.packages[1], path: dirname(dirname((browserActorRequireV1.resolveAdmitted?.("@bytecodealliance/jco-transpile/component")??browserActorRequireV1.resolve("@bytecodealliance/jco-transpile/component")))) },
+    { ...browserActorToolchain.packages[2], path: dirname(dirname(dirname((browserActorRequireV1.resolveAdmitted?.("@bytecodealliance/preview2-shim/io")??browserActorRequireV1.resolve("@bytecodealliance/preview2-shim/io"))))) },
   ];
   const packages = packageRoots.map(({ name, version, path }) => {
     const bytes = read(join(path, "package.json"),name+"/package.json"), manifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
     if (manifest.name !== name || manifest.version !== version) throw new Error("browser actor artifact: unqualified tool manifest");
     return Object.freeze({ name, version, manifestSha256: hash(bytes), lockSha256: locked(name, version) });
   });
-  const parserPath = fileURLToPath(import.meta.resolve("typescript"));
+  const parserPath = (browserActorRequireV1.resolveAdmitted?.("typescript")??browserActorRequireV1.resolve("typescript"));
   const parserBytes = read(parserPath,"typescript/lib/typescript.js"), parserManifestBytes = read(join(dirname(parserPath), "../package.json"),"typescript/package.json");
   const parserManifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(parserManifestBytes));
-  if (parserManifest.name !== "typescript" || parserManifest.version !== "5.9.3" || ts.version !== "5.9.3") throw new Error("browser actor artifact: unqualified parser");
-  const parser = { name: "typescript", version: "5.9.3", manifestSha256: hash(parserManifestBytes), lockRowSha256: locked("typescript", "5.9.3"), entry: { logicalPath: "typescript/lib/typescript.js", sha256: hash(parserBytes), byteLength: parserBytes.byteLength } };
+  const parserTool = browserActorToolchain.packages[3];
+  if (parserManifest.name !== parserTool.name || parserManifest.version !== parserTool.version || ts.version !== parserTool.version) throw new Error("browser actor artifact: unqualified parser");
+  const parser = { ...parserTool, manifestSha256: hash(parserManifestBytes), lockRowSha256: locked(parserTool.name, parserTool.version), entry: { logicalPath: "typescript/lib/typescript.js", sha256: hash(parserBytes), byteLength: parserBytes.byteLength } };
   const normalizationDirectory = resolve(browserBundleDirectory, "../../../../🦑️repo/🔨️modules/📚️library/🧹️normalization");
   const normalizationOwners = readdirSync(normalizationDirectory, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith("🧪️")).map((entry) => entry.name).filter((owner) => { try { return lstatSync(join(normalizationDirectory, owner, "🟦️.ts")).isFile(); } catch { return false; } }).sort((left, right) => Buffer.compare(Buffer.from(left), Buffer.from(right)));
   const paths = [
@@ -358,7 +365,7 @@ function captureBrowserCodegenPolicyInputs(runtime: BrowserActorRuntimeSnapshot,
 /** 🧵️ Transfers immutable compiler inputs while polling the caller's original cancellation port. */
 async function ownedBrowserBundleWorker(request: Parameters<typeof bundleVirtualJavaScript>[0], check: () => void, invocation: ScriptInvocation, compiler:CompilerAdmissionControl, onLine?: (line: string) => void) {
   requireIssuedResourceControlInvocationV1(compiler,invocation);check(); const controller = new AbortController(), timer = setInterval(() => { try { check(); } catch (error) { controller.abort(error); } }, 20);
-  try { const result = await bundleVirtualJavaScript(request, { workspace: browserActorRepoRoot, invocation, control:compiler, signal: controller.signal, onLine }); check(); return result; }
+  try { const result = await bundleVirtualJavaScript(request, { workspace: retainedActorCapturedWorkerV1?readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot:browserActorRepoRoot, invocation, control:compiler, signal: controller.signal, onLine, ...(retainedActorCapturedWorkerV1?{capturedWorker:true}:{}) }); check(); return result; }
   finally { clearInterval(timer); }
 }
 
@@ -372,11 +379,11 @@ export async function captureBrowserCodegenSources(entrypoint: string, roots: re
 /** 🎯️ Closes the public browser compiler entry with its two component cores in one private build directory. */
 export async function buildBrowserCodegenModule(evidence: string, check: () => void, invocation: ScriptInvocation, phase:CompilerAdmissionControl): Promise<Readonly<{ path: string; sha256: string; byteLength: number; inputs: readonly BrowserCodegenSourceDigest[]; cores: readonly BrowserCodegenSourceDigest[]; physicalInputs:readonly BrowserActorPhysicalInputV1[] }>> {
   check();
-  const entrypoint = fileURLToPath(import.meta.resolve("@bytecodealliance/jco/component"));
-  const vendor = fileURLToPath(import.meta.resolve("@bytecodealliance/jco-transpile/component"));
-  const shim = dirname(dirname(fileURLToPath(import.meta.resolve("@bytecodealliance/preview2-shim/io"))));
+  const entrypoint = (browserActorRequireV1.resolveAdmitted?.("@bytecodealliance/jco/component")??browserActorRequireV1.resolve("@bytecodealliance/jco/component"));
+  const vendor = (browserActorRequireV1.resolveAdmitted?.("@bytecodealliance/jco-transpile/component")??browserActorRequireV1.resolve("@bytecodealliance/jco-transpile/component"));
+  const shim = dirname(dirname((browserActorRequireV1.resolveAdmitted?.("@bytecodealliance/preview2-shim/io")??browserActorRequireV1.resolve("@bytecodealliance/preview2-shim/io"))));
   const packageBytes = readStableBuildFile(join(dirname(entrypoint), "../package.json"), 64 * 1024, { remaining: 64 * 1024 }, check);
-  if (JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(packageBytes)).version !== "1.34.0") throw new Error("browser actor artifact: unqualified JCO version");
+  if (JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(packageBytes)).version !== browserActorToolchain.packages[0].version) throw new Error("browser actor artifact: unqualified JCO version");
   const { source, inputs, physicalInputs } = await captureBrowserCodegenSources(entrypoint, [
     { name: "@bytecodealliance/jco/dist", path: dirname(entrypoint) },
     { name: "@bytecodealliance/jco-transpile/vendor", path: dirname(vendor) },
@@ -395,7 +402,7 @@ export async function buildBrowserCodegenModule(evidence: string, check: () => v
 export type BrowserActorProducerInputsV1 = Readonly<{policyCanonical:string;policySha256:string;runtime:Readonly<{path:string;sha256:string;byteLength:number}>;compiler:Readonly<{path:string;sha256:string;byteLength:number}>;inputs:readonly BrowserActorPhysicalInputV1[]}>;
 
 function observedBrowserCodegenPolicy(executable:{sha256:string;byteLength:number},compiler:Awaited<ReturnType<typeof buildBrowserCodegenModule>>,inputs:Omit<ReturnType<typeof captureBrowserCodegenPolicyInputs>,"physicalInputs">){
-  return sealBrowserCodegenPolicy({schema:"semio.os.browser-codegen-policy.v1",revision:1,runtime:{kind:runtimeIdentityV1().id,version:"1.4.2",executable:{sha256:executable.sha256,byteLength:executable.byteLength}},compiler:{module:{sha256:compiler.sha256,byteLength:compiler.byteLength},inputs:compiler.inputs,cores:compiler.cores},...inputs,options:{jco:"1.34.0",entrypoint:"@bytecodealliance/jco/component",target:"browser",format:"esm",name:"browser-actor",instantiation:"async",asyncMode:"jspi",nodejsCompat:false,base64Cutoff:0,importInterfaces:browserActorInterfaces,asyncImports:browserActorAsyncImports}});
+  return sealBrowserCodegenPolicy({schema:"semio.os.browser-codegen-policy.v1",revision:1,runtime:{kind:runtimeIdentityV1().id,version:"1.4.2",executable:{sha256:executable.sha256,byteLength:executable.byteLength}},compiler:{module:{sha256:compiler.sha256,byteLength:compiler.byteLength},inputs:compiler.inputs,cores:compiler.cores},...inputs,options:{jco:browserActorToolchain.packages[0].version,entrypoint:"@bytecodealliance/jco/component",target:"browser",format:"esm",name:"browser-actor",instantiation:"async",asyncMode:"jspi",nodejsCompat:false,base64Cutoff:0,importInterfaces:browserActorInterfaces,asyncImports:browserActorAsyncImports}});
 }
 
 /** 🔬️ Verifies surviving original compiler/policy evidence against the complete current factory-owned input roster. */
@@ -480,7 +487,7 @@ export async function buildClosedBrowserActorArtifactOwned(component: Uint8Array
       let generate;
       try { ({ generate } = await import(compilerUrl)); }
       finally { URL.revokeObjectURL(compilerUrl); compilerBytes.fill(0); }
-      const version = "1.34.0";
+      const version = ${JSON.stringify(browserActorToolchain.packages[0].version)};
       const admitted = JSON.parse(importsJson), asyncImports = JSON.parse(asyncJson);
       const output = await generate(componentBytes, { name: "browser-actor", instantiation: { tag: "async" }, noNodejsCompat: true, base64Cutoff: 0, map: admitted.map(name => [name, name]), asyncMode: { tag: "jspi", val: { imports: asyncImports, exports: [] } }, noTypescript: false, tlaCompat: false, validLiftingOptimization: false, tracing: false, noNamespacedExports: false, multiMemory: false, bindgenEnableWasmExnref: false, strict: false, asmjs: false });
       componentBytes.fill(0);
@@ -519,7 +526,7 @@ export async function buildClosedBrowserActorArtifactOwned(component: Uint8Array
     check();
     const compilerSnapshot=readStableBuildFile(compiler.path,browserActorMaximumBytes,{remaining:browserActorMaximumBytes},check);
     if(compilerSnapshot.byteLength!==compiler.byteLength||createHash("sha256").update(compilerSnapshot).digest("hex")!==compiler.sha256)throw new Error("browser actor artifact: retained compiler changed");
-    return Object.freeze({ schema: "semio.os.closed-browser-actor.v1", codegenPolicy: "semio.os.browser-jco-1.34.0-jspi.v1", policySha256: policy.sha256, policyCanonical: policy.canonical, componentSha256, sha256, byteLength, importInterfaces: Object.freeze([...manifest.importInterfaces]), bytes, producer:Object.freeze({runtime:Object.freeze({path:executable.path,sha256:executable.sha256,byteLength:executable.byteLength}),inputs:Object.freeze([{logicalPath:"toolchain/package.json",path:packageManagerPath,sha256:createHash("sha256").update(packageManagerBytes).digest("hex"),byteLength:packageManagerBytes.byteLength},...policyPhysicalInputs,...compiler.physicalInputs]),compiler:Object.freeze({bytes:compilerSnapshot,sha256:compiler.sha256,byteLength:compiler.byteLength})}) });
+    return Object.freeze({ schema: "semio.os.closed-browser-actor.v1", codegenPolicy: "semio.os.browser-jco-1.39.0-jspi.v1", policySha256: policy.sha256, policyCanonical: policy.canonical, componentSha256, sha256, byteLength, importInterfaces: Object.freeze([...manifest.importInterfaces]), bytes, producer:Object.freeze({runtime:Object.freeze({path:executable.path,sha256:executable.sha256,byteLength:executable.byteLength}),inputs:Object.freeze([{logicalPath:"toolchain/package.json",path:packageManagerPath,sha256:createHash("sha256").update(packageManagerBytes).digest("hex"),byteLength:packageManagerBytes.byteLength},...policyPhysicalInputs,...compiler.physicalInputs]),compiler:Object.freeze({bytes:compilerSnapshot,sha256:compiler.sha256,byteLength:compiler.byteLength})}) });
   } finally {
     snapshot?.fill(0);
     try { if (evidenceRoot === undefined && evidence !== undefined) rmSync(evidence, { recursive: true, force: true, maxRetries: 3 }); }
@@ -850,4 +857,32 @@ if (isMainModuleV1(import.meta.url)) {
   const run = (invocation: ScriptInvocation) => testCanonicalActorAsyncImport(browserActorRepoRoot, invocation, join(browserBundleDirectory, "dist", command), undefined, { close: (source, cores, control) => closedBrowserActorBundle(source, cores, invocation, scriptCompilerAdmissionControlV1(invocation,"browser:canonical",0),control), build: buildClosedBrowserActorArtifactV1 }, true);
   if (process.env[SCRIPT_PROCESS_INVOCATION_ENV] !== undefined) await receiveScriptProcessInvocation(process.env, run);
   else await withScriptProcessEnvelope(createScriptProcessEnvelope({ version: 1, owner: "browser-bundle", maximumElapsedMilliseconds: 0 }, {}, Date.now()), run);
+}
+
+/** 🧵️ Runs one captured actor build, verifier or Bun worker under the exact loader proof. */
+export async function runCapturedBuildSourceV1(args:readonly string[],proof:import("../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🚪️command/🟦️.ts").CapturedBuildCommandProofV1):Promise<void>{
+ const roles=await import("../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️bundle/🔏️captured-worker/🟦️.ts"),command=await import("../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🚪️command/🟦️.ts");
+ command.requireCapturedBuildCommandV1(proof,import.meta.semioCapturedImplementationIdentity,import.meta.semioCapturedLoaderIdentity);
+ if(proof.root!==browserActorRepoRoot)throw Error("Exact captured actor source root required");
+ if(args.length===1&&args[0]===roles.retainedActorWorkerRoleV1){const {runScriptProgram}=await import("../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️bundle/🟦️bun/🟦️.ts");await runScriptProgram(proof);return;}
+ if(args.length!==2||![roles.retainedActorBuildRoleV1,roles.retainedActorVerifyRoleV1].includes(args[0]!)||!/^[a-f0-9]{64}$/.test(args[1]!))throw Error("Exact captured actor request required");
+ await receiveScriptProcessInvocation(process.env,async invocation=>{
+  const workspace=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot,{requireCheckoutSnapshotRootV1}=await import("../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts");await requireCheckoutSnapshotRootV1(proof.root,workspace);proof.recheck();
+  const control=scriptCompilerAdmissionControlV1(invocation,"browser:retained-actor",0),chunks:Buffer[]=[];let size=0;
+  for await(const chunk of process.stdin){control.signal.throwIfAborted();size+=chunk.byteLength;if(size>browserActorMaximumBytes)throw Error("Bounded actor request required");chunks.push(Buffer.from(chunk));}
+  const input=Buffer.concat(chunks);if(createHash("sha256").update(input).digest("hex")!==args[1])throw Error("Exact actor request required");
+  command.adoptCapturedBuildCommandV1(proof);retainedActorCapturedWorkerV1=true;
+  let output:Uint8Array|undefined,compiler:Uint8Array|undefined;
+  try{
+   let metadata:Buffer;
+   if(args[0]===roles.retainedActorBuildRoleV1){
+    const result=await buildClosedBrowserActorArtifactV1(input,invocation,control);output=result.bytes;compiler=result.producer.compiler.bytes;metadata=Buffer.from(JSON.stringify({...result,bytes:undefined,producer:{...result.producer,compiler:{...result.producer.compiler,bytes:Buffer.from(compiler).toString("base64")}}}));
+   }else{
+    const observation=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(input)) as BrowserActorProducerInputsV1,result=await verifyBrowserActorProducerInputsV1(observation,invocation,control);
+    output=Buffer.from(JSON.stringify(result));metadata=Buffer.from(JSON.stringify({schema:"semio.hub.retained-actor-verification/v1"}));
+   }
+   const {bunBundleStreamFramesV1}=await import("../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️bundle/🟦️bun/📤️stream/🟦️.ts"),{writeOwnedCommandOutputV1}=await import("@semio-tech/process/execution");
+   proof.recheck();await requireCheckoutSnapshotRootV1(proof.root,workspace);for(const frame of bunBundleStreamFramesV1(args[1]!,[{name:"source.js",bytes:output},{name:"metadata.json",bytes:metadata}]))await writeOwnedCommandOutputV1(process.stdout,frame,control);proof.recheck();await requireCheckoutSnapshotRootV1(proof.root,workspace);
+  }finally{retainedActorCapturedWorkerV1=false;input.fill(0);output?.fill(0);compiler?.fill(0);}
+ });
 }

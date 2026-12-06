@@ -9,7 +9,7 @@ fn poll_limits_narrow_without_replacing_authenticated_identity() {
         let authorized = array("authorized");
         let expected = array("expected");
         let grant = |v: &[u64]| semio_framework_value::RetainedCloneGrant { maximum_items:v[0] as usize, maximum_copy_bytes:v[1] as usize, maximum_capacity_bytes:v[2] as usize, maximum_release_bytes:v[3] as usize, maximum_depth:v[4] as usize };
-        let authority = semio_framework::kernel::OriginalJobBudget::from_scalar_arguments([1,2,3,4,authorized[7],authorized[5],authorized[0],authorized[1],authorized[2],authorized[3],authorized[4],authorized[0],authorized[1],authorized[2],authorized[3],authorized[4],authorized[5],authorized[7],0]).unwrap();
+        let authority = semio_framework_actor::OriginalJobBudget::from_scalar_arguments([1,2,3,4,authorized[7],authorized[5],authorized[0],authorized[1],authorized[2],authorized[3],authorized[4],authorized[0],authorized[1],authorized[2],authorized[3],authorized[4],authorized[5],authorized[7],0]).unwrap();
         let limits = PollRequestLimits { retained_policy:grant(&requested), work_fuel:requested[5], fuel:requested[6], deadline_us:requested[7], max_effects:13, max_patch_bytes:14, max_frames:15 };
         let tuple = OwnedCorePollLimits::try_from(limits).unwrap();
         assert_eq!(PollRequestLimits::from(tuple), limits);

@@ -1,0 +1,155 @@
+# Materialized path limit (2026-12-05)
+
+## Cause
+The native build materializes sources below `<checkout>/.cache/s/<12 hex>/` (checkout snapshot: `Protocol.stateDirectory` + `directory` + `idCharacters`, 22 characters below the root). With the live root `/Users/ueli/Documents/semio` (27) the build root is 50 characters, so `requireMaterializedPathV1` (`absolute.length > 256`, UTF-16 units) refused four CAD files that are at most 238 live.
+
+## Renames (crate `semio-s-artifact-cad-cad-transformation`)
+- All 10 transformation assets keep their directory (it names the transformation) and are now called `🔣️.json`, the taxonomy name of a single JSON file per folder (was `🔣️transformation-<6 hex>.json` for 6 and `t-<6 hex>-<6 hex>.json` for 4). 21 resp. 12 characters shorter; the longest is 239 below the build root (217 live).
+- `✏️editor/⚙️engine/🗿️artifact/🧪️tests/🧪️semio-tech-cad-js-core-interactions` is now `🧪️core-interactions` (18 shorter; longest 240 below the build root).
+- References updated: 10 `include_str!` in `🧬️schema/🔁️transformation/🔁️apply-transformation/🦀️.rs`, 10 live paths in `🧪️tests/🧫️fixtures/🧫️cad-draw-live-bindings/🔣️.json`, the dynamic import in `🗿️artifact/🟦️.ts` and a docstring in `🎒️test-dependencies/🟦️.ts`. The TypeScript runtime loads the assets by glob; nothing generates the names. All `include_str!` targets and all fixture bindings resolve.
+- Scan (JS `.length`, tracked or trackable files, below `.cache/s/<12 hex>/`): no file of the cad plugin exceeds 256 (longest 252).
+
+## Guard in `repo limits`
+- New `🚧️limits/📏️path/🟦️.ts`: rows of kind `path`. Prefix derived from the checkout snapshot protocol (`stateDirectory` added to its schema, replacing the two hard-coded `".cache"` in `📸️checkout-snapshot/🟦️.ts`), bound from the path-envelope policy (`maximumCharacters`), margin and entry cap in `🚧️limits/🔣️.json` (`path.marginCharacters` 30, `path.maximumEntries`). Files the snapshot never copies (its `excludeRootEntries` and the limits excluded segments: tickets, `.cache`, ...) are skipped.
+- Status: `over` above 256 below the build root; `near` once the path below the checkout root alone is within 30 characters of 256 (the prefix is budgeted on top of the margin). Applies to every file kind, not only sources; wired into `limitsCheckV1` and `limitsRunV1` (so `repo limits <path>`, `--all` and the land gate warn). Texts en/de `row.path`, schema kind enum `path`.
+- Tests: `📏️path/🧪️tests/🟦️.ts`, fixture `🧫️fixtures/🔣️.json` (10 cases) and the independent pathlib/UTF-16 oracle `🐍️.py`. 4 new tests and the 12 of `🚧️limits/🧪️tests/🟦️.ts` pass; `🧵️cad-bindings` passes; `repo typecheck` reports no error in the touched files. `repo limits` on the architect fixtures shows the new rows and is clean for the cad transformation folder.
+- Not changed: the `path-envelope` test (`sourcePathOffendersV1`) budgets the longest canonical root (39) without the 22 character prefix; adding it would flag about 1500 existing files.
+
+## Remaining offenders outside cad (over 256 below a 50 character build root)
+115 files in other plugins, 257-260 characters, mostly generated mutation fixtures `📸️snapshot/⬅️before|➡️after/🔣️.json`. Not fixed (many); shortening the shared fixture folder names at their generator would fix nearly all. Per plugin: {'🌍️gis': 12, '🏙️bim': 2, '🏛️architect': 52, '🔋️energy': 31, '🏗️fem': 2, '🧩️puzzle': 4, '➗️mathematical': 3, '💡️reasoning': 3, '🔱️trinity': 3, '✒️writer': 3}.
+
+```
+260 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/👁️view/🪟️windows/🏔️terrain/🎚️config/🧪️tests/🧫️fixtures/🧬️mutations/🎥️camera/🧾️wire/🦠️case/🔣️.json
+260 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎨️set-vector-style/🟰️nop/📸️snapshot/⬅️before/🔣️.json
+260 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/👁️layer-visibility/🟰️nop/📸️snapshot/⬅️before/🔣️.json
+260 ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🏟️create-curtain-wall-type/➕️adds-explicit-lines-and-a-solid-panel/📸️snapshot/⬅️before/🔣️.json
+260 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/👍️approval-record-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+260 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/📐️template-record-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+260 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🔬️analysis-record-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+260 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🧱️program-element-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+260 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️model/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/🟰️set/📸️snapshot/⬅️before/🔣️.json
+260 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🕳️leakage/🆑️change-velocity-squared-term-coefficient/⛔️refuses/📸️snapshot/⬅️before/🔣️.json
+260 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🕳️leakage/🆑️change-velocity-squared-term-coefficient/✅️applies/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎨️set-vector-style/🟰️nop/📸️snapshot/➡️after/🔣️.json
+259 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/👁️layer-visibility/🟰️nop/📸️snapshot/➡️after/🔣️.json
+259 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🖼️set-render-mode/🟰️nop/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🫧️transient/🧪️tests/🧫️fixtures/⏱️playback-clock/✅️set/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🏟️create-curtain-wall-type/➕️adds-explicit-lines-and-a-solid-panel/📸️snapshot/➡️after/🔣️.json
+259 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/⭐️priority-record-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🏗️infrastructure-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🏢️organizational-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/👍️approval-record-deletes-middle/📸️snapshot/➡️after/🔣️.json
+259 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/💎️quality-record-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/📐️template-record-deletes-middle/📸️snapshot/➡️after/🔣️.json
+259 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🔬️analysis-record-deletes-middle/📸️snapshot/➡️after/🔣️.json
+259 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🗓️meeting-record-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🧱️program-element-deletes-middle/📸️snapshot/➡️after/🔣️.json
+259 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️model/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/✅️set/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️model/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/🟰️set/📸️snapshot/➡️after/🔣️.json
+259 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💧️humidistat/☔️change-humidifying-setpoint-schedule/✅️repoints/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🕳️leakage/🆑️change-velocity-squared-term-coefficient/⛔️refuses/📸️snapshot/➡️after/🔣️.json
+259 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🕳️leakage/🆑️change-velocity-squared-term-coefficient/✅️applies/📸️snapshot/➡️after/🔣️.json
+259 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🥂️window-layer/🟡️change-glazing-solar-transmittance/⛔️refuses/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🥂️window-layer/🟡️change-glazing-solar-transmittance/✅️applies/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🥂️window-layer/🩻️change-glazing-infrared-emissivity/⛔️refuses/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🥂️window-layer/🩻️change-glazing-infrared-emissivity/✅️applies/📸️snapshot/⬅️before/🔣️.json
+259 ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📚️catalog/💔disconnect-kind-compatibility/💔️withdraws-middle-row/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🎚️config/🧪️tests/🧫️fixtures/🎥️cam/🟰️set/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎨️set-vector-style/✅️ok/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/👁️layer-visibility/✅️ok/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🖼️set-render-mode/🟰️nop/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🫧️transient/🧪️tests/🧫️fixtures/⏱️playback-clock/✅️set/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/♻️replace/🚚️delivery-constraint-replaces/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/♻️replace/🚧️constraint-record-replaces-a/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/♻️replace/🛂️compliance-record-replaces-a/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/♻️sustainability-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/⭐️priority-record-deletes-middle/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🌿️environmental-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🏗️infrastructure-deletes-middle/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🏢️organizational-deletes-middle/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/💎️quality-record-deletes-middle/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/📑️report-record-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/📡️communication-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/📶️status-record-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🔀️change-record-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🔍️search-filter-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🗓️meeting-record-deletes-middle/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🤝️collaboration-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️canvas/🎚️config/🧪️tests/🧫️fixtures/🎥️camera/🟰️nop/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/🟰️set/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧊️model/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/✅️set/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💧️humidistat/☔️change-humidifying-setpoint-schedule/⛔️refuses/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💧️humidistat/☔️change-humidifying-setpoint-schedule/✅️repoints/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💧️humidistat/🧻️change-dehumidifying-throttle-range/⛔️refuses/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💯️ideal-loads/🔴️change-max-heating-supply-air-temp/⛔️refuses/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💯️ideal-loads/🔵️change-min-cooling-supply-air-temp/⛔️refuses/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🥂️window-layer/🟡️change-glazing-solar-transmittance/⛔️refuses/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🥂️window-layer/🟡️change-glazing-solar-transmittance/✅️applies/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🥂️window-layer/🩻️change-glazing-infrared-emissivity/⛔️refuses/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🥂️window-layer/🩻️change-glazing-infrared-emissivity/✅️applies/📸️snapshot/➡️after/🔣️.json
+258 ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️graph/🎚️config/🧪️tests/🧫️fixtures/🔍️set-lod-mode/✅️ok/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📚️catalog/💔disconnect-kind-compatibility/💔️withdraws-middle-row/📸️snapshot/⬅️before/🔣️.json
+258 ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📚️catalog/💔disconnect-kind-compatibility/💔️withdraws-middle-row/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/✒️main/🎚️config/🧪️tests/🧫️fixtures/⚙️editor-settings/✅️ok/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/✒️main/🫧️transient/🧪️tests/🧫️fixtures/💬️engagement/✅️set/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/✒️main/🫧️transient/🧪️tests/🧫️fixtures/📐️set-editor/✅️set/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🎚️config/🧪️tests/🧫️fixtures/🎥️cam/✅️set/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🎚️config/🧪️tests/🧫️fixtures/🎥️cam/🟰️set/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🎨️set-vector-style/✅️ok/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/👁️layer-visibility/✅️ok/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🖼️set-render-mode/✅️ok/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/♻️replace/✔️validation-record-replaces-a/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/♻️replace/🚚️delivery-constraint-replaces/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/♻️replace/🚧️constraint-record-replaces-a/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/♻️replace/🛂️compliance-record-replaces-a/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🌱️create/🚚️delivery-constraint-creates/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🌱️create/🚧️constraint-record-creates-a/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🌱️create/🛂️compliance-record-creates-a/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🏷️rename/🚚️delivery-constraint-renames/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🏷️rename/🚧️constraint-record-renames-a/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🏷️rename/🛂️compliance-record-renames-a/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/♻️sustainability-deletes-middle/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/♿️accessibility-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🌿️environmental-deletes-middle/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/📑️report-record-deletes-middle/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/📡️communication-deletes-middle/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/📶️status-record-deletes-middle/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🔀️change-record-deletes-middle/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🔍️search-filter-deletes-middle/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🕸️relationship-deletes-middle/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🚚️delivery-constraint-deletes/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🚧️constraint-record-deletes-a/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🛂️compliance-record-deletes-a/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📋️register-row/🗑️delete/🤝️collaboration-deletes-middle/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️canvas/🎚️config/🧪️tests/🧫️fixtures/🎥️camera/🟰️nop/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️canvas/🫧️transient/🧪️tests/🧫️fixtures/🖱️drag/✅️ok/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/✅️set/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🎚️config/🧪️tests/🧫️fixtures/🎥️set-camera/🟰️set/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💧️humidistat/☔️change-humidifying-setpoint-schedule/⛔️refuses/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💧️humidistat/🧻️change-dehumidifying-throttle-range/⛔️refuses/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💧️humidistat/🧻️change-dehumidifying-throttle-range/✅️widens/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💯️ideal-loads/🔴️change-max-heating-supply-air-temp/⛔️refuses/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💯️ideal-loads/🔵️change-min-cooling-supply-air-temp/⛔️refuses/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/💯️ideal-loads/🔵️change-min-cooling-supply-air-temp/✅️lowers/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️graph/🎚️config/🧪️tests/🧫️fixtures/🔍️set-lod-mode/✅️ok/📸️snapshot/➡️after/🔣️.json
+257 ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📝️editor/🫧️transient/🧪️tests/🧫️fixtures/🔤️editor/✅️set/📸️snapshot/⬅️before/🔣️.json
+257 ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📚️catalog/💔disconnect-kind-compatibility/💔️withdraws-middle-row/📸️snapshot/➡️after/🔣️.json
+```
+
+## Landing
+Gates were not feasible on the loaded host (test-file queued behind capacity and other machines' broken edits); the edits are consistent in the live tree, not staged or landed.
+
+## Follow-up: land gate and the 115 offenders (not fixed)
+- Land gate: the `limits` gate of `repo land check` now fails (not warns) when a written path is `over` below the live checkout root plus the materialization prefix; `LimitsPortsV1.pathRoot` carries the live root because the gate measures a scratch overlay. Test added to `🚧️limits/🧪️tests/🟦️.ts` (17 tests pass). Consequence: landing a change that touches one of the 115 files below fails until they are shortened.
+- Why the 115 are not fixed: every offender is a nested mutation vector `<case>/📸️snapshot/⬅️before|➡️after/🔣️.json` that is 257-260 below a 50 character root. There is no generator that emits the names; they are hand-authored folders referenced as literal paths (`include_str!` in plugin mutate tests, `🔮️oracles/🔣️.json`, Gherkin `shared://…/📸️snapshot/⬅️before/🔣️.json` templates, `.cases.json`). 22 of the offending cases are `✅️ok`/`🟰️nop`/`✅️set` below deep editor-config window folders (nothing in the names to cut), 8 energy ones are `⛔️refuses`/`✅️applies` below long mutation folder names. A name shortening cannot reach 252 there; the only uniform lever is the flat bundle layout (`🔣️.before.json`, 22 characters shorter, already the layout of the shared `🧪️mutation-vectors` harness and of the norm plugin), which means moving the nested trees of the affected plugins and rewriting about 1900 files that mention the nested role paths (templates, oracles, include_str!, Python/TS readers). That cannot be done and verified safely on the live replicated tree without builds.
+- Zero-change unblock: the offenders are at most 260 below `…/.cache/s/<12hex>/` (50). With the state directory on a short path, for example `SEMIO_MACHINE_STATE_DIRECTORY=/Users/ueli/.l/3f08` (build root 35), the longest is 245, so no crate is refused.
+
+## Relocated build roots (supersedes the state-directory idea; machine state stays in `.cache`)
+- Checkout snapshots (the Cargo build roots) now live at `<short parent>/c/<12 hex>/`, where the short parent is the one `repo land` uses for its overlays (`~/.l/<4 hex>`, or `SEMIO_LAND_CACHE/o/<4 hex>`, or `<checkout parent>/.l/<4 hex>`; the first candidate on the checkout's device so clones keep working; Windows and Linux homes use the same function with their own path flavor). Here `/Users/ueli/.l/3f08/c/<12 hex>/` is 35 characters instead of 50. `SEMIO_MACHINE_STATE_DIRECTORY` and everything in `.cache` are untouched.
+- Schema-first: `📸️checkout-snapshot/🧬️schema/🔣️.json` Protocol gains `directory: "c"`, `retiredDirectories: ["s"]` and `shortBase` (`variable`, `chosenDirectory`, `homeDirectory`, `hashCharacters`); the new `🏠️short-base/🟦️.ts` derives the parent, the base and the materialization prefix from it. `checkoutSnapshotBaseV1`, `checkoutSnapshotOfV1`, `holdCheckoutSnapshotV1` and `forgetCheckoutSnapshotStepV1` take the environment instead of the state directory (the base no longer depends on it); the unit-cache `SEMIO_UNIT_CACHE_SNAPSHOT_STATE` variable is gone.
+- Retention: `pruneCheckoutSnapshotsV1` prunes the new base by the existing rules and sweeps each retired directory below the machine state (`<state>/s`) with `retained: 0`; a generation with a live holder stays. Test added.
+- Guard and gate derive the prefix from the same function (`limitsPathBudgetV1`): `over` above 256 below the real materialization prefix, `near` within 30 below the live root; only entries of the snapshot closure are materialized, so tickets, `.cache` and stray root folders are skipped. The land gate passes the live checkout and its environment.
+- Tests: `🏠️short-base/🧪️tests` (fixture of 7 cases for macOS, Linux, Windows, other volume, declared directory; Python hashlib/pathlib oracle; equality with `landOverlayBaseV1`), `📏️path/🧪️tests` (fixture of 11 cases and oracle), the retired-location prune test and the updated snapshot tests. Test files with hard-coded `.cache/s/<id>` strings now use the new place.
+- Rescan with the real prefix (`/Users/ueli/.l/3f08/c/000000000000/`, 35): 334555 tracked or trackable files, 0 over, longest 245 (779 near the live margin of 30, warnings only).
+- Known: `warm reuse …`, `warm verification and actual retirement …`, `same-size live edits …` and `capture refuses a pre-existing leaf …` in `📸️checkout-snapshot/🧪️tests/🟦️.ts` fail, and did before this change, while another machine edits the same module (cargo lock settling disables warm reuse by default).
+- Follow-up (deferred): flat fixture layout `🔣️.before.json` for the nested mutation vectors (22 characters shorter, about 1900 referencing files).

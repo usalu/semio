@@ -379,7 +379,7 @@ pub fn settled_action(app: &mut Process3dApp, action: &str, args: Option<&DslVal
     } else {
         ::semio_framework_async::poll::resolve_ready(dispatch_fixture_action(&mut app.0, action, args.cloned(), &metadata, &mut identity, app.1.cx(), close))
     }.expect("dispatch the declared editor verb");
-    let mut result = ::semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle the framework-reserved admission");
+    let mut result = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle the framework-reserved admission");
     let receipt = settle(app);
     result.requested_effects.extend(receipt.effects.iter().cloned());
     (result, receipt)

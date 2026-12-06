@@ -187,7 +187,7 @@ pub mod context {
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "interactionSelect", Some(semio_plugin::dsl_value!({ "domainId": SEQUENCE_INTERACTION_STEPS, "targets": targets, "merge": "replace" })), &meta("test"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)
             .await
             .expect("interactionSelect");
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("interactionSelect admission settles");
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("interactionSelect admission settles");
     }
 }
 
@@ -274,7 +274,7 @@ async fn two_instances_converge_disjoint_edits_via_backbone() {
     let positions = |snapshot: &SequenceHostSnapshot| snapshot.steps.iter().map(|step| (step.id.clone(), step.x)).collect::<Vec<_>>();
     assert_eq!(positions(&*live_host_snapshot(&instance_a).await), positions(&*live_host_snapshot(&instance_b).await), "both instances must converge on the same snapshot");
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut instance_a.0, "commitCheckpoint", None, &meta("actor-a"), &mut semio_plugin::artifact_app_laws::fixture_identity(), instance_a.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("a commits a checkpoint");
-    semio_plugin::app::settle_framework_reserved_admission(&mut instance_a.0, admitted).await.expect("a's checkpoint commit settles");
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut instance_a.0, admitted).await.expect("a's checkpoint commit settles");
     settle_registered_typed_operation(&mut instance_a.0, receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), instance_a.1.cx()).await.expect("a's checkpoint publication settles");
     instance_b.0.tick_backbone(&mut semio_plugin::artifact_app_laws::fixture_identity(), instance_b.1.cx()).await.expect("b folds a's checkpoint");
     assert_eq!(positions(&*live_host_snapshot(&instance_a).await), positions(&*live_host_snapshot(&instance_b).await), "a replicated checkpoint keeps both instances converged");
@@ -504,7 +504,7 @@ async fn disconnect_steps_removes_edge() {
 #[semio_framework_async_macros::async_test]
 async fn sync_from_dag_copies_node_positions() {
     let mut host = neural_engine::ColdOwner::new(SequenceHost::default());
-    if let Some(node) = host.dag.host_snapshot.nodes.iter_mut().find(|node| node.id == "step-1") {
+    if let Some(node) = host.dag.graph.host_snapshot.nodes.iter_mut().find(|node| node.id == "step-1") {
         node.x = 120.0;
         node.y = 80.0;
     }
@@ -732,7 +732,7 @@ async fn reorganize_syncs_step_positions_from_dag_layout() {
     let mut host = neural_engine::ColdOwner::new(SequenceHost::default());
     host.reorganize(&DagLayoutOptions::default()).expect("reorganize");
     for step in &host.snapshot.steps {
-        let node = host.dag.host_snapshot.nodes.iter().find(|node| node.id == step.id).expect("node for step");
+        let node = host.dag.graph.host_snapshot.nodes.iter().find(|node| node.id == step.id).expect("node for step");
         assert_eq!(step.x, node.x);
         assert_eq!(step.y, node.y);
     }

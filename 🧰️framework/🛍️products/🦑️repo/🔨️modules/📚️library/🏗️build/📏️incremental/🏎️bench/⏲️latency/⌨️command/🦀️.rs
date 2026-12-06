@@ -1,6 +1,5 @@
 //! ⌨️ Runs the authored latency benchmark against the public repository command.
-#[path = "../🦀️.rs"]
-mod model;
+use semio_framework_repo_bench_comparison::latency as model;
 
 use super::{host_profile, owned_child, version};
 use model::{array, integer, number, policy, text, BUDGETS};
@@ -173,13 +172,14 @@ fn measure(options: &Options<'_>, root: &Path, deutsch: bool) -> (Value, Option<
     let timestamp = timestamp();
     let host = host();
     let factor = number(&host["speedFactor"]);
-    let executable = std::env::var_os("SEMIO_REPO_BINARY").unwrap_or_else(|| "repo".into());
+    let executable = std::env::var_os("SEMIO_REPO_BINARY").or_else(|| std::env::current_exe().ok().map(PathBuf::into_os_string)).unwrap_or_else(|| "repo".into());
     let deadline = timeout_budget();
     let maximum_bytes = integer(&policy()["maximumOutputBytes"]) as usize;
-    let limit = Duration::from_millis(integer(&policy()["timeoutMilliseconds"]));
     let mut results = Vec::new();
     let mut interruption = None;
     for command in &options.commands {
+        let required = &command["requiredProfile"];
+        let limit = Duration::from_millis(required["timeoutMilliseconds"].as_u64().unwrap_or_else(|| integer(&policy()["timeoutMilliseconds"])));
         let mut samples = Vec::new();
         let mut reason = None;
         for run in 1..=options.runs {
@@ -203,9 +203,12 @@ fn measure(options: &Options<'_>, root: &Path, deutsch: bool) -> (Value, Option<
             }) {
                 Ok(result) => {
                     let wall = began.elapsed().as_secs_f64() * 1000.0;
-                    samples.push(json!({"run":run,"exit":result.exit,"observation":model::observe(&result.stderr,wall)}));
+                    let observation = model::observe(&result.stderr, wall, required["phase"].as_str());
+                    let incomplete = model::profile_failure(command, &observation);
+                    samples.push(json!({"run":run,"exit":result.exit,"observation":observation}));
                     interruption = result.interruption.or_else(|| deadline.filter(|deadline| result.exit.is_none() && Instant::now() >= *deadline).map(|_| 15));
                     if result.exit.map(i64::from) != Some(model::expected_exit(command)) { reason = Some(failure(result.exit, &result.stderr)); break; }
+                    if incomplete.is_some() { reason = incomplete; break; }
                 }
                 Err(error) => { reason = Some(error.to_string()); break; }
             }
@@ -253,13 +256,16 @@ fn report(options: Options<'_>, args: &[String]) -> Result<i32, String> {
     if let Some(file) = options.file { persist(Path::new(file), json.as_bytes()).map_err(|error| error.to_string())?; }
     let exceeded = model::exceeded(&report);
     let metrics = exceeded.join(", ");
+    let failed = model::failed_required(&report);
     let output = if options.json { json } else {
-        let summary = if exceeded.is_empty() { "Every measured metric is within its budget.\nJede gemessene Größe liegt innerhalb ihres Budgets.".into() }
+        let summary = if !failed.is_empty() { model::failed_required_text(&failed) }
+        else if exceeded.is_empty() { "Every measured metric is within its budget.\nJede gemessene Größe liegt innerhalb ihres Budgets.".into() }
         else { bilingual(format!("Over budget ({}): {metrics}", exceeded.len()), format!("Über Budget ({}): {metrics}", exceeded.len())) };
         format!("{}\n{summary}\n", model::render(&report, deutsch))
     };
     write_output(&output).map_err(|error| error.to_string())?;
     if let Some(signal) = interruption { return Ok(128 + signal); }
+    if options.strict && !failed.is_empty() { return Err(model::failed_required_text(&failed)); }
     if options.strict && !exceeded.is_empty() {
         return Err(bilingual(format!("Latency budget exceeded: {metrics}"), format!("Latenzbudget überschritten: {metrics}")));
     }

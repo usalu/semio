@@ -1,0 +1,10 @@
+[
+  {"name":"staged workspace update","commands":[["update","--workspace","--offline","--manifest-path","Cargo.toml"]],"writer":"offline-workspace-lock"},
+  {"name":"frozen lock generation","commands":[["generate-lockfile","--frozen"]],"writer":"offline-workspace-lock"},
+  {"name":"online lock update","commands":[["update","--workspace"]],"writer":"compiler"},
+  {"name":"offline compilation","commands":[["build","--offline"]],"writer":"compiler"},
+  {"name":"argument value is no offline flag","commands":[["update","--manifest-path","--offline"]],"writer":"compiler"},
+  {"name":"child operand is no offline flag","commands":[["update","--","--offline"]],"writer":"compiler"},
+  {"name":"mixed resolution group","commands":[["update","--offline"],["generate-lockfile"]],"writer":"compiler"},
+  {"name":"no admitted selection","commands":[],"writer":"compiler"}
+]

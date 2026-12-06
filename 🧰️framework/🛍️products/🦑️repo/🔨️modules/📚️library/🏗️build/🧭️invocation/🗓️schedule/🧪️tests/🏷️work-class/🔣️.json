@@ -1,0 +1,557 @@
+{
+ "classes": [
+  {
+   "name": "a browser journeys script with no dependencies is a script",
+   "tasks": {
+    "@semio-tech/framework-os-dev:journeys": {
+     "kind": "command",
+     "command": "repo ./📜️script.ts journeys"
+    }
+   },
+   "expected": "script"
+  },
+  {
+   "name": "a journeys variant is a script",
+   "tasks": {
+    "fw:journeys-generation3d": {
+     "kind": "command",
+     "command": "repo ./📜️script.ts journeys-generation3d x"
+    }
+   },
+   "expected": "script"
+  },
+  {
+   "name": "a script with a no-op dependency is a script",
+   "tasks": {
+    "fw:journeys": {
+     "kind": "command",
+     "command": "repo ./📜️script.ts journeys"
+    },
+    "fw:prepare": {
+     "kind": "noop"
+    }
+   },
+   "expected": "script"
+  },
+  {
+   "name": "a script whose dependency compiles is a compile",
+   "tasks": {
+    "fw:journeys": {
+     "kind": "command",
+     "command": "repo ./📜️script.ts journeys"
+    },
+    "core:build": {
+     "kind": "command",
+     "command": "repo cargo build -p core"
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a script whose dependency is an unknown repo script is a compile",
+   "tasks": {
+    "fw:journeys": {
+     "kind": "command",
+     "command": "repo ./📜️script.ts journeys"
+    },
+    "core:build": {
+     "kind": "command",
+     "command": "repo ./📜️script.ts build"
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "the test subcommand may compile",
+   "tasks": {
+    "fw:test": {
+     "kind": "command",
+     "command": "repo ./📜️script.ts test"
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a chain with one compiling part is a compile",
+   "tasks": {
+    "fw:journeys": {
+     "kind": "command",
+     "command": "repo ./📜️script.ts journeys && repo ./📜️script.ts test"
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a chain of two script parts is a script",
+   "tasks": {
+    "fw:journeys": {
+     "kind": "command",
+     "command": "repo ./📜️script.ts journeys a; repo ./📜️script.ts journeys b"
+    }
+   },
+   "expected": "script"
+  },
+  {
+   "name": "a compiler program in a script command is a compile",
+   "tasks": {
+    "fw:journeys": {
+     "kind": "command",
+     "command": "repo ./📜️script.ts journeys | /usr/bin/cargo build"
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a program with arguments that names a compiler is a compile",
+   "tasks": {
+    "fw:run": {
+     "kind": "command",
+     "program": "cargo",
+     "args": [
+      "check"
+     ]
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a commands list of scripts is a script",
+   "tasks": {
+    "fw:journeys": {
+     "kind": "command",
+     "commands": [
+      "repo ./📜️script.ts journeys",
+      {
+       "command": "repo ./📜️script.ts journeys again"
+      }
+     ]
+    }
+   },
+   "expected": "script"
+  },
+  {
+   "name": "a commands list with a compile is a compile",
+   "tasks": {
+    "fw:journeys": {
+     "kind": "command",
+     "commands": [
+      "repo ./📜️script.ts journeys",
+      {
+       "command": "repo cargo test"
+      }
+     ]
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a task the graph does not describe is a compile",
+   "tasks": {
+    "fw:journeys": null
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a command execution that names nothing is a compile",
+   "tasks": {
+    "fw:journeys": {
+     "kind": "command"
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a plan without tasks is a compile",
+   "tasks": {},
+   "expected": "compile"
+  },
+  {
+   "name": "a non-repo program is a compile",
+   "tasks": {
+    "fw:journeys": {
+     "kind": "command",
+     "command": "bun ./📜️script.ts journeys"
+    }
+   },
+   "expected": "compile"
+  }
+ ],
+ "buckets": [
+  {
+   "closure": 1,
+   "estimateClass": "phase:cargo:le1"
+  },
+  {
+   "closure": 2,
+   "estimateClass": "phase:cargo:le4"
+  },
+  {
+   "closure": 4,
+   "estimateClass": "phase:cargo:le4"
+  },
+  {
+   "closure": 5,
+   "estimateClass": "phase:cargo:le16"
+  },
+  {
+   "closure": 16,
+   "estimateClass": "phase:cargo:le16"
+  },
+  {
+   "closure": 17,
+   "estimateClass": "phase:cargo:le64"
+  },
+  {
+   "closure": 64,
+   "estimateClass": "phase:cargo:le64"
+  },
+  {
+   "closure": 65,
+   "estimateClass": null
+  },
+  {
+   "closure": null,
+   "estimateClass": null
+  }
+ ],
+ "cargo": [
+  {
+   "name": "one package closes over its dependencies",
+   "arguments": [
+    "cargo",
+    "--",
+    "check",
+    "-p",
+    "a"
+   ],
+   "workspace": false,
+   "dependencies": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "d": [
+     "a"
+    ],
+    "e": []
+   },
+   "directories": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "owner": null,
+   "expectedClosure": 3
+  },
+  {
+   "name": "a leaf package is one",
+   "arguments": [
+    "cargo",
+    "--",
+    "check",
+    "-p",
+    "c"
+   ],
+   "workspace": false,
+   "dependencies": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "d": [
+     "a"
+    ],
+    "e": []
+   },
+   "directories": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "owner": null,
+   "expectedClosure": 1
+  },
+  {
+   "name": "two packages share dependencies",
+   "arguments": [
+    "cargo",
+    "--",
+    "test",
+    "-p",
+    "a",
+    "--package=e"
+   ],
+   "workspace": false,
+   "dependencies": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "d": [
+     "a"
+    ],
+    "e": []
+   },
+   "directories": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "owner": null,
+   "expectedClosure": 4
+  },
+  {
+   "name": "the attached form of the package flag",
+   "arguments": [
+    "cargo",
+    "--",
+    "check",
+    "-pd"
+   ],
+   "workspace": false,
+   "dependencies": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "d": [
+     "a"
+    ],
+    "e": []
+   },
+   "directories": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "owner": null,
+   "expectedClosure": 4
+  },
+  {
+   "name": "no package selects the package of the working directory",
+   "arguments": [
+    "cargo",
+    "--",
+    "check"
+   ],
+   "workspace": false,
+   "dependencies": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "d": [
+     "a"
+    ],
+    "e": []
+   },
+   "directories": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "owner": "b",
+   "expectedClosure": 2
+  },
+  {
+   "name": "no package and no owner is unresolved",
+   "arguments": [
+    "cargo",
+    "--",
+    "check"
+   ],
+   "workspace": false,
+   "dependencies": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "d": [
+     "a"
+    ],
+    "e": []
+   },
+   "directories": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "owner": null,
+   "expectedClosure": null
+  },
+  {
+   "name": "an unknown package is unresolved",
+   "arguments": [
+    "cargo",
+    "--",
+    "check",
+    "-p",
+    "zzz"
+   ],
+   "workspace": false,
+   "dependencies": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "d": [
+     "a"
+    ],
+    "e": []
+   },
+   "directories": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "owner": null,
+   "expectedClosure": null
+  },
+  {
+   "name": "the workspace is the flat reservation",
+   "arguments": [
+    "cargo",
+    "--",
+    "check",
+    "--workspace"
+   ],
+   "workspace": true,
+   "dependencies": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "d": [
+     "a"
+    ],
+    "e": []
+   },
+   "directories": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "owner": null,
+   "expectedClosure": null
+  },
+  {
+   "name": "a command without a boundary is unresolved",
+   "arguments": [
+    "cargo",
+    "check",
+    "-p",
+    "a"
+   ],
+   "workspace": false,
+   "dependencies": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "d": [
+     "a"
+    ],
+    "e": []
+   },
+   "directories": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "owner": null,
+   "expectedClosure": null
+  },
+  {
+   "name": "an excluded seed leaves nothing but its siblings",
+   "arguments": [
+    "cargo",
+    "--",
+    "check",
+    "-p",
+    "a",
+    "-p",
+    "e",
+    "--exclude",
+    "a"
+   ],
+   "workspace": false,
+   "dependencies": {
+    "a": [
+     "b",
+     "c"
+    ],
+    "b": [
+     "c"
+    ],
+    "c": [],
+    "d": [
+     "a"
+    ],
+    "e": []
+   },
+   "directories": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "owner": null,
+   "expectedClosure": 1
+  }
+ ]
+}

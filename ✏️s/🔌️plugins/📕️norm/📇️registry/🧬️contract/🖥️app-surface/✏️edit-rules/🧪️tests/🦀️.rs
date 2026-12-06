@@ -14,7 +14,7 @@ const CLEAR: [SetFieldRule; 5] = [PARENTS[0], PARENTS[1], PARENTS[2], PARENTS[3]
 
 #[test]
 fn inspector_editability_follows_the_declared_typed_boundaries() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🪆️nested-edit/🧫️cases/🔣️.json")).expect("language-neutral cases");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🪆️nested-edit/🧫️cases/🔣️.json")).expect("language-neutral cases");
     const BOUNDARIES: [SetFieldRule; 2] = [PARENTS[0], PARENTS[2]];
     let rules = NormEditRules { set_field_arguments: &[], set_field: &BOUNDARIES, insert_item: &[], remove_item: &[], move_item: &[] };
     for (group, expected) in [("editable", true), ("readonly", false)] {
@@ -27,7 +27,7 @@ fn inspector_editability_follows_the_declared_typed_boundaries() {
 
 #[test]
 fn nested_set_fields_use_the_nearest_typed_boundary() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🪆️nested-edit/🧫️cases/🔣️.json")).expect("language-neutral cases");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🪆️nested-edit/🧫️cases/🔣️.json")).expect("language-neutral cases");
     let tree = DslValue::from(&fixture["document"]);
     let before = tree.clone();
     for case in fixture["cases"].as_array().expect("cases") {
@@ -70,7 +70,7 @@ fn binding_lookups_preserve_structural_capabilities_and_concrete_boundaries() {
         RemoveItemRule { path: "catalog.products[].configuration.items", kind: "remove-item", selectors: &[], index: "index" },
     ];
     let rules = NormEditRules { set_field_arguments: &[], set_field: &SET, insert_item: &INSERT, remove_item: &REMOVE, move_item: &[] };
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧭️edit-bindings/🧫️cases/🔣️.json")).expect("binding cases");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🧭️edit-bindings/🧫️cases/🔣️.json")).expect("binding cases");
     for case in fixture["cases"].as_array().expect("cases") {
         let path = case["path"].as_str().expect("path");
         assert_eq!(rules.insertion_binding(path).map(|rule| rule.kind), case["insert"].as_str(), "{path}");
@@ -100,7 +100,7 @@ fn declared_companion_arguments_complete_exact_payloads_from_the_same_addressed_
         SetFieldArgument { path: SET[1].path, kind: SET[1].kind, argument: "newBoltsPerRow", source: SetFieldArgumentSource::Sibling("boltsPerRow") },
     ];
     let rules = NormEditRules { set_field_arguments: &ARGUMENTS, set_field: &SET, insert_item: &[], remove_item: &[], move_item: &[] };
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧭️payload-bindings/🧫️cases/🔣️.json")).expect("closed companion payload cases");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🧭️payload-bindings/🧫️cases/🔣️.json")).expect("closed companion payload cases");
     let declarations: Vec<&serde_json::Value> = fixture["arguments"].as_array().expect("declared companions").iter().filter(|row| row["family"] == "en1999").collect();
     assert_eq!(declarations.len(), ARGUMENTS.len());
     for argument in &ARGUMENTS {
@@ -158,7 +158,7 @@ fn a_parent_replacement_uses_companions_relative_to_its_own_concrete_boundary() 
     const SET: [SetFieldRule; 1] = [SetFieldRule { path: "connections[].bolts", kind: "replace-bolts", selectors: &[SelectorKey::Id("connectionId")], value: "newBolts" }];
     const ARGUMENTS: [SetFieldArgument; 1] = [SetFieldArgument { path: SET[0].path, kind: SET[0].kind, argument: "auditConnectionId", source: SetFieldArgumentSource::Sibling("id") }];
     let rules = NormEditRules { set_field_arguments: &ARGUMENTS, set_field: &SET, insert_item: &[], remove_item: &[], move_item: &[] };
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧭️payload-bindings/🧫️cases/🔣️.json")).expect("neutral source");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🧭️payload-bindings/🧫️cases/🔣️.json")).expect("neutral source");
     let case = fixture["cases"].as_array().expect("cases").iter().find(|row| row["rules"] == "bolts" && row.get("expected").is_some()).expect("bolts source");
     let tree = DslValue::from(&case["tree"]);
     let edit = NormEdit::SetField { path: case["edit"]["path"].as_str().expect("path").into(), value: DslValue::from(&case["edit"]["value"]) };

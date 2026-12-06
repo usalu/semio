@@ -2,7 +2,7 @@ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typ
 import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {affectedChangedFilesV1,renderAffectedRowV1,selectAffectedTestsV1,type AffectedPortsV1} from "../🎯️affected/🟦️.ts";
-import {readCheckoutTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,testFileResultV1,renderTestFileResultV1,resolveTestFilesV1,testFileSuiteMembershipV1,routeTestFilesV1,testFileArgumentsV1,validateTestFileDocumentV1,type TestFilePlanV1,type TestFileResultV1} from "../🟦️.ts";
+import {readCheckoutTestFilePolicyV1,readTestFileTablesV1,renderTestFilePlanV1,testFileResultV1,renderTestFileResultV1,resolveTestFilesV1,testFileSuiteMembershipV1,routeTestFilesEachV1,testFileArgumentsV1,validateTestFileDocumentV1,type TestFilePlanV1,type TestFileResultV1} from "../🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
 import type {TestFileRunPortsV1} from "../🏃️run/🟦️.ts";
 import {readTestFileVitestOwnersV1,type TestFileVitestOwnerV1,type TestFileVitestLoadV1} from "../🧪️vitest/🟦️.ts";
@@ -12,6 +12,8 @@ import {dirname} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import snapshotPolicy from "../../📸️snapshot/🔣️.json" with {type:"json"};
 import type {TestFilePolicyV1} from "../🟦️.ts";
+import {profileMarkV1,profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
+import goWire from "../🏃️run/🐹️go/🔣️.json" with {type:"json"};
 
 /** 📮️ Writes the JSON verdict of `repo test-file --json` to its own channel: the file named by the environment variable of the policy, written whole beside it and renamed into place, so nothing a child process prints to the standard output can ever mix into it.
  * @see ../🧬️schema/🔣️.json */
@@ -23,33 +25,59 @@ export function writeTestFileVerdictV1(file:string,text:string):void{
 /** 🎛️ What the command touches besides the checkout: the working directory, the notices and the run port; tests replace them. */
 export type TestFileCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:TestFileRunPortsV1;affected?:AffectedPortsV1;vitest?:TestFileVitestLoadV1}>;
 
-/** ▶️ Runs `repo test-file [--json] [--bail] [--dry-run] [--affected] [--] <path>...` (also `repo test --affected <changed file>...`): with `--affected` the paths are changed files and the tests they affect are selected from the import graph and the suite tables, each selection printed as one line; routes every file to the suite that owns it, prints the plan for a dry run, else runs the files one by one as their suite runner would (the heavy runner is loaded only now) and prints one structured result (JSON) or one line per file. Exit code: 0 all passed, 1 a file failed, 2 refused, 3 no file failed but some were not run for lack of capacity (retry later). No project graph is read and nothing outside the checkout and the test sandbox is written. */
+/** ▶️ Runs `repo test-file [--json] [--bail] [--dry-run] [--affected] [--] <path>...` (also `repo test --affected <changed file>...`): with `--affected` the paths are changed files and the tests they affect are selected from the import graph and the suite tables, each selection printed as one line; routes every file to the suite that owns it, prints the plan for a dry run, else runs the files one by one as their suite runner would (the heavy runner is loaded only now) and prints one structured result (JSON) or one line per file. Exit code: 0 all passed, 1 a file failed, 2 a file was refused (every other file is still routed and run, each refusal printed, and the verdict is 2 when nothing else failed), 3 no file failed but some were not run for lack of capacity (retry later). No project graph is read and nothing outside the checkout and the test sandbox is written. */
 export async function runTestFileCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:TestFileCommandPortsV1={}):Promise<number>{
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language as TestFileLanguageV1,notice=ports.notice??writeDiagnosticLineV1;
  try{
-  const options=testFileArgumentsV1(args),shown=options.language??language,directory=ports.directory??process.cwd(),rules=ports.run?.policy??readCheckoutTestFilePolicyV1(root),tables=ports.run?.tables??readTestFileTablesV1(root,rules);
+  const options=testFileArgumentsV1(args),shown=options.language??language,directory=ports.directory??process.cwd(),rules=ports.run?.policy??readCheckoutTestFilePolicyV1(root);
+  const eligibleGoPlan=environment[goWire.definitions.PlanPort.const.environment]!==undefined
+   &&!options.affected&&!options.dryRun&&options.files.every(file=>file.endsWith("_test.go"))
+   &&ports.run?.policy===undefined&&ports.run?.tables===undefined&&ports.vitest===undefined;
+  const loadTables=()=>ports.run?.tables??readTestFileTablesV1(root,rules);
+  let tables=eligibleGoPlan?undefined:loadTables();
   const {snapshotTerminalRequestOfV1,writeSnapshotChildV1}=await import("../../📸️snapshot/🧾️terminal/🟦️.ts"),terminal=snapshotTerminalRequestOfV1(environment),artifactDirectory=environment.SEMIO_TEST_ARTIFACT_DIR,provisional=new Map<string,import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1>();
   let snapshotReceipt:import("../../📸️snapshot/🟦️.ts").SnapshotReceiptV1|undefined;
-  if(terminal){const {snapshotReceiptOfV1}=await import("../../📸️snapshot/🟦️.ts");snapshotReceipt=snapshotReceiptOfV1(environment);if(!options.json||options.dryRun||options.affected||options.remoteOnly||!artifactDirectory||!snapshotReceipt||snapshotReceipt.mode!=="root"||!snapshotReceipt.consistent||environment.SEMIO_SOURCE_SNAPSHOT!==snapshotReceipt.digest||realpathSync(snapshotReceipt.snapshotRoot)!==realpathSync(root)||ports.run?.remote||ports.run?.provisionalCargoReceipt)throw Error("Original local test-file result on its held root snapshot required");}
-  let files:readonly string[];
-  const owners=new Map<string,TestFileVitestOwnerV1>();
-  if(options.affected){
-   const changed=affectedChangedFilesV1(root,directory,options.files),selection=await selectAffectedTestsV1(root,changed,tables,rules,{liveRoot:environment[snapshotPolicy.environment.liveRoot],...ports.affected,...ports.vitest===undefined?{}:{vitest:ports.vitest}});
-   for(const row of selection.rows)notice(renderAffectedRowV1(row,shown));
-   if(!selection.tests.length)notice(testFileTextV1(shown,"affected.none"));
-   files=selection.tests;
-   for(const [file,owner] of selection.vitest)owners.set(file,owner);
-  }else files=resolveTestFilesV1(root,directory,options.files,rules,environment[snapshotPolicy.environment.liveRoot]);
-  const candidates=files.filter(file=>!owners.has(file)&&!testFileSuiteMembershipV1(file,tables,rules));
-  for(const [file,owner] of await readTestFileVitestOwnersV1(root,candidates,rules,ports.vitest))owners.set(file,owner);
-  const routes=routeTestFilesV1(root,files,tables,rules,process.platform,undefined,owners);
+  if(terminal){tables??=loadTables();const {snapshotReceiptOfV1}=await import("../../📸️snapshot/🟦️.ts");snapshotReceipt=snapshotReceiptOfV1(environment);if(!options.json||options.dryRun||options.affected||options.remoteOnly||!artifactDirectory||!snapshotReceipt||snapshotReceipt.mode!=="root"||!snapshotReceipt.consistent||environment.SEMIO_SOURCE_SNAPSHOT!==snapshotReceipt.digest||realpathSync(snapshotReceipt.snapshotRoot)!==realpathSync(root)||ports.run?.remote||ports.run?.provisionalCargoReceipt)throw Error("Original local test-file result on its held root snapshot required");}
+  let nativePlan:TestFilePlanV1|undefined;
+  if(eligibleGoPlan&&terminal===undefined){
+   const {createCapacityControlV1}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts");
+   const waiting=createCapacityControlV1(),caller=ports.run?.capacitySignal;
+   const signal=caller===undefined?waiting.control.signal:AbortSignal.any([waiting.control.signal,caller]);
+   try{
+    nativePlan=await profilePhaseV1("test-file.native-go.outer-plan",async()=>{
+     const {planNativeGoTestFilesV1}=await import("../🏃️run/🐹️go/🟦️.ts");
+     return planNativeGoTestFilesV1(root,directory,options.files,shown,environment,signal);
+    });
+    if(signal.aborted)return 130;
+   }catch(error){if(signal.aborted)return 130;throw error;}
+   finally{waiting.dispose();}
+  }
+  const selectedRoutes=async()=>{
+   if(nativePlan!==undefined){profileMarkV1("test-file.native-go.outer-plan.served");return {routes:nativePlan.files,refusals:[]};}
+   const suiteTables=tables??=loadTables();
+   let files:readonly string[];
+   const owners=new Map<string,TestFileVitestOwnerV1>();
+   if(options.affected){
+    const changed=affectedChangedFilesV1(root,directory,options.files),selection=await selectAffectedTestsV1(root,changed,suiteTables,rules,{liveRoot:environment[snapshotPolicy.environment.liveRoot],...ports.affected,...ports.vitest===undefined?{}:{vitest:ports.vitest}});
+    for(const row of selection.rows)notice(renderAffectedRowV1(row,shown));
+    if(!selection.tests.length)notice(testFileTextV1(shown,"affected.none"));
+    files=selection.tests;
+    for(const [file,owner] of selection.vitest)owners.set(file,owner);
+   }else files=resolveTestFilesV1(root,directory,options.files,rules,environment[snapshotPolicy.environment.liveRoot]);
+   const candidates=files.filter(file=>!owners.has(file)&&!testFileSuiteMembershipV1(file,suiteTables,rules));
+   for(const [file,owner] of await readTestFileVitestOwnersV1(root,candidates,rules,ports.vitest))owners.set(file,owner);
+   return routeTestFilesEachV1(root,files,suiteTables,rules,process.platform,undefined,owners);
+  };
+  const {routes,refusals}=await selectedRoutes();
+  for(const refusal of refusals)notice(renderRepoErrorV1(refusal.error,language));
+  const refused=refusals.length>0;
   const plan:TestFilePlanV1={version:1,files:routes},planProblems=validateTestFileDocumentV1("Plan",plan);
   if(planProblems.length)throw refuseTestFileV1("failed","result.invalid",{details:planProblems.slice(0,3).join("; ")});
-  if(options.dryRun){write(options.json?JSON.stringify(plan,null,2):renderTestFilePlanV1(plan,shown));return 0;}
+  if(options.dryRun){write(options.json?JSON.stringify(plan,null,2):renderTestFilePlanV1(plan,shown));return refused?2:0;}
   let result:TestFileResultV1;
   if(routes.length){
    const {runTestFileRoutesV1}=await import("../🏃️run/🟦️.ts"),{createTestFileRemoteV1}=await import("../🌐️remote/🟦️.ts"),remote=terminal?undefined:ports.run?.remote??await createTestFileRemoteV1(root,options.remoteOnly?{...environment,SEMIO_TEST_FILE_OFFLOAD:"always"}:environment);
-   result=await runTestFileRoutesV1(root,routes,{bail:options.bail,json:options.json,language:shown,...(options.remoteOnly?{remoteOnly:true}:{})},{...ports.run,policy:rules,tables,notice,capacity:ports.run?.capacity??(await import("../🛂️capacity/🟦️.ts")).createTestFileCapacityV1(),...remote===undefined?{}:{remote},...terminal&&terminal.scope!=="held"?{provisionalCargoReceipt:async(file,receipt)=>{if(receipt.token!==terminal.token||provisional.has(file))throw Error("Unique same-invocation Cargo observation required");provisional.set(file,receipt);}}:{}});
+   result=await runTestFileRoutesV1(root,routes,{bail:options.bail,json:options.json,language:shown,...(options.remoteOnly?{remoteOnly:true}:{})},{...ports.run,policy:rules,tables:tables??new Map(),notice,capacity:ports.run?.capacity??(await import("../🛂️capacity/🟦️.ts")).createTestFileCapacityV1(),...remote===undefined?{}:{remote},...terminal&&terminal.scope!=="held"?{provisionalCargoReceipt:async(file,receipt)=>{if(receipt.token!==terminal.token||provisional.has(file))throw Error("Unique same-invocation Cargo observation required");provisional.set(file,receipt);}}:{}});
   }else result=testFileResultV1([],0,options.bail);
   const published:string[]=[];let committed=false;
   try{
@@ -62,7 +90,7 @@ export async function runTestFileCliV1(root:string,args:readonly string[],enviro
    const answer=options.json?JSON.stringify(result,null,2):renderTestFileResultV1(result,shown),channel=options.json?environment[(policy as TestFilePolicyV1).result.variable]:undefined;
    if(terminal)await writeSnapshotChildV1(terminal,artifactDirectory!,snapshotReceipt!.digest,answer);
    if(channel!==undefined&&channel!=="")writeTestFileVerdictV1(channel,answer);else write(answer);
-   committed=true;return result.status==="passed"?0:result.status==="incomplete"?3:1;
+   committed=true;return result.status==="passed"?refused?2:0:result.status==="incomplete"?3:1;
   }finally{if(!committed&&published.length){const {rm}=await import("node:fs/promises"),{join}=await import("node:path");await Promise.all(published.map(name=>rm(join(artifactDirectory!,name),{force:true})));}}
  }catch(error){
   if(!isRepoErrorV1(error))throw error;

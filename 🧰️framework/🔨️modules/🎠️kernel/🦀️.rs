@@ -35,6 +35,9 @@ pub use semio_framework_diagnostic::FaultOrigin;
 
 pub use semio_framework_diagnostic::FaultScope;
 
+#[path = "🔀️extension-routing/🦀️.rs"]
+pub mod extension_routing;
+
 pub use semio_framework_diagnostic::Severity;
 
 //#region 🔖️Invocation

@@ -42,7 +42,6 @@ export async function createTestFileRemoteV1(root:string,environment:Readonly<Re
   const gate=await gates.checkoutTestGateV1({mode,host:remembered,...load===undefined?{}:{load},idle:ports.idle??(async()=>{const replica=(await import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🧭️replica/🟦️.ts")).fleetCheckoutReplicaV1(root);return replica===undefined?null:(await replica.peers?.())?.length??null;})});
   if(!gate.offload)return{kind:"local",reason:gate.reason,detail:"",attempted:false};
   const refusal=await import("../../🌐️remote-execution/🚀️offload/🈵️store-refusal/🟦️.ts");
-  if(refusal.fleetStoreRefusedV1(memoRoot))return{kind:"local",reason:refusal.FLEET_STORE_FULL_REASON_V1,detail:"",attempted:true};
   const offload=ports.offload??(await import("../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts")).offloadCheckoutTestV1,controller=new AbortController(),abort=():void=>{controller.abort();},prefixer=prefixerV1(input.tag??"");
   process.once("SIGINT",abort);process.once("SIGTERM",abort);
   const declared=testFileNeedV1(file),needs=declared===undefined?undefined:{...declared.managed===undefined?{}:{managed:declared.managed},...declared.system===undefined?{}:{system:declared.system},...declared.conditions===undefined?{}:{conditions:declared.conditions}};
@@ -51,7 +50,7 @@ export async function createTestFileRemoteV1(root:string,environment:Readonly<Re
   try{
    outcome=await offload({root,memoRoot,environment:snapshot,file,...need===undefined?{}:{needMegabytes:need},budgetSeconds:Math.max(1,Math.ceil(budgetMs/1000)),language:input.language,stretchBasisPoints:(await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts")).launchStretchBasisPointsV1(),signal:controller.signal,claim,...needs===undefined?{}:{needs},...input.output===undefined?{}:{onOutput:(text:string,origin:string)=>{const lines=prefixer.push(origin,text);if(lines!=="")input.output!(lines);}},onStage:stage=>{if(stage==="QUEUED"||stage==="EXECUTING")input.notice(checkoutTestTextV1(input.language,stage==="QUEUED"?"stage.queued":"stage.executing",{file}));}});
   }finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
-  if(outcome.kind==="local"&&outcome.reason==="infrastructure"&&refusal.fleetStoreRefusalV1(outcome.detail)){refusal.rememberFleetStoreRefusalV1(memoRoot);return{kind:"local",reason:refusal.FLEET_STORE_FULL_REASON_V1,detail:"",attempted:true};}
+  if(outcome.kind==="local"&&outcome.reason==="infrastructure"&&refusal.fleetStoreRefusalV1(outcome.detail))return{kind:"local",reason:refusal.FLEET_STORE_FULL_REASON_V1,detail:"",attempted:true};
   if(outcome.kind==="unmet")return{kind:"local",reason:"no-capable-worker",detail:outcome.detail,attempted:true};
   if(outcome.kind==="local")return outcome.reason==="cancelled"?{kind:"cancelled"}:{kind:"local",reason:outcome.reason,detail:outcome.detail,attempted:true};
   const problems=validateTestFileDocumentV1("Result",outcome.result);

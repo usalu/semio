@@ -42,6 +42,14 @@ impl ChildJob {
         }
     }
 
+    /// 🔢️ Counts the enrolled processes whose physical lifetime is still active.
+    pub fn active_processes(&self) -> io::Result<u32> {
+        let mut info = job::Accounting { times: [0; 4], page_faults: 0, total_processes: 0, active_processes: 0, terminated_processes: 0 };
+        let success = unsafe { job::QueryInformationJobObject(self.0.as_raw_handle(), job::BASIC_ACCOUNTING_INFORMATION,
+            (&mut info as *mut job::Accounting).cast(), std::mem::size_of_val(&info) as u32, std::ptr::null_mut()) };
+        if success != 0 { Ok(info.active_processes) } else { Err(io::Error::last_os_error()) }
+    }
+
     /// 🛑️ Terminates the job and its enrolled processes.
     pub fn terminate(&self, code: u32) -> io::Result<()> {
         if unsafe { job::TerminateJobObject(self.0.as_raw_handle(), code) } != 0 { Ok(()) }

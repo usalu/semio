@@ -1,6 +1,7 @@
 /** 🔁️ The model space, hashing and transformation tests. */
 import { applyModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { CAD_GUMBALL_HIDDEN, cadGumballConfigVisible, collectGeometrySelectionTargets, modelDefinitionActionRegistry, runRegisteredAction } from "@semio-tech/cad-cad-ts/standards/1/subsets/any/editor/engine/actions";
+import { commitDiffLinked } from "@semio-tech/s-spatial-kernel-ts/geometry/linked-edit";
 import type { ObjectRef, TypologyRef } from "@semio-tech/s-spatial-kernel-ts/geometry";
 import type { ModelSpaceJson } from "@semio-tech/s-spatial-kernel-ts/geometry/model-space";
 import type { SpatialKernel, SpatialPreviewKernel } from "@semio-tech/s-spatial-kernel-ts/spatial";
@@ -120,7 +121,7 @@ export function registerModelSpaceAndTransformationTests(kit: VecTestKit): void 
     });
     it("listModelObjectsForModelDefinition lists BIM class objects for aec.building", async () => {
       const { readFile } = await import("node:fs/promises");
-      const fixturePath = new URL("../../../../../../../../🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🎮️play/🔣️.json", source.url);
+      const fixturePath = new URL("../../../../../🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🎮️play/🔣️.json", source.url);
       const snapshotJson = JSON.parse(await readFile(fixturePath, "utf8")) as ModelSpaceJson;
       const space = ModelSpace.fromJSON(snapshotJson);
       const building = space.models["aec.building"]!;
@@ -173,6 +174,65 @@ export function registerModelSpaceAndTransformationTests(kit: VecTestKit): void 
       space.link("geometry", source);
       space.transfer("geometry", "energy", spec!, M);
       expect(space.get("energy")?.objects["energy.energy.windows"]).toBeTruthy();
+    });
+    it("from_geometry matches the language-agnostic fixture shared with the Rust interpreter", async () => {
+      const { readFile } = await import("node:fs/promises");
+      const fixture = JSON.parse(await readFile(new URL("../../../../../🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🔁️apply-transformation/🔣️.json", source.url), "utf8")) as { transformation: string; cases: { id: string; solids: number; expect: { counts: Record<string, number> } }[] };
+      const spec = loadTransformation(fixture.transformation)!;
+      for (const scenario of fixture.cases) {
+        const model = new Model();
+        for (let index = 0; index < scenario.solids; index += 1) {
+          const id = index === 0 ? "lower" : "upper";
+          applyModelDiff(model, M.boxModelDiff({ cornerA: [0, 0, index], cornerB: [1, 1, index], height: 1 }, solidRef(id)));
+          model.objects[id] = { id: id as ObjectRef, typology: "spatial.shape.primitive.box" as TypologyRef, primitives: { solid: id } };
+        }
+        const target = applyTransformation(spec, model, M);
+        const counts: Record<string, number> = {};
+        for (const row of Object.values(target.objects)) counts[row.typology] = (counts[row.typology] ?? 0) + 1;
+        expect(counts, scenario.id).toEqual(scenario.expect.counts);
+      }
+    });
+    it("a real move commit in the shape model follows the from_geometry energy model", () => {
+      const spec = loadTransformation("aec.building.energy.from_geometry")!;
+      const source = new Model();
+      applyModelDiff(source, M.boxModelDiff({ cornerA: [0, 0, 0], cornerB: [1, 1, 0], height: 1 }, solidRef("box")));
+      source.objects["geom"] = { id: "geom" as ObjectRef, typology: "spatial.shape.primitive.box" as TypologyRef, primitives: { solid: "box" } };
+      const space = new ModelSpace();
+      space.link("geometry", source);
+      space.transfer("geometry", "energy", spec, M);
+      const energy = space.get("energy")!;
+      const sourceHashes = hashModelPrimitives(source);
+      const energyHashes = hashModelPrimitives(energy);
+      expect(Object.values(energyHashes.solid ?? {})).toEqual(expect.arrayContaining(Object.values(sourceHashes.solid ?? {})));
+      const top = Object.values(source.vertices).filter((vertex) => vertex.position[2] > 0.5);
+      expect(top.length).toBe(4);
+      const diff = { vertices: { modified: top.map((vertex) => ({ id: vertex.id, position: [vertex.position[0], vertex.position[1], vertex.position[2] + 0.5] as [number, number, number] })) } };
+      const { warnings } = commitDiffLinked(space, "geometry", diff as never);
+      expect(warnings).toEqual([]);
+      for (const vertex of top) {
+        expect(source.vertices[vertex.id]?.position[2]).toBeCloseTo(1.5, 9);
+        expect(energy.vertices[vertex.id]?.position[2]).toBeCloseTo(1.5, 9);
+      }
+      expect(Object.values(hashModelPrimitives(energy).solid ?? {})).toEqual(expect.arrayContaining(Object.values(hashModelPrimitives(source).solid ?? {})));
+      expect(Object.values(hashModelPrimitives(source).solid ?? {})).not.toEqual(Object.values(sourceHashes.solid ?? {}));
+    });
+    it("every derived object of a from_geometry transfer resolves its primitives in the target topology", () => {
+      const spec = loadTransformation("aec.building.energy.from_geometry")!;
+      const source = new Model();
+      applyModelDiff(source, M.boxModelDiff({ cornerA: [0, 0, 0], cornerB: [1, 1, 0], height: 1 }, solidRef("box")));
+      source.objects["geom"] = { id: "geom" as ObjectRef, typology: "spatial.shape.primitive.box" as TypologyRef, primitives: { solid: "box" } };
+      const space = new ModelSpace();
+      space.link("geometry", source);
+      space.transfer("geometry", "energy", spec, M);
+      const energy = space.get("energy")!;
+      const derived = Object.values(energy.objects);
+      expect(derived.length).toBeGreaterThan(0);
+      for (const object of derived) {
+        for (const [kind, primitiveId] of Object.entries(object.primitives ?? {})) {
+          const table = kind === "solid" ? energy.solids : kind === "face" ? energy.faces : undefined;
+          if (table !== undefined) expect(table[primitiveId as string], `${object.id}.${kind}`).toBeDefined();
+        }
+      }
     });
     it("loads and applies from_building transformation with shared solid geometry", () => {
       const spec = loadTransformation("aec.building.structure.from_building");

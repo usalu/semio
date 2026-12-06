@@ -180,5 +180,10 @@ export function buildDistanceInteractionSpec(): InteractionSpec {
 export function buildAreaInteractionSpec(): InteractionSpec {
   return requireSpatialInteraction("measure.area");
 }
+
+/** 📦️ Compiled `measure.volume` interaction from model-definition assets. */
+export function buildVolumeInteractionSpec(): InteractionSpec {
+  return requireSpatialInteraction("measure.volume");
+}
 // #endregion 📦️Interactions
 // #endregion 📦️📄️document

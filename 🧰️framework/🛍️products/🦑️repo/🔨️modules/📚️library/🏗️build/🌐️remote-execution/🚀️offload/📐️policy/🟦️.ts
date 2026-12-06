@@ -76,6 +76,12 @@ export function offloadDeadlineMillisecondsV1(predictedMilliseconds:number|undef
  return Math.min(cap,Math.max(deadline.floorMilliseconds,Math.ceil(predictedMilliseconds*deadline.factor)));
 }
 
+/** 🕰️ Bounds pre-execution work for an optional offer by the cost of compiling locally. */
+export function offloadOfferBudgetV1(localMilliseconds:number|undefined,remoteRequired:boolean):number|undefined{
+ if(remoteRequired||localMilliseconds===undefined||!Number.isFinite(localMilliseconds)||localMilliseconds<0)return undefined;
+ return Math.min(OFFLOAD_POLICY_V1.timeouts.uploadMilliseconds,Math.max(OFFLOAD_POLICY_V1.deadline.floorMilliseconds,Math.ceil(localMilliseconds)));
+}
+
 /** ⏳️ How long a queued unit waits for a machine before it compiles here: `queueSaturatedFactor` times the scheduler's measured 90th percentile of the queue wait, at least the floor and at most the cap; without enough samples (`queueSaturatedMinimumSamples`) the fixed `queueSaturatedMilliseconds`. */
 export function offloadQueueWaitMillisecondsV1(measured:Readonly<{p90Milliseconds:number;samples:number}>|undefined):number{
  const timeouts=OFFLOAD_POLICY_V1.timeouts;

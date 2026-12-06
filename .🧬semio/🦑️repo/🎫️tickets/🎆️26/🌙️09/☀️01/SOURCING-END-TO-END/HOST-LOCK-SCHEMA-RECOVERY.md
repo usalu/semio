@@ -1,0 +1,3 @@
+# Host Lock Schema Recovery
+
+The host capacity gate eagerly reads `definitions.LockOwner.pattern`, which was absent from its shared schema and prevented the repository CLI from loading. Restored the schema-owned string grammar `^[0-9]+:[0-9]+:[A-Za-z0-9_-]{22}$`; the gate separately validates numeric safe-integer and positive PID constraints. This matches the existing lock-owner fixture and Python oracle. The full focused fence suite passed five tests and 36 assertions, including Ajv schema validation and the independent Python parser. `repo tools exec --light python` also succeeded. No process was restarted and no build was started.

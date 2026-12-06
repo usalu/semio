@@ -17,7 +17,7 @@ const owner = join(root, "✏️s/🧑‍💻dev/🎭️variants/🪵️sourcing
 delete process.env.S_LOCAL_ONLY;
 delete process.env.S_LOCAL_RELAY_URL;
 delete process.env.S_LOCAL_RELAY_SECRET;
-Object.assign(process.env, { SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: "prototype", VITE_SEMIO_PLUGIN: variant, VITE_SEMIO_RENDERER: "react", VITE_SEMIO_APP_ID: "s.sourcing.curation@1/*#editor", SEMIO_VITE_HMR: "0", S_OS_PORT: String(port), S_HUB_URL: hubUrl, VITE_S_HUB_URL: hubUrl, S_DATA_DIR: join(root, ".cache/b/p/m/sourcing-relay-data"), SEMIO_VITE_CACHE_DIRECTORY: join(root, ".cache/b/p/m/sourcing-relay-vite") });
+Object.assign(process.env, { SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: "prototype", VITE_SEMIO_PLUGIN: variant, VITE_SEMIO_RENDERER: "react", VITE_SEMIO_APP_ID: "s.sourcing.curation@1/*#editor", SEMIO_VITE_HMR: "0", S_OS_PORT: String(port), S_HUB_URL: hubUrl, VITE_S_HUB_URL: hubUrl, S_DATA_DIR: process.env.S_PRESENCE_DATA_DIR ?? join(root, ".cache/b/p/m/sourcing-relay-data"), SEMIO_VITE_CACHE_DIRECTORY: process.env.S_PRESENCE_VITE_CACHE_DIR ?? join(root, ".cache/b/p/m/sourcing-relay-vite") });
 const { createServer, mergeConfig } = createRequire(join(root, "package.json"))("vite") as typeof import("vite");
 const localSourcing = `${MODULE_PLUGIN_ROUTE}/${moduleDirectoryName(variant, specificOsDevBuildInventoryV1().plugins)}`;
 const requireHubSourcing: import("vite").Plugin = {

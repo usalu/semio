@@ -1,27 +1,9 @@
 //! 💽️ Reads and presents the disk warden's current watermark publication.
 
 use super::{fill,number,rows,seconds,text};
-use crate::repo_cli::{lease_status::snapshot,session_store};
+use crate::repo_cli::capacity_observation::disk_admission::{fmt_bytes, SCHEMA};
+pub(super) use crate::repo_cli::capacity_observation::disk_admission::state;
 use serde_json::{Value,json};
-use std::{path::Path,sync::LazyLock};
-
-static SCHEMA:LazyLock<Value>=LazyLock::new(||serde_json::from_str(include_str!("../../../🧹️disk-watermark/🧬️schema/🔣️.json")).unwrap());
-static POLICY:LazyLock<Value>=LazyLock::new(||serde_json::from_str(include_str!("../../../🧹️disk-watermark/🔣️.json")).unwrap());
-
-pub(super) fn state(directory:&Path,now:u64)->Option<Value> {
-    let rules=&POLICY["state"];
-    snapshot::document(&directory.join(text(&rules["file"]))).filter(|row|session_store::validates(row,&SCHEMA["$defs"]["State"],&SCHEMA)
-        &&now.saturating_sub(number(&row["atMs"]))<=number(&rules["staleMilliseconds"]))
-}
-
-fn fmt_bytes(value:&Value)->String {
-    let mut bytes=value.as_f64().unwrap_or_default().max(0.);
-    let units=["B","KiB","MiB","GiB","TiB"];
-    let mut unit=0;
-    while bytes>=1024.&&unit<units.len()-1 {bytes/=1024.;unit+=1;}
-    let value=if unit==0{bytes.round()}else{(bytes*100.).round()/100.};
-    format!("{value} {}",units[unit])
-}
 
 pub(super) fn lines(state:&Value,language:&str,now:u64,lines:&mut Vec<String>) {
     let catalog=&SCHEMA["$defs"]["Messages"]["const"]["messages"];

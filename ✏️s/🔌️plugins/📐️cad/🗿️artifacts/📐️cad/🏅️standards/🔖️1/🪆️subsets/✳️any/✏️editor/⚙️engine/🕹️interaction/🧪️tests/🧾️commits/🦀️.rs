@@ -11,8 +11,6 @@ use semio_framework_3d_brep_engine::{Brep, BrepKernel};
 use semio_s_artifact_cad_cad_model::geometry::{mesh_from_owned_brep, CadGeometry};
 use semio_s_artifact_stdio_semio_brep::schema::snapshot::body::body_from_snapshot;
 
-const FIXTURE: &str = include_str!("../🧫️fixtures/🧾️interaction-commits/🔣️.json");
-
 fn field<'a>(value: &'a DslValue, key: &str) -> &'a DslValue {
     value.get(key).unwrap_or_else(|| panic!("fixture field {key} missing in {value:?}"))
 }
@@ -232,7 +230,7 @@ fn drive(world: &mut World, id: &str, steps: &[DslValue], observed: &mut Observe
             assert!(inject_selection(active, &world.scene(), &ids), "{id}: step {index}: state {} takes no selection", active.state);
         } else {
             let event = field(step, "event").as_str().expect("event");
-            let payload = step.get("point").map(|point| vec3_json(self::point(point))).or_else(|| step.get("value").map(|value| DslValue::float(value.as_f64().expect("value"))));
+            let payload = step.get("point").map(|point| vec3_json(self::point(point))).or_else(|| step.get("value").map(|value| DslValue::float(value.as_f64().expect("value")))).or_else(|| step.get("payload").cloned());
             assert!(apply_event(active, event, payload.as_ref()), "{id}: step {index}: {event} is not accepted in state {}", active.state);
         }
         if can_commit(active) {
@@ -328,6 +326,12 @@ fn check(case: &DslValue, observed: &Observed) {
     if let Some(objects) = expect.get("objects") {
         for (found, wanted) in observed.objects.iter().zip(objects.as_array().expect("objects")) {
             assert_eq!(found.typology, field(wanted, "typology").as_str().expect("typology"), "{id}: object typology");
+            if let Some(yaw) = wanted.get("yaw").and_then(|yaw| yaw.as_f64()) {
+                let orientation = found.orientation.expect("orientation");
+                for (actual, expected) in orientation.into_iter().zip([0.0, 0.0, (yaw * 0.5).sin(), (yaw * 0.5).cos()]) {
+                    close(actual, expected, tolerance, "object orientation", id);
+                }
+            }
             for (axis, (origin, extent)) in point(field(wanted, "origin")).into_iter().zip(point(field(wanted, "extent"))).enumerate() {
                 close(found.origin[axis], origin, tolerance, "object origin", id);
                 close(found.extent.expect("extent")[axis], extent, tolerance, "object extent", id);
@@ -338,7 +342,7 @@ fn check(case: &DslValue, observed: &Observed) {
 
 #[semio_framework_async_macros::async_test]
 async fn every_interaction_commits_the_result_its_fixture_declares() {
-    let fixture: DslValue = semio_framework_pack_json::from_json_str(FIXTURE, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture parses");
+    let fixture: DslValue = semio_framework_pack_json::from_json_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🧾️interaction-commits/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture parses");
     let scene = field(&fixture, "scene");
     let cases = field(&fixture, "cases").as_array().expect("cases");
     let mut covered: Vec<String> = cases.iter().map(|case| field(case, "interaction").as_str().expect("interaction").to_string()).collect();

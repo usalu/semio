@@ -13,7 +13,7 @@ out = {"en": [], "de": []}
 for item in corpus["rows"]:
     row = item["row"]
     seconds = row["seconds"] + max(0, round((item["now"] - item["published"]) / 1000))
-    name = {"growth": "growth", "idle": "idle", "queue": "queued", "exclusive": "exclusive"}[row["reason"]]
+    name = {"growth": "growth", "idle": "idle", "queue": "queued", "exclusive": "exclusive", "guard": "guard"}[row["reason"]]
     values = {"unit": row["unit"], "predicted": row["predictedMegabytes"], "seconds": seconds, "place": row["place"], "count": row["count"], "running": row["running"], "held": row["heldMegabytes"], "budget": row["budgetMegabytes"], "grant": row["grantMegabytes"], "foreign": row["foreignMegabytes"]}
     for language in out:
         waits = messages[language]["waits"]

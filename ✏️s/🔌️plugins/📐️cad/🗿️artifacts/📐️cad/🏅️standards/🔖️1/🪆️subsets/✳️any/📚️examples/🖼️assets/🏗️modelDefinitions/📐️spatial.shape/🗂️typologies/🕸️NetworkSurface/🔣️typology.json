@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by surface.network-srf.", "de": "Typologie, die von surface.network-srf erzeugt wird." },
     "reuse": { "en": "Typology produced by surface.network-srf.", "de": "Typologie, die von surface.network-srf erzeugt wird." }
   },
-  "actions": ["command.finish"],
+  "actions": ["command.finish", "command.addSelection"],
   "interactions": ["surface.networkSrf"],
   "primitiveKinds": ["surface"]
 }

@@ -5,10 +5,11 @@ import {join} from "node:path";
 import {deadlineMs, reactEvidence, runId, runWatchedProbe} from "./🔍️watch-evidence.mjs";
 import {reactTransferEvidence} from "./🔍️react-transfer-evidence.mjs";
 import {canonicalReactInput, canonicalReactLease, canonicalReactOrigin} from "./🔍️canonical-react-lease.mjs";
-import {requireReactCutRoster} from "./🔍️react-cut-roster.ts";
-import {generation3dCatalogEvidence} from "./generation3d-source-proof.mjs";
-import {exactExampleRoster,requireLiveExampleRoster} from "./🔍️example-roster.mjs";
-import {ORACLES} from "./🐍️example-oracle.mjs";
+import {requireHeldExampleRoster} from "./🔍️held-example-roster.ts";
+import {generation3dCatalogEvidence,verifyGeneration3dSourceCoverage} from "./generation3d-source-proof.mjs";
+import {exactExampleRoster,requireLiveExampleRoster,requireSameLiveEvidence} from "./🔍️example-roster.mjs";
+import {ORACLES,loadExampleOracles} from "./🐍️example-oracle.mjs";
+import {readActivationReceipt} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts";
 
 const id=runId(process.env.SEMIO_PROBE_RUN_ID);
 const deadline=Date.now()+deadlineMs(process.env.SEMIO_PROBE_DEADLINE);
@@ -44,11 +45,14 @@ const runDeadline=Math.min(deadline,first.deadline);
 const selected=canonicalReactLease(process.cwd(),input,first.selected);
 if (!selected) throw Error("Canonical React lease vanished before the journey");
 async function checkRoster(){
- if(input.cut!=="live")return requireReactCutRoster(process.cwd(),input.cut);
+ if(input.cut!=="live")return requireHeldExampleRoster(process.cwd(),input.cut);
  const catalog=await generation3dCatalogEvidence(process.cwd(),"live"),examples=catalog.projection.playgrounds.find((row:{variant:string})=>row.variant==="generation3d")?.examples;
- requireLiveExampleRoster(examples);if(!exactExampleRoster(examples,Object.keys(ORACLES)))throw Error("Live React oracle differs from declared catalog");
+ const fixtures=requireLiveExampleRoster(examples);if(!exactExampleRoster(examples,Object.keys(ORACLES))||JSON.stringify(loadExampleOracles())!==JSON.stringify(ORACLES))throw Error("Live React oracle differs from declared catalog or fixture bytes");
+ requireSameLiveEvidence(fixtures,requireLiveExampleRoster(examples));
+ verifyGeneration3dSourceCoverage(process.cwd(),selected.layout.modules,readActivationReceipt(selected.layout.activation).plugins,catalog.projection);
+ return {catalog:catalog.hashes,fixtures};
 }
-await checkRoster();
+const roster=await checkRoster();
 const url=canonicalReactOrigin(selected.lease)+"/?plugin=generation3d";
 const response=await fetch(url,{signal:AbortSignal.timeout(5000)});
 await response.body?.cancel();
@@ -78,7 +82,7 @@ const transfer = await runWatchedProbe(runDeadline, [join(import.meta.dir, "reac
   SEMIO_PROBE_MAX_MS: "480000",
 }, true);
 if (!canonicalReactLease(process.cwd(),input,selected)) throw Error("Canonical React lease vanished during the transfer");
-await checkRoster();
+const finalRoster=await checkRoster();if(input.cut==="live")requireSameLiveEvidence(roster,finalRoster);
 const resultFile = Bun.file(join(transferDir, "results.json"));
 if (transfer !== 0 || !await resultFile.exists()) throw Error("Canonical React transfer did not complete successfully");
 const actual = await Bun.file(identityPath).json();

@@ -239,7 +239,7 @@
       "properties": {
         "protocol": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
         "reachable": { "type": "boolean" },
-        "authorized": { "type": "boolean" },
+        "authorized": { "type": ["boolean", "null"], "description": "Null when the protocol response supplies no authorization decision." },
         "status": { "type": ["integer", "null"] },
         "milliseconds": { "type": "integer", "minimum": 0 }
       }
@@ -330,7 +330,7 @@
               "properties": {
                 "endpoint": { "$ref": "#/definitions/Endpoint" },
                 "reachable": { "type": "boolean" },
-                "authorised": { "type": "boolean" },
+                "authorised": { "type": ["boolean", "null"], "description": "False if any protocol denied access, true if all confirmed it, null otherwise." },
                 "entries": { "oneOf": [{ "const": null }, { "type": "integer", "minimum": 0 }] },
                 "bytes": { "oneOf": [{ "const": null }, { "type": "integer", "minimum": 0 }] },
                 "maximumBytes": { "oneOf": [{ "const": null }, { "type": "integer", "minimum": 1 }] },

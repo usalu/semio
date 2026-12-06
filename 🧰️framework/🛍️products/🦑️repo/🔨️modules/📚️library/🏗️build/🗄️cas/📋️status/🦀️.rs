@@ -85,6 +85,23 @@ struct Partition {
     host_total_bytes: Option<u64>,
 }
 
+/// 🧮️ The measured capacity and usable bytes of one cache or workspace volume.
+pub struct DiskAdmissionPartition {
+    pub mount: String,
+    pub total_bytes: u64,
+    pub free_bytes: u64,
+}
+
+/// 📜️ Binds the CAS partition observer to its authored role and volume laws.
+pub fn disk_admission_laws() -> [(&'static str, &'static [u8]);2] {
+    [("🧬️schema/🔣️.json",SCHEMA.as_bytes()),("🧊️volume/🧬️schema/🔣️.json",VOLUME.as_bytes())]
+}
+
+/// 📏️ Reads the actual partition used by the CAS reserve, including mounted backing allowance.
+pub fn disk_admission_partition(path: &Path, now: u64) -> std::io::Result<Option<DiskAdmissionPartition>> {
+    observe::disk_admission_partition(path, now).map_err(|_| std::io::ErrorKind::InvalidData.into())
+}
+
 #[derive(Clone, Copy)]
 struct Usage {
     at_ms: i64,

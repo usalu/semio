@@ -82,6 +82,18 @@
       "en": "{status} crate {subject}: {value} of {limit} physical source bytes ({percent} %, read from {unit} as {set}; largest {largest})",
       "de": "{status} Crate {subject}: {value} von {limit} physischen Quellbytes ({percent} %, gelesen ab {unit} als {set}; größte {largest})"
     },
+    "row.path": {
+      "en": "{status} path {subject}: {value} of {limit} characters once materialized below {prefix} ({percent} %) - shorten a folder or file name before a build refuses the path",
+      "de": "{status} Pfad {subject}: {value} von {limit} Zeichen nach der Bereitstellung unter {prefix} ({percent} %) - einen Ordner- oder Dateinamen kürzen, bevor ein Bau den Pfad ablehnt"
+    },
+    "land.over-budget": {
+      "en": "{status} unit {subject}: this change grows the predicted peak from {before} MB to {value} MB, over the {limit} MB budget of the {workerClass} worker ({physical} MB machine, {holdable} MB holdable) - carve the unit or move code out before landing",
+      "de": "{status} Einheit {subject}: diese Änderung hebt den vorhergesagten Spitzenwert von {before} MB auf {value} MB, über das Budget von {limit} MB des Arbeiters {workerClass} ({physical} MB Maschine, {holdable} MB haltbar) - die Einheit aufteilen oder Code auslagern, bevor sie landet"
+    },
+    "land.over-budget-new": {
+      "en": "{status} unit {subject}: this change raises the predicted peak to {value} MB, over the {limit} MB budget of the {workerClass} worker ({physical} MB machine, {holdable} MB holdable) - carve the unit or move code out before landing",
+      "de": "{status} Einheit {subject}: diese Änderung hebt den vorhergesagten Spitzenwert auf {value} MB, über das Budget von {limit} MB des Arbeiters {workerClass} ({physical} MB Maschine, {holdable} MB haltbar) - die Einheit aufteilen oder Code auslagern, bevor sie landet"
+    },
     "row.predict": {
       "en": "{status} crate {subject}: predicted compile peak {value} MB of the {limit} MB budget ({percent} %, {source} for {class}, {lines} active lines, {dependencies} dependencies) - split it into {parts} crates of about {partLines} active lines (each below {target} MB), starting with {largest}",
       "de": "{status} Crate {subject}: vorhergesagter Übersetzungs-Spitzenwert {value} MB des Budgets von {limit} MB ({percent} %, {source} für {class}, {lines} aktive Zeilen, {dependencies} Abhängigkeiten) - in {parts} Crates mit je etwa {partLines} aktiven Zeilen aufteilen (je unter {target} MB), beginnend mit {largest}"

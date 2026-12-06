@@ -429,6 +429,7 @@ export async function startRemoteCacheServerV1(options:RemoteCacheServerOptionsV
   let active=0,statusReserved=false;
   const ceiling=options.maximumConcurrentRequests??Math.max(16,Math.floor((options.fileBudget??remoteCacheFileBudgetOfMachineV1())/4));
   const entry=async(request:Request,peer?:string):Promise<Response>=>{
+   if((request.method==="GET"||request.method==="HEAD")&&new URL(request.url).pathname==="/healthz")return await answer(request,peer);
    const reserve=active>=ceiling;
    if(reserve&&(statusReserved||request.method!=="GET"||new URL(request.url).pathname!==fleetStatusRequest.path)){
     refusals?.record("busy");

@@ -1,12 +1,13 @@
 /** 🎒️ Every native editor binding emits the complete key vocabulary of its canonical payload schema. */
-import { expect, test } from "bun:test";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { expect, runLaws, test } from "../🧰️law-harness/🟦️.ts";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
-import fixture from "./🧫️cases/🔣️.json" with { type: "json" };
-import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import fixture from "../🧫️fixtures/🧭️payload-bindings/🧫️cases/🔣️.json" with { type: "json" };
+import schema from "../🧫️fixtures/🧭️payload-bindings/🧬️schema/🔣️.json" with { type: "json" };
 
-const root = join(import.meta.dir, "../../🗿️artifacts");
+const root = join(import.meta.dirname, "../../🗿️artifacts");
 function files(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = join(directory, entry.name);
@@ -98,4 +99,14 @@ test("the independent native payload schemas admit the declared composite-field 
     delete missing[row.rules === "axis" ? "axis" : "newBoltsPerRow"];
     expect(validate(missing)).toBe(false);
   }
+});
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "single-input-supplies-declared-operation-arguments": { subject: () => runLaws(["the independent native"]) },
+    "bolt-row-edit-preserves-the-other-count": { subject: () => runLaws(["the independent native"]) },
+    "absent-sibling-refuses-the-edit": { subject: () => runLaws(["all native binding"]) },
+    "all-fifteen-norms-use-complete-arguments": { subject: () => runLaws(["the complete fifteen", "all native binding"]) },
+  },
 });

@@ -88,7 +88,7 @@ where
     M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
 {
     let admitted = dispatch_fixture_action(app,action,args,action_meta,identity,cx,mounted_policy.close).await.unwrap_or_else(|fault| panic!("history verb {action} admission: {fault:?}"));
-    semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(app, admitted, cx).await.unwrap_or_else(|fault| panic!("history verb {action} reserved-job commit: {fault:?}"));
+    semio_plugin_testing_laws::artifact_app_laws::settle_framework_reserved_admission(app, admitted, cx).await.unwrap_or_else(|fault| panic!("history verb {action} reserved-job commit: {fault:?}"));
     settle_registered_typed_operation(app, receiver, mounted_policy, identity,cx).await.unwrap_or_else(|fault| panic!("history verb {action} publication: {fault:?}"));
 }
 
@@ -263,7 +263,7 @@ where
     assert_eq!(probe(instance_a), probe(instance_b), "both instances must converge on the same snapshot");
     let receiver = meta(actor_a).instance_id;
     let admitted = dispatch_fixture_action(instance_a,"commitCheckpoint",None,&meta(actor_a),identity,cx,mounted_policy.close).await.expect("a commits a checkpoint");
-    semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(instance_a, admitted, cx).await.expect("a's checkpoint commit settles");
+    semio_plugin_testing_laws::artifact_app_laws::settle_framework_reserved_admission(instance_a, admitted, cx).await.expect("a's checkpoint commit settles");
     settle_registered_typed_operation(instance_a, receiver, mounted_policy, identity,cx).await.expect("a's checkpoint publication settles");
     instance_b.tick_backbone(identity,cx).await.expect("b folds a's checkpoint");
     assert_eq!(probe(instance_a), probe(instance_b), "a replicated checkpoint keeps both instances converged");

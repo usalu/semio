@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 
+sys.dont_write_bytecode = True
+
 ticket = Path(__file__).resolve().parent
 root = next(parent for parent in ticket.parents if (parent / 'Cargo.toml').exists())
 generated = ticket / '🗑️generated'
@@ -29,9 +31,24 @@ if 'SEMIO_TOOL_BUN' not in env:
     if candidates: env['SEMIO_TOOL_BUN'] = str(candidates[0])
 if cargo.with_name('rustc').is_file():
     env['RUSTC'] = str(cargo.with_name('rustc'))
+if cargo.with_name('rustdoc').is_file():
+    env['RUSTDOC'] = str(cargo.with_name('rustdoc'))
+if sys.platform == 'darwin':
+    from windows_cross_tools import WINDOWS_CROSS_TARGET, configure_windows_cross_tools
+
+    arguments = sys.argv[3:]
+    if '--' in arguments:
+        arguments = arguments[:arguments.index('--')]
+    if f'--target={WINDOWS_CROSS_TARGET}' in arguments or any(
+        flag == '--target' and value == WINDOWS_CROSS_TARGET
+        for flag, value in zip(arguments, arguments[1:])
+    ):
+        configure_windows_cross_tools(env, generated)
 log = generated / (sys.argv[1] + '.log')
 lockfile = generated / os.environ.get("SEMIO_TICKET_LOCK", "lock") / "Cargo.lock"
-command = [cargo, '--config', f"resolver.lockfile-path='{lockfile}'", sys.argv[2], '--offline', '--manifest-path', manifest, *sys.argv[3:]]
+locked = any(flag in sys.argv[3:] for flag in ("--locked", "--frozen"))
+lock_options = [] if locked and "SEMIO_TICKET_LOCK" not in os.environ else ["--config", f"resolver.lockfile-path='{lockfile}'"]
+command = [cargo, *lock_options, sys.argv[2], '--offline', '--manifest-path', manifest, *sys.argv[3:]]
 for attempt in range(16):
     with log.open('wb') as output:
         status = subprocess.run(command, cwd=tempfile.gettempdir(), env=env, stdout=output, stderr=subprocess.STDOUT).returncode

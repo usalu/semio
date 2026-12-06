@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "description": "A head unit that fits the memory grant of its build but not the budget left after the driver's own overhead never waits on a budget that cannot change: while nothing of the broker runs it is admitted once the growth the broker asked for ended (granted but still short, refused or timed out) or, whatever a pending growth does, after the stall bound.",
+ "grantMiB": 1594,
+ "overheadMiB": 1033,
+ "peakMiB": 668,
+ "secondPeakMiB": 567,
+ "blockerMiB": 1200,
+ "cases": [
+  { "name": "the host grants growth that still leaves the unit short", "growth": "short" },
+  { "name": "the host never answers the growth", "growth": "silent" },
+  { "name": "the host refuses the growth", "growth": "timeout" }
+ ]
+}

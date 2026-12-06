@@ -294,6 +294,9 @@ export const consoleVerdict = (language: string, pane: { faults: string[] }, all
 /** 🔮️ Runs the third-party oracle (`journey-oracle.py`, pymupdf and pypdf) with `args`; returns its exit and output. */
 export const oracle = (...args: string[]) => { const run = Bun.spawnSync([...python, join(import.meta.dir, "journey-oracle.py"), ...args], { stdout: "pipe", stderr: "pipe" }); return { ok: run.exitCode === 0, output: `${run.stdout.toString()}${run.stderr.toString()}`.slice(-2000) }; };
 
+/** ⏱️ Wall-clock bound of one journey step: a step that does not finish in this time fails with a verdict instead of holding the suite (`PDF_STEP_DEADLINE_MS`, default 20 minutes). */
+const STEP_DEADLINE_MS = Number(process.env.PDF_STEP_DEADLINE_MS ?? 1_200_000);
+
 /** 🧭️ Runs `steps` (argv, else `defaults`) with `handlers`, each step in its own browser process, so one step's tree footprint never carries into the next (the host warden cancels a headless browser tree above its cap); a disconnect that the journey did not ask for is recorded with the step it hit. Writes `journey.json` and sets the exit code. */
 export async function runSteps(defaults: string[], handlers: Record<string, (browser: Browser) => Promise<void>>) {
   const steps = process.argv.slice(2).length > 0 ? process.argv.slice(2) : defaults;
@@ -325,7 +328,16 @@ export async function runSteps(defaults: string[], handlers: Record<string, (bro
         active.on("disconnected", () => {
           if (!closing && !stopping) signals.push(`${new Date().toISOString()} ${step}: browser disconnected`);
         });
-        if (!stopping) await handler(active);
+        if (!stopping) {
+          const work = handler(active);
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const expired = new Promise<"expired">(resolve => { timer = setTimeout(() => resolve("expired"), STEP_DEADLINE_MS); });
+          const outcome = await Promise.race([work.then(() => "done" as const), expired]).finally(() => clearTimeout(timer));
+          if (outcome === "expired") {
+            work.catch(() => undefined);
+            verdicts.push({ step, pass: false, evidence: { error: `step exceeded its ${STEP_DEADLINE_MS} ms deadline and was abandoned` } });
+          }
+        }
       } catch (error) {
         verdicts.push({ step, pass: false, evidence: { error: String(error).slice(0, 2000) } });
       } finally {

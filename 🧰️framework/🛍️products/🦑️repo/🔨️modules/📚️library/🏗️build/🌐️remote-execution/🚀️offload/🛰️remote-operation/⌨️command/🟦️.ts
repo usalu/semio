@@ -2,14 +2,16 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {isAbsolute,join} from "node:path";
 import checkoutSchema from "../../🔬️checkout-test/🧬️schema/🔣️.json" with {type:"json"};
+import offloadSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import {checkoutExecutionPlatformIsV1,type CheckoutExecutionPlatformV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {createRemoteAdoptPortV1} from "../🧲️adopt/🟦️.ts";
 import {runRemoteOperationV1,type RemoteOperationPortsV1} from "../🔌️client/🟦️.ts";
 import {cleanRemoteRootsV1} from "../🧼️clean/🟦️.ts";
-import {remoteFaultV1,remoteOperationProblemV1,remoteProgressLineV1,remoteOperationBothV1,remoteOperationTextV1,remoteOperationTableV1,resolveRemoteOperationV1,type RemoteArgumentValueV1,type RemoteNativeSourceRequestV1,type RemoteTargetV1} from "../📐️policy/🟦️.ts";
+import {REMOTE_OPERATION_POLICY_V1,remoteFaultV1,remoteOperationProblemV1,remoteProgressLineV1,remoteOperationBothV1,remoteOperationTextV1,remoteOperationTableV1,resolveRemoteOperationV1,type RemoteArgumentValueV1,type RemoteNativeSourceRequestV1,type RemoteTargetV1} from "../📐️policy/🟦️.ts";
 import {openRemoteRunningV1,remoteRunningDirectoryV1} from "../📋️registry/🟦️.ts";
 import nativeArguments from "./🧬️native-arguments.json" with {type:"json"};
+import remoteSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {observeProcessLinesV1} from "../../../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
 
 /** 🧷️ The parsed form of `repo fleet run`: the operation id, the target, the typed arguments and the budget overrides. */
@@ -96,7 +98,16 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
  try{
   const adopt=row.spec.adopts===undefined?undefined:await createRemoteAdoptPortV1(root,environment),ports:RemoteOperationPortsV1={...own.ports,...own.ports?.adopt===undefined&&adopt!==undefined?{adopt}:{}};
   const outcome=await runRemoteOperationV1({root,memoRoot:memoRoot=mkdtempSync(join(own.scratch??tmpdir(),"semio-remote-run-")),environment,id:parsed.id,arguments:parsed.arguments,target:parsed.target,...nativeSource===undefined?{}:{nativeSource},...parsed.platform===undefined?{}:{platform:parsed.platform},budget:{seconds:parsed.seconds??row.spec.seconds,memoryMegabytes:parsed.memoryMegabytes??row.spec.memoryMegabytes},language,signal:controller.signal,ports,
-   onDeclined:(worker,category)=>{const name=/^[a-zA-Z0-9._-]{1,64}$/u.test(worker)?worker:"worker";(own.progress??(line=>process.stderr.write(line+"\n")))(`${name}: ${language==="de"?"abgelehnt":"declined"} (${category})`);},
+   onDeclined:(worker,category,detail)=>{
+    const name=/^[a-zA-Z0-9._-]{1,64}$/u.test(worker)?worker:"worker";
+    const reason=detail&&(offloadSchema.definitions.Reason.enum as readonly string[]).includes(detail.reason)?`${language==="de"?(detail.phase==="upload"?"Upload":"Ausführung"):detail.phase}: ${detail.reason}`:undefined;
+    const fault=detail?.faultCode&&(REMOTE_OPERATION_POLICY_V1.faults as readonly string[]).includes(detail.faultCode)?`${language==="de"?"Fehler":"fault"}: ${detail.faultCode}`:undefined;
+    const schedulerMatch=detail?.text?.match(new RegExp(remoteSchema.definitions.SafeSchedulerRefusal.pattern,"u"));
+    const scheduler=schedulerMatch?.[1]===name?schedulerMatch[0]:undefined;
+    const fields=[reason,fault,scheduler].filter(Boolean).join(", ");
+    const message=category==="upload-timeout"?remoteOperationTextV1(language,"line.upload-timeout",{}):`${language==="de"?"abgelehnt":"declined"} (${category}${fields?`; ${fields}`:""})`;
+    (own.progress??(line=>process.stderr.write(line+"\n")))(`${name}: ${message}`);
+   },
    onAccepted:worker=>{registry.worker(worker);progressLine(remoteOperationTextV1(language,"line.accepted",{operation:parsed.id,worker}));},
    onLogUploadRefused:(notice,worker)=>progressLine(`${worker}: ${notice.trimEnd()}`),
    onProgress:(progress,worker)=>{registry.progress(progress);progressLine(remoteProgressLineV1(language,parsed.id,worker,progress));}});
@@ -105,15 +116,11 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
   if(wire)return 0;
   let verified=true;
   if(parsed.id==="test-file"){
-   const {validateTestFileDocumentV1,resolveTestFilesV1,testFileCountsV1}=await import("../../../../🔬️test-file/🟦️.ts"),result=outcome.result.result;
-   if(validateTestFileDocumentV1("Result",result).length)verified=false;
-   else{
-    const receipt=result as import("../../../../🔬️test-file/🟦️.ts").TestFileResultV1,paths=parsed.arguments.paths;
-    try{
-     if(!Array.isArray(paths)||!paths.every(path=>typeof path==="string"))throw Error("Expected test paths");
-     const requested=new Set(resolveTestFilesV1(root,root,paths)),received=new Set(receipt.files.map(file=>file.file)),identities=new Set(receipt.files.map(file=>JSON.stringify([file.file,file.mode,file.table,file.suite]))),counts=testFileCountsV1(receipt.files);
-     verified=receipt.status==="passed"&&requested.size>0&&received.size===requested.size&&[...requested].every(path=>received.has(path))&&identities.size===receipt.files.length&&Object.keys(counts).every(key=>counts[key as keyof typeof counts]===receipt.counts[key as keyof typeof counts])&&receipt.files.every(file=>file.status==="passed"&&!file.unverified?.length);
-    }catch{verified=false;}
+   const {verifyFleetTestReceiptV1}=await import("../../../../🔬️test-file/🧾️fleet/🟦️.ts");
+   verified=await verifyFleetTestReceiptV1(root,parsed.arguments.paths,outcome.result.result,environment,controller.signal);
+   if(controller.signal.aborted){
+    write(remoteFaultV1("cancelled",{operation:parsed.id})[language]);
+    return 2;
    }
   }
   if(verified)write(remoteOperationTextV1(language,"line.done",{operation:parsed.id,worker:outcome.worker,seconds:outcome.seconds}));

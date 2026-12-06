@@ -1,0 +1,5 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/📨️protocol/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🚦️routing/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/⏳️tasks/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🧱️tool-result-shape.json

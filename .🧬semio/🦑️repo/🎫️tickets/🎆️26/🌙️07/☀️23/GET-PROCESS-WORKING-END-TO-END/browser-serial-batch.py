@@ -12,6 +12,7 @@ import time
 import urllib.request
 
 from browser_preload_provenance import digest as preload_digest, reconnect_digest
+from case_retry import TreeSampler, archive_attempt, suspension_evidence
 
 TICKET = Path(__file__).resolve().parent
 GENERATED = TICKET / "🗑️generated"
@@ -162,23 +163,35 @@ def main(argv):
                     save(path, state)
                     break
             env = os.environ | {"TAG": tag, "SCENARIO": scenario(name), "BIDI_PORT": str(port), "LIGHT": "1", "BROWSER_MEMORY": str(memory), "PRELOAD_FILE": "actions-preload.js" if name in ACTION or name in ("interactions", "cancel-load") else "", "SEMIO_SCHEDULER_DIRECTORY": str(GENERATED / f"{tag}-child-scheduler")}
-            try:
-                with (GENERATED / f"{tag}.supervisor").open("x") as log:
-                    active = subprocess.Popen([str(TICKET / "run-forest-render.sh")], cwd=TICKET, env=env, stdout=log, stderr=subprocess.STDOUT)
+            retries = int(os.environ.get("BROWSER_CASE_RETRIES", "1"))
+            for attempt in range(retries + 1):
+                started_ms = int(time.time() * 1000)
+                try:
+                    with (GENERATED / f"{tag}.supervisor").open("x") as log, TreeSampler([os.getpid(), *([int(preview)] if preview else [])]) as sampler:
+                        active = subprocess.Popen([str(TICKET / "run-forest-render.sh")], cwd=TICKET, env=env, stdout=log, stderr=subprocess.STDOUT)
+                        if cancelled is not None:
+                            active.send_signal(cancelled)
+                        code = active.wait()
+                    entry["exit"] = code
                     if cancelled is not None:
-                        active.send_signal(cancelled)
-                    code = active.wait()
-                entry["exit"] = code
-                if cancelled is not None:
-                    entry.update(status="cancelled", exit=code)
-                else:
-                    terminal = (GENERATED / f"{tag}.status").read_text().strip()
-                    passed = code == 0 and terminal == "0" and verify(tag, name, process, robotic)
-                    entry.update(status="passed" if passed else "failed", exit=code, terminal=terminal)
-            except (OSError, ValueError, KeyError, TypeError) as error:
-                entry.update(status="failed", error=str(error))
-            finally:
-                active = None
+                        entry.update(status="cancelled", exit=code)
+                    else:
+                        terminal = (GENERATED / f"{tag}.status").read_text().strip()
+                        passed = code == 0 and terminal == "0" and verify(tag, name, process, robotic)
+                        entry.update(status="passed" if passed else "failed", exit=code, terminal=terminal)
+                except (OSError, ValueError, KeyError, TypeError) as error:
+                    entry.update(status="failed", error=str(error))
+                finally:
+                    active = None
+                    save(path, state)
+                if entry["status"] != "failed" or attempt == retries:
+                    break
+                evidence = suspension_evidence(sampler.pids, started_ms, int(time.time() * 1000))
+                if not evidence:
+                    break
+                folder = archive_attempt(GENERATED, tag, attempt + 1)
+                entry.setdefault("attempts", []).append({"folder": folder.name, "suspensions": evidence})
+                entry.update(status="running")
                 save(path, state)
     finally:
         for sig, old in old_handlers.items(): signal.signal(sig, old)

@@ -53,7 +53,7 @@ if public_mode:
     declaration=json.loads(launcher.read_bytes())
     extra=[ticket/"current-catalogue-fixture-door.ts",launcher,checkout/declaration["implementation"]["entries"]["build"]["script"]]
     if mode=="fresh-owner":
-        extra.extend((ticket/"authored-owner-fixture-door.ts",library/"🏗️build/⌨️command/🧰️utility/🟦️.ts"))
+        extra.extend((ticket/"authored-owner-fixture-door.ts",ticket/"retire-authored-fixture-hosts.mjs",library/"🏗️build/⌨️command/🧰️utility/🟦️.ts"))
         watcher_pin=library/"🏗️build/🏡️resident/🔭️watch/🦀️rust/🔣️.json"
         extra.append(watcher_pin)
         extra.extend(watcher_pin.parent/row["source"] for row in json.loads(watcher_pin.read_bytes())["sources"])
@@ -63,6 +63,8 @@ if public_mode:
             extra.extend((scope/"package.json",scope/"bun.lock"))
             extra.extend(scope/name for name in manifest.get("patchedDependencies",{}).values())
             extra.extend(scope/name/"package.json" for name in manifest["workspaces"])
+        nx_arguments=library/"⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧬️schema"
+        extra.extend(nx_arguments/name for name in ("🔣️executor.json","📥️native-caller.json","📥️source.json"))
         precision_input=library/"🏗️build/📥️inputs/🎯️precision/🔣️.json"
         extra.append(precision_input)
         command=graph.parent/"⌨️command"
@@ -79,6 +81,8 @@ if public_mode:
         extra.append(ticket/"public-current-project.json")
     if os.environ.get("SEMIO_PROOF_NATIVE_GRAPH_STREAM_CANCEL")=="1":
         extra.append(ticket/"verify-public-current-graph-pipe.py")
+    if os.environ.get("SEMIO_PROOF_NATIVE_CURRENT_STDERR")=="1":
+        extra.extend((ticket/"verify-public-catalogue-stderr.py",ticket/"public-catalogue-stderr.json"))
     extra.append(launcher.parent.parent/"📦️workspaces/🧬️schema/🔣️.json")
     extra += [library/name for name in (
         "🧪️testing/🧫️private-repository/🟦️.ts","🏗️build/⌨️command/🔎️graph-query/🟦️.ts",
@@ -105,6 +109,8 @@ if public_mode:
     extra += [checkout/row["path"] for row in json.loads((ticket/"native-capture-observed.json").read_bytes())["raw"]]
     extra += [checkout/path for path in json.loads((generated/"physical-graph-conformance-roster.json").read_bytes())]
     extra += [checkout/name for name in ("📋️build-owners.json","bun.lock","Cargo.toml","rust-toolchain.toml","nx.json",".storybook/📖️stories/🧭️coordination/🟦️.ts")]
+if mode == "operation-requirements":
+    entries=[graph.parent/"⚙️operations/🧪️tests/📦️requirements.test.ts"]
 if mode == "limits-inventory":
     entries = [graph.parent / "🚧️limits/📁️inventory/🧪️tests/🟦️.ts"]
     extra.append(entries[0].parent/"🐍️.py")
@@ -148,7 +154,7 @@ if mode == "current-laws":
 if mode == "stage-run":
     stage_tests=graph.parent/"🚉️land/🎭️stage-run/🧪️tests"
     entries=[stage_tests/"🟦️.ts"]
-    extra.append(stage_tests/"🐍️overlay-path.py")
+    extra.extend(stage_tests/name for name in ("🐍️overlay-path.py","overlay-writer.json","overlay-writer.py","test-verdicts.json","incomplete-diagnostics.json"))
 if mode == "cargo-capacity":
     process=checkout/"🧰️framework/🔨️modules/🏃️process/🏗️build"
     entries=[process/"🌡️host-capacity/🧪️tests/🦀️cargo-grant/🟦️.ts",process/"🎟️capacity/🧮️units/🧪️tests/🟦️.ts"]
@@ -157,6 +163,7 @@ if mode == "cargo-capacity":
     extra.extend(shims/name for name in ("cargo","cargo.cmd"))
 if mode == "typecheck":
     entries += [
+        graph.parent / "🚉️land/🎭️stage-run/🧪️tests/🟦️.ts",
         graph / "🕰️generations/📖️documents/🧪️tests/project-scope.test.ts",
         graph / "🔎️queries/🟦️.ts",
         graph.parent / "⌨️command/🔎️graph-query/🟦️.ts",
@@ -166,6 +173,24 @@ if mode == "typecheck":
         graph / "📥️inference/♻️revision/📋️roster/📌️capture/🟦️.ts",
         graph.parent / "📥️source/🔏️closure/🚪️command/🟦️.ts",
     ]
+if mode == "typecheck" and os.environ.get("SEMIO_PROOF_CONTROL_PLANE_TYPES") == "1":
+    entries = [graph.parent / name for name in (
+        "🚉️land/🎭️stage-run/🧪️tests/🟦️.ts",
+        "🚉️land/🎭️stage-run/🔁️change-sync/🧪️tests/🟦️.ts",
+        "🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🟦️.ts",
+        "🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/offer-budget.test.ts",
+        "🧮️task-model/🗓️dry-run/🧪️tests/🟦️.ts",
+        "⌨️command/🧭️selection/🧪️tests/🟦️.ts",
+        "🕸️graph/🦀️rust/📥️intent/🧪️tests/🟦️.ts",
+    )]
+if mode == "typecheck" and os.environ.get("SEMIO_PROOF_CARGO_INSPECTION_TYPES") == "1":
+    library = graph.parent.parent
+    entries = [
+        library / "🏃️process/🦀️cargo/🚪️launcher/🟦️.ts",
+        library / "🏃️process/🦀️cargo/🚪️launcher/📥️request/🔍️inspection/🧪️tests/🟦️.ts",
+        graph.parent / "🌡️host-capacity/🟦️.ts",
+        graph.parent / "🌡️host-capacity/🧪️tests/🟦️.ts",
+    ]
 with ExitStack() as cleanup:
     root=Path(cleanup.enter_context(tempfile.TemporaryDirectory(prefix="graph-suites-",dir=volume)))
     module_root=root/"node_modules"
@@ -174,13 +199,13 @@ with ExitStack() as cleanup:
         if package.name!="node_modules":
             (module_root/package.name).symlink_to(package,target_is_directory=package.is_dir())
     if os.environ.get("SEMIO_PROOF_SEMIO_RESET")=="1" or os.environ.get("SEMIO_PROOF_DASHBOARD_FLEET_REFUSAL")=="1":
-        registered=checkout/".cache/b/d/m/j/29547fe64d5f0d189053/node_modules"
+        registered=(checkout/"node_modules").resolve(strict=True)
         lock=json.loads((checkout/"bun.lock").read_bytes())["packages"]
         for name in ("playwright", "playwright-core"):
             package=(registered/name).resolve(strict=True)
             manifest=json.loads((package/"package.json").read_bytes())
             if manifest["name"]!=name or name+"@"+manifest["version"]!=lock[name][0]:
-                raise ValueError("Registered reset dependency differs from lock: "+name)
+                raise ValueError("Registered public fixture dependency differs from lock: "+name)
             target=module_root/name
             if not target.exists(): target.symlink_to(package,target_is_directory=True)
     (module_root/"@semio-tech").mkdir()
@@ -299,10 +324,17 @@ with ExitStack() as cleanup:
     if not re.fullmatch(r"[a-z0-9-]+",label):
         raise ValueError("Bounded Graph proof report name required")
     report=generated/f"physical-graph-{label}.log"
+    if mode=="fresh-owner":
+        def retire_fixture_host():
+            after=report.with_name(report.stem+"-retirement.log")
+            script=root/(ticket/"retire-authored-fixture-hosts.mjs").relative_to(checkout)
+            with after.open("w") as notes:
+                subprocess.run([bun,script,root,private],cwd=root,env=environment,stdout=notes,stderr=subprocess.STDOUT,timeout=12,check=True)
+        cleanup.callback(retire_fixture_host)
     print(f"{mode}: staged {len(files)} authored files under {root}",flush=True)
     (generated / f"physical-graph-{label}-inputs.json").write_text(json.dumps(files, ensure_ascii=False))
     with report.open("wb") as output:
         result = subprocess.run(command,cwd=root,env=environment,stdout=output,stderr=subprocess.STDOUT,
-                                timeout=210 if environment.get("SEMIO_PROOF_NATIVE_EARLY_CATALOGUE")=="1" else 190 if mode=="fresh-owner" else 150 if public_mode else 60,check=False)
+                                timeout=260 if environment.get("SEMIO_PROOF_DASHBOARD_FLEET_REFUSAL")=="1" else 210 if environment.get("SEMIO_PROOF_NATIVE_EARLY_CATALOGUE")=="1" else 190 if mode=="fresh-owner" else 150 if public_mode else 60,check=False)
     print(len(files),result.returncode,report.read_text(errors="replace")[-1700:])
     sys.exit(result.returncode)

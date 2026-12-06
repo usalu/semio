@@ -26,6 +26,8 @@ def main():
     parser.add_argument("candidate", type=Path)
     parser.add_argument("snapshot", type=Path)
     parser.add_argument("--origin", type=Path, help="Checkout that issued the selected release")
+    for option in ("physical-fixtures", "bun", "node", "python"):
+        parser.add_argument("--" + option, type=Path)
     args = parser.parse_args()
     ticket = Path(__file__).resolve().parent
     root = args.origin.resolve() if args.origin else next(p for p in ticket.parents if (p / "Cargo.toml").is_file())
@@ -37,7 +39,12 @@ def main():
     if subject["sourceDigest"] != snapshot["digest"]:
         raise ValueError("Published candidate and selected source snapshot differ")
     planner = run(ticket, "verify-frozen-control-plane.py", binary, args.snapshot, root) / "result.json"
-    interfaces = run(ticket, "verify-control-interfaces.py", args.repo, binary, root, args.snapshot) / "result.json"
+    interface_options = []
+    for option in ("physical-fixtures", "bun", "node", "python"):
+        value = getattr(args, option.replace("-", "_"))
+        if value is not None:
+            interface_options.extend(("--" + option, value.resolve(strict=True)))
+    interfaces = run(ticket, "verify-control-interfaces.py", args.repo, binary, root, args.snapshot, *interface_options) / "result.json"
     for report in (planner, interfaces):
         result = json.loads(report.read_bytes())
         if result["subject"] != subject or result["finalSubject"] != subject:

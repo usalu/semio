@@ -1,4 +1,4 @@
-import {lstatSync,realpathSync} from "node:fs";
+import {lstatSync,readdirSync,realpathSync,statSync} from "node:fs";
 import {basename,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {MACHINE_STATE_PROTOCOL_V1,machineStateDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
@@ -11,11 +11,12 @@ type EnvironmentV1=Readonly<Record<string,string|undefined>>;
 const names=policy.environment,DIGEST=/^sha256:[0-9a-f]{64}$/u,physical=(path:string):string=>{try{return realpathSync(path);}catch{return resolve(path);}};
 
 /** 📌️ Uses the original workspace for graph authority and an independently named held cut for project source.
+ * A root-mode command runs inside its lane, so the lane is the held cut whether or not the capture was consistent (an inconsistent capture only means the files may mix two moments of the live tree, never that the lane moves): its read is bound and immutable, and no live observation can ever mark it changed. Only a digest-mode receipt (the command runs on the live tree) needs a consistent cut to bind.
  * @see ../🟦️.ts `snapshotRunV1` */
 export async function snapshotPlanRootsV1(environment:EnvironmentV1,root:string):Promise<Readonly<{root:string;snapshot?:SnapshotReadV1}>>{
  if(environment[names.receipt]===undefined)return {root};
  const receipt=(await import("../🟦️.ts")).snapshotReceiptOfV1(environment as NodeJS.ProcessEnv);
- if(!receipt?.consistent||receipt.digest!==environment[names.marker]||!DIGEST.test(receipt.digest))return {root};
+ if(!receipt||receipt.mode=="digest"&&!receipt.consistent||receipt.digest!==environment[names.marker]||!DIGEST.test(receipt.digest))return {root};
  const live=physical(receipt.liveRoot),source=physical(receipt.snapshotRoot),requested=physical(root);
  if(requested!==source&&(receipt.mode!=="digest"||requested!==live))return {root};
  return {root:live,snapshot:Object.freeze({digest:receipt.digest,root:receipt.snapshotRoot})};
@@ -41,12 +42,17 @@ export function snapshotWorkerV1<R extends Readonly<{root:string;snapshot?:Snaps
  return {data:{...rest,sourceRoot:snapshot.root,snapshot:snapshot.digest},environment:{...next,[MACHINE_STATE_PROTOCOL_V1.environment]:state}};
 }
 
-/** 🔗️ Binds the workspace packages of the snapshot's dependency folder to the snapshot itself, as the capture does when it cuts the snapshot: a package that resolves through `node_modules` then names a file of the cut and never one of another checkout, so the project source of a read is closed under its own folder. A link that already names the snapshot stays untouched.
+/** 🔗️ Binds the workspace packages of the snapshot's dependency folders to the snapshot itself, as the capture does when it cuts the snapshot: a package that resolves through `node_modules` then names a file of the cut and never one of another checkout, so the project source of a read is closed under its own folder. A link that already names the snapshot stays untouched, and so does a `node_modules` link a dependency install of the snapshot bound to a generation of its own (it names another generation than the live checkout): the run binds once and keeps that generation, so every graph read and restart meets the generation its receipt was sealed for.
  * @see ../../🚉️land/🪟️overlay/🟦️.ts `landBindDependenciesV1` */
 export async function snapshotBindDependenciesV1(liveRoot:string,sourceRoot:string):Promise<void>{
- const {landBindDependenciesV1,landBindNestedDependenciesV1}=await import("../../🚉️land/🪟️overlay/🟦️.ts");
- if(lstatSync(join(liveRoot,"node_modules"),{throwIfNoEntry:false})===undefined)return;
- landBindDependenciesV1(liveRoot,sourceRoot);landBindNestedDependenciesV1(liveRoot,sourceRoot);
+ const {landBindDependenciesV1}=await import("../../🚉️land/🪟️overlay/🟦️.ts");
+ const holds=(folder:string):boolean=>{
+  const own=lstatSync(join(sourceRoot,folder,"node_modules"),{throwIfNoEntry:false});
+  if(!own?.isSymbolicLink())return false;
+  try{return realpathSync(join(sourceRoot,folder,"node_modules"))!==realpathSync(join(liveRoot,folder,"node_modules"));}catch{return false;}
+ };
+ const folders=["",...readdirSync(sourceRoot,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&entry.name!=="node_modules"&&statSync(join(liveRoot,entry.name,"node_modules"),{throwIfNoEntry:false})?.isDirectory()).map(entry=>entry.name)];
+ for(const folder of folders)if(lstatSync(join(liveRoot,folder,"node_modules"),{throwIfNoEntry:false})!==undefined&&!holds(folder))landBindDependenciesV1(liveRoot,sourceRoot,undefined,folder);
 }
 
 /** 🔑️ The part of a job key that names the snapshot: the digest, or null for a read of the live tree. Two reads share work only when their snapshots are the same. */

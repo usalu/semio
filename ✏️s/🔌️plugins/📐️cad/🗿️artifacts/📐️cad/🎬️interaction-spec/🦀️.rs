@@ -506,6 +506,8 @@ pub enum DisplayItemSpec {
         #[value(rename = "cornerB")]
         corner_b: Expr,
         height: Expr,
+        #[value(default)]
+        yaw: Option<Expr>,
     },
     #[value(rename = "entity-highlight")]
     EntityHighlight {

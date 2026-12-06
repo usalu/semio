@@ -70,11 +70,11 @@ test("private development Hub verifies its snapshot source under the published r
  expect(owner).toContain("snapshotSources:true");
  const source=readFileSync(join(process.cwd(),"🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts"),"utf8");
  const build=source.slice(source.indexOf("export async function withBuiltLocalHubHostV1"),source.indexOf("export function withCapturedLocalHubHostV1"));
- expect(build).toContain("captureCheckoutSnapshotV1(");
+ expect(build).toContain("withCheckoutSnapshotV1(");
  expect(build).toContain("producer:\"artifact\",invocation,control:attemptControl");
  expect(build).toContain("liveSourceOrigin:{workspace,control:attemptControl}");
  expect(build).toContain("view.owner!==owner");
- expect(build).toContain("withContainedIssuedResourceControlV1(phaseControl,control=>build(snapshot.root,control))");
+ expect(build).toContain("withContainedIssuedResourceControlV1(control,attemptControl=>build(snapshot.root,attemptControl))");
  const producer=build.indexOf("await buildAdmittedCargoArtifactsV1(sourceManifest");
  const reader=build.indexOf("withRepositoryPublishedCargoExecutableV1(snapshotOnly?sourceManifest:manifest");
  expect(build).toContain("invocation,readPhase,async(artifact,control)=>");
@@ -87,7 +87,7 @@ test("private development Hub verifies its snapshot source under the published r
  expect(recheck).toBeGreaterThan(reader);
  expect(recheck).toBeLessThan(build.indexOf("withLocalHubHostStorageV1("));
  expect(build).toContain("await holdCheckoutSnapshotV1(workspace,id)");
- expect(build).toContain("await requireCheckoutSnapshotRootV1(source,workspace);await holdCheckoutSnapshotV1(workspace,id);await requireCheckoutSnapshotRootV1(source,workspace);return build(source)");
+ expect(build).toContain("await requireCheckoutSnapshotRootV1(source,workspace);await holdCheckoutSnapshotV1(workspace,id);const receipt=await requireCheckoutSnapshotRootV1(source,workspace);retainedSource=captureLocalHubRetainedSourceV1({root:source,digest:receipt.digest});return build(source)");
  expect(build).toContain("return build(source)");
 });
 

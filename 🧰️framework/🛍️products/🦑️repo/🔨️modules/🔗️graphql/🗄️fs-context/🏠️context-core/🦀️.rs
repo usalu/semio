@@ -105,7 +105,22 @@ impl FsRepoContext {
     }
 
     pub(super) fn read(&self, path: &str) -> Option<String> {
-        std::fs::read_to_string(self.root.join(path)).ok()
+        use std::io::Read;
+        let path = self.root.join(path);
+        if self.cancelled.is_none() { return std::fs::read_to_string(path).ok(); }
+        if !self.may_read() { return None; }
+        let mut file = std::fs::File::open(path).ok()?;
+        let mut result = Vec::new();
+        let mut buffer = [0; 64 * 1024];
+        while self.may_read() {
+            match file.read(&mut buffer) {
+                Ok(0) => return String::from_utf8(result).ok(),
+                Ok(size) => result.extend_from_slice(&buffer[..size]),
+                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => return None,
+            }
+        }
+        None
     }
 
     pub(super) fn ticket(&self, year: i64, month: i64, day: i64, slug: &str) -> Result<Ticket, ContextError> {

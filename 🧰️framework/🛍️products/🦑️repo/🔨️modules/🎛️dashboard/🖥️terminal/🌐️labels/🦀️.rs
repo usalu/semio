@@ -70,6 +70,7 @@ dashboard_labels! {
     agent_job_cancelled: "cancelled by owner", "vom Eigentümer abgebrochen";
     agent_job_owner_controls: "The agent client owns this task's controls.", "Der Agent-Client steuert diese Aufgabe.";
     action_test_on_worker: "test on worker", "Auf Worker testen";
+    fleet_test_waiting: "Waiting for command discovery; cancel discovery to cancel this request.", "Warte auf die Befehlssuche; Suche abbrechen, um diese Anfrage abzubrechen.";
     fleet_test_unavailable: "The workspace does not currently have a worker test command.", "Für den Arbeitsbereich ist derzeit kein Worker-Testbefehl verfügbar.";
     action_filter_rows: "filter list", "Liste filtern";
     filter_tasks: "Filter task, status, worker=…", "Aufgabe, Status, worker=… filtern";
@@ -228,6 +229,7 @@ dashboard_labels! {
     status_interrupted: "interrupted", "unterbrochen";
     status_timed_out: "time limit exceeded", "Zeitlimit überschritten";
     exit_code: "exit {code}", "Code {code}";
+    task_elapsed: "process {seconds}s", "Prozess {seconds}s";
     setting_language: "Language", "Sprache";
     setting_appearance: "Appearance", "Darstellung";
     setting_terminology: "Terminology", "Begriffe";

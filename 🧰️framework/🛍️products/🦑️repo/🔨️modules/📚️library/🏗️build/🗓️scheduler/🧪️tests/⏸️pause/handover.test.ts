@@ -46,7 +46,7 @@ test("lost runner keeps its pause rejection after journal compaction",async()=>{
 
 
 test.skipIf(process.platform==="win32")("completion published between receipt and state reads keeps the runner",()=>{
- const base=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");
+ const base=tmpdir();
  const root=mkdtempSync(join(base,"pause-race-")),subject={pid:201,start:"subject"},warden={pid:202,start:"warden"};
  const {lastSeen:last,at,suspendedAtMs,resumedAtMs,timeout}=fixture.race;
  const publish=(end?:number)=>publishWardenPauseV1(root,{version:1,subject,warden,suspendedAtMs,...end===undefined?{}:{resumedAtMs:end}},(file,text)=>writeFileSync(file,text,{mode:0o600}));
@@ -68,7 +68,7 @@ test.skipIf(process.platform==="win32")("completion published between receipt an
 
 
 test.skipIf(process.platform==="win32")("completion publication retries are bounded and report failure",()=>{
- const base=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");
+ const base=tmpdir();
  const root=mkdtempSync(join(base,"pause-write-")),subject={pid:201,start:"subject"},warden={pid:202,start:"warden"},receipt={version:1 as const,subject,warden,suspendedAtMs:1000,resumedAtMs:2000};
  try{
   let attempts=0;
@@ -82,7 +82,7 @@ test.skipIf(process.platform==="win32")("completion publication retries are boun
 
 
 test.skipIf(process.platform==="win32")("release follows proof attempts and excludes reused processes",()=>{
- const base=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");
+ const base=tmpdir();
  const root=mkdtempSync(join(base,"pause-release-")),subject={pid:201,start:"subject"},warden={pid:202,start:"warden"},events:string[]=[];
  const entry={id:"subject",pid:201,start:"subject",kind:"test",sinceMs:1000,members:[subject,{pid:203,start:"old"}]};
  try{
@@ -98,7 +98,7 @@ test.skipIf(process.platform==="win32")("release follows proof attempts and excl
 
 
 test.skipIf(process.platform==="win32")("completed successor receipt survives authority handover during inspection",()=>{
- const base=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");
+ const base=tmpdir();
  const root=mkdtempSync(join(base,"pause-successor-")),subject={pid:201,start:"subject"},old={pid:202,start:"old"},next={pid:203,start:"next"},at=fixture.at;
  const write=(warden:typeof old,end?:number)=>publishWardenPauseV1(root,{version:1,subject,warden,suspendedAtMs:fixture.suspendedAtMs,...end===undefined?{}:{resumedAtMs:end}},(file,text)=>writeFileSync(file,text,{mode:0o600}));
  try{

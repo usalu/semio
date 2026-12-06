@@ -306,12 +306,6 @@ pub mod mutation_bridge {
 }
 pub use crate::mutation_bridge::*;
 
-#[cfg(test)]
-#[path = "🧪️tests/🔬️kinds-catalog/🦀️.rs"]
-mod kinds_catalog;
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
 
 #[path = "../../🚪️io/📝️text/🧬️mutations/🦀️.rs"]
 pub mod text;

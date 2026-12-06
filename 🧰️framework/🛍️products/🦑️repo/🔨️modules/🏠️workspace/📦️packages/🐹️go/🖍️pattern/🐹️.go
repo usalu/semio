@@ -322,20 +322,47 @@ func traversalRoot(pattern string) string {
 	return root
 }
 
+func physicalScope(root, directory string, admit func(string) bool) (string, bool) {
+	if directory == "" || directory == "." {
+		return "", true
+	}
+	prefix := ""
+	for _, name := range strings.Split(directory, "/") {
+		if name == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, "\\:\x00") {
+			return "", false
+		}
+		if prefix != "" {
+			prefix += "/"
+		}
+		prefix += name
+		info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(prefix)))
+		if err != nil || !info.IsDir() || !admit(prefix) {
+			return "", false
+		}
+	}
+	return prefix, true
+}
+
+func walkIgnore(root string, enabled bool) (*GitIgnore, error) {
+	if !enabled {
+		return nil, nil
+	}
+	lines, err := LoadGitignore(root)
+	if err != nil {
+		return nil, err
+	}
+	return CompileIgnoreLines(lines...), nil
+}
+
 // 🟩️SimpleGlob MUST complete the operation and return consistent results.
 func SimpleGlob(pattern string, cwd string, ignorePatterns []string, respectGitignore bool) ([]string, error) {
 	if cwd == "" {
 		cwd = GetRootDir()
 	}
-	var gitignorePatterns []string
-	if respectGitignore {
-		var err error
-		gitignorePatterns, err = LoadGitignore(cwd)
-		if err != nil {
-			return nil, err
-		}
+	ignore, err := walkIgnore(cwd, respectGitignore)
+	if err != nil {
+		return nil, err
 	}
-	allIgnore := append(ignorePatterns, gitignorePatterns...)
 	var files []string
 	absPattern := filepath.Join(cwd, pattern)
 	matches, err := FilepathGlob(absPattern)
@@ -348,8 +375,8 @@ func SimpleGlob(pattern string, cwd string, ignorePatterns []string, respectGiti
 			continue
 		}
 		relNorm := NormalizePath(rel)
-		ignored := false
-		for _, ig := range allIgnore {
+		ignored := ignore != nil && ignore.MatchesPath(relNorm)
+		for _, ig := range ignorePatterns {
 			if matchesIgnorePattern(relNorm, false, ig) {
 				ignored = true
 				break
@@ -368,19 +395,26 @@ func GlobByExtension(root string, patternBase string, exts []string, ignorePatte
 	if patternBase == "**/*" {
 		base = ""
 	}
-	absBase := filepath.Join(root, base)
+	base, ok := physicalScope(root, base, func(path string) bool {
+		for _, pattern := range ignorePatterns {
+			if matchesIgnorePattern(path, true, pattern) {
+				return false
+			}
+		}
+		return true
+	})
+	if !ok {
+		return nil, nil
+	}
+	absBase := filepath.Join(root, filepath.FromSlash(base))
 	info, err := os.Stat(absBase)
 	if err != nil || !info.IsDir() {
 		return nil, nil
 	}
-	gitignorePatterns := []string{}
-	if respectGitignore {
-		gitignorePatterns, err = LoadGitignore(root)
-		if err != nil {
-			return nil, err
-		}
+	ignore, err := walkIgnore(root, respectGitignore)
+	if err != nil {
+		return nil, err
 	}
-	allIgnore := append(ignorePatterns, gitignorePatterns...)
 	allowed := make(map[string]struct{}, len(exts))
 	for _, ext := range exts {
 		allowed[strings.ToLower(ext)] = struct{}{}
@@ -402,7 +436,7 @@ func GlobByExtension(root string, patternBase string, exts []string, ignorePatte
 		if rel == "" || rel == "." {
 			return nil
 		}
-		for _, ig := range allIgnore {
+		for _, ig := range ignorePatterns {
 			if matchesIgnorePattern(rel, d.IsDir(), ig) {
 				if d.IsDir() {
 					return filepath.SkipDir
@@ -414,7 +448,7 @@ func GlobByExtension(root string, patternBase string, exts []string, ignorePatte
 			return nil
 		}
 		ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(rel)), ".")
-		if _, ok := allowed[ext]; !ok {
+		if _, ok := allowed[ext]; !ok || ignore != nil && ignore.MatchesPath(rel) {
 			return nil
 		}
 		results = append(results, rel)
@@ -433,12 +467,12 @@ func VisitConsideredPaths(root, directory, after string, folders bool, check fun
 		return err
 	}
 	ignore := CompileIgnoreLines(patterns...)
-	patterns = append([]string{"**/node_modules/**", "**/.venv/**"}, patterns...)
+	structural := []string{"**/node_modules/**", "**/.venv/**"}
 	admitted := func(path string, isDirectory bool) bool {
-		if IsRepoExcludedPath(path) || ignore.MatchesPath(path) {
+		if IsRepoExcludedPath(path) || !isDirectory && ignore.MatchesPath(path) {
 			return false
 		}
-		for _, pattern := range patterns {
+		for _, pattern := range structural {
 			if matchesIgnorePattern(path, isDirectory, pattern) {
 				return false
 			}
@@ -451,15 +485,9 @@ func VisitConsideredPaths(root, directory, after string, folders bool, check fun
 		}
 		return parent + "/" + name
 	}
-	prefix := ""
-	for _, name := range strings.Split(directory, "/") {
-		if name == "" {
-			continue
-		}
-		prefix = child(prefix, name)
-		if strings.HasPrefix(name, ".") || !admitted(prefix, true) {
-			return nil
-		}
+	prefix, ok := physicalScope(root, directory, func(path string) bool { return admitted(path, true) })
+	if !ok {
+		return nil
 	}
 	compare := func(left, right string) int {
 		for {
@@ -531,7 +559,7 @@ func VisitConsideredPaths(root, directory, after string, folders bool, check fun
 		}
 		return true, nil
 	}
-	_, err = walk(directory)
+	_, err = walk(prefix)
 	return err
 }
 

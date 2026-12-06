@@ -247,7 +247,7 @@
       "retainedKeepMegabytes": 256,
       "retainedKeepBasisPoints": 12500,
       "elastic": {"warmupMilliseconds": 60000, "convergeMilliseconds": 60000, "minimumObservations": 3, "marginMinimumMegabytes": 256, "riseFactor": 2, "riseWindowMilliseconds": 300000, "curveKeepBasisPoints": 2500, "regrowBasisPoints": 10000, "classKeepBasisPoints": 1500, "planPeakKeepBasisPoints": 8000},
-      "idle": {"afterMilliseconds": 600000, "childlessAfterMilliseconds": 120000, "observedBasisPoints": 1500, "keepMegabytes": 512, "keepBasisPoints": 20000},
+      "idle": {"afterMilliseconds": 600000, "childlessAfterMilliseconds": 120000, "observedBasisPoints": 1500, "releaseBasisPoints": 3000, "keepMegabytes": 512, "keepBasisPoints": 20000},
       "childStartMegabytes": 512, "rampLookaheadMilliseconds": 30000, "compressedReclaimBasisPoints": 5000, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192, "sessionCapBasisPoints": 4000
     },
     "swap": {
@@ -293,7 +293,10 @@
       "deadlineBatchMilliseconds": 300000,
       "deadlockMilliseconds": 120000,
       "unreachableMilliseconds": 180000,
-      "starvedMilliseconds": 1800000
+      "starvedMilliseconds": 1800000,
+      "strayGrantMilliseconds": 3600000,
+      "farHeadBasisPoints": 7500,
+      "farHeadMilliseconds": 300000
     },
     "kinds": {
       "test": {
@@ -416,6 +419,15 @@
         "priority": "batch"
       },
       {
+        "name": "maintenance",
+        "shape": "fixed",
+        "fixedMegabytes": 768,
+        "cpu": 1,
+        "priority": "interactive",
+        "prerequisite": true,
+        "minimumMegabytes": 640
+      },
+      {
         "name": "test-file",
         "shape": "fixed",
         "fixedMegabytes": 768,
@@ -468,6 +480,7 @@
       "rebuildPriorMegabytes": 4096,
       "rebuildShareBasisPoints": 5000,
       "rebuildMinimumMegabytes": 2304,
+      "nestedPlanFloorMegabytes": 2048,
       "maximumPhaseMegabytes": 4096,
       "rebuildQuantileBasisPoints": 5000,
       "maximumRebuildSlots": 4,

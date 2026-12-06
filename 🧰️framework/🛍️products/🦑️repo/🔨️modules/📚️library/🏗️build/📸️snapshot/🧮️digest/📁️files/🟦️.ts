@@ -40,7 +40,8 @@ async function observeFile(path:string,buffer:Buffer,signal:AbortSignal):Promise
 }
 
 type PhaseV1="snapshot:recorded-verdict"|"snapshot:copied-files";
-async function withReader<T>(environment:NodeJS.ProcessEnv,operation:PhaseV1,run:(reader?:NativeSourceFileReaderV1)=>Promise<T>){
+/** 🧭️ Borrows the existing snapshot source observer under the owning command's issued phase. */
+export async function withSnapshotSourceFileReaderV1<T>(environment:NodeJS.ProcessEnv,operation:PhaseV1|"snapshot:held-cargo-source",run:(reader?:NativeSourceFileReaderV1)=>Promise<T>){
  const executable=environment[inventory.definitions.Protocol.const.environment];
  if(environment[worker.environment]!=="1"||!executable||!isAbsolute(executable))return run();
  const {createNativeSourceFileReaderV1}=await import("../../../📥️source/🔬️observation/🟦️.ts");
@@ -48,7 +49,7 @@ async function withReader<T>(environment:NodeJS.ProcessEnv,operation:PhaseV1,run
  return receiveOrOpenScriptProcessInvocationV1(environment,"repository:build",original=>withIssuedResourceControlV1(original,operation,0,phase=>run(createNativeSourceFileReaderV1(executable,original,phase))));
 }
 
-async function readFiles(root:string,paths:Iterable<string>,signal:AbortSignal,phase:PhaseV1,reader:NativeSourceFileReaderV1|undefined,put:(path:string,file:FileObservation|null)=>void){
+async function readFiles(root:string,paths:Iterable<string>,signal:AbortSignal,phase:PhaseV1,reader:NativeSourceFileReaderV1|undefined,put:(path:string,file:FileObservation|null)=>void,progress?:(settled:number)=>void){
  let buffer:Buffer|undefined,qualified=0;
  const batch:string[]=[];
  async function flush(){
@@ -60,6 +61,7 @@ async function readFiles(root:string,paths:Iterable<string>,signal:AbortSignal,p
    if(native!=null)qualified++;
    put(path,native??await observeFile(join(root,path),buffer??=Buffer.allocUnsafe(worker.chunkBytes),signal));
   }
+  signal.throwIfAborted();progress?.(batch.length);
   batch.length=0;
  }
  for(const path of paths){
@@ -74,14 +76,14 @@ async function readFiles(root:string,paths:Iterable<string>,signal:AbortSignal,p
 export async function recordedSnapshotHashesV1(snapshot:string,live:string,paths:readonly string[],signal:AbortSignal,environment:NodeJS.ProcessEnv){
  const result=[new Map<string,string|null>(),new Map<string,string|null>()] as const;
  if(!paths.length)return result;
- await withReader(environment,"snapshot:recorded-verdict",async reader=>{
+ await withSnapshotSourceFileReaderV1(environment,"snapshot:recorded-verdict",async reader=>{
   for(const [index,root] of [snapshot,live].entries())await readFiles(root,paths,signal,"snapshot:recorded-verdict",reader,(path,file)=>result[index]!.set(path,file?snapshotDigestValueV1(file.sha256,file.executable):null));
  });
  return result;
 }
 
 /** 📁️ Hashes copied regular files in bounded batches and records links without dereferencing their targets. */
-export async function snapshotFillHashesV1(directory:string,liveRoot:string,entries:Record<string,[string,string|null]>,paths:Iterable<string>,signal:AbortSignal=new AbortController().signal){
+export async function snapshotFillHashesV1(directory:string,liveRoot:string,entries:Record<string,[string,string|null]>,paths:Iterable<string>,signal:AbortSignal=new AbortController().signal,progress?:(settled:number)=>void){
  signal.throwIfAborted();
  function* regular(){
   for(const path of paths){
@@ -91,12 +93,13 @@ export async function snapshotFillHashesV1(directory:string,liveRoot:string,entr
    const target=snapshotFingerprintLinkV1(row[0]);
    if(!target){yield path;continue;}
    row[1]=snapshotLinkFingerprintV1(liveRoot,target);
+   progress?.(1);
   }
  }
- await withReader(process.env,"snapshot:copied-files",reader=>readFiles(directory,regular(),signal,"snapshot:copied-files",reader,(path,file)=>{
+ await withSnapshotSourceFileReaderV1(process.env,"snapshot:copied-files",reader=>readFiles(directory,regular(),signal,"snapshot:copied-files",reader,(path,file)=>{
   if(file===null)throw Error("Missing copied source / Kopierte Quelldatei fehlt: "+path);
   const row=entries[path]!;
   if(file.executable!==snapshotFingerprintExecutableV1(row[0]))throw Error("Copied source execute permission differs / Kopierte Quellberechtigung weicht ab: "+path);
   row[1]=file.sha256;
- }));
+ },progress));
 }

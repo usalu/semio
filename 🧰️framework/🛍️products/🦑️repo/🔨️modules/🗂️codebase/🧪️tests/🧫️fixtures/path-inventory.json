@@ -9,5 +9,28 @@
     {"directory":"missing","after":"","limit":1,"paths":[]},
     {"directory":"../","after":"","limit":9,"paths":[]},
     {"directory":"node_modules","after":"","limit":9,"paths":[]}
+  ],
+  "folderIndicators": [
+    {"name":"go","file":"go.mod","kind":"required"},
+    {"name":"project","file":"utility.csproj","kind":"required"},
+    {"name":"dot-solution","file":".sln","kind":"required"},
+    {"name":"solution-directory","directory":"nested.sln","kind":"organization"},
+    {"name":"manifest-directory","directory":"Cargo.toml","kind":"required"},
+    {"name":"manifest-case","file":"PACKAGE.JSON","lookup":"package.json"},
+    {"name":"non-solution","file":"utility.SLN","kind":"organization"},
+    {"name":"dangling-solution","link":"utility.sln","kind":"required"},
+    {"name":"linked-directory","link":"utility.csproj","target":"inner","kind":"organization"},
+    {"name":"dangling-manifest","link":"Cargo.toml","kind":"organization"}
+  ],
+  "treeCases": [
+    {"scope":"","folders":["a","a/nested","b"],"files":["a/nested/item.py","a/z.rs","a-file.ts","b/c.cs"]},
+    {"scope":"a","folders":["a","a/nested"],"files":["a/nested/item.py","a/z.rs"]},
+    {"scope":"a/z.rs","folders":[],"files":["a/z.rs"]},
+    {"scope":"a-file.ts","folders":[],"files":["a-file.ts"]},
+    {"scope":"A","folders":[],"files":[]},
+    {"scope":"a/z.rs/child","folders":[],"files":[]},
+    {"scope":"a//nested","folders":[],"files":[]},
+    {"scope":"b/ignored.go","folders":[],"files":[]},
+    {"scope":"loop","folders":[],"files":[]}
   ]
 }

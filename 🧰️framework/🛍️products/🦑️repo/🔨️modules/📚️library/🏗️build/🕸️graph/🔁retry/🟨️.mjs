@@ -16,13 +16,18 @@ export function buildGraphRetryDiagnosticV1(root,reason,{before=null,after=null,
  });
  return {version:1,reason,before,after,facts};
 }
-/** 🧮️ The verdict of a sealed read: the read is a set of per-owner records, each valid for the digest of exactly the rows that were observed for the files of that owner; a read seals when every record was valid at its observation, and `sealedWithLaterChanges` counts the observed rows that changed afterwards (those owners are stale in the NEXT read only). `stale` lists at most `maximumStalePaths` of them, `rows` every observed row, `projects` maps roots to owners.
+/** 🧮️ The verdict of a sealed read (the rows are grouped by owner as numbers and the text of an owner is built, hashed and released one owner at a time, so the peak is the text of the largest owner and never that of every observed row): the read is a set of per-owner records, each valid for the digest of exactly the rows that were observed for the files of that owner; a read seals when every record was valid at its observation, and `sealedWithLaterChanges` counts the observed rows that changed afterwards (those owners are stale in the NEXT read only). `stale` lists at most `maximumStalePaths` of them, `rows` every observed row, `projects` maps roots to owners.
  * @see ./🧬️schema/🔣️.json */
 export function sealVerdictV1({rounds,staleCount,stale,membershipMoved,admissionMoved,projects,rows}){
- const index=createProjectFileIndexV1(projects??{}),ownerOf=path=>index(path)??workspaceOwner,groups=new Map();
- for(const row of rows){const owner=ownerOf(row.path),list=groups.get(owner);if(list)list.push(JSON.stringify([row.kind,row.path,row.fact]));else groups.set(owner,[JSON.stringify([row.kind,row.path,row.fact])]);}
- const owners=Object.fromEntries([...groups].sort(([left],[right])=>left<right?-1:left>right?1:0).map(([owner,list])=>[owner,createHash("sha256").update(list.sort().join("\n")).digest("hex")]));
- const later=[...new Set(stale.slice(0,sealPolicy.maximumStalePaths).map(row=>ownerOf(row.path)))].sort().slice(0,sealPolicy.maximumOwners),clean=staleCount===0&&!membershipMoved&&!admissionMoved;
+ const index=createProjectFileIndexV1(projects??{}),ownerOf=path=>index(path)??workspaceOwner,all=Array.isArray(rows)?rows:[...rows],groups=new Map();
+ for(let at=0;at<all.length;at++){const owner=ownerOf(all[at].path),list=groups.get(owner);if(list)list.push(at);else groups.set(owner,[at]);}
+ const entries=[];
+ for(const owner of [...groups.keys()].sort((left,right)=>left<right?-1:left>right?1:0)){
+  const lines=groups.get(owner).map(at=>JSON.stringify([all[at].kind,all[at].path,all[at].fact]));
+  groups.delete(owner);
+  entries.push([owner,createHash("sha256").update(lines.sort().join("\n")).digest("hex")]);
+ }
+ const owners=Object.fromEntries(entries),later=[...new Set(stale.slice(0,sealPolicy.maximumStalePaths).map(row=>ownerOf(row.path)))].sort().slice(0,sealPolicy.maximumOwners),clean=staleCount===0&&!membershipMoved&&!admissionMoved;
  return {version:1,mode:clean?rounds===0?"quiet":"repaired":"sealed-with-later-changes",rounds,sealedWithLaterChanges:staleCount,laterChangedOwners:later,membershipMoved,admissionMoved,owners};
 }
 /** 📣️ Tells the slice report of the worker what the last sealed read of this process said (mode, rounds, how many observed rows changed later and whose, how many owners carry a digest), so the store of every worker shows whether a read seals and with how many later changes. */

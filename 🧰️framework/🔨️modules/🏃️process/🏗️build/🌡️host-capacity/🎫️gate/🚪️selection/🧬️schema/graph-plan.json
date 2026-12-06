@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/graph-plan-owner/v1",
+  "title": "Resident graph-plan admission and start",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "worker": "--run-capacity-graph-plan-v1",
+        "workerModule": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/👷️worker.ts",
+        "requestMaximumBytes": 16384,
+        "startMaximumBytes": 65536,
+        "startMilliseconds": 30000,
+        "controlQueueFrames": 16,
+        "workerMaximumFrameBytes": 1048576,
+        "controlMaximumFrameBytes": 1024
+      }
+    },
+    "Id": {"type":"string","pattern":"^[A-Za-z0-9_-]{8,32}$"},
+    "Memory": {"type":"integer","minimum":1,"maximum":1048576},
+    "Milliseconds": {"type":"integer","minimum":0,"maximum":9007199254740991},
+    "Ask": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["type","id","megabytes"],
+      "properties":{
+        "type":{"const":"reserve"},
+        "id":{"$ref":"#/definitions/Id"},
+        "megabytes":{"$ref":"#/definitions/Memory"},
+        "minimumMegabytes":{"$ref":"#/definitions/Memory"},
+        "floorMegabytes":{"$ref":"#/definitions/Memory"},
+        "queuedSinceMs":{"$ref":"#/definitions/Milliseconds"},
+        "expectedMilliseconds":{"$ref":"#/definitions/Milliseconds"},
+        "session":{
+          "type":"object",
+          "additionalProperties":false,
+          "required":["address","weight"],
+          "properties":{
+            "address":{"type":"string","pattern":"^[0-9a-f]{12}\\.[a-z][a-z0-9]{0,11}$"},
+            "weight":{"type":"integer","minimum":1,"maximum":16}
+          }
+        }
+      }
+    },
+    "Ready": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["type","id","megabytes"],
+      "properties":{
+        "type":{"const":"booked"},
+        "id":{"$ref":"#/definitions/Id"},
+        "megabytes":{"$ref":"#/definitions/Memory"}
+      }
+    },
+    "Start": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["type","dispatch","spool","environment"],
+      "properties":{
+        "type":{"const":"start"},
+        "dispatch":{"type":"string","minLength":1,"maxLength":65536},
+        "spool":{"type":"string","minLength":1,"maxLength":4096},
+        "environment":{"type":"object","maxProperties":512,"additionalProperties":{"type":"string","maxLength":16384}}
+      }
+    },
+    "Started": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["type","pid"],
+      "properties":{"type":{"const":"started"},"pid":{"type":"integer","minimum":1,"maximum":4294967295}}
+    },
+    "Control": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["type"],
+      "properties":{"type":{"enum":["settle","slice-report"]}}
+    }
+  }
+}

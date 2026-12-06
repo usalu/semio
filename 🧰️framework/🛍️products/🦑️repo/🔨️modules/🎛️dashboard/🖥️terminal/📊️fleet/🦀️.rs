@@ -466,7 +466,7 @@ pub fn detail_lines(snapshot: Option<&Snapshot>, view: &FleetView, text: &Dashbo
         lines.push(Line::plain(format!("{} {names}", fit("", LABEL_CELLS))));
     }
     for group in &detail.groups {
-        let heading = table.iter().find(|(id, _, _)| *id == group.id).and_then(|(_, label, _)| label.get(language)).cloned().unwrap_or_else(|| group.id.clone());
+        let heading = table.iter().find(|entry| entry.id == group.id).and_then(|entry| entry.label.get(language)).cloned().unwrap_or_else(|| group.id.clone());
         lines.push(Line::plain(format!("{} {heading}", glyphs.glyph(Glyph::Expanded))));
         if group.series.is_empty() { lines.push(Line::plain(format!("  {}", text.fleet_detail_empty.as_str()))); continue; }
         for series in &group.series {
@@ -497,6 +497,27 @@ pub fn detail_lines(snapshot: Option<&Snapshot>, view: &FleetView, text: &Dashbo
 
 const NAMED_TEST_TOOL: &str = "fleet-test-worker";
 
+#[derive(Debug, PartialEq, Eq)]
+enum PendingWorkerDecision { Discard, Wait, Open, Unavailable }
+
+fn pending_worker_decision(focused: bool, same: bool, found: bool, discovering: bool) -> PendingWorkerDecision {
+    if !focused || !same { PendingWorkerDecision::Discard } else if found { PendingWorkerDecision::Open } else if discovering { PendingWorkerDecision::Wait } else { PendingWorkerDecision::Unavailable }
+}
+
+#[cfg(test)]
+mod pending_worker_tests {
+    use super::*;
+    #[test]
+    fn discovery_respects_the_original_selection() {
+        for row in include_str!("🧬️pending-worker.tsv").lines().skip(1) {
+            let fields: Vec<_> = row.split(char::from(9)).collect();
+            let actual = pending_worker_decision(fields[0] == "1", fields[1] == "1", fields[2] == "1", fields[3] == "1");
+            assert_eq!(format!("{actual:?}"), fields[4], "{row}");
+        }
+    }
+}
+
+
 pub(super) fn requested_test(session: &SessionInfo) -> Option<(&str, &str)> {
     let (_, tool) = session.command.command_id.strip_prefix("tool:")?.rsplit_once('/')?;
     if tool != NAMED_TEST_TOOL { return None; }
@@ -520,12 +541,37 @@ impl Dashboard {
         let Some(command) = self.registry.as_ref().and_then(|registry| registry.entries().iter().find(|entry| {
             entry.kind == dashboard_registry::Kind::Tool && entry.source == "📋️project.json" && entry.subject == NAMED_TEST_TOOL
         })).map(|entry| entry.id.clone()) else {
-            self.notice = Some(self.text().fleet_test_unavailable.as_str().into());
+            if self.inventory.is_some() {
+                self.pending_worker_test = Some((self.windows[index].id.clone(), origin));
+                self.notice = Some(self.text().fleet_test_waiting.as_str().into());
+            } else {
+                self.notice = Some(self.text().fleet_test_unavailable.as_str().into());
+            }
             return;
         };
+        self.clear_pending_worker_test();
         let launcher = self.create_window(tui, Kind::Launcher, Place::Preference);
         if let Body::Launcher(view) = &mut self.windows[launcher].body { view.open_with(&command, "worker", origin); }
         self.focus_window(tui, launcher);
+    }
+
+    pub(super) fn resume_worker_test(&mut self, tui: &mut Tui) -> bool {
+        let Some((window, origin)) = self.pending_worker_test.clone() else { return false };
+        let index = self.focused_index(tui);
+        let focused = self.windows.get(index).is_some_and(|candidate| candidate.id == window);
+        let same = focused && self.selected_worker(index) == Some(origin.as_str());
+        let found = self.registry.as_ref().is_some_and(|registry| registry.entries().iter().any(|entry| entry.kind == dashboard_registry::Kind::Tool && entry.source == "📋️project.json" && entry.subject == NAMED_TEST_TOOL));
+        match pending_worker_decision(focused, same, found, self.inventory.is_some()) {
+            PendingWorkerDecision::Wait => false,
+            PendingWorkerDecision::Discard => { self.clear_pending_worker_test(); true },
+            PendingWorkerDecision::Open | PendingWorkerDecision::Unavailable => { self.clear_pending_worker_test(); self.test_on_worker(tui, index); true },
+        }
+    }
+
+    pub(super) fn clear_pending_worker_test(&mut self) {
+        if self.pending_worker_test.take().is_some() && self.notice.as_deref() == Some(self.text().fleet_test_waiting.as_str()) {
+            self.notice = None;
+        }
     }
 
     fn fleet_view(&self, index: usize) -> Option<&FleetView> { match &self.windows.get(index)?.body { Body::Fleet(view) => Some(view), _ => None } }

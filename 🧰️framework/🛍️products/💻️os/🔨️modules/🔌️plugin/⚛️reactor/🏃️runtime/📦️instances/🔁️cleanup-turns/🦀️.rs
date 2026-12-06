@@ -9,7 +9,7 @@ use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_ownership::bounded_ownership::PluginLifecycleStep;
 use semio_plugin_plugin_program::PluginProgram;
 use semio_plugin_reactor_lifecycle::life_cleanup_vocabulary::{RUNTIME_CLEANUP_UNMEASURED_US, RUNTIME_MAINTENANCE_ZERO_PROGRESS_LIMIT, RuntimeCleanupFault, RuntimeClosePriorOutcome, RuntimeCloseStatus, RuntimeMaintenanceStatus, runtime_live_prior_outcome_status, runtime_cleanup_fault, runtime_cleanup_fault_with_reading};
-use crate::inst_opening::{RUNTIME_CLOSE_INNER_GRANT_US, RUNTIME_CLOSE_STALL_CREDIT_US, RUNTIME_CLOSE_ZERO_PROGRESS_LIMIT};
+use crate::inst_opening::{runtime_cleanup_step_budget_now_us,RUNTIME_CLOSE_INNER_GRANT_US, RUNTIME_CLOSE_STALL_CREDIT_US, RUNTIME_CLOSE_ZERO_PROGRESS_LIMIT};
 use semio_framework_value::retained_clone::{RetainedCloneProgress, RetainedCloneStep};
 use semio_plugin_reactor_lifecycle::life_app_cell::{RuntimeAppCell, RuntimeInstanceRefusal};
 use semio_plugin_reactor_lifecycle::life_cleanup_pumps::{RuntimeMaintenanceReading, runtime_maintenance_reading, RuntimeCloseCleanupJob, RuntimeCloseCleanupPump, RuntimeLiveCleanupJob, RuntimeLiveCleanupPump, plugin_begin_instance_close, runtime_close_phase, runtime_drain_maintenance_source, runtime_close_owned_app_source};
@@ -100,7 +100,7 @@ fn runtime_live_cleanup_pump_one<PA: PluginApp + 'static>(cell: &std::sync::Arc<
         let step=runtime_drain_maintenance_source(cell,cx)?;
         if !matches!(step,PluginLifecycleStep::Complete(progress) if progress==RetainedCloneProgress::default()){return Ok(RuntimeMaintenanceStatus::Ready)}
     }
-    if cx.deadline_exceeded(){let _=pump.close_step(cx)?;return Ok(RuntimeMaintenanceStatus::Ready)}
+    if cx.deadline_exceeded(){cx.note_silent_gate("pump:deadline",None);let _=pump.close_step(cx)?;return Ok(RuntimeMaintenanceStatus::Ready)}
     let grant=cx.retained_grant();
     if pump.closing {let _=pump.close_step(cx)?;return Ok(RuntimeMaintenanceStatus::Fault(RuntimeCleanupFault::AlreadyClosing));}
     if let Some(rejected)=pump.rejected.as_mut().filter(|pending|!pending.admission_pending()||cx.is_cancelled()){
@@ -138,7 +138,7 @@ fn runtime_live_cleanup_pump_one<PA: PluginApp + 'static>(cell: &std::sync::Arc<
     }
     if pump.session.is_none()&&pump.rejected.is_none(){let grant=cx.retained_grant();if cx.should_yield()||cx.is_cancelled()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(RuntimeMaintenanceStatus::Ready)}cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);pump.rejected=Some(semio_plugin_ownership::reserved_job_session::RefusedWorkerSource::pending(RuntimeLiveCleanupJob { instance_id: cell.id, generation, cell: Some(std::sync::Arc::downgrade(cell)), progress: None, contended: false, publication: semio_plugin_job::reserved_job_outcomes::CleanupPublication::new(), closing: false },(cx.operation(),cx.generation())));}
     if let Some(pending)=pump.rejected.as_mut(){
-        let config=semio_framework_job_worker_authority::BatchDriveConfig{retained:cx.retained_grant(),site:"plugin_runtime_live_cleanup",stage:semio_framework_job::InteractiveStage::InteractiveStep,fuel_per_step:cx.fuel_remaining(),step_budget_us:RUNTIME_CLOSE_INNER_GRANT_US};
+        let config=semio_framework_job_worker_authority::BatchDriveConfig{retained:cx.retained_grant(),site:"plugin_runtime_live_cleanup",stage:semio_framework_job::InteractiveStage::InteractiveStep,fuel_per_step:cx.fuel_remaining(),step_budget_us:runtime_cleanup_step_budget_now_us(cx)};
         pending.admit_pending_batch(config,&mut pump.session,cx)?;
         return Ok(RuntimeMaintenanceStatus::Ready);
     }

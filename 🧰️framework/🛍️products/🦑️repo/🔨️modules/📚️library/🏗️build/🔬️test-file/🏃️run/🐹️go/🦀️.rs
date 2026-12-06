@@ -1,9 +1,10 @@
 //! 🐹️ Authenticates a dispatched Go test package against its physical checkout.
 
-use super::{metadata, runner, DOMAIN, POLICY_SOURCE};
+use super::{direct_plan, metadata, runner, Outcome, DOMAIN, POLICY_SOURCE, SUITE_SCHEMA_PATH};
 use semio_framework_filesystem_workspace::Workspace;
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
-use serde_json::Value;
+use serde_json::{json, Value};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -16,6 +17,51 @@ static SCHEMA_VALUE: LazyLock<Value> =
 /// 🚪️ Names the owned Go test-file process port and its finite request size.
 pub fn port() -> &'static Value {
     &SCHEMA_VALUE["definitions"]["Port"]["const"]
+}
+
+/// 📋️ Names the pure outer Go planner bound to the same executable as the registered runner.
+pub fn plan_port() -> &'static Value {
+    &SCHEMA_VALUE["definitions"]["PlanPort"]["const"]
+}
+
+/// 🧭️ Plans a whole direct Go batch from the physical checkout, leaving other owners to the normal planner.
+pub fn outer_plan(root: &Path, request: &str, cancelled: &dyn Fn() -> bool) -> Option<String> {
+    static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
+        let schema = json!({"definitions":{"PlanRequest":SCHEMA_VALUE["definitions"]["PlanRequest"]},"$ref":"#/definitions/PlanRequest"});
+        OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("Go outer route request")
+    });
+    if request.len() > plan_port()["maximumRequestBytes"].as_u64()? as usize || cancelled()
+        || VALIDATOR.validate_json(request).is_err() { return None; }
+    let request: Value = serde_json::from_str(request).ok()?;
+    let cwd = Path::new(request["cwd"].as_str()?);
+    if !cwd.is_absolute() { return None; }
+    let cwd = cwd.canonicalize().ok()?;
+    if !cwd.starts_with(root) { return None; }
+    let files = request["files"].as_array()?;
+    let mut args = ["test-file", "--dry-run", "--json", "--"].map(str::to_owned).to_vec();
+    for file in files {
+        let file = file.as_str()?;
+        if !file.ends_with("_test.go") { return None; }
+        args.push(file.into());
+    }
+    let Outcome::Output(output) = direct_plan(root, &cwd, &args, request["language"].as_str()?, cancelled)? else { return None; };
+    let plan: Value = serde_json::from_str(&output).ok()?;
+    let rows = plan["files"].as_array()?;
+    if rows.is_empty() { return None; }
+    let workspace = Workspace::new(root).ok()?;
+    let mut used = BTreeSet::from([SUITE_SCHEMA_PATH.to_owned()]);
+    used.extend(["🔣️.json","🧬️schema/🔣️.json","📖️texts/🔣️.json"].map(|file| format!("{DOMAIN}/{file}")));
+    for table in super::POLICY["tables"].as_array()? { used.insert(table["table"].as_str()?.to_owned()); }
+    for row in rows {
+        let file = row["file"].as_str()?;
+        if row["mode"] != "go" || !row["table"].is_null() || !file.ends_with("_test.go")
+            || metadata(&workspace, file, cancelled)??.contains("vitest") { return None; }
+        used.insert(file.into());
+        used.insert(row["selection"]["manifest"].as_str()?.into());
+    }
+    if cancelled() { return None; }
+    let output = json!({"version":1,"plan":plan,"used":used}).to_string();
+    (output.len() <= plan_port()["maximumOutputBytes"].as_u64()? as usize).then_some(output)
 }
 
 /// 🗺️ Carries only registry tool arguments freshly resolved within the supplied checkout.

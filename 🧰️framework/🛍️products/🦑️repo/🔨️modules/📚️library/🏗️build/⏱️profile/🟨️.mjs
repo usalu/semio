@@ -110,16 +110,24 @@ export function repoProfileV1(){
 /** 🧪️ Drops the shared profile so a test can create another one. */
 export function resetRepoProfileV1(){shared=undefined;}
 /** ⏲️ Times one body as a phase of the process wide profile; a disabled profile costs one function call. */
-let lastPhase,lastProgress;
-export function profilePhaseV1(phase,body,detail){lastPhase=phase;lastProgress=undefined;return repoProfileV1().phase(phase,body,detail);}
+let lastPhase,lastProgress,lastWasPhase=false,openPhases=0;
+export function profilePhaseV1(phase,body,detail){
+ lastPhase=phase;lastProgress=undefined;lastWasPhase=true;openPhases++;
+ const close=()=>{openPhases--;if(lastPhase===phase)lastProgress=undefined;};
+ try{
+  const result=repoProfileV1().phase(phase,body,detail);
+  if(result&&typeof result.then==="function")return result.then(value=>{close();return value;},error=>{close();throw error;});
+  close();return result;
+ }catch(error){close();throw error;}
+}
 /** 📍️ Records a zero length marker in the process wide profile. */
-export function profileMarkV1(phase,detail){lastPhase=phase;lastProgress=undefined;repoProfileV1().mark(phase,detail);}
+export function profileMarkV1(phase,detail){lastPhase=phase;lastProgress=undefined;lastWasPhase=false;repoProfileV1().mark(phase,detail);}
 /** 🔁️ Counts one round trip of a kind (`graph-service`, `cache-lookup`) as a zero length `rt.<kind>` row of the process wide profile without touching the current phase name; free while the profile is off. */
 export function profileRoundTripV1(kind){repoProfileV1().mark("rt."+kind);}
 /** 📶️ Says what the phase started last is working on right now (a count, the path or lock it waits on); the next phase or marker clears it, and it is never part of the profile rows. */
 export function profileProgressV1(text){lastProgress=text;}
-/** 🧭️ The name of the phase or marker started last, followed by its progress in parentheses when it reported one, also while the profile is off; the front door names it when it says what it works on. */
-export function profileCurrentPhaseV1(){return lastPhase===undefined||lastProgress===undefined?lastPhase:lastPhase+" ("+lastProgress+")";}
+/** 🧭️ The name of the phase or marker started last, followed by its progress in parentheses when it reported one, or by `(done)` once every phase has ended and none started since (a marker never ends), also while the profile is off; the front door names it when it says what it works on, so a service that moved on to unprofiled work never claims to still be in a finished phase. */
+export function profileCurrentPhaseV1(){return lastPhase===undefined?lastPhase:lastProgress!==undefined?lastPhase+" ("+lastProgress+")":openPhases===0&&lastWasPhase?lastPhase+" (done)":lastPhase;}
 
 /** 🏷️ Names a child process event after its program: the base name, lower case, with every character outside `a-z0-9-` folded to `-`, so `/usr/bin/vm_stat` becomes `spawn.vm-stat` and `C:\\tools\\Python3.11.exe` becomes `spawn.python3-11-exe`. */
 export function repoProfileSpawnLabelV1(command){

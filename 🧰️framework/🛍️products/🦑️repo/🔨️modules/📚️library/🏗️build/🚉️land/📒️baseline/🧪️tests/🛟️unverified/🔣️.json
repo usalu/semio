@@ -1,0 +1,393 @@
+{
+ "classify": [
+  {
+   "name": "a red whose live measurement did not complete is unverified, never caused",
+   "names": [
+    "a"
+   ],
+   "live": {
+    "status": "unverified",
+    "names": []
+   },
+   "verdict": "unverified"
+  },
+  {
+   "name": "a crash without a named test is unverified too",
+   "names": [],
+   "live": {
+    "status": "unverified",
+    "names": []
+   },
+   "verdict": "unverified"
+  },
+  {
+   "name": "no live verdict for a file the live tree lacks stays unknown (caused)",
+   "names": [
+    "a"
+   ],
+   "live": {
+    "status": "unknown",
+    "names": []
+   },
+   "verdict": "unknown"
+  },
+  {
+   "name": "a file that passes on the live tree is caused by the stage",
+   "names": [
+    "a"
+   ],
+   "live": {
+    "status": "passed",
+    "names": []
+   },
+   "verdict": "stage-caused"
+  },
+  {
+   "name": "the same failing tests on the live tree are a live red",
+   "names": [
+    "a"
+   ],
+   "live": {
+    "status": "failed",
+    "names": [
+     "a",
+     "z"
+    ]
+   },
+   "verdict": "live-red"
+  },
+  {
+   "name": "another failing test than the live tree has is caused by the stage",
+   "names": [
+    "a",
+    "b"
+   ],
+   "live": {
+    "status": "failed",
+    "names": [
+     "a"
+    ]
+   },
+   "verdict": "stage-caused"
+  },
+  {
+   "name": "a nameless crash against a live tree that names no test is a live red",
+   "names": [],
+   "live": {
+    "status": "failed",
+    "names": []
+   },
+   "verdict": "live-red"
+  },
+  {
+   "name": "duplicated names count once",
+   "names": [
+    "a",
+    "a"
+   ],
+   "live": {
+    "status": "unverified",
+    "names": []
+   },
+   "verdict": "unverified"
+  }
+ ],
+ "typecheck": [
+  {
+   "name": "every row proven new",
+   "rows": [
+    {
+     "file": "a.ts",
+     "code": "TS1",
+     "anchor": "x"
+    }
+   ],
+   "live": {
+    "a.ts": []
+   },
+   "verdicts": [
+    "new"
+   ],
+   "outcome": "caused"
+  },
+  {
+   "name": "a live red is excused and the gate passes",
+   "rows": [
+    {
+     "file": "a.ts",
+     "code": "TS1",
+     "anchor": "x"
+    }
+   ],
+   "live": {
+    "a.ts": [
+     {
+      "code": "TS1",
+      "anchor": "x"
+     }
+    ]
+   },
+   "verdicts": [
+    "live-red"
+   ],
+   "outcome": "passed"
+  },
+  {
+   "name": "a measurement that did not complete is unverified and the gate is unverified",
+   "rows": [
+    {
+     "file": "a.ts",
+     "code": "TS1",
+     "anchor": "x"
+    }
+   ],
+   "live": {
+    "a.ts": "unverified"
+   },
+   "verdicts": [
+    "unverified"
+   ],
+   "outcome": "unverified"
+  },
+  {
+   "name": "a file the live tree lacks is unknown and caused",
+   "rows": [
+    {
+     "file": "a.ts",
+     "code": "TS1",
+     "anchor": "x"
+    }
+   ],
+   "live": {
+    "a.ts": "none"
+   },
+   "verdicts": [
+    "unknown"
+   ],
+   "outcome": "caused"
+  },
+  {
+   "name": "one proven new error beside an unverified one is caused",
+   "rows": [
+    {
+     "file": "a.ts",
+     "code": "TS1",
+     "anchor": "x"
+    },
+    {
+     "file": "b.ts",
+     "code": "TS2",
+     "anchor": "y"
+    }
+   ],
+   "live": {
+    "a.ts": "unverified",
+    "b.ts": []
+   },
+   "verdicts": [
+    "unverified",
+    "new"
+   ],
+   "outcome": "caused"
+  },
+  {
+   "name": "a live red beside an unverified one leaves the gate unverified",
+   "rows": [
+    {
+     "file": "a.ts",
+     "code": "TS1",
+     "anchor": "x"
+    },
+    {
+     "file": "b.ts",
+     "code": "TS2",
+     "anchor": "y"
+    }
+   ],
+   "live": {
+    "a.ts": [
+     {
+      "code": "TS1",
+      "anchor": "x"
+     }
+    ],
+    "b.ts": "unverified"
+   },
+   "verdicts": [
+    "live-red",
+    "unverified"
+   ],
+   "outcome": "unverified"
+  },
+  {
+   "name": "a second copy of a live diagnostic is new",
+   "rows": [
+    {
+     "file": "a.ts",
+     "code": "TS1",
+     "anchor": "x"
+    },
+    {
+     "file": "a.ts",
+     "code": "TS1",
+     "anchor": "x"
+    }
+   ],
+   "live": {
+    "a.ts": [
+     {
+      "code": "TS1",
+      "anchor": "x"
+     }
+    ]
+   },
+   "verdicts": [
+    "live-red",
+    "new"
+   ],
+   "outcome": "caused"
+  }
+ ],
+ "again": [
+  {
+   "name": "a complete first attempt is never repeated",
+   "answers": [
+    "passed"
+   ],
+   "firstMilliseconds": 600000,
+   "retries": 1,
+   "budgetMilliseconds": 900000,
+   "asked": 1,
+   "final": "passed"
+  },
+  {
+   "name": "a timeout within the budget is measured once more and the second attempt decides",
+   "answers": [
+    "unverified",
+    "passed"
+   ],
+   "firstMilliseconds": 600000,
+   "retries": 1,
+   "budgetMilliseconds": 900000,
+   "asked": 2,
+   "final": "passed"
+  },
+  {
+   "name": "two timeouts stay unverified after exactly one retry",
+   "answers": [
+    "unverified",
+    "unverified",
+    "passed"
+   ],
+   "firstMilliseconds": 600000,
+   "retries": 1,
+   "budgetMilliseconds": 900000,
+   "asked": 2,
+   "final": "unverified"
+  },
+  {
+   "name": "a first attempt that used more than the budget is not repeated",
+   "answers": [
+    "unverified",
+    "passed"
+   ],
+   "firstMilliseconds": 900001,
+   "retries": 1,
+   "budgetMilliseconds": 900000,
+   "asked": 1,
+   "final": "unverified"
+  },
+  {
+   "name": "a first attempt that used exactly the budget is repeated",
+   "answers": [
+    "unverified",
+    "passed"
+   ],
+   "firstMilliseconds": 900000,
+   "retries": 1,
+   "budgetMilliseconds": 900000,
+   "asked": 2,
+   "final": "passed"
+  },
+  {
+   "name": "no retries declared, no retry",
+   "answers": [
+    "unverified",
+    "passed"
+   ],
+   "firstMilliseconds": 1,
+   "retries": 0,
+   "budgetMilliseconds": 900000,
+   "asked": 1,
+   "final": "unverified"
+  }
+ ],
+ "compilerFailure": [
+  {
+   "name": "the compiler refusal whose reason is the host abort is unverified",
+   "failure": {
+    "name": "RepoError",
+    "code": "failed",
+    "key": "typecheck.compiler.failed",
+    "reason": "The operation was aborted"
+   },
+   "cancelled": false,
+   "unverified": true
+  },
+  {
+   "name": "a bare abort error is unverified",
+   "failure": {
+    "name": "AbortError",
+    "code": "",
+    "key": "",
+    "reason": ""
+   },
+   "cancelled": false,
+   "unverified": true
+  },
+  {
+   "name": "an abort the land asked for itself is a cancellation, never unverified",
+   "failure": {
+    "name": "RepoError",
+    "code": "failed",
+    "key": "typecheck.compiler.failed",
+    "reason": "The operation was aborted"
+   },
+   "cancelled": true,
+   "unverified": false
+  },
+  {
+   "name": "a compiler that exited with a status is a failure of the stage's check",
+   "failure": {
+    "name": "RepoError",
+    "code": "failed",
+    "key": "typecheck.compiler.failed",
+    "reason": "exit 2"
+   },
+   "cancelled": false,
+   "unverified": false
+  },
+  {
+   "name": "an abort named by another refusal is not the compiler's",
+   "failure": {
+    "name": "RepoError",
+    "code": "failed",
+    "key": "typecheck.cancelled",
+    "reason": "The operation was aborted"
+   },
+   "cancelled": false,
+   "unverified": false
+  },
+  {
+   "name": "a word that only contains the letters is not an abort",
+   "failure": {
+    "name": "RepoError",
+    "code": "failed",
+    "key": "typecheck.compiler.failed",
+    "reason": "cabbage aborting"
+   },
+   "cancelled": false,
+   "unverified": false
+  }
+ ]
+}

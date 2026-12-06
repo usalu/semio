@@ -1,22 +1,22 @@
+import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {createHash} from "node:crypto";
-import {existsSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {existsSync,lstatSync,mkdirSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {basename,dirname,join,resolve} from "node:path";
 import {landCacheDirectoryV1,landBaseProblemsV1,landChangesetV1,landOverlayBaseV1,landPathV1,readLandPolicyV1,readLandStageV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landBuildOverlayV1,landOverlayMarkerV1,landUpdateTreeV1} from "../🪟️overlay/🟦️.ts";
 import {connectChangeJournalV1} from "../../🏡️resident/📜️journal/🟦️.ts";
-import {STAGE_SYNC_POLICY_V1,stagePlanSyncV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,type StageSyncJournalV1,type StageSyncPlanV1} from "./🔁️change-sync/🟦️.ts";
-import {landAffectedTestsV1,landCheckedScriptsV1,landDeclaredTestsV1,landTypecheckV1,landTestsV1,type LandGatePortsV1,type LandTestOutcomeV1} from "../🔬️gates/🟦️.ts";
+import {STAGE_SYNC_POLICY_V1,readStageSyncManifestV1,stageKeepSyncManifestV1,stagePlanSyncV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,type StageSyncJournalV1,type StageSyncPlanV1} from "./🔁️change-sync/🟦️.ts";
+import {landIncompleteTestLinesV1,landAffectedTestsV1,landCheckedScriptsV1,landDeclaredTestsV1,landTypecheckV1,landTestsV1,type LandGatePortsV1,type LandTestOutcomeV1} from "../🔬️gates/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {refuseStageRunV1,stageRunTextV1,type StageRunTextKeyV1} from "./📖️texts/🟦️.ts";
-import texts from "./📖️texts/🔣️.json" with {type:"json"};
+import {refuseStageRunV1,stageRunReasonV1,stageRunTextV1,type StageRunTextKeyV1} from "./📖️texts/🟦️.ts";
 
 /** 🏷️ The declared protocol of a stage overlay (`./🧬️schema/🔣️.json`). */
 export const STAGE_RUN_PROTOCOL_V1=Object.freeze({...schema.definitions.Protocol.const});
 /** 🔤️ The language of the texts of a run. */
 export type StageRunLanguageV1="en"|"de";
-/** 🎬️ The two commands of `repo stage`. */
-export type StageRunCommandV1="test"|"typecheck";
+/** 🎬️ The four commands of `repo stage`. */
+export type StageRunCommandV1="test"|"typecheck"|"lock"|"cargo";
 /** 🧾️ The verdict of a run: a result of the land check, named by the command that ran. */
 export type StageRunResultV1=Readonly<{version:1;command:StageRunCommandV1;stage:string;overlay:string;status:"passed"|"failed"|"unverified"|"cancelled";seconds:number;lines:readonly string[]}>;
 /** 🔌️ The seams of a run; tests replace them, the defaults are the land gates. */
@@ -38,22 +38,14 @@ export function stageOverlayPathV1(base:string,directory:string,lane:string,rule
  return overlay;
 }
 
-const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}};
-
-/** 🔒️ Takes the overlay of a stage for this process; an overlay held by another live process is refused, one left by a dead process is taken over. */
+/** 🔒️ Holds the stage writer until release or process exit. */
 export function stageOverlayLockV1(overlay:string):()=>void{
- const lock=overlay+".lock";
- mkdirSync(dirname(overlay),{recursive:true});
- for(let attempt=0;attempt<2;attempt++){
-  try{mkdirSync(lock);writeFileSync(join(lock,"pid"),String(process.pid));return ()=>rmSync(lock,{recursive:true,force:true});}
-  catch(error){
-   if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
-   let pid=0;try{pid=Number(readFileSync(join(lock,"pid"),"utf8"));}catch{}
-   if(pid>0&&pid!==process.pid&&alive(pid))throw refuseStageRunV1("refused","overlay.busy",{overlay,pid});
-   rmSync(lock,{recursive:true,force:true});
-  }
- }
- throw refuseStageRunV1("refused","overlay.busy",{overlay,pid:0});
+ const writer=preparePersistentPhysicalLockV1(overlay+STAGE_RUN_PROTOCOL_V1.writerLockSuffix);
+ try{
+  if(!writer.tryLock())throw refuseStageRunV1("refused","overlay.busy",{overlay});
+  writer.verify();
+  return writer.close;
+ }catch(error){writer.close();throw error;}
 }
 
 /** 🪞️ Mirrors the live folder `source` as a real folder `target`, in place and incrementally (see `stageSyncTreeV1`): a member named in `skip` (dependencies, build output, the repository) is linked to the live one, because such a folder is read-only for tests and a copy of it would cost more than it protects. No folder of the mirror is a link to a folder with sources, so a child process that resolves a sibling path stays inside the overlay. */
@@ -109,9 +101,10 @@ export async function withStageOverlayV1<T>(request:StageRunRequestV1,ports:Stag
   throwIfCancelled(request.signal);
   const excluder=journal?.excluder()??(()=>false),staged=changeset.entries.map(entry=>entry.path);
   const walked=[...new Set(staged.filter(path=>STAGE_RUN_PROTOCOL_V1.realFolders.includes(path.split("/")[0]!)).flatMap(path=>{const parts=path.split("/");for(let index=2;index<parts.length;index++){const prefix=parts.slice(0,index).join("/");if(excluder(prefix)&&!names.has(basename(prefix)))return [prefix];}return [];}))];
-  const reason=(code:string,detail?:string):string=>{const key=("sync.reason."+code) as StageRunTextKeyV1;return key in texts.messages?text(key,texts.messages[key].en.includes("{detail}")?{detail:detail??""}:{}):text("sync.reason.other",{code,detail:detail??""});};
+  const reason=(code:string,detail?:string):string=>stageRunReasonV1(request.language,code,detail);
   const begin=now(),plan=await stagePlanSyncV1({manifest,journal,warm,resync:request.resync===true,names:STAGE_RUN_PROTOCOL_V1.mirrorSkip,walked,now,render:reason,...request.signal?{signal:request.signal}:{}});
-  if(plan.mode==="full"){writeStageSyncManifestV1(manifest,undefined);notice(text("progress.sync.full",{reason:plan.reason}));}
+  writeStageSyncManifestV1(manifest,stageKeepSyncManifestV1(readStageSyncManifestV1(manifest),plan,staged));
+  if(plan.mode==="full")notice(text("progress.sync.full",{reason:plan.reason}));
   else notice(text("progress.sync.journal",{rows:plan.rows.length}));
   throwIfCancelled(request.signal);
   const real=stageRealFoldersV1(request.root,overlay,changeset,STAGE_RUN_PROTOCOL_V1,plan,request.signal,notice,request.language);
@@ -154,16 +147,17 @@ export async function stageTestV1(request:StageRunRequestV1,ports:StageRunPortsV
   const lines:string[]=[],run=ports.tests??landTestsV1,state=join(realpathSync(request.root),".cache");
   if(!files.length)return {version:1,command:"test",stage:request.directory,overlay,status:"failed",seconds:seconds(begin,now),lines:[text("none.tests")]} as StageRunResultV1;
   notice(text("progress.tests",{count:files.length}));
-  let red=false,unverified=false,cancelled=false;
+  let failed=false,unverified=false;
   for(const [index,file] of files.entries()){
-   if(request.signal?.aborted){cancelled=true;break;}
+   if(request.signal?.aborted)break;
    notice(text("progress.test",{index:index+1,count:files.length,file}));
-   const outcome:LandTestOutcomeV1=await run({overlay,state,files:[file],...request.signal?{signal:request.signal}:{}});
-   lines.push(...outcome.lines);
-   if(!outcome.passed)red=true;
-   if((outcome.expired?.length??0)>0||outcome.unverified===true)unverified=true;
+   const outcome:LandTestOutcomeV1=await run({overlay,state,language:request.language,notice,files:[file],...request.signal?{signal:request.signal}:{}});
+   lines.push(...landIncompleteTestLinesV1(request.language,outcome.notVerified??[],[],outcome.expired??[],policy.gates.grantWait.deadlineMilliseconds),...outcome.lines);
+   const incomplete=outcome.unverified===true||Boolean(outcome.notVerified?.length)||Boolean(outcome.expired?.length);
+   unverified ||= incomplete;
+   failed ||= Boolean(outcome.failures?.length)||(!outcome.passed&&!incomplete);
   }
-  const status=cancelled?"cancelled":red&&!(unverified&&!lines.length)?(unverified&&!(red&&lines.some(Boolean))?"unverified":"failed"):unverified?"unverified":"passed";
+  const status=request.signal?.aborted?"cancelled":failed?"failed":unverified?"unverified":"passed";
   return {version:1,command:"test",stage:request.directory,overlay,status,seconds:seconds(begin,now),lines} as StageRunResultV1;
  });
 }

@@ -1,0 +1,6 @@
+[
+  {"events":["QUEUED","EXECUTING","EXECUTING","EXECUTING"],"accepted":["g1-m04"]},
+  {"events":["QUEUED","cancel","EXECUTING"],"accepted":[]},
+  {"events":["EXECUTING","cancel","EXECUTING"],"accepted":["g1-m04"]},
+  {"events":["QUEUED","QUEUED"],"accepted":[]}
+]

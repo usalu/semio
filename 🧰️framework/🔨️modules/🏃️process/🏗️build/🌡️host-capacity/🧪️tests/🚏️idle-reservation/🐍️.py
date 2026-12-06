@@ -41,7 +41,7 @@ def run():
     by_id = {row["id"]: row for row in FIX["waiters"]}
     for case in FIX["cases"]:
         room = room_of(case)
-        queue = [by_id[name] for name in case["waiters"]]
+        queue = [dict(by_id[name], waitedSeconds=case.get("waitedSeconds", {}).get(name, by_id[name]["waitedSeconds"])) for name in case["waiters"]]
         queue.sort(key=lambda row: (0 if row["priority"] == "interactive" else 1, -row["waitedSeconds"]))
         head = max(queue, key=lambda row: row["waitedSeconds"] if not row.get("quiet") and row["waitedSeconds"] >= POLICY["wait"]["headOfLineMilliseconds"] / 1000 else -1)
         head = head if head["waitedSeconds"] >= POLICY["wait"]["headOfLineMilliseconds"] / 1000 and not head.get("quiet") else None

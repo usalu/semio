@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/build/scheduler/identity/v1",
+  "title": "Normalized argument vector and directory fingerprint for a scheduler identity",
+  "description": "SHA-256 input is compact UTF-8 JSON. Each Unicode argument is a string. An operating-system argument without a Unicode encoding carries its original Unix bytes or Windows UTF-16 code units. The delimiter and all later arguments remain literal.",
+  "type": "array",
+  "minItems": 2,
+  "maxItems": 2,
+  "items": [
+    {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "required": [
+              "unixBytes"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "unixBytes": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "windowsWide"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "windowsWide": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "string"
+    }
+  ]
+}

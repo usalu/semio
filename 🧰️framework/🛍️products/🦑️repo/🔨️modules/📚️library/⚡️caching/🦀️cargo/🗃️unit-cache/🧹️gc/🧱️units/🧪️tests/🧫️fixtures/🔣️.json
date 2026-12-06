@@ -512,13 +512,17 @@
   ],
   "discovery": {
     "directories": [
+      "u/l/d1/b/aarch64-unknown-linux-musl/debug/build",
+      "u/l/d1/b/x86_64-pc-windows-gnu/debug/build",
+      "u/l/d1/m/prototype/build",
       "u/l/d1/prototype/build",
-      "u/l/d1/wasm32-unknown-unknown/prototype/build",
       "u/l/d1/t/prototype/build",
       "u/l/d1/v/prototype/build",
-      "u/l/d1/m/prototype/build"
+      "u/l/d1/wasm32-unknown-unknown/prototype/build"
     ],
     "expected": [
+      "u/l/d1/b/aarch64-unknown-linux-musl/debug/build",
+      "u/l/d1/b/x86_64-pc-windows-gnu/debug/build",
       "u/l/d1/prototype/build",
       "u/l/d1/t/prototype/build",
       "u/l/d1/wasm32-unknown-unknown/prototype/build"

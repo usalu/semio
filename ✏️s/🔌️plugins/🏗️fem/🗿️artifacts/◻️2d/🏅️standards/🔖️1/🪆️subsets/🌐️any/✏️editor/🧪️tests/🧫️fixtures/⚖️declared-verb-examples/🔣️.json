@@ -19,6 +19,10 @@
     "patchRegion": { "id": "r1", "field": "thickness", "value": "0.25" },
     "patchLoadCase": { "id": "live", "field": "name", "value": "Imposed" },
     "patchCombination": { "id": "uls", "field": "term:live", "value": "1.4" },
-    "focusEntity": { "id": "r1" }
+    "translateSelection": { "ids": ["scope:1:4:node2:n1", "scope:1:4:node2:p8"], "dx": 0.5, "dy": 0.25 },
+    "rotateSelection": { "ids": ["scope:1:4:node2:n1", "scope:1:4:node2:p8"], "angle": 0.5 },
+    "scaleSelection": { "ids": ["scope:1:4:node2:n1", "scope:1:4:node2:p8"], "sx": 1.5, "sy": 1.25 },
+    "addSection": { "name": "RHS 100x50", "area": 0.002, "iy": 0.000003 },
+    "focusEntity": { "id": "scope:1:6:region2:r1" }
   }
 }

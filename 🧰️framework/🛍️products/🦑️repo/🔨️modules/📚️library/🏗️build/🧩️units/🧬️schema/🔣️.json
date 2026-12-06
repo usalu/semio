@@ -13,6 +13,49 @@
     }
   },
   "definitions": {
+    "NxEmission": {
+      "const": {
+        "document": "targets.json",
+        "specRoot": "specs",
+        "outputRoot": ".units",
+        "launcher": ["repo", "units"],
+        "executor": "nx:run-commands",
+        "interface": "iface.json",
+        "implementation": "out.json"
+      }
+    },
+    "NxTargets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "unit", "executor", "command", "cache", "inputs", "outputs", "dependsOn"],
+        "properties": {
+          "name": {"$ref": "#/definitions/NxTargetName"},
+          "unit": {"type": "string", "minLength": 3},
+          "executor": {"const": "nx:run-commands"},
+          "command": {
+            "type": "array", "minItems": 7, "maxItems": 7,
+            "items": [{"const": "repo"}, {"const": "units"}, {"const": "exec"}, {"const": "--spec"}, {"$ref": "#/definitions/Path"}, {"const": "--out-root"}, {"const": ".units"}]
+          },
+          "cache": {"const": true},
+          "inputs": {
+            "type": "array",
+            "items": {"anyOf": [
+              {"$ref": "#/definitions/NxWorkspacePath"},
+              {"type": "object", "additionalProperties": false, "required": ["dependentTasksOutputFiles", "transitive"], "properties": {
+                "dependentTasksOutputFiles": {"enum": ["**/iface.json", "**/out.json"]},
+                "transitive": {"const": false}
+              }}
+            ]}
+          },
+          "outputs": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"$ref": "#/definitions/NxWorkspacePath"}},
+          "dependsOn": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/definitions/NxTargetName"}}
+        }
+      }
+    },
+    "NxTargetName": {"type": "string", "pattern": "^unit-[a-z0-9-]{1,48}-[a-f0-9]{8}$"},
+    "NxWorkspacePath": {"type": "string", "pattern": "^\\{workspaceRoot\\}/.+"},
     "Digest": {
       "description": "Lowercase hex SHA-256.",
       "type": "string",

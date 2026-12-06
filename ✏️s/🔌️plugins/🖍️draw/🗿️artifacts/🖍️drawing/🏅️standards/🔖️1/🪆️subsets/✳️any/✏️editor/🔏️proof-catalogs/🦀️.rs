@@ -16,7 +16,7 @@ impl DrawingGestureProofs {
         artifact_schema: "drawing.document",
         factory: "DrawingGestureOperationJobFactory",
         factory_type: DrawingGestureOperationJobFactory,
-        contract: semio_framework::ToolExecutionContract::resumable(8_192, 32, 1, 16_384, 7_500, 1, 1),
+        contract: super::gesture_jobs::DRAWING_GESTURE_CONTRACT,
         tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasCommitDraft", "canvasEscape"]
     }
 }

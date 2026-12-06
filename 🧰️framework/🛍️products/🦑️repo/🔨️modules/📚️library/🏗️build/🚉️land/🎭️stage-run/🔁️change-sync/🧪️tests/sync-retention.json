@@ -1,0 +1,95 @@
+{
+  "cases": [
+    {
+      "name": "no manifest",
+      "held": null,
+      "mode": "journal",
+      "staged": [
+        "✏️s/b.rs"
+      ],
+      "keep": null
+    },
+    {
+      "name": "full walk",
+      "held": {
+        "version": 1,
+        "epoch": "0123456789abcdef",
+        "seq": 7,
+        "at": 1000,
+        "roots": [
+          "✏️s"
+        ],
+        "staged": [
+          "✏️s/a.rs"
+        ]
+      },
+      "mode": "full",
+      "staged": [
+        "✏️s/b.rs"
+      ],
+      "keep": null
+    },
+    {
+      "name": "journal adds the staged paths once",
+      "held": {
+        "version": 1,
+        "epoch": "0123456789abcdef",
+        "seq": 7,
+        "at": 1000,
+        "roots": [
+          "✏️s"
+        ],
+        "staged": [
+          "✏️s/a.rs"
+        ]
+      },
+      "mode": "journal",
+      "staged": [
+        "✏️s/b.rs",
+        "✏️s/a.rs"
+      ],
+      "keep": {
+        "version": 1,
+        "epoch": "0123456789abcdef",
+        "seq": 7,
+        "at": 1000,
+        "roots": [
+          "✏️s"
+        ],
+        "staged": [
+          "✏️s/a.rs",
+          "✏️s/b.rs"
+        ]
+      }
+    },
+    {
+      "name": "journal without new paths",
+      "held": {
+        "version": 1,
+        "epoch": "0123456789abcdef",
+        "seq": 7,
+        "at": 1000,
+        "roots": [
+          "✏️s"
+        ],
+        "staged": [
+          "✏️s/a.rs"
+        ]
+      },
+      "mode": "journal",
+      "staged": [],
+      "keep": {
+        "version": 1,
+        "epoch": "0123456789abcdef",
+        "seq": 7,
+        "at": 1000,
+        "roots": [
+          "✏️s"
+        ],
+        "staged": [
+          "✏️s/a.rs"
+        ]
+      }
+    }
+  ]
+}

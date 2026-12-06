@@ -69,6 +69,28 @@ impl InteractiveStage {
 }
 //#endregion 🔖️Constants
 
+//#region 🔭️Step budgets
+/// 🔭️ The share of its host turn's remaining wall time a nested cleanup step may use above its floor.
+pub const NESTED_STEP_TURN_SHARE: u64 = 16;
+
+/// 🔭️ The wall budget of one nested step: `floor_us`, or a `NESTED_STEP_TURN_SHARE`th of what its host turn has left when that is more. A frame-sized turn keeps the floor; a seconds-long headless turn lets a slow interpreter reach its first unit of work. Cases: `🔣️.json`.
+pub fn scaled_step_budget_us(floor_us: u64, turn_remaining_us: u64) -> u64 {
+    floor_us.max(turn_remaining_us / NESTED_STEP_TURN_SHARE)
+}
+
+#[cfg(test)]
+mod step_budget_laws {
+    use super::*;
+    #[test]
+    fn the_step_budget_matches_the_language_agnostic_rows() {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("budget rows");
+        for row in rows["rows"].as_array().expect("rows") {
+            assert_eq!(scaled_step_budget_us(row["floorUs"].as_u64().unwrap(), row["turnRemainingUs"].as_u64().unwrap()), row["budgetUs"].as_u64().unwrap(), "{}", row["id"]);
+        }
+    }
+}
+//#endregion 🔖️Step budgets
+
 //#region 🩺️Diagnostics
 /// 🩺️ The ONE switch that arms every per-turn runtime perf trace in the repo — maintenance stage
 /// cost, cooperative-callback overrun, reactor more-work streak, typed-operation publication. Off by

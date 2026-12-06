@@ -69,3 +69,10 @@ The language-neutral package-boundary fixture is independently checked with Ajv 
 ## Editor native dispatch diagnostic
 
 The frozen prototype source at `/Users/ueli/.l/3f08/s/repo-2/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs` lacked `pub use semio_framework` in `plugin_app_close_prelude`; live now includes it. The editor already imports that prelude by glob, so the live upstream source supplies the macro binding without a package or lock change. A provisional redundant explicit import was removed. Actual recompilation remains pending.
+
+
+## Binary Editor WASI Prototype Follow-up
+
+The active GIS2D cut ba6c481cd544 reports binary-editor wasm32-wasip2 prototype+lto-off+cgu-16 library peak 1662 MB, above the 1536 MB 16g library budget; the driver continues beyond that warning. The earlier standalone-gis2d-20261205T050043826Z.log reports the exact same unit, target and profile at 1643 MB, followed by progress from 719 to 720 and then 726 units. The cuts differ; these are two reported peaks, not controlled repeat measurements, and neither warning establishes a failed compile. Native opt-3 Hub artifact receipts for this crate are separate target/profile evidence and do not quantify WASI peak.
+
+The editor is already an independent Rust owner. Its root owns BinaryEditorApps dispatch and mounts editor, edit mode and main window while importing mutation and snapshot owners. The earlier proposal to move the editor out of mutations has therefore already been applied; repeating that carve is not an actionable fix. A measured next step is to retain this run’s completed unit observation and compare the same exact source cut/profile/host class against a properly admitted cold rebuild when otherwise warranted, including phase/codegen peak attribution before selecting a further natural editor/window split. Preserve editor dispatch, retained commands and codec behavior under existing tests; do not treat a 126 MB over-budget warning as a demonstrated crash or claim an unmeasured split will reduce RSS. No build was started by this audit.

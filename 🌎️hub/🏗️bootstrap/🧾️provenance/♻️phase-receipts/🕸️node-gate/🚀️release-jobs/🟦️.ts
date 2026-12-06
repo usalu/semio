@@ -65,15 +65,15 @@ export function releaseNodeSpecsV1(jobs: readonly ReleaseJobV1[], outputs: Reado
 
 export type ReleaseJobPhasesOptionsV1 = Readonly<{
   jobs: readonly ReleaseJobV1[]; store: PhaseStoreV1; generationId: string; toolchain: string; lockfileSha256: string;
-  sourceDigest: (roots: readonly string[]) => string | Promise<string>; outputs?: Readonly<Record<string, readonly string[]>>; control?: Readonly<{ cancelled(): boolean }>;
+  sourceDigest: (roots: readonly string[]) => string | Promise<string>; outputRoot: string; outputs?: Readonly<Record<string, readonly string[]>>; control?: Readonly<{ cancelled(): boolean }>;
 }>;
 
 /** 🔗️ Runs `body` with the `jobPhases` hook of the driver (undefined when no job declares outputs), under the store lease of the generation. */
 export function withReleaseJobPhasesV1<T>(options: ReleaseJobPhasesOptionsV1, body: (jobPhases: ReleaseJobPhasesV1 | undefined) => Promise<T>): Promise<T> {
   const outputs = options.outputs ?? RELEASE_JOB_OUTPUTS_V1, specs = releaseNodeSpecsV1(options.jobs, outputs);
   if (!specs.length) return body(undefined);
-  const byId = new Map(specs.map(spec => [spec.id, spec] as const)), roots = new Map(options.jobs.map(job => [job.id, job.cwd] as const));
-  const measure = (id: string) => measureOutputMembersV1(resolve(roots.get(id)!), outputs[id]!, async path => sha256HexV1(await readFile(path)));
+  const byId = new Map(specs.map(spec => [spec.id, spec] as const)), outputRoot = resolve(options.outputRoot);
+  const measure = (id: string) => measureOutputMembersV1(outputRoot, outputs[id]!, async path => sha256HexV1(await readFile(path)));
   return Promise.all(specs.map(async spec => [spec.id, sha256HexV1(String(await options.sourceDigest(spec.roots)))] as const)).then(rows => {
     const inputs = new Map(rows), targets = new Map(options.jobs.map(job => [job.id, job.target] as const));
     const nodes: PhaseNodeV1[] = phaseNodesFromJobsV1(specs.map(spec => ({ id: spec.id, after: spec.after.map(id => `job:${id}`) })), id => ({ inputHashes: [inputs.get(id)!], recipe: byId.get(id)!.recipe, lockfileSha256: options.lockfileSha256, toolchain: options.toolchain, target: targets.get(id)!, features: [] }));

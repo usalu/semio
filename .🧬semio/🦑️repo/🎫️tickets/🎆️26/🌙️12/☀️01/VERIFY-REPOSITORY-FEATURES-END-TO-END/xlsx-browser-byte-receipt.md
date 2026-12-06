@@ -1,0 +1,15 @@
+# XLSX Browser Byte Receipt Gate
+
+The replay now requires the separately published Office browser receipt, checks its closed identity against the component receipt and component owner, and compares the complete physical module roster, lengths and SHA-256 values with the receipt. The receipt digest and identity are pinned during replay and the module is fully rechecked after replay. The existing streamed Office core check remains. Each browser journey also checks the actual successful Playwright response bytes for the bridge and transpiled JavaScript against their receipt digests.
+
+The focused Python regression constructs a bounded synthetic module and confirms that altering the JavaScript bridge is rejected while the core is unchanged. It also checks missing receipt, extra files and mismatched provenance identity. The independent framework browser-receipt test passed, including Ajv and SQLite roster checks and altered-bridge rejection. The historical Office provenance audit was updated to publish isolated synthetic browser receipts and passed all its earlier admission, stale-source, descriptor and sealed-checkout controls. The strict named-ranges dry run retains its selection; the journey TypeScript parsed successfully.
+
+The actual current shared Office module has no `.r/💼️stdio-office/receipt.json`; a direct admission probe produced `Office browser byte receipt is absent or invalid`. The new gate therefore refuses that module. No browser journey or native/browser build was run, and the development cache was not modified. HTTP response checks are implemented but have not been exercised in a live journey under the new gate.
+
+The browser startup and failure harnesses now exercise the additional response checks. The production response listener captured the expected same-origin bridge, ignored the external one, and retained an HTTP 503 for the companion script. The extracted acceptance assertions admitted two matching responses and rejected a missing script, altered bytes, and the 503. The two startup failure controls preserved the original error and recorded the actual boot failure screenshot names. The existing managed host recovery suite passed all 12 tests. No real Chromium run occurred.
+
+## Adjacent suite fleet fallback
+
+The fleet advertised available Mac workers, but a declared `test-file` request for the Office completion, browser-byte receipt, and published model comparison suites exited 2 before dispatch. The launcher reported that its bound fleet reader was unavailable. The exact refusal is captured in `🗑️generated/office-browser-adjacent-fleet.log`. There is no remote result to adopt. A local retry uses a single managed 256 MB request and records to `🗑️generated/office-browser-adjacent-local-retry.log`. The real Office, classifier and handback runs were left in their existing sessions.
+
+The scheduler accepted a top-priority override scoped to the existing 256 MB adjacent Office test request. At the follow-up, the request was still waiting with host swap pressure. This updates that request's ordering only. No replacement job was started.

@@ -1,0 +1,21 @@
+{
+  "title": "Get Procedural 3D Working End to End",
+  "emoji": "🧊️",
+  "status": "open",
+  "description": "Get procedural 3d (✏️s/🔌️plugins/🌀️procedural, artifact 🧊️generation3d) working end to end: Rust crates build and tests green, TS packages typecheck and tests green, the procedural app serves and boots in s, examples evaluate and render tessellated geometry, interactions commit with previews, undo works, export works. Fix any fundamental blockers found along the way. Prior work: 26/08/03/FEATURE-COMPLETE-PROCEDURAL-3D-ENGINE-AND-BREP-KERNEL, 26/08/03/FEATURE-COMPLETE-AND-BATTLE-TESTED-PROCEDURAL-3D, 26/12/04/GET-CAD-PLUGIN-WORKING-END-TO-END.",
+  "goal": "🎯runningframework🎯runningproducts🎯runningos🎯runnings🎯runningplugins🎯runningprocedural🎯runninggeneration3d",
+  "sessions": [],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-05 00:00:00",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Get procedural 3d working end to end.",
+      "llm": "opus-5-5",
+      "effort": "medium"
+    }
+  ]
+}

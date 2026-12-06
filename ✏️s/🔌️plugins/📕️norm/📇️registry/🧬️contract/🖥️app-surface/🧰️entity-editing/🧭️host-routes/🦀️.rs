@@ -139,16 +139,16 @@ pub fn host_context() -> HostContext {
     HOST_CONTEXT.lock().unwrap_or_else(PoisonError::into_inner).clone()
 }
 
-static HOST_FOCUS: Mutex<Option<usize>> = Mutex::new(None);
+static HOST_FOCUS: Mutex<Option<String>> = Mutex::new(None);
 
-/// 📣 Publishes the check the Edit menu focuses: the index of the governing check of the one selected entity (`None` for no or several selected rows, or an entity no check covers), computed by the inspector, which holds the report.
-pub fn publish_host_focus(check: Option<usize>) {
+/// 📣 Publishes the check the Edit menu focuses: the id of the governing check of the one selected entity (`None` for no or several selected rows, or an entity no check covers), computed by the inspector, which holds the report.
+pub fn publish_host_focus(check: Option<String>) {
     *HOST_FOCUS.lock().unwrap_or_else(PoisonError::into_inner) = check;
 }
 
 /// 🎯️ The check the Edit menu focuses, as last published.
-pub fn host_focus() -> Option<usize> {
-    *HOST_FOCUS.lock().unwrap_or_else(PoisonError::into_inner)
+pub fn host_focus() -> Option<String> {
+    HOST_FOCUS.lock().unwrap_or_else(PoisonError::into_inner).clone()
 }
 
 /// 🧭️ The entity tool call a chord or a menu entry stands for against `context`: the tool id and its arguments, exactly what the tool accepts when called with arguments (`copyEntities`, `duplicateEntities` and `deleteEntities` with the selected collection and ids, `pasteEntities` with the clip). `None` for every action that is no entity route; an error when the context has nothing to act on.
@@ -186,20 +186,20 @@ pub fn select_all_outcome(scope: &str) -> ShellKeyOutcome {
 }
 //#endregion 🎯️SelectAll
 
-/// 👆️ One entry of the long-press menu of the viewport on touch devices. `check` marks the focus entry: the index of the check a tap selects (`setSelectedCheckIndex`), the same row the context menu offers.
+/// 👆️ One entry of the long-press menu of the viewport on touch devices. `check` marks the focus entry: the id of the check a tap selects (`setSelectedCheckId`), the same row the context menu offers.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TouchMenuEntry {
     pub action_id: String,
     pub label: LocalizedCopy,
     pub enabled: bool,
-    pub check: Option<usize>,
+    pub check: Option<String>,
 }
 
 /// 🎯️ The id of the focus-check entry of the Edit menu (the context menu's `norm.context.focus-check`).
 pub const TOUCH_FOCUS_CHECK_ID: &str = "norm.touch.focus-check";
 
 /// 👆️ The long-press menu, the touch twin of the context menu: Focus check first (enabled when `focus` names the governing check of the one selected entity), then Copy, Duplicate and Delete (they need a selection), Paste (needs a clip) and Select all (always possible); the action ids are the shortcut action ids, so a tap routes exactly like the chord.
-pub fn touch_menu(selected: usize, has_clip: bool, focus: Option<usize>) -> Vec<TouchMenuEntry> {
+pub fn touch_menu(selected: usize, has_clip: bool, focus: Option<String>) -> Vec<TouchMenuEntry> {
     let entry = |action: ShortcutAction, en: &str, de: &str, enabled: bool| TouchMenuEntry { action_id: shortcut_action_id(&action), label: LocalizedCopy::new(en, de), enabled, check: None };
     let focus_check = TouchMenuEntry { action_id: TOUCH_FOCUS_CHECK_ID.to_owned(), label: LocalizedCopy::new("Focus check", "Prüfung fokussieren"), enabled: focus.is_some(), check: focus };
     vec![

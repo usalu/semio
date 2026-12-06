@@ -1,5 +1,7 @@
 import { MCP_BINARY_NAME, MCP_BINARY_TARGET, MCP_STDIO_BUILD_MODE_V1, mcpBinaryFreshness, requireMcpBinary, resolveMcpBinaryPath, stageMcpBinaryAsync } from "./📦️binary/🟦️.ts";
 import {mcpStagingTargetV1} from "./📦️binary/🎯️staging/🟦️.ts";
+import {type WarmMcpFrame} from "./📡️stdio/🚪️gateway/🟦️.ts";
+export {takeWarmMcpPreludeV1} from "./📡️stdio/🚪️gateway/🟦️.ts";
 import {type MissingMcpModelV1} from "./📡️stdio/📦️component-models/🕳️missing/🟦️.ts";
 import {MCP_MANIFEST_REL} from "./📡️stdio/🏗️staging/🟦️.ts";
 import {readNativeCatalogV1} from "../🔌️plugin/📇️registry/📥️runtime/🟦️.ts";
@@ -13,6 +15,8 @@ export{withMcpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
 export type{McpClientSessionV1}from"./📡️stdio/🎫️session/🟦️.ts";
 import{createRequestedIssuedResourceControlV1,type ScriptInvocation}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{type ResourceLeaseControl}from"../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+import{mcpComponentModelClosureV1,type McpRegistryRowV1}from"./📡️stdio/📦️component-models/🧩️closure/🟦️.ts";
+import{readFile}from"node:fs/promises";
 /** 🌉️ TypeScript surface of the `🌉️mcp` module (packet `P5-conformance-tests`) — the pieces the
  * conformance test suite under `📦️packages/🟦️typescript` shares: where the real `semio-os-mcp`
  * stdio binary lives, a minimal raw newline-delimited JSON-RPC client for the modern era the
@@ -36,6 +40,12 @@ import type { Readable, Writable } from "node:stream";
 
 /** 🏛️ The authored embedding policy of the host driver (finite wake, drive and operation currency plus the root turn limits) that `semio-os-mcp` requires through `--host-driver-policy`; schema: `🔌️plugin/🖥️host/🔔️wake/📃️policy/🧬️schema`. */
 const MCP_COMPONENT_MODELS_ENV = componentModelsPolicy.definitions.Protocol.const.environment;
+
+/** 🧩️ The companion models a requested plugin's guest needs to evaluate headless (its consumed contributions, for example every flow extension), read from the generated registry beside the catalog; an unreadable registry is no companions. */
+async function mcpModelCompanionsV1(catalogRoot:string|undefined,pluginId:string):Promise<readonly McpRegistryRowV1[]>{
+ if(!catalogRoot)return[];
+ try{return mcpComponentModelClosureV1(JSON.parse(await readFile(join(catalogRoot,"🔌️plugins.json"),"utf8")) as McpRegistryRowV1[],pluginId);}catch{return[];}
+}
 
 export const MCP_HOST_DRIVER_POLICY_PATH = join(import.meta.dirname, "🎚️config", "🏛️host-driver-policy.json");
 
@@ -107,7 +117,7 @@ export function createMcpPublicationProbeV1(env: NodeJS.ProcessEnv = process.env
 }
 
 /** 🗄️ Keeps the published executable and catalog components admitted throughout the stdio server lifetime. With a `probe` that finds a usable previous publication, that server answers at once from a private copy of its executable (the publication writer takes an exclusive lease, so no reader can stay admitted during the refresh) while its component readers stay held until the refreshed publication is admitted, or to the end when the refresh fails; the refreshed publication is then admitted for the rest of the lifetime and the gateway swaps to it only when it differs. Every staging target runs even when an earlier one failed (the catalog names the installed plugins and does not depend on the executable), the first failure is the launch status, and a catalog that staged after a failed executable is still served. */
-export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,env:NodeJS.ProcessEnv=process.env,catalogTarget?:string,stage:(target:string,progress:(line:string)=>void,signal:AbortSignal)=>Promise<number>=(target,progress,signal)=>stageMcpBinaryAsync(repoRoot,progress,signal,target),onStop?:(reason:unknown)=>void,probe?:McpPublicationProbeV1,buildModel?:(missing:MissingMcpModelV1,progress:(line:string)=>void,signal:AbortSignal)=>Promise<void>):Promise<number>{
+export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,env:NodeJS.ProcessEnv=process.env,catalogTarget?:string,stage:(target:string,progress:(line:string)=>void,signal:AbortSignal)=>Promise<number>=(target,progress,signal)=>stageMcpBinaryAsync(repoRoot,progress,signal,target),onStop?:(reason:unknown)=>void,probe?:McpPublicationProbeV1,buildModel?:(missing:MissingMcpModelV1,progress:(line:string)=>void,signal:AbortSignal)=>Promise<void>,nativeReply?:WarmMcpFrame):Promise<number>{
  const {withAdmittedPublishedCargoExecutableV1}=await import("../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts");
  const {readBuildMode}=await import("../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts");
  const mode=readBuildMode((invocation.capabilities as Readonly<{buildMode?:unknown}>|undefined)?.buildMode??MCP_STDIO_BUILD_MODE_V1);
@@ -177,7 +187,15 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   await Promise.allSettled([preparing]);
   signal.throwIfAborted();
   if(!acquired&&!usableServed)throw Error("the published MCP server is not admitted yet");
-  await(buildModel??(async(row,log,abort)=>{const {buildMcpComponentModelV1}=await import("./📡️stdio/📦️component-models/🚀️child/🟦️.ts");await buildMcpComponentModelV1(repoRoot,row,mode,log,abort,process.env);}))(missing,progress,signal);
+  const build=buildModel??(async(row,log,abort)=>{const {buildMcpComponentModelV1}=await import("./📡️stdio/📦️component-models/🚀️child/🟦️.ts");await buildMcpComponentModelV1(repoRoot,row,mode,log,abort,process.env);});
+  await build(missing,progress,signal);
+  signal.throwIfAborted();
+  const published=new Set<string>((()=>{try{return(JSON.parse(launchEnv[MCP_COMPONENT_MODELS_ENV]??"{}").models??[]).map((model:{pluginId:string})=>model.pluginId);}catch{return[];}})());
+  for(const companion of await mcpModelCompanionsV1(env.SEMIO_PLUGIN_CATALOG,missing.pluginId)){
+   if(companion.pluginId===missing.pluginId||published.has(companion.pluginId))continue;
+   signal.throwIfAborted();
+   await build({pluginId:companion.pluginId,cratePath:companion.cratePath} as MissingMcpModelV1,progress,signal);
+  }
   signal.throwIfAborted();
   const before=launchEnv[MCP_COMPONENT_MODELS_ENV],retirePrevious=retireComponents;
   let retireNext=()=>{};
@@ -192,7 +210,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   retirePrevious();
   return launchEnv[MCP_COMPONENT_MODELS_ENV]!==before;
  };
- try{return await serveWarmMcpGateway({expected,models,stage:(progress,signal,serving)=>{stageSignal=signal;preparing=prepare(progress,signal,serving);return preparing;},changed:()=>refreshed,command:()=>selected,args:withMcpHostDriverPolicy(["stdio",...extra]),cwd:repoRoot,env:launchEnv,input:process.stdin,output:process.stdout,onStop:()=>{if(!acquired)stopped.abort(stageSignal?.reason);onStop?.(stageSignal?.reason);}});}
+ try{return await serveWarmMcpGateway({expected,models,stage:(progress,signal,serving)=>{stageSignal=signal;preparing=prepare(progress,signal,serving);return preparing;},changed:()=>refreshed,command:()=>selected,args:withMcpHostDriverPolicy(["stdio",...extra]),cwd:repoRoot,env:launchEnv,input:process.stdin,nativeReply,output:process.stdout,onStop:()=>{if(!acquired)stopped.abort(stageSignal?.reason);onStop?.(stageSignal?.reason);}});}
  finally{
   release();
   retireComponents();

@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "locales": [
+    "en",
+    "de"
+  ],
+  "repetitions": 12,
+  "durationUnitsToMilliseconds": {
+    "ns": 1e-06,
+    "µs": 0.001,
+    "ms": 1,
+    "s": 1000
+  },
+  "timingRows": {
+    "128 tasks, 14 cursor moves and End {taskEnd}, Tasks Home {taskHome}": [
+      "taskEnd",
+      "taskHome"
+    ],
+    "first frame {firstFrame}, first retained task list {firstTasks}, first fleet {firstFleet}": [
+      "firstFrame",
+      "firstTasks",
+      "firstFleet"
+    ],
+    "384 workers, 14 cursor moves and End {fleetEnd}, Home {fleetHome}, launcher {launcher}": [
+      "fleetEnd",
+      "fleetHome",
+      "launcher"
+    ],
+    "Tasks switch, filter and updated exit row {taskFilter}": [
+      "taskFilter"
+    ],
+    "launch to fixture output and receipt {launchReceipt}, task stop {stopReceipt}": [
+      "launchReceipt",
+      "stopReceipt"
+    ]
+  },
+  "keyboard": [
+    "taskEnd",
+    "taskHome",
+    "fleetEnd",
+    "fleetHome",
+    "launcher"
+  ],
+  "parseExamples": [
+    {
+      "input": "en first frame 10.25ms, first retained task list 1250µs, first fleet 1s",
+      "milliseconds": {
+        "firstFrame": 10.25,
+        "firstTasks": 1.25,
+        "firstFleet": 1000
+      }
+    },
+    {
+      "input": "de 384 workers, 14 cursor moves and End 200ns, Home 3ms, launcher 2µs",
+      "milliseconds": {
+        "fleetEnd": 0.0002,
+        "fleetHome": 3,
+        "launcher": 0.002
+      }
+    }
+  ],
+  "preferencesTimingRows": {
+    "cold preferences benchmark: 32000 events, first useful frame {firstFrame}": [
+      "firstFrame"
+    ],
+    "locked preferences, first progress frame {lockedProgress}": [
+      "lockedProgress"
+    ],
+    "released preferences, first useful frame {releasedUseful}": [
+      "releasedUseful"
+    ]
+  }
+}

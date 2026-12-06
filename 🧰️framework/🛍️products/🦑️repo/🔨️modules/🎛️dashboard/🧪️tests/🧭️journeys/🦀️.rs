@@ -1135,6 +1135,7 @@ fn an_agent_test_is_visible_read_only_after_dashboard_reattachment() {
     let tool = activity["tool"].as_str().unwrap();
     let agent = activity["agent"].as_str().unwrap();
     for locale in ["en", "de"] {
+      for route in activity["routes"].as_array().unwrap() {
         let (ws, mut env) = Workspace::native_test_file(file);
         env.push(("SEMIO_AGENT_SESSION_DIRECTORY".into(), ws.root.join("agents").display().to_string()));
         env.push(("SEMIO_AGENT_SESSION".into(), String::new()));
@@ -1144,7 +1145,8 @@ fn an_agent_test_is_visible_read_only_after_dashboard_reattachment() {
         let labels = &activity["locales"][locale];
         let mut term = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale], &ws.root, &env, steps::ROWS, 148);
         term.wait_until("attached Tasks", SLOW, |screen| if locale == "de" { screen.contains(" · verbunden") } else { steps::connected(screen) }).unwrap();
-        let mut server = Server(Command::new(repo).args(["mcp", "--repo"]).arg(&ws.root)
+        let args: Vec<_> = route["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().replace("{root}", &ws.root.to_string_lossy())).collect();
+        let mut server = Server(Command::new(repo).args(&args)
             .current_dir(&ws.root).envs(env.clone()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap());
         let mut input = server.0.stdin.take().unwrap();
         let output = server.0.stdout.take().unwrap();
@@ -1196,6 +1198,7 @@ fn an_agent_test_is_visible_read_only_after_dashboard_reattachment() {
         let reopened = terminal::Terminal::spawn(&workspace::binary(), &["--language", locale], &ws.root, &env, steps::ROWS, 148);
         reopened.wait_until("the same observed job after reattachment", SLOW, visible).unwrap();
         assert!(tasks(&ws).is_empty());
+      }
     }
 }
 

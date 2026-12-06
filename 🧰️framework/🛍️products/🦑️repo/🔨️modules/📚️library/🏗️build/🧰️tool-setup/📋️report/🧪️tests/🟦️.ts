@@ -1,9 +1,10 @@
 import {expect, test} from "bun:test";
 import Ajv from "ajv";
 import cases from "./🔣️.json" with {type:"json"};
+import goProbes from "./go-probes.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {TOOL_SETUP_V1,renderToolReportV1,runningRuntimeLineV1,runtimeWarningV1,type ToolReportV1} from "../../🟦️.ts";
-import {nativeToolVerificationReportV1} from "../🟦️.ts";
+import {nativeGoVerificationReportV1,nativeToolVerificationReportV1} from "../🟦️.ts";
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 
 const worker=process.env.SEMIO_TOOL_REPORT_TEST;
@@ -23,7 +24,7 @@ for(const input of cases)test.skipIf(!worker)(input.name,async()=>{
         const warning=runtimeWarningV1(reports,input.runtime.version,environment);
         if(warning!==undefined)lines.push(warning);
     }
-    const expected={version:1,lines,exit:Number(reports.some(report=>report.status!=="ok"))};
+    const expected={version:1,lines,exit:reports.some(report=>report.status!=="ok")?1:0} as const;
     const envelope=createScriptProcessEnvelope({version:1,owner:"fixture:tools:verify-report",maximumElapsedMilliseconds:10000},{},Date.now());
     const actual=await withScriptProcessEnvelope(envelope,async original=>{
         const control=createIssuedResourceControlV1(original,"tools:verify-report-fixture",0);
@@ -41,4 +42,26 @@ test.skipIf(!worker)("leaves overflow and malformed requests outside the report 
         expect(status).toBe(2);
         expect(stdout).toBe("");
     }
+});
+
+
+test.skipIf(!worker)("issued Go probes use the native verdict and preserve the retained output",async()=>{
+    const row=TOOL_SETUP_V1.tools.find(row=>row.id==="go")!;
+    expect(row.probe.mode).toBe("version");
+    const envelope=createScriptProcessEnvelope({version:1,owner:"fixture:tools:verify-report",maximumElapsedMilliseconds:10000},{},Date.now());
+    await withScriptProcessEnvelope(envelope,async(original)=>{
+        const control=createIssuedResourceControlV1(original,"tools:verify-report-fixture",0);
+        for(const language of ["en","de"]){
+            const environment={...process.env,SEMIO_LANGUAGE:language,[protocol.environment]:worker!};
+            for(const {pin,output,found,status} of goProbes){
+                const probe={pin,output,location:"/verified/go"};
+                expect(request({version:1,language,catalogue:TOOL_SETUP_V1.messages,runtime:null,goProbe:{...probe,policy:row}}),JSON.stringify(request.errors)).toBe(true);
+                const report=await nativeGoVerificationReportV1(process.cwd(),control,row,probe,null,environment);
+                const lines=renderToolReportV1([{id:"go",pin,found,status:status as ToolReportV1["status"],location:probe.location}],environment);
+                expect(report).toEqual({version:1,exit:status==="ok"?0:1,lines});
+            }
+        }
+        const stopped=createIssuedResourceControlV1(original,"tools:verify-report-fixture",0,AbortSignal.abort());
+        await expect(nativeGoVerificationReportV1(process.cwd(),stopped,row,{pin:"1.2.3",output:"go version go1.2.3",location:"/verified/go"},null,{...process.env,[protocol.environment]:worker!})).rejects.toThrow();
+    });
 });

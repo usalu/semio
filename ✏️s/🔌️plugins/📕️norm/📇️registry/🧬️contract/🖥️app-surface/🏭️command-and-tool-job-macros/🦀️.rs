@@ -3,7 +3,7 @@
 
 //#region 🔖️Commands
 /// 🌉️ Installs the `{action, args}` → typed-`Command` bridge every norm editor needs, for the eight
-/// verbs all fifteen declare (`setSelectedCheckIndex`/`setField`/`insertItem`/`removeItem`/`applyRemedy`). A whole-document
+/// verbs all fifteen declare (`setSelectedCheckId`/`setField`/`insertItem`/`removeItem`/`applyRemedy`). A whole-document
 /// replacement (`setSnapshot`) and an example load (`setActiveExample`) are not mutations: the shell's document load path and the
 /// framework's catalogue route own them.
 ///
@@ -34,7 +34,7 @@ macro_rules! norm_command_from_action {
         if let Some(fault) = original_fault.take() { return Err(fault); }
             let args = args.as_ref();
             match action {
-                "setSelectedCheckIndex" => Ok($command::SetSelectedCheckIndex(selected_check::SetSelectedCheckIndex { index: $crate::selected_check_index_arg(args) })),
+                "setSelectedCheckId" => Ok($command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: $crate::selected_check_id_arg(args) })),
                 "setField" => Ok($command::SetField(set_field::SetField {
                     path: $crate::path_arg(args),
                     value_json: $crate::value_arg_json(args),
@@ -58,7 +58,7 @@ macro_rules! norm_command_from_action {
                 other => Err(semio_plugin::Fault::new(
                     semio_plugin::FaultOrigin::App,
                     semio_plugin::FaultCode::new("norm.editor.unhandled-action"),
-                    format!("action '{other}' is not one of this app's declared verbs (setSelectedCheckIndex/setField/insertItem/removeItem/applyRemedy)"),
+                    format!("action '{other}' is not one of this app's declared verbs (setSelectedCheckId/setField/insertItem/removeItem/applyRemedy)"),
                 )),
             }
         }
@@ -75,7 +75,7 @@ macro_rules! norm_command_from_action {
         if let Some(fault) = original_fault.take() { return Err(fault); }
             let args = args.as_ref();
             match action {
-                "setSelectedCheckIndex" => Ok($command::SetSelectedCheckIndex(selected_check::SetSelectedCheckIndex { index: $crate::selected_check_index_arg(args) })),
+                "setSelectedCheckId" => Ok($command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: $crate::selected_check_id_arg(args) })),
                 "setField" => Ok($command::SetField(set_field::SetField {
                     path: $crate::path_arg(args),
                     value_json: $crate::value_arg_json(args),
@@ -152,7 +152,7 @@ macro_rules! norm_command_from_action {
                         None => Err(semio_plugin::Fault::new(
                             semio_plugin::FaultOrigin::App,
                             semio_plugin::FaultCode::new("norm.editor.unhandled-action"),
-                            format!("action '{other}' is not one of this app's declared verbs (setSelectedCheckIndex/setField/insertItem/removeItem/applyRemedy/setFields/previewRemedy/clearPreview/cancelEvaluation/evaluateUnits/viewportAct/copyEntities/duplicateEntities/pasteEntities/moveEntity/deleteEntities/norm.shortcut.<step>)"),
+                            format!("action '{other}' is not one of this app's declared verbs (setSelectedCheckId/setField/insertItem/removeItem/applyRemedy/setFields/previewRemedy/clearPreview/cancelEvaluation/evaluateUnits/viewportAct/copyEntities/duplicateEntities/pasteEntities/moveEntity/deleteEntities/norm.shortcut.<step>)"),
                         )),
                     },
                 },
@@ -171,7 +171,7 @@ macro_rules! norm_command_from_action {
         if let Some(fault) = original_fault.take() { return Err(fault); }
             let args = args.as_ref();
             match action {
-                "setSelectedCheckIndex" => Ok($command::SetSelectedCheckIndex(selected_check::SetSelectedCheckIndex { index: $crate::selected_check_index_arg(args) })),
+                "setSelectedCheckId" => Ok($command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: $crate::selected_check_id_arg(args) })),
                 "setField" => Ok($command::SetField(set_field::SetField {
                     path: $crate::path_arg(args),
                     value_json: $crate::value_arg_json(args),
@@ -195,7 +195,7 @@ macro_rules! norm_command_from_action {
                 other => Err(semio_plugin::Fault::new(
                     semio_plugin::FaultOrigin::App,
                     semio_plugin::FaultCode::new("norm.editor.unhandled-action"),
-                    format!("action '{other}' is not one of this app's declared verbs (setSelectedCheckIndex/setField/insertItem/removeItem/applyRemedy)"),
+                    format!("action '{other}' is not one of this app's declared verbs (setSelectedCheckId/setField/insertItem/removeItem/applyRemedy)"),
                 )),
             }
         }

@@ -1,0 +1,153 @@
+{
+  "cases": [
+    {
+      "name": "text",
+      "first": "61",
+      "second": "62",
+      "rest": "",
+      "shown": "a",
+      "checkpoint": {
+        "pending": [],
+        "started": true
+      },
+      "pieces": [
+        "a",
+        "b"
+      ],
+      "remainder": ""
+    },
+    {
+      "name": "partial",
+      "first": "e2",
+      "second": "82ac",
+      "rest": "",
+      "shown": "",
+      "checkpoint": {
+        "pending": [
+          226
+        ],
+        "started": false
+      },
+      "pieces": [
+        "€"
+      ],
+      "remainder": ""
+    },
+    {
+      "name": "after-visible",
+      "first": "61f09f",
+      "second": "9880",
+      "rest": "",
+      "shown": "a",
+      "checkpoint": {
+        "pending": [
+          240,
+          159
+        ],
+        "started": true
+      },
+      "pieces": [
+        "a",
+        "😀"
+      ],
+      "remainder": ""
+    },
+    {
+      "name": "consumed-bom",
+      "first": "efbbbf",
+      "second": "efbbbf",
+      "rest": "61",
+      "shown": "",
+      "checkpoint": {
+        "pending": [],
+        "started": true
+      },
+      "pieces": [
+        "﻿"
+      ],
+      "remainder": "a"
+    },
+    {
+      "name": "initial-split-bom",
+      "first": "efbb",
+      "second": "bf61",
+      "rest": "",
+      "shown": "",
+      "checkpoint": {
+        "pending": [
+          239,
+          187
+        ],
+        "started": false
+      },
+      "pieces": [
+        "a"
+      ],
+      "remainder": ""
+    },
+    {
+      "name": "terminal-suffix",
+      "first": "61e2",
+      "second": "82",
+      "rest": "ac",
+      "shown": "a",
+      "checkpoint": {
+        "pending": [
+          226
+        ],
+        "started": true
+      },
+      "pieces": [
+        "a"
+      ],
+      "remainder": "€"
+    },
+    {
+      "name": "invalid-started",
+      "first": "61",
+      "second": "62",
+      "rest": "",
+      "shown": "wrong",
+      "checkpoint": {
+        "pending": [],
+        "started": false
+      },
+      "pieces": [
+        "a",
+        "b"
+      ],
+      "remainder": ""
+    },
+    {
+      "name": "invalid-prefix",
+      "first": "61",
+      "second": "62",
+      "rest": "",
+      "shown": "wrong",
+      "checkpoint": {
+        "pending": [
+          65
+        ],
+        "started": true
+      },
+      "pieces": [
+        "a",
+        "b"
+      ],
+      "remainder": ""
+    }
+  ],
+  "messages": [
+    "",
+    "616263",
+    "e282acf09f988061",
+    "e29880efb88f2048656c6c6f",
+    "fffe8061",
+    "e282",
+    "f09f",
+    "f0808180c182edb080e228a1",
+    "efbbbfefbbbf61",
+    "efbbbf61efa080ff",
+    "efbb867878efbb"
+  ]
+}

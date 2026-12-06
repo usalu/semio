@@ -12,6 +12,7 @@ import {OFFLOAD_POLICY_V1} from "../🚀️offload/📐️policy/🟦️.ts";
 import type {SchedulerJournalRowV1} from "./📓️journal/🟦️.ts";
 import type {CounterGroupsV1,CounterLedgerV1} from "../../📈️counter-ledger/🟦️.ts";
 import {OperationInputLeasesV1} from "./🔐️input-leases/🟦️.ts";
+import {placementStandingTextV1,placementStandingV1,type PlacementStandingV1} from "./⚖️placement/🗣️standing/🟦️.ts";
 import {RefusalCooldownsV1,type RefusalCooldownPolicyV1} from "./🧊️cooldown/🟦️.ts";
 
 const withoutWhyV1=(state:RemoteExecutionWorkerStateV1):Omit<RemoteExecutionWorkerStateV1,"why">=>{const {why:_why,...rest}=state;return rest;};
@@ -134,7 +135,18 @@ export class RemoteExecutionSchedulerV1{
     }
    }
    if(operation.stage!=="CACHE_CHECK")return;
-   if(operation.offload&&!placementIdleElsewhereV1(this.view(operation),this.views(),this.load,this.clock())&&!((this.reserved.get(operation.requester??"")??0)>this.clock())){this.counters.offloadRejected++;const standing=placementIdleCountV1(this.view(operation),this.views(),this.load,this.clock()),pinned=operation.platform.find(row=>row.name===OFFLOAD_POLICY_V1.property.pin)?.value,counts=`${standing.workers} workers, ${standing.compatible} compatible${pinned===undefined?"":` (pinned to ${pinned})`}, ${standing.headroom} with headroom`,retryAfterMs=placementFreeInMillisecondsV1(this.view(operation),this.views(),this.load,this.clock(),worker=>this.runsOf(worker.id));this.emit("declined",`${this.label(operation)}: ${counts}, requester ${operation.requester??"unknown"}${this.declinedWhy(operation)}`);return this.finish(operation,{status:{...DECLINED,message:`${DECLINED.message} (${counts})${this.declinedWhy(operation)}`},actionResult:null,cached:false,worker:"",...retryAfterMs===undefined?{}:{retryAfterMs:Math.round(retryAfterMs)}});}
+   const now=this.clock();
+   if(operation.offload&&(this.reserved.get(operation.requester??"")??0)<=now){
+    const view=this.view(operation),workers=this.views(),idle=placementIdleCountV1(view,workers,this.load,now);
+    if(idle.candidates===0){
+     this.counters.offloadRejected++;
+     const standing=placementStandingV1(view,workers,this.load,now),pinned=standing.pin;
+     const counts=`${standing.workers} workers, ${standing.compatible} compatible${pinned===undefined?"":` (pinned to ${pinned})`}, ${standing.headroom} with headroom, ${idle.candidates} eligible`;
+     const why=this.declinedWhy(operation,standing),retryAfterMs=placementFreeInMillisecondsV1(view,workers,this.load,now,worker=>this.runsOf(worker.id));
+     this.emit("declined",`${this.label(operation)}: ${counts}, requester ${operation.requester??"unknown"}${why}`);
+     return this.finish(operation,{status:{...DECLINED,message:`No compatible worker can accept this action (${counts})${why}`},actionResult:null,cached:false,worker:"",...retryAfterMs===undefined?{}:{retryAfterMs:Math.round(retryAfterMs)}});
+    }
+   }
    if(operation.requester!==undefined&&!placementAnyCandidateV1(this.view(operation,false),this.views(),this.load))return this.finish(operation,{status:FAILED_BACK("No other machine can take the action"),actionResult:null,cached:false,worker:""});
    if(operation.requester!==undefined)this.load.count(operation.requester,"offloadedOut");
    const absent=await this.inputs.hold(operation.id,operation.instance,operation.action,bytes);
@@ -319,12 +331,9 @@ export class RemoteExecutionSchedulerV1{
   if(count>=2){operation.tried.add(key);holds.delete(key);return;}
   holds.set(key,{untilMs:this.clock()+this.cooldowns.policy.replicaWaitSeconds*1000,count});
  }
- /** 🗣️ Why the gate action cannot be placed now: for each worker the platform lets run it (at most two), the numbers of its need decision in English and German; nothing for an action that is no gate action. */
- private declinedWhy(operation:Operation):string{
-  const klass=gateOf(operation);
-  if(klass===undefined)return "";
-  const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:this.load.get(operation.requester)),rows=this.views().filter(worker=>placementCompatibleV1(this.view(operation),worker,required)).slice(0,2);
-  return rows.map(worker=>`; ${worker.name}: ${placementNeedWhyV1(worker,this.load.get(worker.origin),klass,operation.peakMegabytes)}`).join("");
+ /** 🗣️ Why the gate action cannot be placed now: every registered worker with its reason in English and German (workers of one reason named together), whether its platform, its identity, a pin or its room excludes it (`placementStandingV1`); nothing for an action that is no gate action. The counts before it say how many workers are compatible with the pin left out. */
+ private declinedWhy(operation:Operation,standing:PlacementStandingV1):string{
+  return gateOf(operation)===undefined?"":placementStandingTextV1(standing);
  }
  /** 💾️ What the actions this scheduler placed on a worker still cost beyond the free memory its machine reports (`placementChargeMegabytesV1`: each running action once, never twice). */
  private committedMegabytes(worker:Worker):number{

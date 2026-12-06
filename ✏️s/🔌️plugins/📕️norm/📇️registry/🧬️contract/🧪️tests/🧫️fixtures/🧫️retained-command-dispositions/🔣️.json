@@ -8,7 +8,7 @@
   },
   "publicationContracts": [
     {
-      "toolId": "setSelectedCheckIndex",
+      "toolId": "setSelectedCheckId",
       "lanes": [
         "window-config"
       ]
@@ -40,7 +40,7 @@
   ],
   "routes": [
     {
-      "id": "setSelectedCheckIndex",
+      "id": "setSelectedCheckId",
       "emittedLanes": [
         "window-config"
       ],
@@ -49,7 +49,7 @@
       ],
       "execution": "bounded",
       "admission": "migrated",
-      "reducer": "🎮️commands/☑️selected-check — exact Results WindowConfigMutation::ChangeSelectedCheckIndex"
+      "reducer": "🎮️commands/☑️selected-check — exact Results WindowConfigMutation::ChangeSelectedCheckId"
     },
     {
       "id": "setField",

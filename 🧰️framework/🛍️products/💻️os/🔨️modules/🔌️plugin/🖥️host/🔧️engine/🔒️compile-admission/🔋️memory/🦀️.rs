@@ -4,7 +4,7 @@ use std::io;
 
 const MIB: u64 = 1 << 20;
 const COMPILE_BASE_BYTES: u64 = 256 * MIB;
-const COMPILE_COMPONENT_MULTIPLIER: u64 = 48;
+const COMPILE_COMPONENT_MULTIPLIER: u64 = 16;
 
 /// 🎟️ Refuses a cold compilation temporarily when it cannot establish sufficient host memory.
 pub fn require_compile_memory(component_bytes: usize) -> io::Result<()> {

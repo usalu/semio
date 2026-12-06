@@ -1,3 +1,4 @@
+import recoverySchema from "../../🧹️disk-recovery/🧬️schema/🔣️.json" with {type:"json"};
 import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../📥️caller/🚪️command/🟦️.ts";
 import {spawn} from "node:child_process";
 import {appendFileSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
@@ -14,11 +15,14 @@ import {repositoryCacheBudgetV1} from "../../../../⚡️caching/💾️storage/
 import {hostAllocationV1} from "../../../🧹️cache-gc/🏃️runner/🟦️.ts";
 import {measureNativeImageShardFreeV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,nativeImageShardPartitionOfV1,readNativeImageShardLedgerV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeFreeSpaceSyncV1,nativeImageBackingFilenameV1,nativePartitionOfV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {nativeStorageMountedAtV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts";
 import {casHomeOfV1} from "../../../🗄️cas/⌨️command/🟦️.ts";
-import {measureCasPartitionV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
+import {casMeasuredPathV1,measureCasPartitionV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
+import {readFreeSpaceV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
 import {casRootV1} from "../../../🗄️cas/🗃️store/🟦️.ts";
 import {DISK_WATERMARK_POLICY_V1,diskWatermarkStatePathV1,readDiskWatermarkOverrideV1,type DiskImageFactsV1,type DiskWatermarkFactsV1,type DiskWatermarkOverrideV1,type DiskWatermarkPolicyV1} from "../🟦️.ts";
 import {createDiskWatermarkV1,type DiskWatermarkControllerV1,type DiskWatermarkRunRequestV1} from "../🎛️controller/🟦️.ts";
+import {diskReliefScopeV1,enableDiskReliefV1,pendingDiskReliefV1,publishDiskReliefAuthorityV1} from "../📬️relief/🟦️.ts";
 
 /** 🔒️ Takes the host-wide lease of the disk reclaim: a file created exclusively that names the process (pid and start) that holds it, so a second warden or a handover never runs a second reclaim; a lease of a process that is gone is taken over. Answers the release, or undefined while a live process holds it. */
 export function takeDiskWatermarkLeaseV1(path:string,self:Readonly<{pid:number;startMs:number}>=ownProcessIdentityV1(),alive:(pid:number,startMs:number)=>boolean=processRecordAliveV1,childAlive:(pid:number)=>boolean=processPidExistsV1):(()=>void)|undefined{
@@ -35,17 +39,30 @@ export function takeDiskWatermarkLeaseV1(path:string,self:Readonly<{pid:number;s
 }
 
 /** 🌡️ The free space the watermarks judge: the volume with the least free bytes of the places the build system fills on this machine (the host cache store and the workspace with its cache images); undefined when none is measurable. */
-export function measureDiskWatermarkFactsV1(paths:readonly string[],measure:(path:string)=>DiskWatermarkFactsV1|undefined=measureCasPartitionV1):DiskWatermarkFactsV1|undefined{
- let worst:DiskWatermarkFactsV1|undefined;
- for(const path of paths){const found=measure(path);if(found!==undefined&&(worst===undefined||found.freeBytes<worst.freeBytes))worst=found;}
- return worst;
+export function measureDiskWatermarkFactsV1(paths:readonly string[],measure:(path:string)=>DiskWatermarkFactsV1|undefined=measureDiskPartitionFactsV1):DiskWatermarkFactsV1|undefined{
+ let worst:DiskWatermarkFactsV1|undefined,fewest:DiskWatermarkFactsV1|undefined;
+ for(const path of paths){
+  const found=measure(path);
+  if(found===undefined)continue;
+  if(worst===undefined||found.freeBytes<worst.freeBytes)worst=found;
+  if(found.freeFiles!==undefined&&(fewest===undefined||found.freeFiles<fewest.freeFiles!))fewest=found;
+ }
+ return worst===undefined||fewest===undefined?worst:{partition:worst.partition,totalBytes:worst.totalBytes,freeBytes:worst.freeBytes,totalFiles:fewest.totalFiles!,freeFiles:fewest.freeFiles!};
+}
+
+/** 📇️ The partition of a path with its file slots: the byte facts of the cache partition and the free inodes of the statfs of the same path (none where the volume has no inode table: NTFS, APFS, btrfs and network shares count as unlimited). @see ../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts */
+export function measureDiskPartitionFactsV1(path:string):DiskWatermarkFactsV1|undefined{
+ const found=measureCasPartitionV1(path);
+ if(found===undefined)return undefined;
+ const space=readFreeSpaceV1(casMeasuredPathV1(path),{nearest:true});
+ return{partition:found.partition,totalBytes:found.totalBytes,freeBytes:found.freeBytes,...space.known&&space.freeInodes!==null&&space.totalInodes!==undefined?{totalFiles:space.totalInodes,freeFiles:space.freeInodes}:{}};
 }
 
 /** 🖼️ The cache images of a workspace as the watermarks judge them, every image on its own: for each watched partition whose image is mounted, the home image and every live shard image (`rust/q90be4b`, listed in the shard ledger of the partition) with its size, the bytes free inside it and the host blocks its backing file holds (`allocatedBytes`, the sparse file's blocks); a shard carries its `partition`. An image that is not mounted or not measurable is left out. */
 export function measureDiskImageFactsV1(workspace:string,partitions:readonly string[]=DISK_WATERMARK_POLICY_V1.images.partitions,ports:Readonly<{directoryOf?:(workspace:string,partition:string)=>Readonly<{directory:string;capacityBytes:number}>|undefined;mountedFreeBytes?:(directory:string)=>number|undefined;allocatedBytes?:(directory:string)=>number|null;sizeBytes?:(directory:string)=>number|undefined;shards?:(directory:string)=>readonly Readonly<{id:string;capacityBytes:number;freeBytes:number;allocatedBytes:number}>[]|undefined}>={}):readonly DiskImageFactsV1[]{
  const directoryOf=ports.directoryOf??((root,partition)=>(repositoryCacheBudgetV1(root).partitions as Readonly<Record<string,{directory:string;capacityBytes:number}|undefined>>)[partition]);
  const mountedFree=ports.mountedFreeBytes??((directory:string)=>{try{const mount=join(directory,"m"),native=nativePartitionOfV1(mount);if(native?.directory===directory?!native.attached:statSync(mount).dev===statSync(directory).dev)return undefined;return nativeFreeSpaceSyncV1(mount)?.availableBytes;}catch{return undefined;}});
- const sizeOf=ports.sizeBytes??((directory:string)=>{try{return statSync(join(directory,nativeImageBackingFilenameV1())).size;}catch{return undefined;}});
+ const sizeOf=ports.sizeBytes??((directory:string)=>{try{return nativeStorageMountedAtV1(directory)?statSync(join(directory,nativeImageBackingFilenameV1())).size:undefined;}catch{return undefined;}});
  const shardsOf=ports.shards??((directory:string)=>{
   try{
    if(nativeImageShardPartitionOfV1(join(directory,"m"))!==directory)return undefined;
@@ -76,7 +93,8 @@ const RECLAIM_LOG_MAXIMUM_BYTES_V1=1048576,RECLAIM_LOG_KEEP_BYTES_V1=262144;
 /** 🚚️ Runs one reclaim as `repo cache gc …` of this workspace in a child of this process (the same entry the idle compaction uses): a soft reclaim at low scheduling priority, a hard one at normal; every output line is a progress line and the signal ends it with SIGTERM, which the reclaim answers by leaving its images whole. */
 export function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string;environment:Readonly<Record<string,string|undefined>>;command?:RepoExecutableV1;log?:string;now?:()=>number}>,request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>{
  return new Promise((accept,reject)=>{
-  const [command,args,env]=bootstrapRepoCommandV1(input.workspace,request.arguments,{...graphCollectorEnvironmentV1(input.environment),...request.environment},input.command??[input.environment.SEMIO_REPO_BINARY||"repo"]);
+  const ledger=request.arguments[0]==="cache"&&request.arguments[1]==="gc";
+  const [command,args,env]=bootstrapRepoCommandV1(input.workspace,request.arguments,{...graphCollectorEnvironmentV1(input.environment),...request.environment,...ledger?{[recoverySchema.definitions.Policy.const.environmentChild]:"1"}:{}},input.command??[input.environment.SEMIO_REPO_BINARY||"repo"]);
   const child=spawn(command,args,{cwd:input.workspace,env,stdio:["ignore","pipe","pipe"],windowsHide:true,signal:request.signal});
   if(request.level==="soft"&&child.pid!==undefined)try{setPriority(child.pid,10);}catch{}
   const note=(line:string)=>{if(input.log===undefined)return;try{appendFileSync(input.log,`${new Date((input.now??Date.now)()).toISOString()} ${line}\n`);if(statSync(input.log).size>RECLAIM_LOG_MAXIMUM_BYTES_V1)writeFileSync(input.log,readFileSync(input.log,"utf8").slice(-RECLAIM_LOG_KEEP_BYTES_V1));}catch{}};
@@ -130,7 +148,7 @@ export function createUnmanagedDirectoryCensusV1(input:Readonly<{home:string;pol
 /** 🏭️ The controller on the real machine: the volume of the host cache store and of the workspace through the partition measurement the disk admission uses, the replacements of the machine budget file (read again at most every `overrideReadMilliseconds`, by its modification time), the lease and the state file below the warden directory, and the reclaim as a child process. */
 export function createRealDiskWatermarkV1(input:Readonly<{workspace:string;wardenDirectory:string;environment?:Readonly<Record<string,string|undefined>>;platform?:string;write?:(line:string)=>void;policy?:DiskWatermarkPolicyV1;now?:()=>number}>):DiskWatermarkControllerV1{
  const environment=input.environment??process.env,policy=input.policy??DISK_WATERMARK_POLICY_V1,now=input.now??Date.now,home=casHomeOfV1(environment)??homedir();
- const paths=[casRootV1(environment,process.platform,home),input.workspace],override=createDiskWatermarkOverrideReaderV1({workspace:input.workspace,policy,now});
+ const root=casRootV1(environment,process.platform,home),paths=[root,input.workspace],override=createDiskWatermarkOverrideReaderV1({workspace:input.workspace,policy,now});
  const state=diskWatermarkStatePathV1(input.wardenDirectory,policy),lease=join(input.wardenDirectory,policy.state.leaseFile);
  return createDiskWatermarkV1({
   platform:input.platform??process.platform,pid:process.pid,policy,now,
@@ -143,6 +161,15 @@ export function createRealDiskWatermarkV1(input:Readonly<{workspace:string;warde
   unmanaged:createUnmanagedDirectoryCensusV1({home,policy,now}),
   holdLease:pid=>{const self=ownProcessIdentityV1();writeFileSync(lease,JSON.stringify({pid:self.pid,startMs:self.startMs,childPid:pid}));},
   write:input.write??(line=>{process.stderr.write(line+"\n");}),
-  publish:value=>{const temporary=`${state}.${process.pid}.tmp`;mkdirSync(input.wardenDirectory,{recursive:true});writeFileSync(temporary,JSON.stringify(value));renameSync(temporary,state);},
+  relief:{scope:facts=>{
+   const scope=diskReliefScopeV1({workspace:input.workspace,root,facts});
+   return scope!==undefined&&enableDiskReliefV1(input.wardenDirectory,scope)?scope:undefined;
+  },
+   pending:(scope,facts,target)=>pendingDiskReliefV1(input.wardenDirectory,scope,facts,target)},
+  publish:(value,scope)=>{
+   const temporary=`${state}.${process.pid}.tmp`;mkdirSync(input.wardenDirectory,{recursive:true});writeFileSync(temporary,JSON.stringify(value));renameSync(temporary,state);
+   publishDiskReliefAuthorityV1(input.wardenDirectory,scope===undefined||value.thresholds===undefined?undefined:
+    {version:1,scope,pid:process.pid,birthMs:ownProcessIdentityV1().startMs,atMs:value.atMs,targetBytes:value.thresholds.targetBytes});
+  },
  });
 }

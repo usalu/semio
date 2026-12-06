@@ -10,7 +10,7 @@ import Ajv from "ajv";
 import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {classifyWardenSubjectsV1,unadmittedWardenRootsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 import {defaultHostWardenPortsV1,readHostWardenGrantsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
-import {readHostCapacityPolicyV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import {evaluateHostCapacityV1,readHostCapacityPolicyV1,sizeHostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
 import catalog from "../../../⚙️operations/🔣️catalog.json" with {type:"json"};
 import doorPolicy from "../../../🚪️door/🔣️.json" with {type:"json"};
@@ -73,6 +73,19 @@ test("Law: every catalogue command is gated by the policy, gated by the table, a
  for(const name of ungated)expect(catalog.operations.some(row=>row.name===name),`${name} is a catalogue command`).toBe(true);
 });
 
+test("a maintenance command is a tiny prerequisite grant: admitted with memory short, held by critical pressure and active swap",()=>{
+ const operation=fast.operations.find(row=>row.name==="maintenance")!;
+ expect(operation).toMatchObject({shape:"fixed",prerequisite:true,priority:"interactive"});
+ expect(operation.fixedMegabytes,"tiny beside the 2048 MB command class").toBeLessThan(fast.operations.find(row=>row.name==="command")!.fixedMegabytes);expect(operation.minimumMegabytes,"covers the 468 MB peak measured for a collection").toBeGreaterThanOrEqual(512);
+ const request=sizeHostRequestV1(fast,{id:"maintenance1",operation:"maintenance",host:{totalMegabytes:16384}})!,waiter={request,arrivedAtMs:1000,pid:4242} as HostWaiterV1,verdict=(sample:HostSampleV1)=>evaluateHostCapacityV1(fast,sample,[],[waiter],2000).decisions[0]!;
+ expect(request.prerequisite).toBe(true);
+ expect(verdict({...host(),totalMegabytes:16384,availableMegabytes:fast.memory.floorMinimumMegabytes-1})).toMatchObject({verdict:"admit",reason:"override"});
+ expect(verdict({...host(),totalMegabytes:16384,availableMegabytes:fast.memory.floorMinimumMegabytes-1,pressure:"critical"})).toMatchObject({verdict:"wait"});
+ expect(verdict({...host(),totalMegabytes:16384,availableMegabytes:20000,swapOutMegabytesPerSecond:500})).toMatchObject({verdict:"wait"});
+ const ordinary=sizeHostRequestV1(fast,{id:"ordinary001",operation:"command",host:{totalMegabytes:16384}})!;
+ expect(evaluateHostCapacityV1(fast,{...host(),totalMegabytes:16384,availableMegabytes:fast.memory.floorMinimumMegabytes-1},[],[{...waiter,request:ordinary}],2000).decisions[0]).toMatchObject({verdict:"wait"});
+});
+
 test("the capacity ask of a tabled command reserves the estimate of its operation, a light subcommand asks for nothing and the help of a heavy one neither",()=>{
  for(const row of corpus.rows){
   const ask=buildCapacityAskV1(row.args,{});
@@ -84,8 +97,8 @@ test("the capacity ask of a tabled command reserves the estimate of its operatio
 
 test("a tabled command runs under a grant that its environment carries and its disk admission follows the table",async()=>{
  const directory=join(fresh(),"gate"),environment:NodeJS.ProcessEnv={LANG:"en_US.UTF-8"},sample=async()=>({host:host(),swappedOutMegabytes:0});
- for(const args of [["cache","gc","--reclaim=40GiB"],["bench","run"],["remote-cache","rotate"]])await withBuildCapacityV1(args,environment,async granted=>{
-  expect(granted.handle,args.join(" ")).toMatchObject({reservedMegabytes:2048,inherited:false});
+ for(const [args,megabytes] of [[["cache","gc","--reclaim=40GiB"],768],[["remote-cache","gc"],768],[["bench","run"],2048],[["remote-cache","rotate"],2048]] as const)await withBuildCapacityV1(args,environment,async granted=>{
+  expect(granted.handle,args.join(" ")).toMatchObject({reservedMegabytes:megabytes,inherited:false});
   expect(environment.SEMIO_HOST_CAPACITY_GRANT,"the grant id is carried in the environment of every child").toBe(granted.handle!.id);
  },{directory,policy:fast,strip,sample,write:()=>undefined});
  for(const args of [["cache","status"],["tools","list"]])await withBuildCapacityV1(args,environment,async granted=>{expect(granted,args.join(" ")).toMatchObject({handle:undefined});},{directory,policy:fast,strip,sample});

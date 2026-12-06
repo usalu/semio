@@ -60,7 +60,22 @@ export function meshFaceModelDiff(mesh: MeshTransfer, idTag: string): ModelDiff 
 }
 
 /** 📦️ Full axis-aligned box model: 8 vertices, 12 edges, 6 wires, 6 faces, one shell, one solid. */
-export function boxModelDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number }, solid: SolidRef): ModelDiff {
+export function boxModelDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }, solid: SolidRef): ModelDiff {
+  const diff = axisAlignedBoxModelDiff(input, solid);
+  const yaw = input.yaw ?? 0;
+  if (Math.abs(yaw) <= 1e-12) return diff;
+  const pivot: Vec3 = [Math.min(input.cornerA[0], input.cornerB[0]), Math.min(input.cornerA[1], input.cornerB[1]), 0];
+  const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+  const vertices = (diff.vertices?.added ?? []).map((vertex) => {
+    const [dx, dy] = [vertex.position[0] - pivot[0], vertex.position[1] - pivot[1]];
+    return { ...vertex, position: [pivot[0] + dx * cos - dy * sin, pivot[1] + dx * sin + dy * cos, vertex.position[2]] as Vec3 };
+  });
+  const solids = (diff.solids?.added ?? []).map(({ solid: _primitive, ...record }) => record);
+  return { ...diff, vertices: { added: vertices }, solids: { added: solids } };
+}
+
+/** 📦️ The unrotated box model: the persisted primitive record is the axis-aligned one. */
+function axisAlignedBoxModelDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number }, solid: SolidRef): ModelDiff {
   const ax = Math.min(input.cornerA[0], input.cornerB[0]);
   const ay = Math.min(input.cornerA[1], input.cornerB[1]);
   const bx = Math.max(input.cornerA[0], input.cornerB[0]);

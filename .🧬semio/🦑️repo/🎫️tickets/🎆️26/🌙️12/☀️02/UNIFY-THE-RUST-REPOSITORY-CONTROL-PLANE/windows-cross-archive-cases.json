@@ -1,0 +1,8 @@
+{
+  "target": "x86_64-pc-windows-gnullvm",
+  "cases": [
+    {"name": "amd64", "machine": "x86_64", "accepted": true},
+    {"name": "empty", "machine": null, "accepted": false},
+    {"name": "arm64", "machine": "aarch64", "accepted": false}
+  ]
+}

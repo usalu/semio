@@ -1,0 +1,15 @@
+[
+  {"definition":"Ask","value":{"type":"reserve","id":"graph-1234","megabytes":6144,"minimumMegabytes":4096,"floorMegabytes":2048,"session":{"address":"01ab23cd45ef.agent","weight":4}},"valid":true},
+  {"definition":"Ask","value":{"type":"reserve","id":"graph-1234","megabytes":0},"valid":false},
+  {"definition":"Ask","value":{"type":"reserve","id":"graph-1234","megabytes":6144,"parent":"other-1234"},"valid":false},
+  {"definition":"Ask","value":{"type":"reserve","id":"graph-1234","megabytes":6144,"session":{"address":"01ab23cd45ef..agent","weight":4}},"valid":false},
+  {"definition":"Ready","value":{"type":"booked","id":"graph-1234","megabytes":2048},"valid":true},
+  {"definition":"Ready","value":{"type":"booked","id":"graph-1234","megabytes":0},"valid":false},
+  {"definition":"Start","value":{"type":"start","dispatch":"{}","spool":"/owned/spool","environment":{}},"valid":true},
+  {"definition":"Start","value":{"type":"start","dispatch":"{}","spool":"/owned/spool","environment":{},"exec":"other"},"valid":false},
+  {"definition":"Started","value":{"type":"started","pid":1234},"valid":true},
+  {"definition":"Started","value":{"type":"started","pid":0},"valid":false},
+  {"definition":"Control","value":{"type":"settle"},"valid":true},
+  {"definition":"Control","value":{"type":"slice-report"},"valid":true},
+  {"definition":"Control","value":{"type":"start"},"valid":false}
+]

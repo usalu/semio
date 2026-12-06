@@ -31,7 +31,7 @@
     "--reclaim=40GiB"
    ],
    "expect": {
-    "operation": "command",
+    "operation": "maintenance",
     "disk": false
    }
   },
@@ -43,7 +43,7 @@
     "--dry-run"
    ],
    "expect": {
-    "operation": "command",
+    "operation": "maintenance",
     "disk": false
    }
   },
@@ -65,7 +65,7 @@
     "dedupe"
    ],
    "expect": {
-    "operation": "command",
+    "operation": "maintenance",
     "disk": false
    }
   },
@@ -76,7 +76,7 @@
     "cas"
    ],
    "expect": {
-    "operation": "command",
+    "operation": "maintenance",
     "disk": false
    }
   },
@@ -87,7 +87,7 @@
     "clear"
    ],
    "expect": {
-    "operation": "command",
+    "operation": "maintenance",
     "disk": false
    }
   },
@@ -186,7 +186,7 @@
     "gc"
    ],
    "expect": {
-    "operation": "command",
+    "operation": "maintenance",
     "disk": false
    }
   },

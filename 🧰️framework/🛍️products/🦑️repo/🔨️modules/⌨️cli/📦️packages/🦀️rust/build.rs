@@ -1,8 +1,7 @@
 //! 🏗️ Index the shared operation catalogue when compiling the public command.
 
 use std::{env, path::PathBuf};
-#[path = "../../../../../../🔨️modules/🏃️process/🧰️tools/📖️registry/🦀️.rs"]
-mod inventory_registry;
+use semio_framework_tool_registry as inventory_registry;
 
 #[path = "../../../📚️library/🏗️build/🗂️queries/🏭️catalogues/🦀️.rs"]
 mod catalogues;

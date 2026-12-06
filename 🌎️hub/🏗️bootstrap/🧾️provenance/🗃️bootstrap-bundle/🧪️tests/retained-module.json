@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "failure": "none",
+      "accepted": true
+    },
+    {
+      "failure": "stage",
+      "accepted": false
+    },
+    {
+      "failure": "font",
+      "accepted": false
+    },
+    {
+      "failure": "shim",
+      "accepted": false
+    },
+    {
+      "failure": "tool",
+      "accepted": false
+    },
+    {
+      "failure": "producer",
+      "accepted": false
+    },
+    {
+      "failure": "consume",
+      "accepted": false
+    }
+  ],
+  "ordinary": [
+    {
+      "fault": "none",
+      "accepted": true
+    },
+    {
+      "fault": "file",
+      "accepted": false
+    },
+    {
+      "fault": "bytes",
+      "accepted": false
+    }
+  ]
+}

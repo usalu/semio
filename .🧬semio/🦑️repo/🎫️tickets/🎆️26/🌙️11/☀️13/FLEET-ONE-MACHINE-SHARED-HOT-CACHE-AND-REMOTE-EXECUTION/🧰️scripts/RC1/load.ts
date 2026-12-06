@@ -1,0 +1,22 @@
+import {createHash,randomBytes} from "node:crypto";
+import {join} from "node:path";
+const root=process.argv[2]!,ceiling=process.argv[3]??"64",seconds=Number(process.argv[4]??20),MIB=1048576;
+const child=Bun.spawn(["bun",join(import.meta.dir,"server.ts"),root,ceiling],{stdout:"pipe",stderr:"inherit"});
+const samples:{heap:number;rss:number;footprint:number}[]=[];let url="",pid=0,resolve!:()=>void;const ready=new Promise<void>(done=>{resolve=done;});
+void(async()=>{const decoder=new TextDecoder();let rest="";for await(const chunk of child.stdout){rest+=decoder.decode(chunk);const lines=rest.split("\n");rest=lines.pop()!;for(const line of lines){const row=JSON.parse(line);if(row.listening){url=row.listening;pid=row.pid;resolve();}else if(row.sample)samples.push(row);}}})();
+await ready;
+const sha=(bytes:Uint8Array):string=>createHash("sha256").update(bytes).digest("hex"),auth={authorization:"Bearer t"};
+const blobs:{hash:string;bytes:Uint8Array}[]=[];
+for(let index=0;index<48;index++){const bytes=randomBytes(2*MIB+index);const hash=sha(bytes);blobs.push({hash,bytes});await fetch(`${url}/main/cas/${hash}`,{method:"PUT",headers:auth,body:bytes});}
+const count={ok:0,busy:0,badRequest:0,other:0,errors:0,requests:0,uploads:0};const stop=Date.now()+seconds*1000,sleep=(ms:number)=>new Promise(done=>setTimeout(done,ms));
+const tally=(status:number)=>{count.requests++;if(status===503)count.busy++;else if(status===400)count.badRequest++;else if(status<500)count.ok++;else count.other++;};
+const slowReader=async()=>{while(Date.now()<stop){try{const response=await fetch(`${url}/main/cas/${blobs[Math.floor(Math.random()*blobs.length)]!.hash}`,{headers:auth});tally(response.status);if(response.body){const reader=response.body.getReader();for(;;){const {done}=await reader.read();if(done||Date.now()>stop)break;await sleep(150);}await reader.cancel().catch(()=>{});}}catch{count.errors++;await sleep(50);}}};
+const uploader=async()=>{while(Date.now()<stop){const bytes=randomBytes(4*MIB);try{const response=await fetch(`${url}/main/cas/${sha(bytes)}`,{method:"PUT",headers:auth,body:bytes});tally(response.status);await response.arrayBuffer();if(response.status===200)count.uploads++;}catch{count.errors++;}await sleep(20);}};
+const prober=async()=>{while(Date.now()<stop){let attempt=0;const hash=sha(randomBytes(8));for(;;){try{const response=await fetch(`${url}/main/cas/${hash}`,{method:"HEAD",headers:auth});tally(response.status);if(response.status===503&&attempt<3){const hint=Number(response.headers.get("retry-after"));await sleep(Math.max(50*2**attempt,hint>0?Math.min(hint*1000,2000):0));attempt++;continue;}}catch{count.errors++;}break;}}};
+const workers=[...Array.from({length:Number(process.env.RC1_SLOW??120)},slowReader),...Array.from({length:Number(process.env.RC1_UP??24)},uploader),...Array.from({length:Number(process.env.RC1_PROBE??200)},prober)];
+await Promise.all(workers);
+const outside=Bun.spawnSync(["footprint","-p",String(pid)],{stdout:"pipe",stderr:"pipe"}).stdout.toString().split("\n").find(row=>row.includes("Footprint:"));
+const oracle=outside?.replace(/^.*Footprint:\s*/u,"");
+child.kill("SIGTERM");await child.exited;
+const peak=(key:"heap"|"rss"|"footprint")=>Math.max(0,...samples.map(row=>row[key]));
+console.log(JSON.stringify({root:root.split("/").slice(-3).join("/"),ceiling:Number(ceiling),seconds,...count,busyPercent:Math.round(count.busy*1000/Math.max(1,count.requests))/10,badRequestPercent:Math.round(count.badRequest*1000/Math.max(1,count.requests))/10,requestsPerSecond:Math.round(count.requests/seconds),peakHeapMiB:Math.round(peak("heap")/MIB),peakRssMiB:Math.round(peak("rss")/MIB),peakFootprintMiB:Math.round(peak("footprint")/MIB),footprintToolAtEnd:oracle},null,0));

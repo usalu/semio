@@ -1,0 +1,13 @@
+{
+  "measurement": {
+    "partition": "/",
+    "totalBytes": 245107195904,
+    "freeBytes": 7890632704,
+    "role": "cache-host"
+  },
+  "expectedVolume": {
+    "partition": "/",
+    "totalBytes": 245107195904,
+    "freeBytes": 7890632704
+  }
+}

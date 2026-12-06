@@ -1,0 +1,8 @@
+[
+ {"maximum":100,"turn":1000,"free":1000,"held":5,"offered":100},
+ {"maximum":100,"turn":1000,"free":0,"held":5,"offered":1},
+ {"maximum":100,"turn":1000,"free":10,"held":5,"offered":10},
+ {"maximum":100,"turn":50,"free":1000,"held":5,"offered":49},
+ {"maximum":100,"turn":1000,"free":60,"held":null,"offered":50},
+ {"maximum":100,"turn":10,"free":1000,"held":null,"offered":0}
+]

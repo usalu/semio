@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Fleet candidate ranking",
+  "description": "A bounded ranking over the existing fleet owner's checkout-ready candidates and claim observation.",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "argument": "--rank-fleet-workers-v1",
+        "maximumBytes": 131072,
+        "timeoutMilliseconds": 1000
+      }
+    },
+    "Candidate": {
+      "type": "object",
+      "required": [
+        "origin"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "origin": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "capabilities": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "headroomMegabytes": {
+          "type": "number"
+        },
+        "loadPreferred": {
+          "type": "boolean"
+        },
+        "claimed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Request": {
+      "type": "object",
+      "required": [
+        "version",
+        "capability",
+        "headroomMegabytes",
+        "ready"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "capability": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "headroomMegabytes": {
+          "type": "number"
+        },
+        "ready": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/definitions/Candidate"
+          }
+        }
+      }
+    },
+    "Result": {
+      "type": "object",
+      "required": [
+        "version",
+        "workers"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "workers": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      }
+    }
+  }
+}

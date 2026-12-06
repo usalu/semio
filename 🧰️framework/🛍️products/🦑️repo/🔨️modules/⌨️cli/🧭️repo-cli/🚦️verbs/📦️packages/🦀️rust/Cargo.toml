@@ -26,7 +26,6 @@ semio-framework-filesystem-workspace = { workspace = true }
 semio-framework-repo-todos = { path = "../../../../../📝️todos/📦️packages/🦀️rust" }
 semio-framework-repo-cli-command-framework = { path = "../../../🎮️command-framework/📦️packages/🦀️rust" }
 semio-framework-repo-cli-event-stream = { path = "../../../../📡️event-stream/📦️packages/🦀️rust" }
-semio-framework-repo-cli-mcp-verb = { path = "../../../../🔌️mcp-verb/📦️packages/🦀️rust" }
 semio-framework-repo-cli-tree-source-and-search = { path = "../../../🗂️tree-source-and-search/📦️packages/🦀️rust" }
 semio-framework-repo-codebase = { path = "../../../../../🗂️codebase/📦️packages/🦀️rust" }
 semio-framework-repo-contributors = { path = "../../../../../🧑️contributors/📦️packages/🦀️rust" }
@@ -35,7 +34,6 @@ semio-framework-repo-graphql = { path = "../../../../../🔗️graphql/📦️pa
 semio-framework-repo-hooks = { path = "../../../../../🪝️hooks/📦️packages/🦀️rust" }
 semio-framework-repo-identity = { path = "../../../../../🪪️identity/📦️packages/🦀️rust" }
 semio-framework-repo-languages = { path = "../../../../../🗣️languages/📦️packages/🦀️rust" }
-semio-framework-repo-mcp = { path = "../../../../../🔌️mcp/📦️packages/🦀️rust" }
 semio-framework-repo-metrics = { path = "../../../../../📊️metrics/📦️packages/🦀️rust" }
 semio-framework-repo-model = { path = "../../../../../📐️model/📦️packages/🦀️rust" }
 semio-framework-repo-model-entity = { path = "../../../../../📐️model/🪪️entity/📦️packages/🦀️rust" }

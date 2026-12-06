@@ -20,7 +20,7 @@ test.skipIf(executable===undefined)("native drift matches descriptor bytes, dire
   expect(own).toBe(sealedHashV1(JSON.stringify(fixture.listed)));
   const at=new Date(5000),rootStat=lstatSync(root,{bigint:true});
   const captured=sealedTreeOfCaptureV1(root,Object.entries(fixture.files).map(([path,text])=>({path,sha256:createHash("sha256").update(text).digest("hex")})),{
-   directories:[{path:"",dev:String(rootStat.dev),ino:String(rootStat.ino)}],observations:[{kind:"directory",path:fixture.listing,entries:fixture.listed as readonly (readonly [string,"f"])[]},...fixture.absent.map(path=>({kind:"absent" as const,path}))],
+   directories:[{path:"",dev:String(rootStat.dev),ino:String(rootStat.ino)}],observations:[{kind:"directory",path:fixture.listing,entries:fixture.listed as unknown as readonly (readonly [string,"f"])[]},...fixture.absent.map(path=>({kind:"absent" as const,path}))],
   })!;
   const input={executable:executable!,section:"sealed" as const,store:root,nowMs:8000};
   const check=(trees:unknown[],observed:unknown[],signal?:AbortSignal,notify?:()=>void)=>readNativeFleetV1({...input,signal,input:JSON.stringify({trees,stampedFiles:[fixture.manager]})},row=>{observed.push(row);notify?.();});

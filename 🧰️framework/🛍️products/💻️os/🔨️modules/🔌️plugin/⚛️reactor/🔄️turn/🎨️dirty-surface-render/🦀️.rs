@@ -35,8 +35,15 @@ use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;
 /// 26/09/02/PUZZLE-3D-END-TO-END wave B56 §1.1, wave B58). Priced by its own body it should
 /// never happen, so it is reported by NAME, once per refusal, instead of deferring in silence.
 pub(super) async fn render_dirty_surfaces<PA: PluginApp>(runtime: &PluginRuntime<PA>, dirty: DirtyPollOwners, now_ms: u64, effects: &mut Vec<Effect>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
-    for (instance, surface) in dirty.surfaces {
+    let resumed_render = dirty.resumed_render.into_iter().map(|(instance, surface)| (true, instance, surface));
+    let new_renders = dirty.surfaces.into_iter().map(|(instance, surface)| (false, instance, surface));
+    for (resuming, instance, surface) in resumed_render.chain(new_renders) {
         if native_close_key(runtime, instance).is_err() {
+            continue;
+        }
+        let blocked = PATCHES.with(|patches| patches.has_pending_render_on_original(instance) && !(resuming && patches.pending_render_matches(instance, &surface)));
+        if blocked {
+            PATCHES.with(|patches| patches.defer(surface)).map_err(|_| reactor_close_fault("fixed dirty surface deferred authority saturated"))?;
             continue;
         }
         let surface_key = surface.as_ref().to_owned();
@@ -46,7 +53,9 @@ pub(super) async fn render_dirty_surfaces<PA: PluginApp>(runtime: &PluginRuntime
             Err(_) => Err(surface),
         };
         match mounted {
-            Ok(mut grant) => match semio_plugin_runtime_ops::ops_surface_render::plugin_render_surface(runtime, instance, &surface_key,&mut |source,cx|grant.commit_source(source,cx),cx).await {
+            Ok(mut grant) => {
+                PATCHES.with(|patches| patches.claim_pending_render(&surface_key));
+                match semio_plugin_runtime_ops::ops_surface_render::plugin_render_surface(runtime, instance, &surface_key,&mut |source,cx|grant.commit_source(source,cx),cx).await {
                 Ok(Some(presence)) => {
                     let unbuilt = semio_plugin_window_kits_rich::tree_kit::take_arena_unbuilt_rows();
                     ARENA_STARVED.with(|starved| starved.borrow_mut().note(instance, surface_key.as_str(), unbuilt));
@@ -67,7 +76,7 @@ pub(super) async fn render_dirty_surfaces<PA: PluginApp>(runtime: &PluginRuntime
                     grant.cancel();
                     return Err(failure);
                 }
-            },
+            }},
             Err(surface) => {
                 if let Some(reason) = PATCHES.with(|patches| patches.take_unreported_reserve_refusal()).filter(|reason| reason.starts_with("registry-")) {
                     effects.push(shell_fault_effect(

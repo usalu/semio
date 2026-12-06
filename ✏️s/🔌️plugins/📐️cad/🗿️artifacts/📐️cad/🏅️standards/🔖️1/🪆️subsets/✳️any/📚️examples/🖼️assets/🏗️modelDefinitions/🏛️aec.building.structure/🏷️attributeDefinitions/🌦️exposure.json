@@ -1,6 +1,6 @@
 {
   "schema": "spatial.attribute",
-  "id": "spatial.shape.exposure",
+  "id": "aec.building.structure.exposure",
   "version": "1.0.0",
   "label": {
     "native": { "en": "Exposure", "de": "Exposition" },

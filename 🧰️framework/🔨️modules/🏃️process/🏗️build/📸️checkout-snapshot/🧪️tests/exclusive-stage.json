@@ -1,0 +1,9 @@
+{
+  "entries": [
+    "tree"
+  ],
+  "first": "tree/a",
+  "second": "tree/b",
+  "content": "source",
+  "unexpected": "previous occupant"
+}

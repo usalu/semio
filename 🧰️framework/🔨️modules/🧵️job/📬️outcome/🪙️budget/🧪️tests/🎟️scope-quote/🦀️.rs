@@ -56,12 +56,17 @@ fn exact_plan(existing:Amounts,quantum:RetainedCloneGrant,quantum_work:u64)->Opt
 }
 #[test]
 fn an_exact_quote_tops_up_a_held_scope_whose_work_cannot_cover_it_instead_of_serving_a_shrunken_grant() {
- let existing=held(50,100_000,5,4_096,4_096);
- let clamped=plan(existing,grant(1,100,2_048,2_048),5_000,true).expect("the clamped quote serves the held credit");
- assert_eq!(clamped.quantum_work,1,"a clamped quote serves the one unit of work on hand, which funds no action that needs more");
- let exact=exact_plan(existing,grant(1,100,2_048,2_048),5_000).expect("fresh stock tops the held scope up to the whole quote");
- assert!(exact.ready&&exact.quantum_work==5_000,"the exact quote keeps its whole work: {}",exact.quantum_work);
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
+ let amount=|key:&str|law[key].as_u64().unwrap();
+ let existing=held(50,100_000,amount("heldWork"),4_096,4_096);
+ let clamped=plan(existing,grant(1,100,2_048,2_048),amount("quotedWork"),true).expect("the clamped quote serves the held credit");
+ assert_eq!(clamped.quantum_work,amount("nonExactWork"),"a clamped quote serves the one unit of work on hand, which funds no action that needs more");
+ assert!(clamped.quantum_work<amount("childWork")+amount("handoffWork"));
+ let exact=exact_plan(existing,grant(1,100,2_048,2_048),amount("quotedWork")).expect("fresh stock tops the held scope up to the whole quote");
+ assert!(exact.ready&&exact.quantum_work==amount("exactWork"),"the exact quote keeps its whole work: {}",exact.quantum_work);
  assert!(exact.wanted.work>existing.work&&exact.setup_work>0,"the work shortfall is billed as a top-up");
+ let limited=OriginalReturnScopePlan::quote_with::<Origin>(grant(64,1<<20,1<<16,1<<16),grant(1,100,2_048,2_048),amount("limitedFreshWork"),amount("quotedWork"),existing,true,0,false,false,false,RetainedCloneProgress::default(),0,RetainedCloneGrant::default(),true).unwrap();
+ assert!(limited.is_none(),"the full exact quote cannot fit when this turn cannot fund its top-up");
 }
 #[test]
 fn an_exact_quote_a_held_scope_covers_runs_whole_without_a_top_up() {
@@ -85,4 +90,17 @@ fn an_exact_quote_above_the_original_grant_ends_in_a_typed_refusal_instead_of_be
  }
  let served=refuse(held(500,4<<20,100_000,1<<20,1<<20),original).expect("a quote that fits the original is quoted").expect("a quote exactly the original grant is served");
  assert_eq!(served.quantum,original.restricted_by(served.quantum),"the served grant stays inside the original");
+}
+
+#[test]
+fn exact_work_preserves_soft_physical_credit_with_and_without_top_up(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let n=|key:&str|law[key].as_u64().unwrap() as usize;let quoted=grant(1,100,n("physicalQuote"),n("physicalQuote"));
+ for work in [9_000,law["heldWork"].as_u64().unwrap()]{
+  let existing=held(50,100_000,work,n("heldRelease") as u64,n("heldCapacity") as u64);
+  let plan=OriginalReturnScopePlan::quote_work_exact::<Origin>(grant(64,1<<20,1<<16,1<<16),quoted,10_000,law["quotedWork"].as_u64().unwrap(),existing,true,0,false,false,false,RetainedCloneProgress::default(),0,RetainedCloneGrant::default()).unwrap().expect("the source funds exact work");
+  assert_eq!(plan.quantum_work,law["exactWork"].as_u64().unwrap());
+  assert_eq!((plan.quantum.maximum_capacity_bytes,plan.quantum.maximum_release_bytes),(n("expectedCapacity"),n("expectedRelease")));
+  assert_eq!((plan.wanted.capacity_bytes,plan.wanted.release_bytes),(existing.capacity_bytes,existing.release_bytes));
+  assert_eq!(plan.setup_work>0,work<law["quotedWork"].as_u64().unwrap());
+ }
 }

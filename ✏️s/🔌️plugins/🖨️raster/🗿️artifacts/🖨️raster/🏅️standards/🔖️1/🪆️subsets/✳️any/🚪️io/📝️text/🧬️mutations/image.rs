@@ -10,7 +10,7 @@ use semio_s_artifact_stdio_semio_image::schema::snapshot::{SemioImageFrame,Semio
 pub struct RasterMutationOctets(RecordBytes);
 
 impl RasterMutationOctets {
-    fn from_slice(bytes:&[u8])->Self {
+    pub(crate) fn from_slice(bytes:&[u8])->Self {
         Self(RecordBytes::try_from_slice(bytes).expect("addressable Raster image octets"))
     }
 

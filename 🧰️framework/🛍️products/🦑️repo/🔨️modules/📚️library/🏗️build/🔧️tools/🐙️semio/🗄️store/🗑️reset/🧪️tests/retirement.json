@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {"name": "idle", "status": 75},
+    {"name": "BEGIN", "status": 75},
+    {"name": "BEGIN IMMEDIATE", "status": 75},
+    {"name": "exclusive sibling", "status": 75},
+    {"name": "linked cache ancestor with original exclusive transaction", "status": 75},
+    {"name": "wrong lease identity", "status": 75},
+    {"name": "missing scope fields", "status": 2},
+    {"name": "wrong receipt", "status": 1},
+    {"name": "wrong mount", "status": 1},
+    {"name": "wrong backing", "status": 1},
+    {"name": "unowned lock", "status": 2},
+    {"name": "changed parent before accepting any effect", "status": 1},
+    {"name": "physical content with restored mtime", "status": 1},
+    {"name": "actual exclusive Original", "status": 0, "retired": 2},
+    {"name": "cancel after one effect", "status": 130, "privateCheckpoint": true},
+    {"name": "retry the one remaining effect", "status": 0, "retired": 1, "privateCheckpoint": true}
+  ]
+}

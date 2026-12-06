@@ -1,0 +1,43 @@
+[
+  {
+    "language": "en",
+    "mode": "missing",
+    "estimate": {
+      "floorMegabytes": 512,
+      "limitMegabytes": 512,
+      "class": "phase:compile"
+    },
+    "booking": 512
+  },
+  {
+    "language": "de",
+    "mode": "measured",
+    "estimate": {
+      "floorMegabytes": 512,
+      "limitMegabytes": 1600,
+      "learnedPeakMegabytes": 1280,
+      "class": "phase:compile"
+    },
+    "booking": 512
+  },
+  {
+    "language": "en",
+    "mode": "malformed",
+    "estimate": {
+      "floorMegabytes": 512,
+      "limitMegabytes": 512,
+      "class": "phase:compile"
+    },
+    "booking": 512
+  },
+  {
+    "language": "de",
+    "mode": "explicit",
+    "estimate": {
+      "floorMegabytes": 64,
+      "limitMegabytes": 64,
+      "class": "capacity:explicit"
+    },
+    "booking": 64
+  }
+]

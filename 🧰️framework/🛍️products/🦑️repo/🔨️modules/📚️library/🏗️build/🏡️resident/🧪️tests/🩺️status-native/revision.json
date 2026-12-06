@@ -1,0 +1,23 @@
+{
+  "policy": [
+    "entry.ts",
+    "schema.json",
+    "missing.ts",
+    "deps/"
+  ],
+  "sources": {
+    "entry.ts": "import './deps/z.ts'; import './deps/a.ts';",
+    "schema.json": "{}",
+    "deps/a.ts": "import './z.ts';",
+    "deps/z.ts": "import './a.ts';",
+    "deps/unrelated.ts": "unused"
+  },
+  "reads": [
+    "entry.ts",
+    "schema.json",
+    "missing.ts",
+    "deps/a.ts",
+    "deps/z.ts"
+  ],
+  "sha256": "0359934e8adc9ebdcf3d20ac1e2f8eeb858968adc3be00b1a3799d90cc03e052"
+}

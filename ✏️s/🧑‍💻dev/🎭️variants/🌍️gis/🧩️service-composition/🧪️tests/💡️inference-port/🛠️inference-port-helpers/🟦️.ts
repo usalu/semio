@@ -36,7 +36,7 @@ export function createInferencePortHelpers(kit: GisInferencePortTestKit) {
       browserActor: {
         kind: "closed-browser-actor",
         schema: "semio.os.closed-browser-actor.v1",
-        codegenPolicy: "semio.os.browser-jco-1.34.0-jspi.v1",
+        codegenPolicy: "semio.os.browser-jco-1.39.0-jspi.v1",
         byteLength: 3,
         sha256: HASH,
         sourceComponentSha256: HASH,

@@ -174,7 +174,7 @@ async fn workpiece_hover_is_local_and_click_commits_at_the_preview_center() {
     let action = |app: &mut context::Process3dApp, view: &ViewModel, verb: &str, values: serde_json::Value| {
         let metadata = ActionMeta { view_state: Some(std::sync::Arc::new(view.clone())), ..meta("local") };
         let admitted = semio_framework_async::poll::resolve_ready(dispatch_fixture_action(&mut app.0, verb, Some(args(&values)), &metadata, &mut fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("dispatch workpiece gesture");
-        let result = semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
+        let result = semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).expect("settle reserved action");
         let receipt = context::settle(app);
         let effects = result.requested_effects.into_iter().chain(receipt.effects.iter().cloned()).filter_map(|effect| match effect {
             Effect::SetActiveUtility { window_id, utility_id } => Some((window_id, utility_id)),

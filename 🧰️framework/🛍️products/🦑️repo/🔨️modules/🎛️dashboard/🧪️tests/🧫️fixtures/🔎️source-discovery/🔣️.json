@@ -71,6 +71,11 @@
   ],
   "files": [
     {
+      "path": "apple/deep/📜️script.ts",
+      "text": "export {};",
+      "kind": "scripts"
+    },
+    {
       "path": "📜️script.ts",
       "text": "console.log(\"root\");",
       "kind": "scripts"
@@ -197,6 +202,20 @@
     }
   ],
   "cases": [
+    {
+      "source": "scripts",
+      "project": null,
+      "query": "apple/deep",
+      "values": [
+        "apple/deep/📜️script.ts"
+      ],
+      "projects": [
+        "workspace"
+      ],
+      "directories": [
+        "."
+      ]
+    },
     {
       "source": "projects",
       "project": null,

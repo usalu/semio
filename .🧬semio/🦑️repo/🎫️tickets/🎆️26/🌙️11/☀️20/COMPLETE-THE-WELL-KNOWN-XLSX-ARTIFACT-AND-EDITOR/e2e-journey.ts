@@ -42,9 +42,10 @@ async function checkGrid(tag: string) {
 
 try {
   await s.boot();
-  const opened = await s.openViaPicker(budgetWorkbook(), "Budget.xlsx");
+  const opened = await s.openViaPicker(budgetWorkbook(true), "Budget.xlsx");
   const owner = await page.evaluate(() => (window as unknown as {__semioOsCatalogProbe?: {spawned: {appId: string}[]}}).__semioOsCatalogProbe?.spawned.map(x => x.appId) ?? []);
-  record("open", opened.opened.length > 0 && owner.includes("s.stdio.xlsx@ecma-376/transitional#editor"), `windows=${opened.opened.length} owners=${JSON.stringify(owner)} notes=${JSON.stringify(opened.notes.slice(0, 1))}`);
+  const xlsxOwners = owner.filter(id => id.startsWith("s.stdio.xlsx@"));
+  record("open", opened.opened.length > 0 && xlsxOwners.length > 0 && xlsxOwners.every(id => id === "s.stdio.xlsx@ecma-376/transitional#editor"), `windows=${opened.opened.length} owners=${JSON.stringify(xlsxOwners)} notes=${JSON.stringify(opened.notes.slice(0, 1))}`);
   await waitFor(60_000, async () => (await value("Data", "A1")) !== null);
   record("render:values", (await value("Data", "A1")) === "Item" && (await value("Data", "B2")) === num("1200.5") && (await value("Data", "C2")) === "true" && (await value("Data", "B4")) === "=SUM(B2:B3)", `A1=${await value("Data", "A1")} B2=${await value("Data", "B2")} C2=${await value("Data", "C2")} B4=${await value("Data", "B4")}`);
   const initialSheets = await sheetLabels();
@@ -92,8 +93,8 @@ try {
   record("format:number-formats", numFmtVia === "details-field" && percentVia === "details-field", `B3 style s=2→5 (0.00) via ${numFmtVia}; A4 style s=1→4 (0%) via ${percentVia}`);
   await shot("03-sheets");
 
-  const saved = await s.download(() => s.clickAction("saveArtifactFile"), join(out, "saved.xlsx"));
-  record("save", saved.ok && saved.name === "Budget.xlsx" && saved.notes.some(n => n.startsWith("shell.documentTransfer.file-saved|")), `name=${saved.ok ? saved.name : "none"} notes=${JSON.stringify(saved.notes.slice(0, 2))}`);
+  const saved = await s.download(() => s.clickAction("saveArtifactFile"), join(out, "saved.xlsx"), 330_000);
+  record("save", saved.ok && saved.name === "Budget.xlsx" && saved.notes.some(n => n.startsWith("shell.documentTransfer.file-saved|")), `name=${saved.ok ? saved.name : "none"} notes=${JSON.stringify(saved.notes.slice(0, 2))}${saved.ok ? "" : ` stalls=${JSON.stringify(saved.stalls)}`}`);
   if (saved.ok) judge("saved", saved.path, {sheets: ["Data", "Memo", "Summary"], summary: true});
 
   const kept = await page.evaluate(() => document.querySelector('[data-semio-local-document-id][aria-current="true"]')?.getAttribute("data-semio-local-document-id") ?? null);

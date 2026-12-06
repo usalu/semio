@@ -1,0 +1,119 @@
+import {spawn} from "node:child_process";
+import {mkdirSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {homedir} from "node:os";
+import {join} from "node:path";
+import {createInterface} from "node:readline";
+import {TEST_RUST_POLICY_V1,testRustArgumentsV1,testRustGroupV1,testRustPackagesV1,testRustPartsV1,testRustSelectionV1,testRustTargetV1,testRustTextV1,testRustVerdictsV1,type TestRustLanguageV1,type TestRustPartV1,type TestRustPolicyV1,type TestRustTargetV1,type TestRustVerdictV1} from "../🟦️.ts";
+import {rustGraphV1} from "../../🦀️rust-change/🟦️.ts";
+import {cargoEnvironmentStampV1,runScheduledInvocationV1} from "../../🧭️invocation/🗓️schedule/🟦️.ts";
+import {cargoFingerprintInWorkerV1} from "../../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts";
+import {schedulerDirectoryV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
+import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+
+/** 🧾️ The options of one call: the test paths, `--no-merge` (run alone, never merged with other requests) and `--json`. */
+export type TestRustOptionsV1=Readonly<{paths:readonly string[];merge:boolean;json:boolean}>;
+/** 🪛️ What the command needs from its process; tests replace the child run and the scheduler. */
+export type TestRustPortsV1=Readonly<{
+ run?:(args:readonly string[],root:string,environment:NodeJS.ProcessEnv,signal:AbortSignal,line:(line:string)=>void)=>Promise<number>;
+ schedule?:typeof runScheduledInvocationV1;
+ fingerprint?:typeof cargoFingerprintInWorkerV1;
+ notice?:(line:string)=>void;
+ signal?:AbortSignal;
+ policy?:TestRustPolicyV1;
+}>;
+
+/** 🧾️ Reads the command line: paths, `--no-merge`, `--json`; the language options are the door's. */
+export function testRustOptionsV1(args:readonly string[]):TestRustOptionsV1{
+ const rest=args[0]==="test-rust"?args.slice(1):args,paths:string[]=[];let merge=true,json=false,literal=false;
+ for(let index=0;index<rest.length;index++){
+  const arg=rest[index]!;
+  if(literal||!arg.startsWith("-")){paths.push(arg);continue;}
+  if(arg==="--"){literal=true;continue;}
+  if(arg==="--no-merge"){merge=false;continue;}
+  if(arg==="--json"){json=true;continue;}
+  if(arg==="--lang"||arg==="--language"){index++;continue;}
+  if(arg.startsWith("--lang=")||arg.startsWith("--language="))continue;
+  throw Error(testRustTextV1("en","usage")+"\n"+testRustTextV1("de","usage"));
+ }
+ if(paths.length===0)throw Error(testRustTextV1("en","usage")+"\n"+testRustTextV1("de","usage"));
+ return Object.freeze({paths:Object.freeze(paths),merge,json});
+}
+
+/** ⚖️ The verdict of one request from the verdicts of its parts. */
+export function testRustRequestVerdictV1(verdicts:readonly TestRustVerdictV1[]):TestRustVerdictV1{
+ return verdicts.includes("failed")?"failed":verdicts.includes("split")?"split":"ok";
+}
+
+/** 🏃️ Runs one `repo` command line in the checkout and hands every output line on; resolves with its exit code, stops it on abort. */
+async function runRepoV1(args:readonly string[],root:string,environment:NodeJS.ProcessEnv,signal:AbortSignal,line:(line:string)=>void):Promise<number>{
+ const {readyRepoBinaryV1}=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts"),program=readyRepoBinaryV1(homedir(),environment)??"repo";
+ const child=spawn(program,[...args],{cwd:root,env:environment,stdio:["ignore","pipe","pipe"]}),stop=()=>child.kill("SIGINT");
+ signal.addEventListener("abort",stop,{once:true});
+ const read=(stream:NodeJS.ReadableStream)=>new Promise<void>(resolve=>{const lines=createInterface({input:stream,crlfDelay:Infinity});lines.on("line",line);lines.on("close",resolve);});
+ try{
+  const [code]=await Promise.all([new Promise<number>((resolve,reject)=>{child.on("error",reject);child.on("close",(exit,killed)=>resolve(exit??(killed?130:1)));}),read(child.stdout!),read(child.stderr!)]);
+  return code;
+ }finally{signal.removeEventListener("abort",stop);}
+}
+
+const mergedDirectoryV1=(environment:NodeJS.ProcessEnv,rules:TestRustPolicyV1,job:string)=>join(schedulerDirectoryV1(environment),rules.merged.directory,job);
+const sweepV1=(environment:NodeJS.ProcessEnv,rules:TestRustPolicyV1):void=>{
+ const parent=join(schedulerDirectoryV1(environment),rules.merged.directory),cutoff=Date.now()-rules.merged.retainMinutes*60000;
+ try{for(const entry of readdirSync(parent))try{if(statSync(join(parent,entry)).mtimeMs<cutoff)rmSync(join(parent,entry),{recursive:true,force:true});}catch{}}catch{}
+};
+
+/** 🦀️ `repo test-rust <crate>::<module>::<test>...`: resolves the smallest selection (package, library or integration test target, exact filter), queues it in the host scheduler with its merge group, and either runs the one `repo cargo … test` invocation that serves every request merged into its job (writing each other request's lines and verdict for it) or receives the verdict and lines of the merged run it joined. A request the merged run did not decide runs again alone. Exit 0 when every test passed, 1 otherwise, 130 when cancelled.
+ * @see ../🟦️.ts */
+export async function runTestRustCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:TestRustPortsV1={}):Promise<number>{
+ const language=resolveLanguageV1(["en","de"] as const,args,environment).language as TestRustLanguageV1,notice=ports.notice??writeDiagnosticLineV1,rules=ports.policy??TEST_RUST_POLICY_V1;
+ let options:TestRustOptionsV1;
+ try{options=testRustOptionsV1(args);}catch(error){notice((error as Error).message);return 2;}
+ const graph=rustGraphV1(root),crate=(name:string)=>name.replaceAll("-","_");
+ const packagesFor=(path:string)=>{const head=crate(path.split("::")[0]??""),named=new Map([...graph.directories].filter(([name])=>crate(name)===head));return testRustPackagesV1(root,named.size>0?named:graph.directories,rules);};
+ let selections,target:TestRustTargetV1;
+ try{selections=options.paths.map(path=>testRustSelectionV1(path,packagesFor(path)));target=testRustTargetV1(selections);}
+ catch(error){notice((error as Error).message);return 2;}
+ const own=testRustPartsV1(selections),ownArgs=testRustArgumentsV1(target,own,rules),run=ports.run??runRepoV1,child={...environment};
+ notice(testRustTextV1(language,"start",{count:selections.length,packages:[...new Set(own.map(part=>part.package))].join(", "),target:target.kind==="lib"?"--lib":"--test "+target.name}));
+ const controller=new AbortController(),signal=ports.signal?AbortSignal.any([ports.signal,controller.signal]):controller.signal,interrupt=()=>controller.abort();
+ process.on("SIGINT",interrupt);process.on("SIGTERM",interrupt);
+ let ownVerdict:TestRustVerdictV1|undefined;
+ try{
+  const fingerprint=await (ports.fingerprint??cargoFingerprintInWorkerV1)(root,root,ownArgs,environment,signal);
+  const outcome=await (ports.schedule??runScheduledInvocationV1)({args:["test-rust",...options.paths],fingerprint,workspace:root,environment:child,signal,write:notice,estimate:rules.estimate,
+   ...options.merge?{merge:{group:testRustGroupV1(target,root,JSON.stringify(cargoEnvironmentStampV1(environment)),rules),part:JSON.stringify(own)}}:{},
+   work:async context=>{
+    const served=Object.entries(context.parts??{}),entries:[string,readonly TestRustPartV1[]][]=served.length>1?served.map(([ticket,part])=>[ticket,JSON.parse(part) as TestRustPartV1[]]):[[context.ticket??"self",own]];
+    const lines:string[]=[],all=entries.flatMap(([,parts])=>parts);
+    await run(testRustArgumentsV1(target,all,rules),root,child,context.signal,line=>{lines.push(line);notice(line);});
+    context.signal.throwIfAborted();
+    const judged=testRustVerdictsV1(lines,all,rules);let offset=0;
+    const verdicts=entries.map(([ticket,parts])=>{const slice=judged.slice(offset,offset+=parts.length);return{ticket,verdict:testRustRequestVerdictV1(slice.map(row=>row.verdict)),lines:slice.flatMap(row=>row.lines)};});
+    if(entries.length===1){
+     ownVerdict=verdicts[0]!.verdict;
+     if(ownVerdict!=="ok")throw Error(ownVerdict==="split"?testRustTextV1(language,"notRun"):"test-rust failed");
+     return;
+    }
+    sweepV1(environment,rules);
+    const directory=mergedDirectoryV1(environment,rules,context.jobId);mkdirSync(directory,{recursive:true});
+    for(const row of verdicts)if(row.ticket!==context.ticket)writeFileSync(join(directory,row.ticket+".log"),[...row.lines,testRustTextV1(language,"verdict",{path:row.ticket,verdict:row.verdict})].join("\n")+"\n");
+    ownVerdict=verdicts.find(row=>row.ticket===context.ticket)?.verdict;
+    return{parts:Object.fromEntries(verdicts.map(row=>[row.ticket,row.verdict]))};
+   }});
+  if(outcome.shared&&outcome.jobId!==undefined&&outcome.ticket!==undefined){
+   const file=join(mergedDirectoryV1(environment,rules,outcome.jobId),outcome.ticket+".log");
+   try{notice(testRustTextV1(language,"sharedOutput",{job:outcome.jobId}));for(const line of readFileSync(file,"utf8").trimEnd().split("\n"))notice(line);rmSync(file,{force:true});}catch{}
+  }
+  const exit=outcome.exit==="ok"?0:outcome.exit==="cancelled"?130:1;
+  for(const row of selections)notice(testRustTextV1(language,"verdict",{path:row.path,verdict:exit===0?"ok":outcome.exit}));
+  if(options.json)write(JSON.stringify({version:1,paths:options.paths,packages:[...new Set(own.map(part=>part.package))],target,exit:outcome.exit,shared:outcome.shared,...outcome.jobId===undefined?{}:{jobId:outcome.jobId}}));
+  return exit;
+ }catch(error){
+  if(signal.aborted)return 130;
+  if(ownVerdict===undefined)notice((error as Error).message);
+  for(const row of selections)notice(testRustTextV1(language,"verdict",{path:row.path,verdict:ownVerdict??"failed"}));
+  if(options.json)write(JSON.stringify({version:1,paths:options.paths,packages:[...new Set(own.map(part=>part.package))],target,exit:"failed",shared:false}));
+  return 1;
+ }finally{process.off("SIGINT",interrupt);process.off("SIGTERM",interrupt);}
+}

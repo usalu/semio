@@ -1,7 +1,7 @@
 /** 🪜️ Tests for the growth of an image and the sizing of a lane image: the plan and the lane sizing against an independent Python oracle (hand-checked rows and 300 seeded random states), the online Linux stretch against its closed command list, the planned growth with a fake lifecycle (held, busy, grown, never shrinks), and on macOS a real scratch shard that cannot be stretched while attached, waits while a holder keeps a file open and grows when it is quiet. */
 import{test,expect}from"bun:test";
 import{spawnSync}from"node:child_process";
-import{closeSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,realpathSync,rmSync,writeFileSync,writeSync}from"node:fs";
+import{closeSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,realpathSync,rmSync,statfsSync,writeFileSync,writeSync}from"node:fs";
 import{join}from"node:path";
 import{testScratchRootV1}from"../../../../../../🧪️testing/🏖️sandbox/🟦️.ts";
 import{testPythonV1}from"../../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
@@ -122,8 +122,13 @@ test.skipIf(process.platform!=="darwin")("on macOS a mounted image cannot be str
    const started=Date.now(),busy=await growNativeImageShardPlannedV1(given() as never);expect(busy).toEqual({kind:"wait",reason:"busy"});expect(Date.now()-started).toBeLessThan(10000);
    expect(nativeImageShardMountedV1(layout.mountPoint)).toBe(true);expect(lstatSync(layout.image).size).toBe(before);writeSync(open,"still writable");
   }finally{closeSync(open);}
+  const backingBefore=lstatSync(layout.image),volumeBefore=statfsSync(layout.mountPoint);
   const done=await growNativeImageShardPlannedV1(given() as never);expect(done).toEqual({kind:"grown",capacityBytes:2*GiB});
-  expect(nativeImageShardMountedV1(layout.mountPoint)).toBe(true);expect(lstatSync(layout.image).size).toBeGreaterThanOrEqual(2*GiB-MiB);expect(lstatSync(layout.image).blocks*512).toBeLessThan(512*MiB);
+  expect(nativeImageShardMountedV1(layout.mountPoint)).toBe(true);
+  const backingAfter=lstatSync(layout.image),volumeAfter=statfsSync(layout.mountPoint);
+  expect({dev:backingAfter.dev,ino:backingAfter.ino}).toEqual({dev:backingBefore.dev,ino:backingBefore.ino});
+  expect(volumeAfter.blocks*volumeAfter.bsize).toBeGreaterThan(volumeBefore.blocks*volumeBefore.bsize);
+  expect(backingAfter.size).toBeGreaterThanOrEqual(2*GiB-MiB);expect(backingAfter.blocks*512).toBeLessThan(512*MiB);
   expect(readFileSync(join(layout.mountPoint,"keep")).equals(Buffer.alloc(MiB,3))).toBe(true);expect(readFileSync(join(layout.mountPoint,"open"),"utf8")).toBe("still writable");
   expect(JSON.parse(readFileSync(layout.receipt,"utf8")).capacityBytes).toBe(2*GiB);expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).get("lane1")!.capacityBytes).toBe(2*GiB);
   const df=run("/bin/df",["-k",layout.mountPoint]).split("\n")[1]!.split(/\s+/u);expect(Number(df[1])*1024).toBeGreaterThan(1.8*GiB);

@@ -26,6 +26,7 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-norm-en1998-diff = { workspace = true }
 semio-s-artifact-norm-en1998-model = { workspace = true }
 semio-s-artifact-norm-en1998-schema-formulas = { workspace = true }
+semio-s-artifact-norm-en1998-schema-formulas-catalogue = { workspace = true }
 
 [features]
 test-support = ["dep:serde", "semio-s-artifact-norm-en1998-diff/test-support", "semio-s-artifact-norm-en1998-model/test-support"]

@@ -1,0 +1,511 @@
+{
+  "version": 1,
+  "description": "Language-agnostic cases of the verified dependency walk record: the stored record, the live observation and the verdict of the reuse check; the coverage of the lane digest; the identity of an immutable lane.",
+  "base": {
+    "key": {
+      "laneDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "laneGeneration": "7",
+      "laneRoot": "/state/s/main",
+      "scope": ".",
+      "verifier": {
+        "protocol": "semio.dependency-walk-record/1",
+        "walkStamp": "semio.dependency-generation-walk/4",
+        "runtimeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "dependencyGeneration": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "boundGeneration": "0123456789abcdef0123",
+      "producerSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "result": {
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "required": [
+        ".",
+        "🧰️framework"
+      ],
+      "receipts": [
+        {
+          "scope": ".",
+          "generation": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "fingerprint": "fingerprint-root"
+        },
+        {
+          "scope": "🧰️framework",
+          "generation": "0000000000000000000000000000000000000000000000000000000000000000",
+          "fingerprint": "fingerprint-framework"
+        }
+      ],
+      "counts": {
+        "scopes": 2,
+        "receipts": 2,
+        "paths": 54000,
+        "texts": 300
+      },
+      "bindings": [
+        {
+          "scope": ".",
+          "pairs": [
+            {
+              "source": "w:node_modules",
+              "target": "s:generation/ffffffffffffffffffff/node_modules"
+            }
+          ],
+          "observationSha256": "5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        {
+          "scope": "🧰️framework",
+          "pairs": [
+            {
+              "source": "w:🧰️framework/node_modules",
+              "target": "s:generation/00000000000000000000/node_modules"
+            },
+            {
+              "source": "w:🧰️framework/a/node_modules",
+              "target": "s:generation/00000000000000000000/w/0/node_modules"
+            }
+          ],
+          "observationSha256": "6666666666666666666666666666666666666666666666666666666666666666"
+        }
+      ]
+    },
+    "live": {
+      "producer": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "ready": {
+        ".": "fingerprint-root",
+        "🧰️framework": "fingerprint-framework"
+      },
+      "bindings": {
+        ".": "5555555555555555555555555555555555555555555555555555555555555555",
+        "🧰️framework": "6666666666666666666666666666666666666666666666666666666666666666"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "hit",
+      "stored": "valid",
+      "expect": {
+        "status": "hit"
+      }
+    },
+    {
+      "name": "miss when no record exists",
+      "stored": "absent",
+      "expect": {
+        "status": "miss",
+        "reason": "absent"
+      }
+    },
+    {
+      "name": "miss on lane digest change",
+      "stored": "valid",
+      "live": {
+        "key": {
+          "laneDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "laneDigest"
+      }
+    },
+    {
+      "name": "miss on lane generation change",
+      "stored": "valid",
+      "live": {
+        "key": {
+          "laneGeneration": "8"
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "laneGeneration"
+      }
+    },
+    {
+      "name": "miss on lane folder change",
+      "stored": "valid",
+      "live": {
+        "key": {
+          "laneRoot": "/state/s/main-2"
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "laneRoot"
+      }
+    },
+    {
+      "name": "miss on scope change",
+      "stored": "valid",
+      "live": {
+        "key": {
+          "scope": "🧰️framework"
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "scope"
+      }
+    },
+    {
+      "name": "miss on dependency generation change",
+      "stored": "valid",
+      "live": {
+        "key": {
+          "dependencyGeneration": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "dependencyGeneration"
+      }
+    },
+    {
+      "name": "miss on bound generation change",
+      "stored": "valid",
+      "live": {
+        "key": {
+          "boundGeneration": "fedcba9876543210fedc"
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "boundGeneration"
+      }
+    },
+    {
+      "name": "miss on verifier protocol change",
+      "stored": "valid",
+      "live": {
+        "key": {
+          "verifier": {
+            "protocol": "semio.dependency-walk-record/2",
+            "walkStamp": "semio.dependency-generation-walk/4",
+            "runtimeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "verifier"
+      }
+    },
+    {
+      "name": "miss on walk stamp change",
+      "stored": "valid",
+      "live": {
+        "key": {
+          "verifier": {
+            "protocol": "semio.dependency-walk-record/1",
+            "walkStamp": "semio.dependency-generation-walk/5",
+            "runtimeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "verifier"
+      }
+    },
+    {
+      "name": "miss on runtime change",
+      "stored": "valid",
+      "live": {
+        "key": {
+          "verifier": {
+            "protocol": "semio.dependency-walk-record/1",
+            "walkStamp": "semio.dependency-generation-walk/4",
+            "runtimeSha256": "3333333333333333333333333333333333333333333333333333333333333333"
+          }
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "verifier"
+      }
+    },
+    {
+      "name": "miss on installer environment change",
+      "stored": "valid",
+      "live": {
+        "producer": "4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "producer"
+      }
+    },
+    {
+      "name": "miss on ready receipt change",
+      "stored": "valid",
+      "live": {
+        "ready": {
+          "🧰️framework": "changed"
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "ready"
+      }
+    },
+    {
+      "name": "miss on vanished ready receipt",
+      "stored": "valid",
+      "live": {
+        "ready": {
+          "🧰️framework": null
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "ready"
+      }
+    },
+    {
+      "name": "miss on lane link drift",
+      "stored": "valid",
+      "live": {
+        "bindings": {
+          "🧰️framework": "7777777777777777777777777777777777777777777777777777777777777777"
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "bindings"
+      }
+    },
+    {
+      "name": "miss on vanished lane link",
+      "stored": "valid",
+      "live": {
+        "bindings": {
+          ".": null
+        }
+      },
+      "expect": {
+        "status": "miss",
+        "reason": "bindings"
+      }
+    },
+    {
+      "name": "miss on record without the links of a required scope",
+      "stored": "corrupt-bindings",
+      "expect": {
+        "status": "miss",
+        "reason": "corrupt"
+      }
+    },
+    {
+      "name": "miss on truncated record",
+      "stored": "corrupt-json",
+      "expect": {
+        "status": "miss",
+        "reason": "corrupt"
+      }
+    },
+    {
+      "name": "miss on broken seal",
+      "stored": "corrupt-seal",
+      "expect": {
+        "status": "miss",
+        "reason": "corrupt"
+      }
+    },
+    {
+      "name": "miss on record outside the schema",
+      "stored": "corrupt-schema",
+      "expect": {
+        "status": "miss",
+        "reason": "corrupt"
+      }
+    },
+    {
+      "name": "miss on record without a receipt of a required scope",
+      "stored": "corrupt-receipts",
+      "expect": {
+        "status": "miss",
+        "reason": "corrupt"
+      }
+    }
+  ],
+  "coverage": {
+    "roots": [
+      "🧰️framework",
+      "🏢️semio-tech"
+    ],
+    "excluded": [
+      "node_modules",
+      ".cache"
+    ],
+    "cases": [
+      {
+        "name": "the root and root files are pinned",
+        "rows": [
+          [
+            ".",
+            true
+          ],
+          [
+            "package.json",
+            false
+          ],
+          [
+            "bun.lock",
+            false
+          ]
+        ],
+        "uncovered": 0
+      },
+      {
+        "name": "paths below a captured root are pinned",
+        "rows": [
+          [
+            "🧰️framework",
+            true
+          ],
+          [
+            "🧰️framework/a/package.json",
+            false
+          ],
+          [
+            "🏢️semio-tech/b",
+            true
+          ]
+        ],
+        "uncovered": 0
+      },
+      {
+        "name": "a root folder the capture does not take is not pinned",
+        "rows": [
+          [
+            "docs",
+            true
+          ],
+          [
+            "docs/readme.md",
+            false
+          ],
+          [
+            "other/p/package.json",
+            false
+          ]
+        ],
+        "uncovered": 3
+      },
+      {
+        "name": "a folder the capture never copies is not pinned",
+        "rows": [
+          [
+            "🧰️framework/x/node_modules",
+            true
+          ],
+          [
+            "node_modules",
+            true
+          ],
+          [
+            "🧰️framework/.cache/y",
+            false
+          ]
+        ],
+        "uncovered": 3
+      },
+      {
+        "name": "folder names are compared case-insensitively",
+        "rows": [
+          [
+            "🧰️framework/Node_Modules/z",
+            false
+          ]
+        ],
+        "uncovered": 1
+      },
+      {
+        "name": "a path that leaves the root is not pinned",
+        "rows": [
+          [
+            "../escape",
+            false
+          ],
+          [
+            "🧰️framework/../../escape",
+            false
+          ]
+        ],
+        "uncovered": 2
+      },
+      {
+        "name": "both separators and empty segments are read alike",
+        "rows": [
+          [
+            "🧰️framework\\a\\package.json",
+            false
+          ],
+          [
+            "🧰️framework//a/./b",
+            true
+          ],
+          [
+            "docs\\a",
+            false
+          ]
+        ],
+        "uncovered": 1
+      }
+    ]
+  },
+  "lane": {
+    "cases": [
+      {
+        "name": "a consistent lane run in its own folder is an identity",
+        "consistent": true,
+        "marker": "match",
+        "workspace": "lane",
+        "generation": 7,
+        "expect": "identity"
+      },
+      {
+        "name": "a lane without generation is an identity",
+        "consistent": true,
+        "marker": "match",
+        "workspace": "lane",
+        "expect": "identity"
+      },
+      {
+        "name": "an inconsistent capture is no identity",
+        "consistent": false,
+        "marker": "match",
+        "workspace": "lane",
+        "expect": "none"
+      },
+      {
+        "name": "another marker than the receipt digest is no identity",
+        "consistent": true,
+        "marker": "other",
+        "workspace": "lane",
+        "expect": "none"
+      },
+      {
+        "name": "a missing marker is no identity",
+        "consistent": true,
+        "marker": "absent",
+        "workspace": "lane",
+        "expect": "none"
+      },
+      {
+        "name": "a run on the live tree is no identity",
+        "consistent": true,
+        "marker": "match",
+        "workspace": "live",
+        "expect": "none"
+      },
+      {
+        "name": "a run in another folder is no identity",
+        "consistent": true,
+        "marker": "match",
+        "workspace": "other",
+        "expect": "none"
+      }
+    ]
+  }
+}

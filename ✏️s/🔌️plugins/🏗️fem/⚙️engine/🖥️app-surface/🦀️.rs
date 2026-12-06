@@ -11,6 +11,9 @@ mod results_animation;
 pub use results_animation::FemLoopMode;
 pub use results_animation::FemResultsAnimation;
 pub use results_animation::FemWaveform;
+#[path = "♻️preview-parking/🦀️.rs"]
+mod preview_parking;
+pub use preview_parking::{ParkedPreviews, PARKED_PREVIEW_CAPACITY};
 
 use semio_s_fem_model::Dof;
 use semio_plugin::ActionArgDef;
@@ -100,6 +103,11 @@ pub fn von_mises_color(value: f64, min: f64, max: f64) -> &'static str {
     let t = ((value - min) / span).clamp(0.0, 1.0);
     let index = ((t * (VON_MISES_BANDS.len() - 1) as f64).round() as usize).min(VON_MISES_BANDS.len() - 1);
     VON_MISES_BANDS[index]
+}
+
+/// 🛡️ Lifts the refusal of a diff guard (the `Fatal` `mutation.invariant` message a mutation's own `diff` would raise) into the command's typed fault, so a patch command refuses an inadmissible value before any mutation exists: no history row, no new revision, and the framework's EN/DE `mutation.invariant` notice.
+pub fn diff_guard_fault(message: &str) -> semio_plugin::Fault {
+    semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("mutation.invariant"), message.to_string())
 }
 //#endregion 🔖️Shared
 

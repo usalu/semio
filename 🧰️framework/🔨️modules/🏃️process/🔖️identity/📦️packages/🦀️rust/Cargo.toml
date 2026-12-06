@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-process-identity"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Physical process identity and machine clocks"
+
+[package.metadata.semio]
+role = "framework"
+id = "process-identity"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+serde_json = { workspace = true }

@@ -1,3 +1,4 @@
+import {tmpdir} from "node:os";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {readFileSync,mkdtempSync,rmSync} from "node:fs";
@@ -9,7 +10,7 @@ import gate from "../../../../../../../../🔨️modules/🏃️process/🏗️b
 test("component broker publishes and retires typed wait evidence",()=>{
  const source=readFileSync(new URL("./../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",import.meta.url),"utf8");
  expect(source).toContain("onWaits:createUnitWaitPublisherV1(inputEnvironment)");
- const directory=mkdtempSync(join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️09/PROCEDURAL-3D-END-TO-END/🗑️generated/waits-"));
+ const directory=mkdtempSync(join(tmpdir(),"waits-"));
  try{
   const publish=createUnitWaitPublisherV1({[gate.definitions.Protocol.const.directoryEnvironment]:directory});
   publish(fixture as Parameters<typeof publish>[0]);

@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-repo-library-build-unit-emission = { path = "../../../🏗️emit/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }
 semio-framework-process-stdio = { path = "../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
 semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }

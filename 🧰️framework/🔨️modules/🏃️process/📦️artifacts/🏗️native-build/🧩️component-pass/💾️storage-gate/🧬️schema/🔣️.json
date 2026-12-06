@@ -3,6 +3,20 @@
   "$id": "https://semio.tech/framework/process/component-storage-gate/v1",
   "title": "Component storage gate: a pass is charged what it has still to write",
   "definitions": {
+    "RuntimeLaneShortfall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["laneDevice", "homeDevice", "hostBytes", "neededBytes", "stageActive", "effectsStarted", "mounts"],
+      "properties": {
+        "laneDevice": { "type": "string", "minLength": 1 },
+        "homeDevice": { "type": "string", "minLength": 1 },
+        "hostBytes": { "type": "number", "minimum": 0 },
+        "neededBytes": { "type": "number", "exclusiveMinimum": 0 },
+        "stageActive": { "type": "boolean" },
+        "effectsStarted": { "type": "boolean" },
+        "mounts": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["device", "available"], "properties": { "device": { "type": "string", "minLength": 1 }, "available": { "type": "number", "minimum": 0 } } } }
+      }
+    },
     "LaneShortfall": {
       "type": "object",
       "additionalProperties": false,

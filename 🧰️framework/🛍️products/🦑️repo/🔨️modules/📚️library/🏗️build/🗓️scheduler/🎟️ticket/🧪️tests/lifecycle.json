@@ -1,0 +1,23 @@
+[
+  {
+    "kind": "shared",
+    "ownerRuns": 1,
+    "watcherRuns": 0,
+    "exit": "failed",
+    "shared": true
+  },
+  {
+    "kind": "cancelled",
+    "ownerRuns": 1,
+    "watcherRuns": 0,
+    "exit": "cancelled",
+    "shared": false
+  },
+  {
+    "kind": "runner-lost",
+    "ownerRuns": 1,
+    "watcherRuns": 1,
+    "exit": "ok",
+    "shared": false
+  }
+]

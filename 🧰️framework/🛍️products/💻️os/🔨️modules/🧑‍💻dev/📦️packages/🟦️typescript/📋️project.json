@@ -916,6 +916,7 @@
         }
       }
     },
+    "journeys": {"executor": "repo:script", "cache": false, "outputs": [], "options": {"cwd": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript", "command": "repo ./📜️script.ts journeys", "forwardAllArgs": true}},
     "serve-hold": {
       "executor": "repo:script",
       "cache": false,

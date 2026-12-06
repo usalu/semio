@@ -1,0 +1,1 @@
+{"cases":[{"name":"join","cancel":false,"fail":false,"outcome":"ok"},{"name":"cancel","cancel":true,"fail":false,"outcome":"cancel"},{"name":"failure","cancel":false,"fail":true,"outcome":"failure"}]}

@@ -8,7 +8,7 @@
  },
  {
   "name": "VC0 record Process timeline and arm browser clipboard observation",
-  "js": "(async()=>{const h=window.__h;\nconst labels=[\"Crosscut To Length\", \"Cut Lap Joint\", \"Drill Dowel Hole\", \"Insert Dowel\"];\nawait h.panel('Artifact');\nawait h.stepsRows(labels,60000);\nconst before=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.174)<0.001,150000,'initial demo');\nwindow.__copyDemo={labels,volume:before.vol};\nwindow.__viewerCopied=[];\nObject.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__viewerCopied.push(text)}}});\nreturn h.json(before);\n})()",
+  "js": "(async()=>{const h=window.__h;\nconst labels=[\"Crosscut To Length\", \"Cut Lap Joint\", \"Drill Dowel Hole\", \"Insert Dowel\"];\nawait h.actions();\nawait h.panel('Artifact');\nawait h.stepsRows(labels,60000);\nconst before=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-0.174)<0.001,150000,'initial demo');\nwindow.__copyDemo={labels,volume:before.vol};\nwindow.__viewerCopied=[];\nObject.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__viewerCopied.push(text)}}});\nreturn h.json(before);\n})()",
   "settleMs": 300,
   "timeoutMs": 240000
  },
@@ -35,31 +35,31 @@
  },
  {
   "name": "VC4 return to the Editor with the original document unchanged",
-  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),90000,'Editor role');\nconst demo=window.__copyDemo;\nconst state=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-demo.volume)<1e-6,60000,'copy leaves the document intact');\nreturn h.json(state);\n})()",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),90000,'Editor role');\nawait h.actions();\nconst demo=window.__copyDemo;\nconst state=await h.stepsNow(s=>s.k===4&&s.n===4&&Number.isFinite(s.vol)&&Math.abs(s.vol-demo.volume)<1e-6,60000,'copy leaves the document intact');\nreturn h.json(state);\n})()",
   "settleMs": 300,
   "timeoutMs": 170000
  },
  {
   "name": "VC5.3 remove original Insert Dowel",
-  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Insert Dowel\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===3&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Insert Dowel\"),30000,'row removed');\nreturn h.json(state);\n})()",
+  "js": "(async()=>{const h=window.__h;\nawait h.actions();\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Insert Dowel\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===3&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Insert Dowel\"),30000,'row removed');\nreturn h.json(state);\n})()",
   "settleMs": 300,
   "timeoutMs": 230000
  },
  {
   "name": "VC5.2 remove original Drill Dowel Hole",
-  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Drill Dowel Hole\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===2&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Drill Dowel Hole\"),30000,'row removed');\nreturn h.json(state);\n})()",
+  "js": "(async()=>{const h=window.__h;\nawait h.actions();\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Drill Dowel Hole\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===2&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Drill Dowel Hole\"),30000,'row removed');\nreturn h.json(state);\n})()",
   "settleMs": 300,
   "timeoutMs": 230000
  },
  {
   "name": "VC5.1 remove original Cut Lap Joint",
-  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Cut Lap Joint\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===1&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Cut Lap Joint\"),30000,'row removed');\nreturn h.json(state);\n})()",
+  "js": "(async()=>{const h=window.__h;\nawait h.actions();\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Cut Lap Joint\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===1&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Cut Lap Joint\"),30000,'row removed');\nreturn h.json(state);\n})()",
   "settleMs": 300,
   "timeoutMs": 230000
  },
  {
   "name": "VC5.0 remove original Crosscut To Length",
-  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Crosscut To Length\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===0&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Crosscut To Length\"),30000,'row removed');\nreturn h.json(state);\n})()",
+  "js": "(async()=>{const h=window.__h;\nawait h.actions();\nawait h.panel('Artifact');\nconst row=await h.until(()=>h.rowStart(\"Crosscut To Length\"),60000,'step row');\nawait h.ctxmenu(row,'Remove');\nconst state=await h.stepsNow(s=>s.n===0&&Number.isFinite(s.vol),120000,'finite intermediate preview after removing step');\nawait h.until(()=>!h.rowLabels().includes(\"Crosscut To Length\"),30000,'row removed');\nreturn h.json(state);\n})()",
   "settleMs": 300,
   "timeoutMs": 230000
  },
@@ -93,7 +93,7 @@
  },
  {
   "name": "VC9 Drilled Plate remains intact on returning to Editor",
-  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),150000,'Editor returned');\nawait h.panel('Artifact');await h.stepsRows([\"Drill Corner 1\", \"Drill Corner 2\", \"Drill Corner 3\", \"Drill Corner 4\"],60000);\nconst state=await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol)&&s.vol>=0,60000,'unchanged example timeline');\nreturn h.json(state);\n})()",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),150000,'Editor returned');\nawait h.actions();await h.panel('Artifact');await h.stepsRows([\"Drill Corner 1\", \"Drill Corner 2\", \"Drill Corner 3\", \"Drill Corner 4\"],60000);\nconst state=await h.stepsNow(s=>s.n===4&&Number.isFinite(s.vol)&&s.vol>=0,60000,'unchanged example timeline');\nreturn h.json(state);\n})()",
   "settleMs": 300,
   "timeoutMs": 300000
  },
@@ -119,7 +119,7 @@
  },
  {
   "name": "VC9 Concrete Forest remains intact on returning to Editor",
-  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),150000,'Editor returned');\nawait h.panel('Artifact');await h.stepsRows([\"Wall Saw Slab Cut\", \"Diamond Saw Beam Relief\", \"Wire Saw Column Cut\", \"Core Sample\", \"Anchor Hole\", \"Set Anchor\", \"Grind Surface Patch\"],60000);\nconst state=await h.stepsNow(s=>s.n===7&&Number.isFinite(s.vol)&&s.vol>=0,60000,'unchanged example timeline');\nreturn h.json(state);\n})()",
+  "js": "(async()=>{const h=window.__h;\nawait h.panel('Artifact');h.find('Editor').click();\nawait h.until(()=>document.querySelector('[role=combobox][aria-label=Example]'),150000,'Editor returned');\nawait h.actions();await h.panel('Artifact');await h.stepsRows([\"Wall Saw Slab Cut\", \"Diamond Saw Beam Relief\", \"Wire Saw Column Cut\", \"Core Sample\", \"Anchor Hole\", \"Set Anchor\", \"Grind Surface Patch\"],60000);\nconst state=await h.stepsNow(s=>s.n===7&&Number.isFinite(s.vol)&&s.vol>=0,60000,'unchanged example timeline');\nreturn h.json(state);\n})()",
   "settleMs": 300,
   "timeoutMs": 300000
  }

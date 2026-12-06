@@ -1,0 +1,28 @@
+[package]
+name = "semio-framework-repo-scheduler-ticket"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+workspace = "../../../../../../../../../.."
+description = "Native repository scheduler ticket transitions and lifecycle."
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "repo-scheduler-ticket"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-capacity-estimates = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { path = "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🦀️rust" }
+serde_json.workspace = true

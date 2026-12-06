@@ -146,7 +146,7 @@ async fn a_framework_reserved_spawn_starts_live_hands_its_turn_to_the_host_and_r
     assert_eq!(reported[0].job, job_id);
 
     let authority = retain_replay_seed(&mut shard, actor, job_id).await;
-    assert_eq!(authority, reported[0], "the reported turn is the seed's exact step authority");
+    assert_eq!(authority.live(), reported[0], "the reported turn is the seed's exact step authority");
     let GuestInstanceState::Mock(state) = &shard.instances.get(&actor.0).expect("registered instance").state else { panic!("mock instance") };
     assert_eq!(state.checkpoint, None, "a reserved tool job never checkpoints the guest before it starts");
     let request = shard.replay_seeds.iter().flatten().find(|seed| seed.job == job_id).and_then(|seed| seed.seed.as_ref()).map(|seed| seed.request).expect("retained seed request");

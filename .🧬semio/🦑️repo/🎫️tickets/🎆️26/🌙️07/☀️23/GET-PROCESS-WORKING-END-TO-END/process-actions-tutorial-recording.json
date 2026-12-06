@@ -7,7 +7,7 @@
   },
   {
     "name": "T1 start tutorial recording from the command palette",
-    "js": "(async()=>{const h=window.__h;h.ok(window.__tutorialReady,'Editor readiness failed');await h.reveal('Record Tutorial');const b=h.find('Record Tutorial');h.ok(b,'record command');const start=window.__dl.length;b.click();await h.wait(3000);h.ok(window.__dl.length===start,'starting Editor recording downloaded a file');window.__editorTutorialStarted=true;return 'recording start requested'})()",
+    "js": "(async()=>{const h=window.__h;h.ok(window.__tutorialReady,'Editor readiness failed');await h.reveal('Record Tutorial');const b=h.find('Record Tutorial');h.ok(b,'record command');const start=window.__dl.length;b.click();await h.until(()=>document.documentElement.hasAttribute('data-tutorial-recording'),60000,'Editor recording armed');await h.wait(1500);h.ok(window.__dl.length===start,'starting Editor recording downloaded a file');window.__editorTutorialStarted=true;return 'recording start requested'})()",
     "timeoutMs": 90000,
     "settleMs": 300
   },
@@ -43,7 +43,7 @@
   },
   {
     "name": "VT2 start a fresh tutorial recording in the mounted Viewer",
-    "js": "(async()=>{\nconst h=window.__h;\nh.ok(window.__editorTutorialVerified&&window.__tutorialViewerReady,'previous recording or Viewer readiness failed');\nh.ok(!document.querySelector('[role=combobox][aria-label=Example]'),'Viewer role was lost');\nawait h.reveal('Record Tutorial');\nconst record=h.find('Record Tutorial');\nh.ok(record&&!record.disabled&&record.getAttribute('aria-disabled')!=='true','Viewer Record Tutorial is unavailable');\nconst start=window.__dl.length;\nrecord.click(); await h.wait(1500);\nh.ok(window.__dl.length===start,'starting Viewer recording downloaded a file');\nwindow.__viewerTutorialStarted=true;\nreturn 'Viewer tutorial start requested';\n})()",
+    "js": "(async()=>{\nconst h=window.__h;\nh.ok(window.__editorTutorialVerified&&window.__tutorialViewerReady,'previous recording or Viewer readiness failed');\nh.ok(!document.querySelector('[role=combobox][aria-label=Example]'),'Viewer role was lost');\nawait h.reveal('Record Tutorial');\nconst record=h.find('Record Tutorial');\nh.ok(record&&!record.disabled&&record.getAttribute('aria-disabled')!=='true','Viewer Record Tutorial is unavailable');\nconst start=window.__dl.length;\nrecord.click(); await h.until(()=>document.documentElement.hasAttribute('data-tutorial-recording'),60000,'Viewer recording armed'); await h.wait(1500);\nh.ok(window.__dl.length===start,'starting Viewer recording downloaded a file');\nwindow.__viewerTutorialStarted=true;\nreturn 'Viewer tutorial start requested';\n})()",
     "settleMs": 500,
     "timeoutMs": 90000
   },

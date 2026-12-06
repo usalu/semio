@@ -24,20 +24,20 @@
   ],
   "baseConfig": {},
   "mutations": [
-    { "windowId": "norm-results-left", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckIndex": { "index": 1 } } },
-    { "focusedWindowId": "norm-results-right", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckIndex": { "index": 2 } } }
+    { "windowId": "norm-results-left", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckId": { "id": "en1996.a" } } },
+    { "focusedWindowId": "norm-results-right", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckId": { "id": "en1996.b" } } }
   ],
   "undoMutations": [
-    { "windowId": "norm-results-left", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckIndex": { "index": null } } },
-    { "focusedWindowId": "norm-results-right", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckIndex": {} } }
+    { "windowId": "norm-results-left", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckId": { "id": null } } },
+    { "focusedWindowId": "norm-results-right", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckId": {} } }
   ],
   "redoMutations": [
-    { "windowId": "norm-results-left", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckIndex": { "index": 1 } } },
-    { "focusedWindowId": "norm-results-right", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckIndex": { "index": 2 } } }
+    { "windowId": "norm-results-left", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckId": { "id": "en1996.a" } } },
+    { "focusedWindowId": "norm-results-right", "claimedWindowKindId": "norm-en1996-checks", "mutation": { "ChangeSelectedCheckId": { "id": "en1996.b" } } }
   ],
   "expected": {
-    "norm-results-left": { "selectedCheckIndex": 1 },
-    "norm-results-right": { "selectedCheckIndex": 2 }
+    "norm-results-left": { "selectedCheckId": "en1996.a" },
+    "norm-results-right": { "selectedCheckId": "en1996.b" }
   },
   "rejections": [
     { "windowId": "norm-results-missing", "claimedWindowKindId": "norm-en1996-checks", "code": "norm-results-window-stale" },
@@ -46,15 +46,15 @@
   ],
   "validConfigs": [
     {},
-    { "selectedCheckIndex": 0 },
-    { "selectedCheckIndex": 4294967295 }
+    { "selectedCheckId": "en1996.a" },
+    { "selectedCheckId": "en1992-4.interaction.anc-1" }
   ],
   "invalidConfigs": [
     null,
-    { "selectedCheckIndex": -1 },
-    { "selectedCheckIndex": 0.5 },
-    { "selectedCheckIndex": "1" },
-    { "selectedCheckIndex": 4294967296 },
+    { "selectedCheckId": 0 },
+    { "selectedCheckId": 0.5 },
+    { "selectedCheckId": null },
+    { "selectedCheckId": ["en1996.a"] },
     { "unknown": true }
   ]
 }

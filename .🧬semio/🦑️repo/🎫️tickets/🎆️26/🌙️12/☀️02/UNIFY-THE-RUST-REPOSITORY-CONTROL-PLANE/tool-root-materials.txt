@@ -1,0 +1,2 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🧰️tools/🧪️tests/🔎️resolve/package-roots.json

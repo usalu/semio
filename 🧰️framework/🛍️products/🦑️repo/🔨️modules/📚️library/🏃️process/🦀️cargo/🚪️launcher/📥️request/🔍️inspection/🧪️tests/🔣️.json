@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "Isolated offline locked metadata",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1"
+      ],
+      "readonly": true
+    },
+    {
+      "name": "Combined frozen option",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--frozen",
+        "--no-deps",
+        "--format-version",
+        "1"
+      ],
+      "readonly": true
+    },
+    {
+      "name": "Nested physical manifest operand",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1",
+        "--manifest-path",
+        "packages/nested/Cargo.toml"
+      ],
+      "readonly": true
+    },
+    {
+      "name": "Inline manifest path with spaces",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1",
+        "--manifest-path=member names/Cargo.toml"
+      ],
+      "readonly": true
+    },
+    {
+      "name": "Shared lane coordinates remain managed",
+      "argv": [
+        "cargo",
+        "--store=shared",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Unfrozen lock intent stays on ordinary owner",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--no-deps",
+        "--format-version=1"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Network permission stays on ordinary owner",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--locked",
+        "--no-deps",
+        "--format-version=1"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Resolution stays on ordinary owner",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--format-version=1"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Compilation stays on ordinary owner",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "check",
+        "--offline",
+        "--locked"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Arbitrary configuration override stays on ordinary owner",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1",
+        "--config",
+        "build.target-dir='outside'"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Absolute manifest stays on ordinary owner",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1",
+        "--manifest-path",
+        "/tmp/Cargo.toml"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Parent traversal stays on ordinary owner",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1",
+        "--manifest-path",
+        "../Cargo.toml"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Unknown manifest alias stays on ordinary owner",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1",
+        "-m",
+        "Cargo.toml"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Repeated manifest selector stays on ordinary owner",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1",
+        "--manifest-path=Cargo.toml",
+        "--manifest-path=member/Cargo.toml"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Unstable Cargo flags stay on ordinary owner",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "--",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1",
+        "-Z",
+        "unstable-options"
+      ],
+      "readonly": false
+    },
+    {
+      "name": "Missing child delimiter stays on ordinary refusal",
+      "argv": [
+        "cargo",
+        "--store=isolated",
+        "--configuration=prototype",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--no-deps",
+        "--format-version=1"
+      ],
+      "readonly": false
+    }
+  ]
+}

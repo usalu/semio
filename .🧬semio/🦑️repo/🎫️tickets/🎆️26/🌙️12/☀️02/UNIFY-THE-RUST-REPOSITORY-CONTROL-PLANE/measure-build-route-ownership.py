@@ -82,9 +82,16 @@ def main():
                 phases = [line.split("\t") for line in result.stderr.decode().splitlines()]
                 reported = [phase[-1] for phase in phases if len(phase) == 7 and phase[2] == "cli.native.handler"]
                 served = [phase[-1] for phase in phases if len(phase) == 7 and phase[2] == "cli.native.served"]
-                assert served == [name] and len(reported) == 1 and reported[0] in handlers, (name, served, reported)
-                assert sample == 0 or accepted == reported[0]
-                accepted = reported[0]
+                if served or reported:
+                    assert served == [name] and len(reported) == 1 and reported[0] in handlers, (name, served, reported)
+                    owner = reported[0]
+                else:
+                    doors = [phase[-1] for phase in phases if len(phase) == 7 and phase[2] == "door.runtime"]
+                    assert doors == ["build"], (name, served, reported, doors)
+                    owner = "build runtime handoff"
+                if sample and accepted != owner:
+                    raise ValueError(f"{name} changed owner during sampling: {accepted} then {owner}")
+                accepted = owner
         values = [name, ", ".join(handlers), ", ".join(row.get("nativeGraphRequests", [])), observed, accepted, f"{median(elapsed):.2f}" if elapsed else ""]
         lines.append("| " + " | ".join(values) + " |")
     assert initial == identity(), "the measured install changed during sampling"

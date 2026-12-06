@@ -1,5 +1,12 @@
 {
  "depthCase": {"units": 24000},
+ "nxEmission": [
+  {"graph": "chain", "consumeBoth": false, "bytes": 1906, "sha256": "0c4eb31174b5d2f4299d0e40f4f8542a9bd3f5b0a6abb0508366cf7fc1030218"},
+  {"graph": "layers-by-longest-path", "consumeBoth": false, "bytes": 2451, "sha256": "95e93b1ef621f00db5adfd653b4b52ef471c0d47897649491fbcfbedf772383a"},
+  {"graph": "implementation-of-binary-is-fine", "consumeBoth": false, "bytes": 1102, "sha256": "aaa476c4bb6854b57f1d47a1fcc741c415ab34006a1672f408fd59756185f13c"},
+  {"graph": "chain", "consumeBoth": true, "bytes": 2003, "sha256": "7ee0e3a14cfdfcc07513cf825fb73f88e78dfee4d9d2404f80d40f415bf808bc"},
+  {"graph": "code-point-order", "consumeBoth": false, "bytes": null, "sha256": null}
+ ],
  "policy": {
   "interfaceKinds": {
    "typescript-declarations": {

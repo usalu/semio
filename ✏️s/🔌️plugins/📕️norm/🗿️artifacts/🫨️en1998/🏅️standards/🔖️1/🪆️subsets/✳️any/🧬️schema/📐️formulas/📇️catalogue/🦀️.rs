@@ -1,5 +1,6 @@
 //! 📇️ Design-case catalogue of EN 1998 kernel formulas that no snapshot entity reaches: each entry turns an existing pure function into an editable, evaluated case through the shared [`CaseCatalogue`] bridge. See [`super`] and `./📚️inputs/🔣️.json`.
 
+use semio_s_artifact_norm_en1998_schema_formulas::{horizontal, part_1, part_2, part_4, part_5, part_6, retrofit};
 use semio_s_plugin_norm_compliance::design_case::{self, CaseCatalogue, CaseEntry, CaseRow, DesignCase, InputSpec};
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, SubjectRef};
 

@@ -12,7 +12,7 @@
   "rules": [
     {"id": "suite-table", "runner": "bun-test", "environment": "node", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["bun-test", "none"], "owners": ["table"]},
     {"id": "bun-test", "runner": "bun-test", "environment": "node", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["bun-test"], "owners": ["config", "nobody"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
-    {"id": "vitest-config", "runner": "vitest", "environment": "config", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["config"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
+    {"id": "vitest-config", "runner": "vitest", "environment": "config", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest", "none"], "owners": ["config"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
     {"id": "vitest-unowned-browser", "runner": "vitest", "environment": "browser", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["nobody"], "sources": ["browser"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
     {"id": "vitest-unowned-dom", "runner": "vitest", "environment": "dom", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["nobody"], "sources": ["dom"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},
     {"id": "vitest-unowned-node", "runner": "vitest", "environment": "node", "extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"], "imports": ["vitest"], "owners": ["nobody"], "sources": ["plain"], "outside": [".🧬semio/🦑️repo/🎫️tickets"]},

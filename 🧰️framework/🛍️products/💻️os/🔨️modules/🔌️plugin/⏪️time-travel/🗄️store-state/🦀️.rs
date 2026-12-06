@@ -355,7 +355,6 @@ where
     }
 
     fn snapshot_custody_available(&self, count:usize)->Result<(),Fault>{
-        if self.snapshot_issuer_close.iter().any(Option::is_some){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original snapshot issuer tickets must close before accepting another source").into_fault())}
         if self.snapshot_aliases.iter().filter(|slot|slot.is_none()).count()<count{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original derived snapshots await their granted retirement turn").into_fault())}
         Ok(())
     }
@@ -399,7 +398,8 @@ where
     /// 🧽️ Drops what `stage` no longer shows: the kind outside `Editing`, the draft preview once the replay finished or
     /// the session left, the replay outside `Replaying`, every replay owner once it is inactive.
     pub fn settle(&mut self, store: &ArtifactStore<P, Mu>, stage: TimeTravelStage) -> Result<(), Fault> {
-        self.snapshot_custody_available(2)?;
+        let retiring=usize::from(stage!=TimeTravelStage::Editing&&self.preview_base.is_some())+usize::from(!matches!(stage,TimeTravelStage::Editing|TimeTravelStage::Replaying)&&self.preview.is_some())+usize::from(stage==TimeTravelStage::Inactive&&self.head.is_some());
+        if retiring!=0{self.snapshot_custody_available(retiring)?}
         if stage != TimeTravelStage::Editing {
             if (self.kind.is_some() || self.staged.is_some()) && self.discarded_factory.is_none() {
                 self.discarded_factory = Some(Arc::clone(store.owned_mutation_retirement_factory().map_err(ValueError::into_fault)?));

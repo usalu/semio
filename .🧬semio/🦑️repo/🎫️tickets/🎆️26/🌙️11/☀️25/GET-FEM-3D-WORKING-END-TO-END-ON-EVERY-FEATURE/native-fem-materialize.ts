@@ -4,7 +4,7 @@
  * Usage: bun native-fem-materialize.ts <component.wasm> */
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 const materialization = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization";
 const { rewritePreview2ShimImports } = await import(`${materialization}/🟦️.ts`);
 const { nativeTranspileArgsV1, nativeTranspileBinaryV1, PLUGIN_COMPONENT_IMPORT_MAPS_V1 } = await import(`${materialization}/🦀️native-transpile/🟦️.ts`);
@@ -15,7 +15,7 @@ const { SHARD_WORKER_FILE } = await import(`${materialization}/🧾️contract/�
 const { finalizePluginDescriptor } = await import(`${materialization}/../🛂️descriptor/🟦️.ts`);
 const { rewriteJcoAsyncResultLiftingAt, rewriteJcoComponentFactoryAt } = await import(`${materialization}/🧬️jco-module-rewrites/🟦️.ts`);
 
-const repoRoot = "C:/semio", base = "semio_hub_fem_component", artifact = process.argv[2]!;
+const repoRoot = resolve("C:/semio"), base = "semio_hub_fem_component", artifact = process.argv[2]!;
 const modules = join(repoRoot, ".cache/b/p/m/browser/prototype/modules"), published = join(modules, "🏗️fem");
 const out = join(import.meta.dir, "🗑️generated", "fem-transpile");
 const owner = join(repoRoot, "🌎️hub/🧩️compositions/🏗️fem/🧩️component");

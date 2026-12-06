@@ -1,0 +1,98 @@
+[
+  {
+    "operation": "tool-query",
+    "kind": "script",
+    "priority": "interactive",
+    "fixed": 512,
+    "cpu": 1,
+    "result": "interactive"
+  },
+  {
+    "operation": "tool-query",
+    "kind": "script",
+    "priority": "unknown",
+    "fixed": 512,
+    "cpu": 1,
+    "result": "batch"
+  },
+  {
+    "operation": "tool-query",
+    "kind": "undefined-kind",
+    "result": null
+  },
+  {
+    "operation": "undefined-operation",
+    "kind": "script",
+    "result": null
+  },
+  {
+    "operation": "cargo",
+    "kind": "build",
+    "result": null
+  },
+  {
+    "operation": "tool-format",
+    "kind": "script",
+    "fixed": 512,
+    "cpu": 1,
+    "minimum": null,
+    "prerequisite": false,
+    "result": "batch"
+  },
+  {
+    "operation": "command",
+    "kind": "build",
+    "fixed": 2048,
+    "cpu": 1,
+    "minimum": 1024,
+    "prerequisite": false,
+    "result": "batch"
+  },
+  {
+    "operation": "command",
+    "kind": "service",
+    "fixed": 2048,
+    "cpu": 1,
+    "minimum": 1024,
+    "prerequisite": false,
+    "result": "batch"
+  },
+  {
+    "operation": "dependencies",
+    "kind": "build",
+    "fixed": 3584,
+    "cpu": 2,
+    "minimum": 2304,
+    "prerequisite": true,
+    "result": "interactive"
+  },
+  {
+    "operation": "command",
+    "kind": "build",
+    "fixed": 1280,
+    "cpu": 1,
+    "minimum": 1024,
+    "prerequisite": false,
+    "result": "batch",
+    "total": 4096
+  },
+  {
+    "operation": "dependencies",
+    "kind": "build",
+    "fixed": 2304,
+    "cpu": 2,
+    "minimum": 2304,
+    "prerequisite": true,
+    "result": "interactive",
+    "total": 4096
+  },
+  {
+    "operation": "tool-query",
+    "kind": "script",
+    "priority": "unknown",
+    "fixed": 256,
+    "cpu": 1,
+    "result": "batch",
+    "total": 2048
+  }
+]

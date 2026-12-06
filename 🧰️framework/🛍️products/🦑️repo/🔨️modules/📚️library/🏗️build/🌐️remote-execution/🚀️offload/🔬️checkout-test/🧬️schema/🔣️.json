@@ -70,11 +70,12 @@
         "limits": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["maximumRequestBytes", "maximumResultBytes", "maximumTailCharacters", "maximumCandidates", "maximumParallel"],
+          "required": ["maximumRequestBytes", "maximumResultBytes", "maximumTailCharacters", "maximumDetailCharacters", "maximumCandidates", "maximumParallel"],
           "properties": {
             "maximumRequestBytes": {"type": "integer", "minimum": 1},
             "maximumResultBytes": {"type": "integer", "minimum": 1},
             "maximumTailCharacters": {"type": "integer", "minimum": 1},
+            "maximumDetailCharacters": {"type": "integer", "minimum": 1, "description": "How many characters of the reason of a local outcome are kept: the reason of a decline lists every worker of the fleet with its own reason in English and German, so it needs room for about twenty workers."},
             "maximumCandidates": {"type": "integer", "minimum": 1},
             "maximumParallel": {"type": "integer", "minimum": 1}
           }
@@ -266,7 +267,7 @@
     "request": {"path": "checkout-test/request.json"},
     "wait": {"replicaMilliseconds": 8000, "pollMilliseconds": 1000, "retryMilliseconds": 8000, "pauseMilliseconds": 3000},
     "timeouts": {"marginSeconds": 120, "uploadMilliseconds": 60000, "downloadMilliseconds": 60000, "idleMilliseconds": 20000, "storeFullRetryMilliseconds": 5000},
-    "limits": {"maximumRequestBytes": 524288, "maximumResultBytes": 8388608, "maximumTailCharacters": 6000, "maximumCandidates": 4, "maximumParallel": 4},
+    "limits": {"maximumRequestBytes": 524288, "maximumResultBytes": 8388608, "maximumTailCharacters": 6000, "maximumDetailCharacters": 2400, "maximumCandidates": 4, "maximumParallel": 4},
     "load": {"perCoreMeasured": 0.5, "remoteWorthRatio": 0.8, "maximumAgeSeconds": 3600, "maximumFiles": 256, "file": "offload-test-measure.json"},
     "measured": {"marginBasisPoints": 11500, "minimumMegabytes": 512, "maximumMegabytes": 8192, "directory": "gate-peaks"},
     "stream": {"key": "checkout-test-chunk", "flushMilliseconds": 400, "pollMilliseconds": 600, "maximumChunkBytes": 16384, "maximumChunks": 4096, "drainMilliseconds": 3000}

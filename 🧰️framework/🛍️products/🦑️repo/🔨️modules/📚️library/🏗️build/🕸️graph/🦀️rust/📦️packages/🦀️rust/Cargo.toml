@@ -26,6 +26,7 @@ semio-framework-process-stdio = { path = "../../../../../../../../../🔨️modu
 semio-framework-store-gate = { path = "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
 semio-framework-repo-graph-generation-reader = { path = "../../../🕰️generations/📖️documents/📦️packages/🦀️rust" }
 semio-framework-repo-graph-snapshot-records = { path = "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📇️records/📦️packages/🦀️rust" }
+semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }
 semio-framework-repo-task-model = { path = "../../../../🧮️task-model/📦️packages/🦀️rust" }
 semio-framework-repo-library-build-unit-planner = { path = "../../../../🧩️units/📋️plan/📦️packages/🦀️rust" }
 semio-framework-hash = { workspace = true }

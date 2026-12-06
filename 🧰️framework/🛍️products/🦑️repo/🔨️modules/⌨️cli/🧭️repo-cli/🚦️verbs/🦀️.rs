@@ -9,7 +9,7 @@ use verb_support::{client_enum, extract_client, extract_effort, extract_llm, fla
 pub use verb_support::resolve_section_name;
 #[path = "🔌️gateway-verbs/🦀️.rs"]
 mod gateway_verbs;
-pub use gateway_verbs::{graphql, hook, mcp, test};
+pub use gateway_verbs::{graphql, hook, test};
 #[path = "🎫️ticket-verbs/🦀️.rs"]
 mod ticket_verbs;
 pub use ticket_verbs::{ticket_change, ticket_close, ticket_files, ticket_list, ticket_open, ticket_purge_artifacts, ticket_reopen, ticket_show};
@@ -24,7 +24,10 @@ pub use artifact_verbs::{
 };
 #[path = "🔎️query-verbs/🦀️.rs"]
 mod query_verbs;
-pub use query_verbs::{export, list, query, search, tree_goal, tree_monorepo, tree_statute, tree_territory};
+pub use query_verbs::{list, query, search, tree_goal, tree_monorepo, tree_statute, tree_territory};
+#[path = "📦️export/🦀️.rs"]
+mod export_verb;
+pub use export_verb::export;
 #[path = "📊️code-metric-verbs/🦀️.rs"]
 mod code_metric_verbs;
 pub use code_metric_verbs::{benchmark, bundle_list, bundle_tree, loc, mermaid_contributors, mermaid_languages, mermaid_technologies, technology, technology_list, technology_tree};

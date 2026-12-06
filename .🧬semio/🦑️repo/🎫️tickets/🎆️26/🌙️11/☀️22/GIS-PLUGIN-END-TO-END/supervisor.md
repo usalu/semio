@@ -21,3 +21,9 @@ Readiness and acceptance paths called a missing status writer. The launch would 
 
 A 4,096 MiB startup request timed out after 181 seconds with a host ceiling of 3,549 MiB above the 2,048 MiB safety floor. The ticket supervisor now accepts a live one-job reservation starting at 3,072 MiB for startup. Run the same command with `--memory=3072` when the host can admit it. No capacity policy, Warden threshold, dynamic unit growth or compiler defaults changed. The new neutral reservation law failed before implementation, then the supervisor suite passed three tests and 32 assertions with the independent SQLite predicate. This tests the supervisor policy. Actual launch still needs the capacity owner to grant the reservation and the Hub to progress.
 
+
+## Retained GIS2D browser capture
+
+The ticket supervisor accepts `--standalone-gis2d` for the integrated retained playground route. It launches the normal repository GIS2D command with the managed source-cut option, waits for an owned GIS2D readiness announcement, and forwards that exact loopback origin to the existing painted-frame check. It requires the serving child to remain alive through capture and drains both owned children. A retained result is written to `🗑️generated/gis2d-retained-painted.png`. The current ordinary standalone capture keeps its separate output name.
+
+The readiness fixture first failed on the new GIS2D case, then the supervisor suite passed four tests and 42 assertions with the existing SQLite and TypeScript checks. The browser capture preflight accepted a normalized alternate loopback port and rejected a non-loopback origin. No image was written by those checks. This supervisor mode still needs a real integrated retained boot.

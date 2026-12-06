@@ -2,7 +2,7 @@
 use super::{admitted,refusal,refusal_code,release,settle_parked,HostAllocation};
 use crate::{sqlite_wire,Fault};
 use crate::pure;
-use semio_os_kernel::io::io_mechanism::{IoNativeDirection,IoRunControl};
+use semio_framework_io_control::{IoNativeDirection,IoRunControl};
 use semio_framework_value::{ValueError,ValueRefusalKind,ErasedSnapshotRetirement,RetainedCloneGrant,RetainedCloneProgress,retirement::controlled::ControlledRetirement};
 use semio_framework_value_native_owned::{native_decoding::NativeDecodeControl, native_decoding::NativeForwardedDecodeControl, native_decoding::allocation::NativeForwardedDecodeReceipt, native_decoding::NativeDecodeRetirementRecipient};
 use semio_framework_value::native_encoding::{NativeEncodeControl,NativeForwardedEncodeControl,allocation::NativeForwardedEncodeReceipt,NativeEncodeRetirementRecipient,NativeAllocationRequest};
@@ -54,7 +54,7 @@ pub fn snapshot_retirement(body:usize)->Result<sqlite_wire::SnapshotRetirement,V
 pub fn snapshot_original_progress(ticket:u64)->Result<(RetainedCloneGrant,RetainedCloneProgress),ValueError>{SNAPSHOT.with(|slot|{let slot=slot.borrow();let state=slot.as_ref().ok_or_else(||refusal(4))?;if state.ticket!=ticket{return Err(refusal(4))}Ok((state.grant,state.progress))})}
 fn reservation(owned:&Cell<usize>,maximum:usize,bytes:usize)->Result<(),ValueError>{let previous=owned.get();let next=previous.checked_add(bytes).filter(|next|*next<=maximum).ok_or_else(||refusal(2))?;admitted(pure::operation_allocation(bytes as u64,previous as u64,next as u64,maximum as u64))?;owned.set(next);Ok(())}
 /// 🌱️ Holds real native recipient slots and denied output in the component that allocated them.
-pub fn with_snapshot_authority<T:SnapshotReturn>(input:&mut Option<sqlite_wire::SnapshotInput>,direction:IoNativeDirection,component:bool,operation:impl FnOnce(&mut sqlite_wire::SnapshotInputOwner,&mut IoRunControl<'_,'_>,&mut semio_framework::sqlite_snapshot::SqliteSnapshotControl<'_>)->Result<T,Fault>)->Result<Result<T,Fault>,ValueError>{
+pub fn with_snapshot_authority<T:SnapshotReturn>(input:&mut Option<sqlite_wire::SnapshotInput>,direction:IoNativeDirection,component:bool,operation:impl FnOnce(&mut sqlite_wire::SnapshotInputOwner,&mut IoRunControl<'_,'_>,&mut semio_framework_io_sqlite_snapshot::SqliteSnapshotControl<'_>)->Result<T,Fault>)->Result<Result<T,Fault>,ValueError>{
  settle_parked();
  let original=input.as_ref().ok_or_else(||refusal(4))?;let grant=original.native.native()?;let limits=original.limits.native().map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"snapshot SQL bounds exceed address space"))?;
  if SNAPSHOT.with(|slot|slot.borrow().is_some()){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"same snapshot instance still owns its original retirement ticket"))}
@@ -75,8 +75,8 @@ pub fn with_snapshot_authority<T:SnapshotReturn>(input:&mut Option<sqlite_wire::
   let mut sql_authority=NativeAllocationAuthority::new(HostAllocation::reserving(Default::default(),ledger.clone(),maximum));
   let s=&mut **state;let (decode,encode,input,progress,native_slot)=(&mut s.decode,&mut s.encode,&mut s.input,&mut s.progress,&mut s.native);
   let outcome=sql_authority.with_send_loan(&mut (),|sql_loan|authority.with_send_loan(&mut (),|native_loan|->Result<Result<T,Fault>,ValueError>{
-   let mut sql_observer=|next:semio_framework::sqlite_snapshot::SqliteSnapshotProgress|report(next.completed,next.total);
-   let mut sql=semio_framework::sqlite_snapshot::SqliteSnapshotControl::new_forwarded(&mut sql_observer,limits,sql_loan);
+   let mut sql_observer=|next:semio_framework_io_sqlite_snapshot::SqliteSnapshotProgress|report(next.completed,next.total);
+   let mut sql=semio_framework_io_sqlite_snapshot::SqliteSnapshotControl::new_forwarded(&mut sql_observer,limits,sql_loan);
    match direction{
     IoNativeDirection::Decode=>{let mut observe=|next:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|report(next.completed,next.total);let mut native=NativeDecodeControl::new_forwarded(maximum,&mut observe,native_loan);native.install_retirement_recipient(decode)?;let ceiling=maximum.saturating_sub(frame);let result=native.scoped_maximum(ceiling,|control|{let mut run=IoRunControl::decoding(control,child);let result=operation(input.original_mut().unwrap().as_mut().unwrap(),&mut run,&mut sql);*progress=progress.checked_add(run.progress())?;Ok::<_,ValueError>(result)});*native_slot=Some(NativeReceipt::Decode(match native.detach(){Ok(receipt)=>receipt,Err((error,_))=>return Err(error)}));result},
     IoNativeDirection::Encode=>{let mut observe=|next:semio_framework_value::native_encoding::NativeEncodeProgress|report(next.completed,next.total);let mut native=NativeEncodeControl::new_forwarded(maximum,&mut observe,native_loan);native.install_retirement_recipient(encode)?;let ceiling=maximum.saturating_sub(frame);let result=native.scoped_maximum(ceiling,|control|{let mut run=IoRunControl::encoding(control,child);let result=operation(input.original_mut().unwrap().as_mut().unwrap(),&mut run,&mut sql);*progress=progress.checked_add(run.progress())?;Ok::<_,ValueError>(result)});*native_slot=Some(NativeReceipt::Encode(match native.detach(){Ok(receipt)=>receipt,Err((error,_))=>return Err(error)}));result},

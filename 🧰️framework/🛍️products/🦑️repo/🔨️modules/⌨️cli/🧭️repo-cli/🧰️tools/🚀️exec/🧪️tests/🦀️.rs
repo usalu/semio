@@ -3,36 +3,12 @@ use super::*;
 use std::io::Write;
 
 #[test]
-fn execution_registry_keeps_the_compiled_authority() {
-    let compiled = document(REGISTRY);
-    let cases = document(include_str!("registry-authority.json"));
-    for case in array(&cases) {
-        let source = match text(&case["edit"]) {
-            "original" => REGISTRY.to_owned(),
-            "compact" => compiled.to_string(),
-            "duplicate" => REGISTRY.replacen(text(&case["needle"]), text(&case["replacement"]), 1),
-            edit => {
-                let mut live = compiled.clone();
-                let entry = if let Some(id) = case["tool"].as_str() {
-                    live["tools"].as_array_mut().unwrap().iter_mut().find(|row| row["id"] == id).unwrap()
-                } else { &mut live };
-                let field = entry.pointer_mut(text(&case["pointer"])).unwrap();
-                if edit == "reverse" { field.as_array_mut().unwrap().reverse(); } else { *field = case["value"].clone(); }
-                live.to_string()
-            }
-        };
-        let actual = super::super::execution_registry(source.as_bytes());
-        assert_eq!(actual.as_ref(), (case["allow"] == true).then_some(&compiled), "{}", case["id"]);
-    }
-}
-
-#[test]
 fn recognizes_light_and_preserves_every_tool_operand() {
     let args = ["--tool=bazel", "tools", "exec", "--cwd", "door with space", "--light", "node.exe", "--lang=de", "--", "--help", "--workers=fake", "", "🎫️"].map(String::from);
     let selected = arguments(&args, &|_| None).unwrap();
     assert_eq!((selected.tool, selected.cwd, selected.tail), ("node.exe", Some("door with space"), &args[9..]));
     let outside = ["tools", "exec", "node", "--", "--light"].map(String::from);
-    assert!(arguments(&outside, &|_| None).is_none());
+    assert!(!arguments(&outside, &|_| None).unwrap().light);
     assert!(arguments(&args, &|name| (name == "SEMIO_BUILD_WORKERS").then(|| "yes".into())).is_none());
 }
 
@@ -45,7 +21,40 @@ fn admits_inherited_and_unmetered_tools_without_skipping_compiler_custody() {
         ("rustc", "win32", vec!["--version"], false), ("rustup", "linux", vec!["--version"], true),
         ("rustup", "linux", vec!["--quiet", "run", "--install", "nightly", "--", "cargo", "check"], false),
     ] {
-        assert_eq!(admitted_here(&registry, owner(&registry, name, true).unwrap(), name, &args.into_iter().map(str::to_owned).collect::<Vec<_>>(), platform), expected, "{name}");
+        assert_eq!(admitted_here(&registry, owner(&registry, name, true).unwrap(), name, &args.into_iter().map(str::to_owned).collect::<Vec<_>>(), platform, true), expected, "{name}");
+    }
+}
+
+#[test]
+fn registered_tool_route_matches_portable_cases() {
+    let registry=document(REGISTRY);
+    let cases=document(include_str!("tools-exec-routing.json"));
+    for row in array(&cases) {
+        let args=array(&row["args"]).iter().map(|word|text(word).to_owned()).collect::<Vec<_>>();
+        let accepted=arguments(&args,&|_|None).is_some_and(|parsed| {
+            let Some(entry)=owner(&registry,parsed.tool,true).or_else(||owner(&registry,command_name(parsed.tool),false)) else { return false; };
+            let command=if entry["id"]==parsed.tool { text(&entry["commands"][0]) } else { command_name(parsed.tool) };
+            admitted_here(&registry,entry,command,parsed.tail,text(&row["platform"]),parsed.light)
+        });
+        assert_eq!(accepted,row["native"]==true,"{}",row["id"]);
+    }
+}
+
+#[test]
+fn ordinary_tool_request_matches_the_registry_prefix_oracle() {
+    let registry=document(REGISTRY);
+    let cases=document(include_str!("../../../../../📚️library/🏗️build/🧰️tool-registry/⌨️command/🚦️admission/🧪️tests/🔣️.json"));
+    let policy=document(include_str!("../../../../../📚️library/🏗️build/🔣️policy.json"));
+    for row in array(&cases) {
+        let tool=text(&row["tool"]);
+        let args=array(&row["arguments"]).iter().map(|word|text(word).to_owned()).collect::<Vec<_>>();
+        let entry=owner(&registry,tool,true).or_else(||owner(&registry,command_name(tool),false)).unwrap();
+        let command=if entry["id"]==tool {text(&entry["commands"][0])} else {command_name(tool)};
+        let actual=declared_request(&registry,entry,command,&args,row["light"]==true)
+            .filter(|(operation,kind)| policy["hostCapacity"]["kinds"].get(*kind).is_some() &&
+                array(&policy["hostCapacity"]["operations"]).iter().any(|row|row["name"]==*operation && row["shape"]=="fixed"))
+            .map(|(operation,kind)|serde_json::json!({"operation":operation,"kind":kind}));
+        assert_eq!(actual.unwrap_or_default(),row["admission"],"{}",row["name"]);
     }
 }
 
@@ -123,6 +132,96 @@ fn settles_run_with_both_child_streams() {
 }
 
 #[test]
+fn admitted_tool_finalizes_refusal_and_relays_both_child_streams() {
+    let artifacts=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let base=artifacts.join(format!("te-admit-{}",std::process::id()));
+    struct Scratch(PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}
+    }
+    let _scratch=Scratch(base.clone());
+    let args=["--lang=en","tools","exec","go","--","version"].map(String::from);
+    for started in [false,true]{
+        let root=base.join(if started{"executed"}else{"refused"});
+        let record=Run::start_build(&root,&args,&|_|None).unwrap();
+        let mut command=Command::new(std::env::current_exe().unwrap());
+        command.args(["tools::exec::tests::owned_child_fixture","--nocapture"]).env("SEMIO_NATIVE_TOOLS_CHILD","1");
+        record.command_environment(&mut command);
+        let code=process::run_admitted(command,Some(record),|child|{
+            if !started{return 75;}
+            use semio_framework_process_owned_child::{Settlement,run_admitted};
+            match run_admitted(child,&||None).unwrap(){
+                Settlement::Exited(code)=>code,
+                status=>panic!("unexpected prepared child settlement: {status:?}"),
+            }
+        });
+        let directory=std::fs::read_dir(root.join(".cache/f/runs")).unwrap().next().unwrap().unwrap().path();
+        let settled=document(&std::fs::read_to_string(directory.join("run.json")).unwrap());
+        let output=std::fs::read_to_string(directory.join("output.log")).unwrap();
+        assert_eq!(code,if started{19}else{75});
+        assert_eq!(settled["exitCode"],code);
+        assert_eq!(output.contains("owned-tool-stdout"),started);
+        assert_eq!(output.contains("owned-tool-stderr"),started);
+    }
+}
+
+#[test]
+fn detached_writer_process_fixture() {
+    let Some(address)=std::env::var_os("SEMIO_NATIVE_TOOLS_DETACHED_WRITER") else{return;};
+    let address=PathBuf::from(address);
+    let release=address.join("release");
+    if std::env::var_os("SEMIO_NATIVE_TOOLS_DETACHED_HOLD").is_some(){
+        let until=std::time::Instant::now()+std::time::Duration::from_secs(8);
+        while !release.is_file()&&std::time::Instant::now()<until{
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        std::fs::write(address.join("finished"),b"").unwrap();
+        return;
+    }
+    Command::new(std::env::current_exe().unwrap())
+        .args(["tools::exec::tests::detached_writer_process_fixture","--nocapture"])
+        .env("SEMIO_NATIVE_TOOLS_DETACHED_HOLD","1")
+        .spawn().unwrap();
+    let _=writeln!(std::io::stdout(),"detached-pipe-stdout");
+    let _=writeln!(std::io::stderr(),"detached-pipe-stderr");
+}
+
+#[test]
+fn admitted_tool_returns_while_detached_child_retains_output() {
+    let artifacts=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let root=artifacts.join(format!("te-detach-{}",std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    struct Scratch(PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self){let _=std::fs::remove_dir_all(&self.0);}
+    }
+    let _scratch=Scratch(root.clone());
+    let args=["--lang=en","tools","exec","go","--","version"].map(String::from);
+    let record=Run::start_build(&root,&args,&|_|None).unwrap();
+    let mut command=Command::new(std::env::current_exe().unwrap());
+    command.args(["tools::exec::tests::detached_writer_process_fixture","--nocapture"])
+        .env("SEMIO_NATIVE_TOOLS_DETACHED_WRITER",&root);
+    record.command_environment(&mut command);
+    let started=std::time::Instant::now();
+    let code=process::run_admitted(command,Some(record),|mut child|child.status().unwrap().code().unwrap());
+    let elapsed=started.elapsed();
+    let finish=root.join("finished");
+    let held=!finish.is_file();
+    std::fs::write(root.join("release"),b"").unwrap();
+    let deadline=std::time::Instant::now()+std::time::Duration::from_secs(2);
+    while !finish.is_file()&&std::time::Instant::now()<deadline{
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let case=document(include_str!("pipe-drain.json"));
+    let budget=std::time::Duration::from_millis(case["maximumExitMilliseconds"].as_u64().unwrap());
+    let directory=std::fs::read_dir(root.join(".cache/f/runs")).unwrap().next().unwrap().unwrap().path();
+    let output=std::fs::read_to_string(directory.join("output.log")).unwrap();
+    assert_eq!(code,0);
+    assert!(held&&finish.is_file()&&elapsed<budget,"portable pipe drain exceeded {elapsed:?}");
+    assert!(output.contains("detached-pipe-stdout")&&output.contains("detached-pipe-stderr"));
+}
+
+#[test]
 fn stream_settles_after_owner_exit_with_a_retained_writer() {
     use crate::repo_cli::run_record::tee;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -159,3 +258,4 @@ fn direct_bun_routes_follow_the_script_and_build_corpus() {
         assert_eq!(direct_bun_command(text(&case["command"]), &arguments), case["direct"] == true, "{case}");
     }
 }
+

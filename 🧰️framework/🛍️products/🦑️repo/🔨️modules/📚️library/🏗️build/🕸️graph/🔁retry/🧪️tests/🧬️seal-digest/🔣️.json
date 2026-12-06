@@ -1,0 +1,21 @@
+{
+  "projects": {"app": {"root": "pkg/app"}, "inner": {"root": "pkg/app/inner"}, "lib": {"root": "pkg/lib"}, "🧩": {"root": "pkg/🧩"}},
+  "rows": [
+    {"kind": "file", "path": "pkg/app/b.json", "fact": {"size": 2, "sha256": "bb"}},
+    {"kind": "file", "path": "pkg/app/a.json", "fact": {"size": 1, "sha256": "aa"}},
+    {"kind": "readdir", "path": "pkg/app", "fact": ["a.json", "b.json", "inner"]},
+    {"kind": "file", "path": "pkg/app/inner/x.json", "fact": {"size": 3}},
+    {"kind": "stat", "path": "pkg/lib/z.ts", "fact": null},
+    {"kind": "file", "path": "pkg/lib/y.ts", "fact": {"size": 4, "note": "tab\tquote\" é"}},
+    {"kind": "file", "path": "pkg/🧩/m.ts", "fact": 7},
+    {"kind": "file", "path": "pkg/￩/m.ts", "fact": "bmp-high"},
+    {"kind": "file", "path": "rootfile.json", "fact": {"size": 5}},
+    {"kind": "exists", "path": "pkg/other/q", "fact": true}
+  ],
+  "cases": [
+    {"name": "every row grouped under its longest project root, the rest under the workspace", "take": "all"},
+    {"name": "the order of the rows does not move any digest", "take": "reversed"},
+    {"name": "a single owner", "take": "only", "only": ["pkg/app/a.json", "pkg/app/b.json", "pkg/app"]},
+    {"name": "no rows", "take": "none"}
+  ]
+}

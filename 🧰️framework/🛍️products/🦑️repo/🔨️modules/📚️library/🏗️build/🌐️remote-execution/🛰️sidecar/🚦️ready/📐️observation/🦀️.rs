@@ -1,7 +1,8 @@
 //! 🩺️ Reads worker readiness and recent results through the shared fleet store.
 
-use super::store::read_record;
+use semio_framework_filesystem_workspace::{IndexedRead,Workspace};
 use serde::{Deserialize, Serialize};
+use std::io;
 use serde_json::Value;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -61,6 +62,16 @@ pub struct Worker {
     pub heartbeat_age_seconds: Option<f64>,
     pub refusal: Option<Refusal>,
     pub recent: Option<Recent>,
+}
+
+/// 📄️ Reads a bounded record from a regular file, even if it grows while being read.
+pub fn read_record(path: &Path, maximum: u64) -> Option<Vec<u8>> {
+    use std::io::Read;
+    let metadata = std::fs::metadata(path).ok()?;
+    if !metadata.is_file() || metadata.len() > maximum { return None; }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path).ok()?.take(maximum.saturating_add(1)).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= maximum).then_some(bytes)
 }
 
 fn record(file: &Path, maximum: usize) -> Value {
@@ -129,6 +140,61 @@ pub fn observe(directory: &Path, name: &str, now: u64) -> Worker {
         .filter_map(|file| std::fs::metadata(directory.join(file)).ok()?.modified().ok())
         .map(|time| time.duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64).max();
     readiness(name, &status, heartbeat.map(|value| value as f64), now)
+}
+
+/// 🎯️ Checks the exact ordinary origin directory and its same-device readiness and heartbeat records.
+pub fn observe_named(base: &Path, name: &str, now: u64) -> io::Result<Worker> {
+    let absent = || readiness(name, &Value::Null, None, now);
+    let convert = |error| io::Error::other(error);
+    if !valid_origin(name) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid worker origin"));
+    }
+    match std::fs::symlink_metadata(base) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(absent()),
+        Err(error) => return Err(error),
+        Ok(_) => (),
+    }
+    let root = Workspace::new(base).map_err(convert)?;
+    let identity = root.root_identity().map_err(convert)?;
+    let unstopped = || false;
+    let Some(directory) = root.entry_facts(name, &unstopped).map_err(convert)? else {return Ok(absent());};
+    let original = directory.physical_identity();
+    if !directory.directory || original.0 != identity.0 { return Err(io::Error::other("invalid worker directory")); }
+    let paths = policy();
+    let status_path = format!("{name}/{}", paths["statusName"].as_str().expect("status name"));
+    let Some(status_stamp) = root.entry_facts(&status_path, &unstopped).map_err(convert)? else {return Ok(absent());};
+    if status_stamp.directory || status_stamp.link_count() != 1 || status_stamp.physical_identity().0 != original.0 {
+        return Err(io::Error::other("invalid worker readiness record"));
+    }
+    let mut bytes=Vec::new();
+    if root.observe_entry_bytes(&status_path, limit("maximumStatusBytes") as u64, &status_stamp, &unstopped,
+        &mut |chunk| bytes.extend_from_slice(chunk)).map_err(convert)?!=IndexedRead::Observed
+    { return Err(io::Error::other("worker readiness changed while reading")); }
+    let Ok(status) = serde_json::from_slice::<Value>(&bytes) else {return Ok(absent());};
+    let platform = &SCHEMA["definitions"]["Status"]["properties"]["platform"]["enum"];
+    if status["version"].as_f64() != Some(1.0) || status["origin"].as_str()!=Some(name)
+        || !platform.as_array().expect("worker platforms").contains(&status["platform"])
+        || status["ready"].as_bool().is_none()
+    {return Ok(absent());}
+
+    let mut heartbeat=None;
+    for file in paths["heartbeatNames"].as_array().expect("heartbeat files").iter().filter_map(Value::as_str) {
+        let path=format!("{name}/{file}");
+        if let Some(facts)=root.entry_facts(&path,&unstopped).map_err(convert)? {
+            if facts.directory || facts.link_count()!=1 || facts.physical_identity().0!=original.0 {
+                return Err(io::Error::other("invalid worker heartbeat record"));
+            }
+            if let Some(modified)=facts.modified.and_then(|time|time.duration_since(UNIX_EPOCH).ok()) {
+                heartbeat=Some(heartbeat.unwrap_or(0.0_f64).max(modified.as_millis() as f64));
+            }
+        }
+    }
+    let unchanged = root.entry_facts(name,&unstopped).map_err(convert)?
+        .is_some_and(|entry| entry.directory && entry.physical_identity()==original)
+        && root.entry_facts(&status_path,&unstopped).map_err(convert)?.as_ref()==Some(&status_stamp)
+        && Workspace::new(base).and_then(|current|current.root_identity()).map_err(convert)?==identity;
+    if !unchanged { return Err(io::Error::other("worker directory changed while reading")); }
+    Ok(readiness(name,&status,heartbeat,now))
 }
 
 /// 📒️ Reads the selected stage's bounded published outcome journal.

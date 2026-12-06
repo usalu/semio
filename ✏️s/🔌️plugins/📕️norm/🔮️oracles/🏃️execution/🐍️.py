@@ -83,7 +83,7 @@ _load("semio_norm_vocabulary_verbs", "🔧️verbs")
 _load("semio_norm_vocabulary_carrier", "📝️carrier")
 
 from semio_norm_vocabulary_document import unwrap, derived_view, Refused
-from semio_norm_vocabulary_verbs import apply_mutation, declare_kinds, inverse_mutation
+from semio_norm_vocabulary_verbs import apply_mutation, declare_kinds, declare_settlers, inverse_mutation
 from semio_norm_vocabulary_carrier import parse_dsl, carrier_projection, print_dsl
 # endregion 🔖️Imports
 
@@ -97,12 +97,13 @@ class Subset:
     keyed by its kind is `(directory, fixture)`; a further row `<kind>-<slug>` witnessing a refusal is
     `(kind, directory, fixture)` and is applied, never inverted. `schemas` maps a kind to its committed
     leaf payload schema, whose stated bounds a payload must keep; `documents` are the further committed schemas
-    those leaf schemas reference by `$id` (the subset's snapshot schema). No verb, no
+    those leaf schemas reference by `$id` (the subset's snapshot schema); `settle` holds the functions `(base, after) -> after` that bring in line state the subset's FORMAT derives from the mutated
+    fields (VDI 3805's native record mirroring its typed attributes). No verb, no
     addressing rule and no carrier rule is per-subset — the derivation rules this engine implements
     are the same document for all fifteen, so implementing them fifteen times would be fifteen copies
     of one reading, not fifteen readings."""
 
-    def __init__(self, standard, kinds, vectors, dsl_asset, envelope, vector_root=None, schemas=None, documents=()):
+    def __init__(self, standard, kinds, vectors, dsl_asset, envelope, vector_root=None, schemas=None, documents=(), settle=()):
         self.standard = standard
         self.kinds = list(kinds)
         self.vectors = {row: tuple(vector[-2:]) for row, vector in dict(vectors).items()}
@@ -111,6 +112,7 @@ class Subset:
         self.envelope = envelope
         self.vector_root = vector_root or VECTOR_ROOT
         self.schemas = dict(schemas or {})
+        self.settle = tuple(settle)
         self.documents = {document["$id"]: document for document in [*documents, *self.schemas.values()] if "$id" in document}
 
 
@@ -328,6 +330,7 @@ def build_adapter(subset):
     exactly. Oracle role only: registering these handlers as subjects as well would make the reference
     its own subject and manufacture a guaranteed-green self-comparison."""
     declare_edit_rules(subset)
+    declare_settlers(subset.settle)
     built = Adapter("python")
     for kind in subset.kinds:
         built = built.oracle("mutate-" + kind, mutate_handler(subset, kind)).oracle("inverse-" + kind, inverse_handler(subset, kind))

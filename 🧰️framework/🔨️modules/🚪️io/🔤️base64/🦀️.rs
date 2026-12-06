@@ -70,7 +70,33 @@ impl std::error::Error for Base64Error {}
 
 /// 🧩️ Encodes one borrowed fragment of at most three octets without output allocation.
 pub fn base64_standard_word(bytes:&[u8])->[u8;4]{encoded_word(bytes,BASE64_STANDARD_ALPHABET)}
-fn encoded_word(bytes:&[u8],alphabet:&[u8;64])->[u8;4]{assert!(!bytes.is_empty()&&bytes.len()<=3,"base64 fragment width");let a=bytes[0];let b=bytes.get(1).copied().unwrap_or(0);let c=bytes.get(2).copied().unwrap_or(0);[alphabet[(a>>2)as usize],alphabet[((a&3)<<4|b>>4)as usize],if bytes.len()>1{alphabet[((b&15)<<2|c>>6)as usize]}else{b'='},if bytes.len()>2{alphabet[(c&63)as usize]}else{b'='}]}
+fn encoded_triplet([a, b, c]: [u8; 3], alphabet: &[u8; 64]) -> [u8; 4] {
+    [alphabet[(a >> 2) as usize], alphabet[((a & 3) << 4 | b >> 4) as usize],
+     alphabet[((b & 15) << 2 | c >> 6) as usize], alphabet[(c & 63) as usize]]
+}
+
+fn encoded_word(bytes: &[u8], alphabet: &[u8; 64]) -> [u8; 4] {
+    match *bytes {
+        [a, b, c] => encoded_triplet([a, b, c], alphabet),
+        [a, b] => { let mut out = encoded_triplet([a, b, 0], alphabet); out[3] = b'='; out }
+        [a] => { let [first, second, ..] = encoded_triplet([a, 0, 0], alphabet); [first, second, b'=', b'='] }
+        _ => panic!("base64 fragment width"),
+    }
+}
+
+/// 🔤️ Writes padded RFC 4648 bytes into the supplied buffer, leaving it untouched if too short.
+pub fn base64_standard_encode_into(bytes: &[u8], output: &mut [u8]) -> Result<usize, Base64ControlError> {
+    let count = bytes.len().div_ceil(3).checked_mul(4).ok_or(Base64ControlError::OutputLimit)?;
+    let target = output.get_mut(..count).ok_or(Base64ControlError::OutputLimit)?;
+    let (triples, tail) = bytes.as_chunks::<3>();
+    let (words, _) = target.as_chunks_mut::<4>();
+    for (&triple, word) in triples.iter().zip(words.iter_mut()) {
+        *word = encoded_triplet(triple, BASE64_STANDARD_ALPHABET);
+    }
+    if !tail.is_empty() { words[triples.len()] = encoded_word(tail, BASE64_STANDARD_ALPHABET); }
+    Ok(count)
+}
+
 fn append_encoded_bytes(bytes:&[u8],alphabet:&[u8;64],padded:bool,encoded:&mut String){for part in bytes.chunks(3){let word=encoded_word(part,alphabet);let count=if padded{4}else{part.len()+1};for byte in &word[..count]{encoded.push(*byte as char);}}}
 
 fn encode_bytes(bytes: &[u8], alphabet: &[u8; 64], padded: bool) -> String {

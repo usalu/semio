@@ -1,0 +1,14 @@
+# Native Managed Go Verification Verdict
+
+An exact repo tools verify go selection sends its existing admitted, combined Go version observation to the Rust report actor. Rust validates the same authored tool setup row and language catalogue, reads the first Go version accepted by the authored pattern, compares the pin, and renders the existing localized verification result. The ready output uses the same one actor as the normal native report. A refused response retains the original observation for the TypeScript interpretation. The issued Go probe is never repeated to recover report output.
+
+Root selection, dependency preparation, provisioned-tool location, resource admission, the physical Go invocation and ordered stdout/stderr decoding remain with the current tool-setup owner. Missing executables, probe failures, unknown IDs, duplicate IDs and all-group selection retain their existing handling. Cancellation checks the issued control before publication and before interpreting a refused reply.
+
+The old frozen worker refused the new request. The current compiled Rust leaf passed eighteen English and German comparisons with Ajv and the retained ECMAScript regex. Cases include malformed text, non-ASCII digits, explicit and family pins, a numeric prefix, the first valid match, overlapping version prefixes, and long decimal components. Three additional cases refused mixed wire claims, oversize output and a mismatched current policy. The maintained issued transport passed six tests and 56 assertions, including already-aborted control. Running the actual tool-setup body with both interpreters on the existing provisioned Go 1.26.9 produced exact bilingual output and two accepted native-result markers. The frozen integrated CLI SHA-256 12bfe8ea891e43a1d86296b20346092855ded155c1eed7b5f0a7b30ac1afb956 passed both ordinary public languages. Four interleaved candidate and retained invocations exited zero and emitted byte-identical stdout per language. The native verdict marker appeared only in the candidate. Candidate English and German total time was 64.329 and 6.196 seconds, with retained times of 6.919 and 5.582 seconds under variable queue conditions. The 16-root scoped TypeScript receipt is clean. The prior public frontend spent 44.6 seconds in its existing 593 MiB capacity admission and exited 130 after SIGINT before the command body. Queue priority, swap pressure and RAM scarcity all appeared in that run. This increment leaves the owning capacity policy intact.
+
+[Exact materials](managed-go-verification-materials.txt)
+[Independent protocol check](verify-managed-go-verification.mjs)
+[Actual issued verification body](verify-managed-go-verification-route.ts)
+[Original boundary audit](native-managed-verify-boundary.md)
+
+[Ordinary public command fixture](verify-managed-go-verification-public.py)

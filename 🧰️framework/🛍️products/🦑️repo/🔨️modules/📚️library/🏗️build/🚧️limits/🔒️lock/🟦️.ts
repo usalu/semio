@@ -1,7 +1,8 @@
-import {existsSync,readdirSync} from "node:fs";
+import {existsSync} from "node:fs";
 import {join,posix} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
-import {limitsPhysicalDirectoryV1,readLimitsFileV1} from "../📁️inventory/🟦️.ts";
+import {readLimitsFileV1} from "../📁️inventory/🟦️.ts";
+import {cargoLockMemberManifestsV1} from "../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/members.ts";
 
 /** 🔒️ One difference between a `Cargo.toml` and the `Cargo.lock` that must resolve it: a typed code, the manifest, the item and the facts a message names. */
 export type LockFindingV1=Readonly<{code:"missing"|"member"|"version"|"dependency"|"stale"|"requirement"|"manifest"|"workspace-dependency";file:string;item:string;detail:Readonly<Record<string,string|number>>}>;
@@ -105,16 +106,14 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
   }
   return posix.dirname(file);
  };
+ const membership=new Map<string,readonly string[]>();
  const members=(workspace:string,manifest:Table):readonly string[]=>{
-  const space=table(manifest.workspace)!,out:string[]=[],excluded=new Set(((space.exclude as string[]|undefined)??[]).map(entry=>posix.join(workspace,entry)));
-  for(const entry of (space.members as string[]|undefined)??[]){
-   const star=entry.indexOf("*");
-   if(star<0){out.push(posix.join(workspace,entry));continue;}
-   const base=posix.join(workspace,entry.slice(0,star)),tail=entry.slice(star+1);
-   if(!limitsPhysicalDirectoryV1(root,base))continue;
-   try{for(const child of readdirSync(join(root,base),{withFileTypes:true}))if(child.isDirectory()&&child.name!=="target"&&child.name!=="node_modules")out.push(posix.join(base,child.name+tail));}catch{continue;}
+  let result=membership.get(workspace);
+  if(result===undefined){
+   result=cargoLockMemberManifestsV1(root,workspace,table(manifest.workspace)!).slice(0,rules.maximumMembers).map(path=>posix.dirname(path));
+   membership.set(workspace,result);
   }
-  return out.filter(directory=>!excluded.has(directory)&&existsSync(join(root,directory,rules.manifest))).slice(0,rules.maximumMembers);
+  return result;
  };
  const untracked=(workspace:string):boolean=>workspace.split("/").includes(rules.untracked);
  const check=(file:string,manifest:Table,workspace:string,space:Table|undefined):void=>{

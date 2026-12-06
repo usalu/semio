@@ -183,7 +183,7 @@ fn a_clip_survives_the_clipboard_text_and_pastes_like_the_original_clip() {
 fn the_touch_long_press_menu_enables_entries_by_selection_and_clip_and_routes_like_the_chords() {
     let empty = touch_menu(0, false, None);
     assert_eq!(empty.iter().filter(|entry| entry.enabled).map(|entry| entry.label.en.as_str()).collect::<Vec<_>>(), ["Select all"]);
-    let full = touch_menu(2, true, Some(0));
+    let full = touch_menu(2, true, Some("c0".to_owned()));
     assert!(full.iter().all(|entry| entry.enabled && !entry.label.de.is_empty() && entry.label.de != entry.label.en));
     assert_eq!(full.iter().map(|entry| shortcut_route(&entry.action_id)).collect::<Vec<_>>(), [HostRoute::Local, HostRoute::Entity("copyEntities"), HostRoute::Entity("pasteEntities"), HostRoute::Entity("duplicateEntities"), HostRoute::Entity("deleteEntities"), HostRoute::SelectAll]);
     assert!(touch_menu(1, false, None)[2].enabled == false);
@@ -429,7 +429,7 @@ mod context_menu {
     }
 
     fn items(probe: &MenuProbe, context: &HostContext, german: bool) -> Vec<ContextMenuItemSpec> {
-        context_menu_items(&doc(), probe, context, &|id| (id == "b2").then_some(4), german)
+        context_menu_items(&doc(), probe, context, &|id| (id == "b2").then(|| "c4".to_owned()), &|index| Some(format!("c{index}")), german)
     }
 
     fn named<'a>(items: &'a [ContextMenuItemSpec], id: &str) -> &'a ContextMenuItemSpec {
@@ -487,7 +487,7 @@ mod context_menu {
         for id in ["norm-checks-check-3", "norm-checks-check-3.status"] {
             let menu = items(&hit(TREE_HIT_DOMAIN, id), &HostContext::default(), false);
             let focus = named(&menu, "focus-check");
-            assert_eq!((focus.action.as_deref(), focus.args.as_ref().and_then(|args| args.get("index")).and_then(DslValue::as_u64)), (Some("setSelectedCheckIndex"), Some(3)), "{id}");
+            assert_eq!((focus.action.as_deref(), focus.args.as_ref().and_then(|args| args.get("id")).and_then(DslValue::as_str)), (Some("setSelectedCheckId"), Some("c3")), "{id}");
         }
         assert_eq!(check_row_index("norm-outliner.beams[id=b2].select"), None);
     }

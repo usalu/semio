@@ -203,6 +203,8 @@ pub struct WorldEngagementPreviewRecord {
     #[value(default)]
     pub height: Option<f64>,
     #[value(default)]
+    pub yaw: Option<f64>,
+    #[value(default)]
     pub axis: Option<[f64; 3]>,
     #[value(default)]
     pub origin: Option<[f64; 3]>,

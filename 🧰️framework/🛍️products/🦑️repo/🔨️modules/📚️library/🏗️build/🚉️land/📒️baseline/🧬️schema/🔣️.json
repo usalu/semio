@@ -22,7 +22,9 @@
         "typecheckUncachedMaximumFiles": 16,
         "maximumDiagnostics": 200,
         "maximumMessageCharacters": 2000,
-        "loadTimeoutPerCpuMinimum": 2
+        "loadTimeoutPerCpuMinimum": 2,
+        "unverifiedRetries": 1,
+        "unverifiedRetryBudgetMilliseconds": 900000
       }
     },
     "Names": {"type": "array", "maxItems": 10000, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 2000}},
@@ -64,7 +66,7 @@
       "required": ["code", "message"],
       "additionalProperties": false,
       "properties": {
-        "code": {"type": "string", "pattern": "^TS[0-9]+$"},
+        "code": {"type": "string", "pattern": "^(TS[0-9]+|drift\\.(undeclared|phantom|arity))$"},
         "message": {"type": "string", "minLength": 1, "maxLength": 2000},
         "anchor": {"type": "string", "minLength": 1, "maxLength": 400}
       }
@@ -137,9 +139,9 @@
       "additionalProperties": false,
       "properties": {
         "name": {"type": "string", "minLength": 1},
-        "rows": {"type": "array", "items": {"type": "object", "required": ["file", "code", "message"], "additionalProperties": false, "properties": {"file": {"type": "string", "minLength": 1}, "code": {"type": "string", "pattern": "^TS[0-9]+$"}, "message": {"type": "string", "minLength": 1}, "anchor": {"type": "string", "minLength": 1, "maxLength": 400}}}},
+        "rows": {"type": "array", "items": {"type": "object", "required": ["file", "code", "message"], "additionalProperties": false, "properties": {"file": {"type": "string", "minLength": 1}, "code": {"type": "string", "pattern": "^(TS[0-9]+|drift\\.(undeclared|phantom|arity))$"}, "message": {"type": "string", "minLength": 1}, "anchor": {"type": "string", "minLength": 1, "maxLength": 400}}}},
         "live": {"type": "object", "additionalProperties": {"oneOf": [{"type": "null"}, {"$ref": "#/definitions/Diagnostics"}]}},
-        "verdicts": {"type": "array", "items": {"type": "string", "enum": ["unknown", "new", "live-red"]}}
+        "verdicts": {"type": "array", "items": {"type": "string", "enum": ["unknown", "unverified", "new", "live-red"]}}
       }
     },
     "ProgramCase": {
@@ -150,7 +152,7 @@
         "name": {"type": "string", "minLength": 1},
         "live": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string"}},
         "stage": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string"}},
-        "verdicts": {"type": "array", "items": {"type": "string", "enum": ["unknown", "new", "live-red"]}},
+        "verdicts": {"type": "array", "items": {"type": "string", "enum": ["unknown", "unverified", "new", "live-red"]}},
         "messageChanged": {"type": "boolean"}
       }
     },
@@ -174,6 +176,21 @@
         "limit": {"type": "integer", "minimum": 0},
         "files": {"type": "array", "items": {"type": "object", "required": ["file", "cached", "keyed", "exists"], "additionalProperties": false, "properties": {"file": {"type": "string", "minLength": 1}, "cached": {"type": "boolean"}, "keyed": {"type": "boolean"}, "exists": {"type": "boolean"}}}},
         "measured": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "SplitCase": {
+      "type": "object",
+      "required": ["name", "overlay", "root", "lines", "live", "verdicts", "passed", "unreadable"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "overlay": {"type": "string", "minLength": 1},
+        "root": {"type": "string", "minLength": 1},
+        "lines": {"type": "array", "items": {"type": "string"}},
+        "live": {"type": "array", "items": {"type": "string"}},
+        "verdicts": {"type": "array", "items": {"type": "string", "enum": ["unknown", "unverified", "new", "live-red"]}},
+        "passed": {"type": "boolean"},
+        "unreadable": {"type": "boolean"}
       }
     },
     "NormalizeCase": {
@@ -212,6 +229,64 @@
         "missing": {"type": "integer", "minimum": 0}
       }
     },
+    "UnverifiedClassifyCase": {
+      "type": "object",
+      "required": ["name", "names", "live", "verdict"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "names": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "live": {"type": "object", "required": ["status", "names"], "additionalProperties": false, "properties": {"status": {"enum": ["passed", "failed", "unknown", "unverified"]}, "names": {"type": "array", "items": {"type": "string", "minLength": 1}}}},
+        "verdict": {"enum": ["stage-caused", "unknown", "unverified", "live-red"]}
+      }
+    },
+    "UnverifiedTypecheckCase": {
+      "type": "object",
+      "required": ["name", "rows", "live", "verdicts", "outcome"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "rows": {"type": "array", "items": {"type": "object", "required": ["file", "code", "anchor"], "additionalProperties": false, "properties": {"file": {"type": "string", "minLength": 1}, "code": {"type": "string", "minLength": 1}, "anchor": {"type": "string", "minLength": 1}}}},
+        "live": {"type": "object", "additionalProperties": {"oneOf": [{"enum": ["unverified", "none"]}, {"type": "array", "items": {"type": "object", "required": ["code", "anchor"], "additionalProperties": false, "properties": {"code": {"type": "string", "minLength": 1}, "anchor": {"type": "string", "minLength": 1}}}}]}},
+        "verdicts": {"type": "array", "items": {"enum": ["unknown", "unverified", "new", "live-red"]}},
+        "outcome": {"enum": ["passed", "caused", "unverified"]}
+      }
+    },
+    "AgainCase": {
+      "type": "object",
+      "required": ["name", "answers", "firstMilliseconds", "retries", "budgetMilliseconds", "asked", "final"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "answers": {"type": "array", "items": {"enum": ["passed", "unverified"]}},
+        "firstMilliseconds": {"type": "integer", "minimum": 0},
+        "retries": {"type": "integer", "minimum": 0},
+        "budgetMilliseconds": {"type": "integer", "minimum": 0},
+        "asked": {"type": "integer", "minimum": 1},
+        "final": {"enum": ["passed", "unverified"]}
+      }
+    },
+    "CompilerFailureCase": {
+      "type": "object",
+      "required": ["name", "failure", "cancelled", "unverified"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "failure": {
+          "type": "object",
+          "required": ["name", "code", "key", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "name": {"type": "string"},
+            "code": {"type": "string"},
+            "key": {"type": "string"},
+            "reason": {"type": "string"}
+          }
+        },
+        "cancelled": {"type": "boolean"},
+        "unverified": {"type": "boolean"}
+      }
+    },
     "Texts": {
       "const": {
         "live-red": {"en": "{file}: red on the live tree too, not caused by this stage ({count} failing test(s): {names}); the landing goes on, the live red is recorded in {ledger}", "de": "{file}: auch auf dem Live-Baum rot, nicht von dieser Stage verursacht ({count} fehlschlagende(r) Test(s): {names}); die Landung geht weiter, das Live-Rot steht in {ledger}"},
@@ -222,6 +297,9 @@
         "refused.timeout-again": {"en": " [timed out again on a second run against the same stage ({load} runnable on {cpus} CPUs): not a load timeout]", "de": " [auch im zweiten Durchlauf gegen dieselbe Stage in die Zeitgrenze gelaufen ({load} lauffähig auf {cpus} CPUs): keine Lastzeitüberschreitung]"},
         "refused.stage": {"en": " [green on the live tree: caused by this stage]", "de": " [auf dem Live-Baum grün: von dieser Stage verursacht]"},
         "unknown.new-file": {"en": "the test file is not on the live tree, so its tests have no live verdict", "de": "die Testdatei liegt nicht auf dem Live-Baum, daher haben ihre Tests kein Live-Urteil"},
+        "refused.unverified": {"en": " [the baseline of the live tree did not complete ({reason}): this is not a verdict on the change, nothing proves that this stage caused the red; retry later without restaging]", "de": " [die Referenzmessung des Live-Baums wurde nicht abgeschlossen ({reason}): das ist kein Urteil über die Änderung, nichts belegt, dass diese Stage das Rot verursacht hat; später ohne neues Stagen erneut versuchen]"},
+        "typecheck.refused.unverified": {"en": " [the baseline of the live tree did not complete ({reason}): this is not a verdict on the change, nothing proves that this stage caused the error; retry later without restaging]", "de": " [die Referenzmessung des Live-Baums wurde nicht abgeschlossen ({reason}): das ist kein Urteil über die Änderung, nichts belegt, dass diese Stage den Fehler verursacht hat; später ohne neues Stagen erneut versuchen]"},
+        "unverified.again": {"en": "baseline: {count} file(s) have no complete live measurement, measuring them once more", "de": "Referenzmessung: {count} Datei(en) ohne vollständige Live-Messung, sie werden noch einmal gemessen"},
         "refused.unknown": {"en": " [no verdict on the live tree ({reason}), so the red counts as caused by this stage]", "de": " [kein Urteil auf dem Live-Baum ({reason}), daher gilt das Rot als von dieser Stage verursacht]"},
         "unknown.not-verified": {"en": "not verified on this machine: {detail}", "de": "auf dieser Maschine nicht verifiziert: {detail}"},
         "unknown.expired": {"en": "stopped while waiting for a capacity grant", "de": "beim Warten auf eine Kapazitätszusage abgebrochen"},
@@ -238,7 +316,7 @@
         "typecheck.live-red": {"en": "{file}: {count} type error(s) on the live tree too ({codes}), not caused by this stage; the landing goes on, the live red is recorded in {ledger}", "de": "{file}: {count} Typfehler auch auf dem Live-Baum ({codes}), nicht von dieser Stage verursacht; die Landung geht weiter, das Live-Rot steht in {ledger}"},
         "typecheck.refused.new": {"en": " [not on the live tree: caused by this stage]", "de": " [nicht auf dem Live-Baum: von dieser Stage verursacht]"},
         "typecheck.refused.unknown": {"en": " [no verdict on the live tree ({reason}), so the error counts as caused by this stage]", "de": " [kein Urteil auf dem Live-Baum ({reason}), daher gilt der Fehler als von dieser Stage verursacht]"},
-        "typecheck.unreadable": {"en": "typecheck: the result is incomplete or has declaration drift, so no error is excused by the live tree", "de": "typecheck: das Ergebnis ist unvollständig oder hat Deklarationsabweichungen, daher entschuldigt der Live-Baum keinen Fehler"},
+        "typecheck.unreadable": {"en": "typecheck: the result is incomplete (no totals line, a cut tail, or a row count that differs from the totals), so no error is excused by the live tree", "de": "typecheck: das Ergebnis ist unvollständig (keine Summenzeile, abgeschnittenes Ende oder eine Zeilenzahl, die von der Summe abweicht), daher entschuldigt der Live-Baum keinen Fehler"},
         "typecheck.progress": {"en": "baseline: type-checking {count} file(s) on the live tree without the stage ({cached} verdict(s) known)", "de": "Basislinie: {count} Datei(en) werden ohne die Stage auf dem Live-Baum typgeprüft ({cached} Urteil(e) bekannt)"},
         "typecheck.unknown.incomplete": {"en": "the live type check named no complete result for the file", "de": "die Typprüfung des Live-Baums nannte kein vollständiges Ergebnis für die Datei"},
         "typecheck.unknown.key": {"en": "the inputs of the file on the live tree are too large or missing to digest", "de": "die Eingaben der Datei auf dem Live-Baum sind zu groß oder fehlen für eine Prüfsumme"},

@@ -1,0 +1,25 @@
+{
+  "schema": "semio.command-ingress.quiet-turns/v1",
+  "about": "A retained command turn is quiet when it produced no frame, effect or event and cost nothing or exactly what the previous silent turn of the same command cost; cost is [fuel, copiedItems, copiedBytes, retainedCapacityBytes, releasedBytes].",
+  "cases": [
+    {"name": "first silent turn with a cost has no earlier cost to repeat", "turns": [{"instance": 1, "seq": 10, "silent": true, "cost": [30, 1, 2235, 0, 0], "quiet": false}]},
+    {"name": "a silent turn repeating the previous silent cost is quiet", "turns": [
+      {"instance": 1, "seq": 10, "silent": true, "cost": [30, 1, 2235, 0, 0], "quiet": false},
+      {"instance": 1, "seq": 10, "silent": true, "cost": [30, 1, 2235, 0, 0], "quiet": true},
+      {"instance": 1, "seq": 10, "silent": true, "cost": [30, 1, 2235, 0, 0], "quiet": true}]},
+    {"name": "a turn that costs something different is progress", "turns": [
+      {"instance": 1, "seq": 11, "silent": true, "cost": [30, 1, 2235, 0, 0], "quiet": false},
+      {"instance": 1, "seq": 11, "silent": true, "cost": [31, 1, 2235, 0, 0], "quiet": false},
+      {"instance": 1, "seq": 11, "silent": true, "cost": [31, 1, 2235, 0, 0], "quiet": true}]},
+    {"name": "a turn that costs nothing is quiet at once", "turns": [{"instance": 1, "seq": 12, "silent": true, "cost": [0, 0, 0, 0, 0], "quiet": true}]},
+    {"name": "a turn with output is never quiet and breaks the repetition", "turns": [
+      {"instance": 2, "seq": 13, "silent": true, "cost": [30, 1, 2235, 0, 0], "quiet": false},
+      {"instance": 2, "seq": 13, "silent": false, "cost": [30, 1, 2235, 0, 0], "quiet": false},
+      {"instance": 2, "seq": 13, "silent": true, "cost": [30, 1, 2235, 0, 0], "quiet": false},
+      {"instance": 2, "seq": 13, "silent": false, "cost": [0, 0, 0, 0, 0], "quiet": false}]},
+    {"name": "another command or instance starts its own repetition", "turns": [
+      {"instance": 3, "seq": 14, "silent": true, "cost": [30, 1, 2235, 0, 0], "quiet": false},
+      {"instance": 3, "seq": 15, "silent": true, "cost": [30, 1, 2235, 0, 0], "quiet": false},
+      {"instance": 4, "seq": 15, "silent": true, "cost": [30, 1, 2235, 0, 0], "quiet": false}]}
+  ]
+}

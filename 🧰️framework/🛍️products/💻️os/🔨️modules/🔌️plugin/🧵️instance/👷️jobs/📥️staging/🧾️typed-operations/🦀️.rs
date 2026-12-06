@@ -60,8 +60,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
         for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS {
             let Some(operation)=self.tool_operations.get_mut(operation_id)else{break};
             if operation.stage!=MountedTypedCommandFullOperationStage::Worker{break;}
-            let offered=turn.map_or(retained,|(_,turn_grant)|semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent));
-            let closing=operation.worker_step_is_closing(cx.is_cancelled(),semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(mounted_policy.preparation,offered));
+            let closing=operation.worker_step_is_closing(cx.is_cancelled(),semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(mounted_policy.preparation,turn.map_or(retained,|(_,g)|semio_plugin_reactor_app::remaining_plugin_turn_grant(g,spent))));
             if turn.is_some_and(|(kind,_)|kind!=closing){break;}
             let policy=if closing{mounted_policy.close}else{mounted_policy.preparation};
             let (_,turn_grant)=*turn.get_or_insert((closing,semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(policy,retained)));

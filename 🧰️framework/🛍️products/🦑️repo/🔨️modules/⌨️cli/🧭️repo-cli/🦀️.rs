@@ -8,6 +8,9 @@ use semio_framework_runtime_language as language;
 
 use semio_framework_repo_cli_command_tree as command_tree;
 
+fn root_command() -> command_tree::Command { command_tree::root(entrypoint::domain_mcp) }
+
+
 //#region 🚦️Verbs
 /// 🚦️ One handler per verb, each a thin front for its domain owner.
 pub use semio_framework_repo_cli_verbs as verbs;
@@ -104,8 +107,7 @@ pub use semio_framework_repo_library_build_unit_planner::source_inventory as uni
 
 pub use semio_framework_repo_source_inventory as snapshot_inventory;
 
-#[path = "../../📚️library/🏗️build/🚧️limits/📁️inventory/🦀️.rs"]
-pub mod limits_inventory;
+pub use semio_framework_repo_limits_inventory as limits_inventory;
 
 pub use semio_framework_repo_source_inventory::source_digests;
 
@@ -139,8 +141,7 @@ mod session_store;
 #[path = "../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs"]
 mod run_record;
 
-#[path = "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪞️profile/🦀️.rs"]
-mod host_profile;
+use semio_framework_capacity_sampling::profile as host_profile;
 
 #[path = "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs"]
 mod host_capacity;
@@ -186,6 +187,13 @@ pub mod rust_change;
 #[path = "../../📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs"]
 pub mod scheduler;
 
+/// 🔬️ The explicit seams the companion tests crates reach the private domain internals through.
+#[doc(hidden)]
+pub mod test_seam {
+    pub use super::scheduler::seam as scheduler;
+    pub use super::session_store::seam as sessions;
+}
+
 #[path = "../../📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs"]
 pub mod fleet;
 
@@ -220,10 +228,11 @@ mod test_file_plan {
         let protocol=version::language_protocol(&root,&registry).ok()?;
         let lang=version::language(&protocol,registry["languages"].as_array()?,args,&env,version::system_languages).ok()?;
         let cancelled = script_runtime::observe_cancellation()?;
-        let (output, notices, deliver) = match direct_test_file::direct_plan(&root, &std::env::current_dir().ok()?, args, lang, &cancelled)? {
-            Outcome::Output(output) => (output, Vec::new(), false),
-            Outcome::Affected { output, notices } => (output, notices, false),
-            Outcome::EmptyRun { output, notices, json } => (output, notices, json),
+        let (output, notices, deliver, status) = match direct_test_file::direct_plan(&root, &std::env::current_dir().ok()?, args, lang, &cancelled)? {
+            Outcome::Output(output) => (output, Vec::new(), false, 0),
+            Outcome::Affected { output, notices } => (output, notices, false, 0),
+            Outcome::EmptyRun { output, notices, json } => (output, notices, json, 0),
+            Outcome::RefusedPlan { output, notices } => (output, notices, false, 2),
             Outcome::Refused(message) => { eprintln!("{message}"); return Some(2); }
             Outcome::Cancelled => return Some(130),
         };
@@ -237,7 +246,8 @@ mod test_file_plan {
         }
         let mut diagnostics = std::io::stderr().lock();
         for line in notices { if writeln!(diagnostics, "{line}").is_err() { return Some(1); } }
-        if channel.is_some() { Some(0) } else { Some(i32::from(writeln!(std::io::stdout().lock(), "{output}").is_err())) }
+        if channel.is_none() && writeln!(std::io::stdout().lock(), "{output}").is_err() { return Some(1); }
+        Some(status)
     }
 }
 
@@ -264,7 +274,6 @@ mod remote_cache_status {
         let start=version::start_directory(&env).ok()?;
         let root=version::paired_root(&start).ok()??;
         let helper=root.join("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/🟦️.ts");
-        if !std::fs::symlink_metadata(&helper).is_ok_and(|metadata|metadata.is_file()) { return None; }
         let result=status::arguments(&prefix,&args[subcommand+1..],env).and_then(|options|run(root,&helper,args,options));
         Some(result.unwrap_or_else(|error| { eprintln!("{error}");2 }))
     }
@@ -294,6 +303,9 @@ mod remote_cache_status {
         if status::local_only(&build.join("🔣️policy.json"),[&local("machine.json"),&local("cache-facts.json")],|name|std::env::var_os(name)) {
             profile::mark("remote-cache.local-only",None);
             return output(status::render(&status::unconfigured_report(store),&args,language.as_deref())?);
+        }
+        if !std::fs::symlink_metadata(helper).is_ok_and(|metadata|metadata.is_file()) {
+            return Err("Remote-cache observation helper is unavailable / Das Hilfsprogramm zur Remote-Cache-Beobachtung ist nicht verfügbar".into());
         }
         let mut command=Command::new(std::env::current_exe().map_err(|error|error.to_string())?);
         command.arg("--repo").arg(root).arg(helper).current_dir(root).env_remove("SEMIO_REPO_PROFILE");

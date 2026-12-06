@@ -96,7 +96,7 @@ pub fn diagrams(input: &SceneInput, layout: &Layout) -> Vec<Diagram2d> {
         );
         for (k, (from, to)) in t.members.iter().enumerate() {
             let (a, b) = (t.nodes[*from], t.nodes[*to]);
-            let (id, en, de) = if k == 0 { ("tie", "Tie", "Zugband") } else { (if k == 1 { "strut-left" } else { "strut-right" }, "Strut", "Druckstrebe") };
+            let (id, en, de) = if k == 0 { ("tie-member", "Tie", "Zugband") } else { (if k == 1 { "strut-left" } else { "strut-right" }, "Strut", "Druckstrebe") };
             let style = if k == 0 { stroke(3.0, Dash::Dashed, tone) } else { stroke(3.0, Dash::Solid, strut_binding.as_ref().map_or(Tone::Info, |_| tone_of(&strut_binding))) };
             g.series.push(Series::Polyline { id: id.into(), label: loc(&format!("{en} {:.0} kN", t.forces[k] / 1e3), &format!("{de} {:.0} kN", t.forces[k] / 1e3)), points: vec![Vec2::new(a.0, a.1), Vec2::new(b.0, b.1)], style });
         }

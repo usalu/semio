@@ -154,6 +154,73 @@ fn attribute(tag: &str, name: &str) -> Option<String> {
     None
 }
 
+fn xml_namespace_value(value: &str) -> Option<String> {
+    let mut result = String::new();
+    let mut rest = value;
+    while let Some(at) = rest.find('&') {
+        result.push_str(&rest[..at]);
+        let tail = &rest[at + 1..];
+        let end = tail.find(';')?;
+        let entity = &tail[..end];
+        let character = match entity {
+            "amp" => '&', "lt" => '<', "gt" => '>', "quot" => '"', "apos" => '\'',
+            _ if entity.starts_with("#x") => char::from_u32(u32::from_str_radix(&entity[2..], 16).ok()?)?,
+            _ if entity.starts_with('#') => char::from_u32(entity[1..].parse().ok()?)?,
+            _ => return None,
+        };
+        result.push(character);
+        rest = &tail[end + 1..];
+    }
+    result.push_str(rest);
+    Some(result)
+}
+
+fn root_namespace(text: &str) -> Option<String> {
+    let mut rest = text.trim_start_matches('\u{feff}').trim_start();
+    loop {
+        if rest.starts_with("<?") {
+            rest = &rest[rest.find("?>")? + 2..];
+        } else if rest.starts_with("<!--") {
+            rest = &rest[rest.find("-->")? + 3..];
+        } else {
+            break;
+        }
+        rest = rest.trim_start();
+    }
+    rest = rest.strip_prefix('<')?;
+    if rest.starts_with(['!', '/', '?']) { return None; }
+    let end = rest.find(|c: char| c.is_ascii_whitespace() || matches!(c, '/' | '>'))?;
+    let name = &rest[..end];
+    if name.is_empty() { return None; }
+    let binding = match name.split_once(':') {
+        Some((prefix, local)) if !prefix.is_empty() && !local.is_empty() && !local.contains(':') => format!("xmlns:{prefix}"),
+        Some(_) => return None,
+        None => "xmlns".to_owned(),
+    };
+    rest = &rest[end..];
+    let mut namespace = None;
+    loop {
+        let trimmed = rest.trim_start();
+        if trimmed.starts_with('>') || trimmed.starts_with("/>") { return namespace; }
+        if trimmed.len() == rest.len() { return None; }
+        rest = trimmed;
+        let end = rest.find(|c: char| c.is_ascii_whitespace() || matches!(c, '=' | '/' | '>'))?;
+        let attr = &rest[..end];
+        if attr.is_empty() { return None; }
+        rest = rest[end..].trim_start().strip_prefix('=')?.trim_start();
+        let quote = rest.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
+        rest = &rest[1..];
+        let end = rest.find(quote)?;
+        let value = &rest[..end];
+        if value.contains('<') { return None; }
+        if attr == binding {
+            if namespace.is_some() { return None; }
+            namespace = Some(xml_namespace_value(value)?);
+        }
+        rest = &rest[end + 1..];
+    }
+}
+
 /// 🧮️ Checks one picked package against the claim of its format; unreadable, truncated, oversized or foreign content is a `Mismatch`, never a guess.
 pub fn inspect_package(source: &dyn PackageSource, claim: &PackageClaim) -> Result<PackageVerdict, PackageSniffCancelled> {
     let Some(entries) = read_central_directory(source)? else { return Ok(PackageVerdict::Mismatch) };
@@ -169,5 +236,6 @@ pub fn inspect_package(source: &dyn PackageSource, claim: &PackageClaim) -> Resu
     let Some(main_entry) = main_part.and_then(|part| entries.get(&part)) else { return Ok(PackageVerdict::Mismatch) };
     let Some((root, _)) = read_entry(source, main_entry, PACKAGE_ROOT_BYTES)? else { return Ok(PackageVerdict::Mismatch) };
     let head = String::from_utf8_lossy(&root);
-    Ok(PackageVerdict::Match { artifact_ref: claim.dialects.iter().find(|dialect| head.contains(dialect.namespace.as_str())).map(|dialect| dialect.artifact_ref.clone()) })
+    let namespace = root_namespace(&head);
+    Ok(PackageVerdict::Match { artifact_ref: claim.dialects.iter().find(|dialect| namespace.as_deref() == Some(dialect.namespace.as_str())).map(|dialect| dialect.artifact_ref.clone()) })
 }

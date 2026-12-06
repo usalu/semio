@@ -1,0 +1,2425 @@
+{
+ "version": 1,
+ "routes": [
+  {
+   "id": "din4108",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": []
+  },
+  {
+   "id": "din16798",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": []
+  },
+  {
+   "id": "din18599",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": "compliant-two-zone",
+    "curatedLabel": "Demo"
+   },
+   "shared": []
+  },
+  {
+   "id": "en1990",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": []
+  },
+  {
+   "id": "en1991",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": [
+    "Zone 2"
+   ]
+  },
+  {
+   "id": "en1992",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": []
+  },
+  {
+   "id": "en1993",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": []
+  },
+  {
+   "id": "en1994",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": []
+  },
+  {
+   "id": "en1995",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": []
+  },
+  {
+   "id": "en1996",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": []
+  },
+  {
+   "id": "en1997",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": []
+  },
+  {
+   "id": "en1998",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": [
+    "Silo",
+    "Tank"
+   ]
+  },
+  {
+   "id": "en1999",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": []
+  },
+  {
+   "id": "iso16757",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": [
+    "Minimum x [m] · Maximum x [m] · Minimum y [m] · Maximum y [m] · Minimum z [m] · Maximum z [m]"
+   ]
+  },
+  {
+   "id": "vdi3805",
+   "checks": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane",
+    "locale"
+   ],
+   "minimumWindows": 1,
+   "picker": {
+    "geometryAlternative": null,
+    "curatedLabel": null
+   },
+   "shared": [
+    "in water DN 50"
+   ]
+  }
+ ],
+ "remedy": {
+  "id": "en1992",
+  "fixtureOption": "Failing Under-Reinforced",
+  "checkId": "en1992-4.interaction.anc-1",
+  "anchorPattern": "^anc-1 ·",
+  "applyPattern": "Apply — .*anchor anc-1.*written together",
+  "failPattern": "Fail",
+  "passPattern": "\\b(?:Pass|Warning|Unverified basis)\\b",
+  "limitPercent": 100,
+  "actions": [
+   "setActiveExample",
+   "setSelectedCheckId",
+   "applyRemedy"
+  ]
+ },
+ "verdicts": [
+  {
+   "id": "all-green",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": []
+  },
+  {
+   "id": "shell-never-ready",
+   "evidence": {
+    "id": "din4108",
+    "shell": {},
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "route-loads"
+   ]
+  },
+  {
+   "id": "shell-error-text",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellError": "boom"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "route-loads"
+   ]
+  },
+  {
+   "id": "shell-ready-for-another-id",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din16798"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "route-loads"
+   ]
+  },
+  {
+   "id": "no-draw",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": null,
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "canvas-draws",
+    "picker-roundtrip"
+   ]
+  },
+  {
+   "id": "zero-vertices",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 0
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "canvas-draws"
+   ]
+  },
+  {
+   "id": "picker-absent",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": null,
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "picker-roundtrip"
+   ]
+  },
+  {
+   "id": "picker-not-restored",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Alt",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "picker-roundtrip"
+   ]
+  },
+  {
+   "id": "picker-selected-equals-initial",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Demo",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "picker-roundtrip"
+   ]
+  },
+  {
+   "id": "picker-geometry-not-redrawn",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r1",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "picker-roundtrip"
+   ]
+  },
+  {
+   "id": "picker-restore-not-redrawn",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r2"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "picker-roundtrip"
+   ]
+  },
+  {
+   "id": "receipts-short",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 2,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "archive-receipts"
+   ]
+  },
+  {
+   "id": "fault-recorded",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [
+     "semantic failure: x"
+    ],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "zero-faults"
+   ]
+  },
+  {
+   "id": "request-failed",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [
+     "/a.wasm: net::ERR_ABORTED"
+    ],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "zero-faults"
+   ]
+  },
+  {
+   "id": "probe-error",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "error": "timeout",
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "zero-faults"
+   ]
+  },
+  {
+   "id": "pane-error-element",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 1,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "pane"
+   ]
+  },
+  {
+   "id": "overview-button-missing",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": false,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "pane"
+   ]
+  },
+  {
+   "id": "no-windows",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 0
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "pane"
+   ]
+  },
+  {
+   "id": "everything-wrong",
+   "evidence": {
+    "id": "din4108",
+    "shell": {},
+    "draw": null,
+    "archiveReceipts": 0,
+    "picker": null,
+    "faults": [
+     "x"
+    ],
+    "failedRequests": [],
+    "pane": {
+     "errors": 1,
+     "overviewButton": false,
+     "windows": 0
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "route-loads",
+    "canvas-draws",
+    "picker-roundtrip",
+    "archive-receipts",
+    "zero-faults",
+    "pane"
+   ]
+  },
+  {
+   "id": "lang-attribute-mismatch",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "en",
+    "texts": [
+     "Heizung"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "locale"
+   ]
+  },
+  {
+   "id": "raw-translation-key",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "norm.en1992.check.title",
+     "Heating"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "locale"
+   ]
+  },
+  {
+   "id": "template-marker-left",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Utilization {{value}}"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "locale"
+   ]
+  },
+  {
+   "id": "missing-translation-marker",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Missing translation"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "locale"
+   ]
+  },
+  {
+   "id": "undefined-text",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "undefined"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "locale"
+   ]
+  },
+  {
+   "id": "unnamed-control",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Compliant dwelling",
+     "Heating"
+    ],
+    "unnamed": 1
+   },
+   "failed": [
+    "locale"
+   ]
+  },
+  {
+   "id": "german-clean",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "de",
+    "texts": [
+     "Heizung",
+     "Ergebnis",
+     "DIN 4108-2",
+     "12 %"
+    ],
+    "unnamed": 0
+   },
+   "failed": [],
+   "english": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Heating",
+     "Result",
+     "DIN 4108-2",
+     "12 %"
+    ],
+    "unnamed": 0
+   }
+  },
+  {
+   "id": "german-falls-back-to-english",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "de",
+    "texts": [
+     "Heizung",
+     "Compliant dwelling",
+     "DIN 4108-2"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "locale"
+   ],
+   "english": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Heating",
+     "Compliant dwelling",
+     "DIN 4108-2"
+    ],
+    "unnamed": 0
+   }
+  },
+  {
+   "id": "german-shared-pattern-is-allowed",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "de",
+    "texts": [
+     "Heizung",
+     "kWh",
+     "42,5"
+    ],
+    "unnamed": 0
+   },
+   "failed": [],
+   "english": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Heating",
+     "kWh",
+     "42,5"
+    ],
+    "unnamed": 0
+   }
+  },
+  {
+   "id": "german-without-english-pair-is-not-compared",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "de",
+    "texts": [
+     "Compliant dwelling"
+    ],
+    "unnamed": 0
+   },
+   "failed": []
+  },
+  {
+   "id": "german-identifiers-result-rows-and-shared-words-are-allowed",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "de",
+    "texts": [
+     "Heizung",
+     "Zone zone-living",
+     "roof (roof)",
+     "roof · ✓ 385 %",
+     "Chat",
+     "semio · DIN 4108"
+    ],
+    "unnamed": 0
+   },
+   "failed": [],
+   "english": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Heating",
+     "Zone zone-living",
+     "roof (roof)",
+     "roof · ✓ 385 %",
+     "Chat",
+     "semio · DIN 4108"
+    ],
+    "unnamed": 0
+   }
+  },
+  {
+   "id": "german-sentence-fallback-among-shared-rows-is-found",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "de",
+    "texts": [
+     "Heizung",
+     "Zone zone-living",
+     "roof (roof)",
+     "roof · ✓ 385 %",
+     "Chat",
+     "semio · DIN 4108",
+     "Show details"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "locale"
+   ],
+   "english": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Heating",
+     "Zone zone-living",
+     "roof (roof)",
+     "roof · ✓ 385 %",
+     "Chat",
+     "semio · DIN 4108",
+     "Show details"
+    ],
+    "unnamed": 0
+   }
+  },
+  {
+   "id": "german-equations-statutes-and-german-words-are-allowed",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "de",
+    "texts": [
+     "cnom = 25 mm",
+     "vert-top: f_bd = 2.55 MPa, l_b,rqd = 853 mm",
+     "M_ov / M_stab = 0.02 (γ = 1.00)",
+     "E_d = 3.9 N (6.10b leading=Q-office G-sup*1.2), R_d,GEO = 2.0 N",
+     "✓ GModG §22",
+     "✓ VDI 3805 Blatt 1",
+     "Status",
+     "Demo"
+    ],
+    "unnamed": 0
+   },
+   "failed": [],
+   "english": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "cnom = 25 mm",
+     "vert-top: f_bd = 2.55 MPa, l_b,rqd = 853 mm",
+     "M_ov / M_stab = 0.02 (γ = 1.00)",
+     "E_d = 3.9 N (6.10b leading=Q-office G-sup*1.2), R_d,GEO = 2.0 N",
+     "✓ GModG §22",
+     "✓ VDI 3805 Blatt 1",
+     "Status",
+     "Demo"
+    ],
+    "unnamed": 0
+   }
+  },
+  {
+   "id": "german-humanised-field-title-is-found",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "de",
+    "texts": [
+     "Wind external"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "locale"
+   ],
+   "english": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Wind external"
+    ],
+    "unnamed": 0
+   }
+  },
+  {
+   "id": "german-parametrised-field-title-is-found",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "de",
+    "texts": [
+     "Distribution 3"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "locale"
+   ],
+   "english": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "Distribution 3"
+    ],
+    "unnamed": 0
+   }
+  },
+  {
+   "id": "german-english-annex-part-is-found",
+   "evidence": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "de",
+    "lang": "de",
+    "texts": [
+     "✓ EN 1990 Annex A2"
+    ],
+    "unnamed": 0
+   },
+   "failed": [
+    "locale"
+   ],
+   "english": {
+    "id": "din4108",
+    "shell": {
+     "shellReady": "din4108"
+    },
+    "draw": {
+     "revision": "r1",
+     "vertices": 120
+    },
+    "archiveReceipts": 3,
+    "picker": {
+     "initial": "Demo",
+     "selected": "Alt",
+     "restored": "Demo",
+     "draws": {
+      "selected": "r2",
+      "restored": "r3"
+     }
+    },
+    "faults": [],
+    "failedRequests": [],
+    "pane": {
+     "errors": 0,
+     "overviewButton": true,
+     "windows": 2
+    },
+    "locale": "en",
+    "lang": "en",
+    "texts": [
+     "✓ EN 1990 Annex A2"
+    ],
+    "unnamed": 0
+   }
+  }
+ ],
+ "remedyVerdicts": [
+  {
+   "id": "remedy-green",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [],
+    "failedRequests": []
+   },
+   "failed": []
+  },
+  {
+   "id": "starts-within-limit",
+   "evidence": {
+    "before": {
+     "percent": 90,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 90,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [],
+    "failedRequests": []
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  },
+  {
+   "id": "apply-leaves-it-over-limit",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 120,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [],
+    "failedRequests": []
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  },
+  {
+   "id": "apply-status-still-failing",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Fail"
+    },
+    "undo": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [],
+    "failedRequests": []
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  },
+  {
+   "id": "undo-does-not-restore",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 110,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [],
+    "failedRequests": []
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  },
+  {
+   "id": "undo-status-not-failing",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 130,
+     "status": "Pass"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [],
+    "failedRequests": []
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  },
+  {
+   "id": "geometry-not-redrawn-by-undo",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g4"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [],
+    "failedRequests": []
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  },
+  {
+   "id": "apply-refused",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "refused"
+    },
+    "faults": [],
+    "failedRequests": []
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  },
+  {
+   "id": "action-missing",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [],
+    "failedRequests": []
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  },
+  {
+   "id": "fault-during-remedy",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [
+     "input #3 refused"
+    ],
+    "failedRequests": []
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  },
+  {
+   "id": "failed-request-during-remedy",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [],
+    "failedRequests": [
+     "/x: HTTP 500"
+    ]
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  },
+  {
+   "id": "probe-error-during-remedy",
+   "evidence": {
+    "before": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "after": {
+     "percent": 80,
+     "status": "Pass"
+    },
+    "undo": {
+     "percent": 130,
+     "status": "Fail"
+    },
+    "revisions": [
+     "g1",
+     "g2",
+     "g3",
+     "g4",
+     "g5"
+    ],
+    "actions": {
+     "setActiveExample": "applied",
+     "setSelectedCheckId": "applied",
+     "applyRemedy": "applied"
+    },
+    "faults": [],
+    "failedRequests": [],
+    "error": "The remedy state did not settle"
+   },
+   "failed": [
+    "remedy-apply-undo"
+   ]
+  }
+ ],
+ "locales": [
+  "en",
+  "de"
+ ]
+}

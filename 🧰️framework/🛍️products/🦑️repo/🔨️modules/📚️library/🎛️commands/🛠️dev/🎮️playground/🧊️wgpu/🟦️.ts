@@ -12,10 +12,15 @@ export async function ensureWgpuBrowserPublicationsV1(
 }
 
 /** 🧾️ Requires a current source-bound renderer witness before serving. */
-export async function ensureWgpuRendererPublicationV1(current: () => Promise<boolean>, build: () => Promise<void>): Promise<void> {
+export async function ensureWgpuRendererPublicationV1(current: () => Promise<boolean>, build: () => Promise<void>, recover?: () => Promise<void>): Promise<void> {
   if (await current()) return;
   await build();
-  if (!await current()) throw Error("current renderer Wasm witness required after build");
+  if (await current()) return;
+  if (recover) {
+    await recover();
+    if (await current()) return;
+  }
+  throw Error("current renderer Wasm witness required after build");
 }
 
 /** 🏪️ Holds the compiler store through its physical source and publication verification. */

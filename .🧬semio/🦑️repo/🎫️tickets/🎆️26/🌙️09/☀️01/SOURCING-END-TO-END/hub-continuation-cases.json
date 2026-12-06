@@ -1,0 +1,8 @@
+[
+  {"name":"complete","change":"none","expected":true},
+  {"name":"missing step","change":"missing","expected":false},
+  {"name":"failed step","change":"failed","expected":false},
+  {"name":"duplicate step","change":"duplicate","expected":false},
+  {"name":"wrong generation","change":"generation","expected":false},
+  {"name":"wrong language","change":"language","expected":false}
+]

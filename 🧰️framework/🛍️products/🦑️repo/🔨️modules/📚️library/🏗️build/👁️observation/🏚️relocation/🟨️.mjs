@@ -113,3 +113,25 @@ export function adoptRecordedRootsV1(index,live){
  noteLiveRootV1(live);
  let added=false;for(const root of recordedRootsOfIndexV1(index))added=noteFormerRootV1(root,live)||added;return added;
 }
+
+/** 🚚️ The value as it reads under `live` when it was recorded under `former`, without teaching the process anything: every string has the former root replaced (its JSON-escaped form too) at path boundaries, copying only what changed. Answers undefined when the roots cannot be told apart by text (not absolute, equal, or one inside the other), so a checkpoint of another snapshot lane is adopted only where its rows are about exactly one tree.
+ * @see ./🧪️tests/🟦️.ts */
+export function rebaseBetweenRootsV1(value,former,live){
+ if(!absolute(former)||!absolute(live)||former===live||nested(former,live))return undefined;
+ const entry={live,pattern:patternOf(former),jsonPattern:escaped(former)===former?undefined:patternOf(escaped(former)),jsonLive:escaped(live),jsonFormer:escaped(former)};
+ const text=input=>{
+  if(typeof input!=="string"||input.length<2)return input;
+  let out=input;
+  if(out.includes(former))out=out.replace(entry.pattern,()=>live);
+  if(entry.jsonPattern!==undefined&&out.includes(entry.jsonFormer))out=out.replace(entry.jsonPattern,()=>entry.jsonLive);
+  return out;
+ };
+ const walk=input=>{
+  if(typeof input==="string")return text(input);
+  if(input===null||typeof input!=="object")return input;
+  if(Array.isArray(input)){let out;for(let at=0;at<input.length;at++){const next=walk(input[at]);if(next!==input[at]){out??=input.slice();out[at]=next;}}return out??input;}
+  let out;for(const key of Object.keys(input)){const next=walk(input[key]);if(next!==input[key]){out??={...input};out[key]=next;}}
+  return out??input;
+ };
+ return walk(value);
+}

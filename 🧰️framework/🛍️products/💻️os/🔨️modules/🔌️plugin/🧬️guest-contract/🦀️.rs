@@ -17,7 +17,7 @@ pub mod original_actor_context;
 /// 🗝️ Conflicting ownership of one composer route.
 #[derive(Debug)]
 pub struct IoRouteConflict {
-    pub key: semio_os_kernel::io::IoKey,
+    pub key: semio_os_store_codec_registry::composer_registry::IoKey,
     pub existing_plugin: String,
     pub incoming_plugin: String,
 }
@@ -53,7 +53,7 @@ pub enum PluginHostError {
     },
     LockPoisoned(&'static str),
     /// 🤝️ A guest the host refused to admit, with the framework fault a shell tells as its notice (`plugin.channel-mismatch`).
-    Refused(Box<semio_framework::Fault>),
+    Refused(Box<semio_framework_diagnostic::Fault>),
 }
 
 impl std::fmt::Display for PluginHostError {
@@ -151,7 +151,7 @@ pub enum JobStep {
 /// 🩹️ The typed fault a guest reported through `pure.report-fault`, carried as the trap that ends its call.
 /// @see ../🧬️schema/🩹️guest-fault/🦀️.rs — the guest side that encodes it
 #[derive(Debug)]
-pub struct GuestFaultTrap(pub semio_framework::Fault);
+pub struct GuestFaultTrap(pub semio_framework_diagnostic::Fault);
 
 impl GuestFaultTrap {
     /// 📥️ Decodes the fault bytes a guest reported.
@@ -174,7 +174,7 @@ impl std::error::Error for GuestFaultTrap {}
 pub enum TurnFault {
     ActorCall(original_actor_context::OriginalActorFixedCall),
     Host(PluginHostError),
-    Guest(Box<semio_framework::Fault>),
+    Guest(Box<semio_framework_diagnostic::Fault>),
     Exhausted,
     Trapped(String),
     DeadlineExceeded,
@@ -251,7 +251,7 @@ impl From<PluginHostError> for TurnFault {
 pub const GUEST_DIAGNOSTICS_CAPACITY_BYTES: usize = 4 * 1024 * 1024;
 
 /// 🧊️ Admits one native cold-pair page under its validated baseline and exact indexed length.
-pub fn validate_cold_page(page: &semio_framework::kernel::ColdDocumentPairPage) -> Result<(), TurnFault> {
+pub fn validate_cold_page(page: &semio_framework_kernel::ColdDocumentPairPage) -> Result<(), TurnFault> {
     let expected = page.header.page_length(page.page_index).map_err(|reason| TurnFault::Trapped(reason.to_owned()))?;
     if page.bytes.len() != expected {
         return Err(TurnFault::Trapped("cold-pair page length is invalid".to_owned()));

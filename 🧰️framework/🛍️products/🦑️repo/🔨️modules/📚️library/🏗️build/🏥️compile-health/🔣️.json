@@ -15,5 +15,19 @@
     "priority": 19
   },
   "limits": {"maximumRows": 2048, "maximumRecordBytes": 4194304, "messageCharacters": 400, "staleSeconds": 86400, "candidates": 3, "maximumLandings": 4000, "landingsTailBytes": 4194304, "maximumJobs": 4096, "unmatchedDistance": 50},
-  "rustInputs": [".rs", "Cargo.toml", "Cargo.lock", "build.rs"]
+  "rustInputs": [".rs", "Cargo.toml", "Cargo.lock", "build.rs"],
+  "tickets": {
+    "enabled": true,
+    "root": [".🧬semio", "🦑️repo", "🎫️tickets"],
+    "emoji": "🩹",
+    "goal": "🎯runningframework",
+    "client": "claude-code",
+    "language": "en",
+    "families": {"tests": "Test Build", "wasm": "Wasm Build"},
+    "errorsPerCrate": 8,
+    "renderedCharacters": 6000,
+    "report": "first-errors.md",
+    "marker": "compile-health.json",
+    "commandTimeoutSeconds": 120
+  }
 }

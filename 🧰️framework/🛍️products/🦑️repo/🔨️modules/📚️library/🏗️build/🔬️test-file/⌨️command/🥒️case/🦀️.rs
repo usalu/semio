@@ -95,10 +95,10 @@ fn allowed(root: &Path, owner: &str, tests: &str, taxonomy: &Taxonomy) -> bool {
     collections == 1
 }
 
-fn route(file: String, owner: &str, case: &str, domain: &str, budget: u64) -> DeclaredRoute {
+fn route(file: String, owner: &str, case: &str, domain: &str, budget: u64, preparation: u64) -> DeclaredRoute {
     DeclaredRoute {
         file, mode: "case", runner: "repo-case", environment: "native", table: None,
-        suite: "repo-case", owner: owner.to_owned(), typecheck: "none", budget, python: false,
+        suite: "repo-case", owner: owner.to_owned(), typecheck: "none", budget, preparation: Some(preparation), python: false,
         launcher: None, runs_on_host: true,
         target: Some(CaseTarget {
             project: project(owner),
@@ -123,6 +123,7 @@ pub(super) fn plan(root: &Path, workspace: &Workspace, files: &[String], tests: 
     let adapters = taxonomy.test_adapter_file_kinds.iter().filter(|(key, _)| {
         taxonomy.test_implementation_ids.get(*key).is_some_and(|id| IMPLEMENTATIONS.contains(&id.as_str()))
     }).map(|(_, kind)| filename(&taxonomy, kind)).collect::<Option<HashSet<_>>>()?;
+    let preparation = super::POLICY["native"]["cargo"]["maximumFundedMs"].as_u64()?;
     let mut routes = BTreeMap::new();
     for file in files {
         if cancelled() { return None; }
@@ -134,7 +135,7 @@ pub(super) fn plan(root: &Path, workspace: &Workspace, files: &[String], tests: 
             || !fs::symlink_metadata(root.join(&source)).is_ok_and(|info| info.is_file()) {
             continue;
         }
-        routes.insert(file.clone(), route(source, owner, name, &taxonomy.test_domain_path, budget));
+        routes.insert(file.clone(), route(source, owner, name, &taxonomy.test_domain_path, budget, preparation));
     }
     Some(routes)
 }
@@ -155,7 +156,7 @@ mod tests {
         }).collect::<Vec<_>>();
         for file in files {
             let (resolved_owner, resolved_case, _) = parts(&file, "🧪️tests").unwrap();
-            let route = route(format!("{owner}/🧪️tests/{name}/{feature}"), resolved_owner, resolved_case, TEST_DOMAIN, 900_000);
+            let route = route(format!("{owner}/🧪️tests/{name}/{feature}"), resolved_owner, resolved_case, TEST_DOMAIN, 900_000, 7_200_000);
             let target = route.target.unwrap();
             assert_eq!(target.project, fixture["project"]);
             assert_eq!(target.arguments, [

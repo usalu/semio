@@ -8,7 +8,7 @@ import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {wrapRustcV1} from "../../📜️script.ts";
-import {StallWatchV1,cpuSecondsOfV1,decideStallV1,hostOverloadedV1,parseProcessTableV1,processAncestorsV1,processStatesV1,processTreeV1,stallCauseV1,stallLimitsV1,superviseStallV1,type HostSampleV1,type ProcessRowV1} from "../../🧯️stall/🟦️.ts";
+import {osMemoryLevelV1,StallWatchV1,cpuSecondsOfV1,decideStallV1,hostOverloadedV1,parseProcessTableV1,processAncestorsV1,processStatesV1,processTreeV1,stallCauseV1,stallLimitsV1,superviseStallV1,type HostSampleV1,type ProcessRowV1} from "../../🧯️stall/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json";
 import corpus from "./🔣️.json";
 
@@ -211,3 +211,10 @@ test.skipIf(process.platform==="win32")("a compiler that the memory broker holds
   expect(lines.join("")).toContain("stalled: the compiler of fake_unit");
  }finally{clearTimeout(release);process.stderr.write=write;server.close();}
 },60000);
+
+test("without a warden state the operating system's memory pressure counts as overload, so a compiler paged out is starved, not hung",()=>{
+ const reads=(text:string|undefined)=>()=>text;
+ expect([osMemoryLevelV1("darwin",reads("1\n")),osMemoryLevelV1("darwin",reads("2")),osMemoryLevelV1("darwin",reads("4")),osMemoryLevelV1("darwin",reads("x")),osMemoryLevelV1("darwin",reads(undefined))]).toEqual(["calm","guard","danger",undefined,undefined]);
+ expect([osMemoryLevelV1("linux",reads("some avg10=0.00 avg60=0.00 avg300=0.00 total=1")),osMemoryLevelV1("linux",reads("some avg10=12.5 avg60=1 avg300=1 total=1")),osMemoryLevelV1("linux",reads("some avg10=55.0 avg60=1 avg300=1 total=1")),osMemoryLevelV1("win32",reads(undefined))]).toEqual(["calm","guard","danger",undefined]);
+ expect(hostOverloadedV1({level:osMemoryLevelV1("darwin",reads("2")),swapOutMegabytesPerSecond:0,loadPerCoreBasisPoints:0})).toBe(true);
+});

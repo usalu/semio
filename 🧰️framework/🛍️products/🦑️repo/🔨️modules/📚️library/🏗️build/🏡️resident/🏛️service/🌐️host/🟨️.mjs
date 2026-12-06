@@ -111,15 +111,24 @@ export const sameCheckoutV1=(left,right)=>left?.root!==undefined&&left.root===ri
 
 /** 🥇️ The older service generation of this checkout that is still reading slices (its descriptor says `busy` and its process lives), `undefined` when there is none: a younger generation waits for it before it starts a worker, so one generation at a time works on the graph and no parallel queue forms.
  * @see ../../🧪️tests/🥇️generation-handover/🟦️.ts */
-export function olderBusyServiceV1({directory,tag,since,identity,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory)}){
+export function olderBusyServiceV1({directory,tag,since,identity,alive:exists=alive,read=name=>JSON.parse(readFileSync(join(directory,name),"utf8")),list=()=>readdirSync(directory),nowMs=Date.now(),staleMilliseconds=HOST_POLICY_V1.predecessorStaleMilliseconds,reap=undefined}){
  try{
   for(const name of list()){
    if(!/^host-[0-9a-f]{12}\.json$/u.test(name)||name==="host-"+tag+".json")continue;
    const other=read(name);
-   if(sameCheckoutV1(identity,other.identity)&&other.startedAt<since&&other.busy>0&&exists(other.pid,other.startMs))return{pid:other.pid,busy:other.busy};
+   if(sameCheckoutV1(identity,other.identity)&&other.startedAt<since&&other.busy>0&&exists(other.pid,other.startMs)){
+    if(nowMs-Math.max(Number(other.progressAt)||0,Number(other.startedAt)||0)>staleMilliseconds){reap?.(other,name);continue;}
+    return{pid:other.pid,busy:other.busy};
+   }
   }
  }catch{}
  return undefined;
+}
+/** 🪦️ Ends a predecessor generation that claims to be busy but advanced no progress stamp within the stale bound: the process is killed only while its pid and start time still match, and its descriptor goes away, so every newer generation takes over instead of waiting. */
+export function reapStalePredecessorV1(other,name,{directory,alive:exists=alive,kill=pid=>process.kill(pid,"SIGKILL"),remove=file=>rmSync(file,{force:true}),log=()=>undefined}){
+ try{if(exists(other.pid,other.startMs)&&other.pid!==process.pid)kill(other.pid);}catch{}
+ try{remove(join(directory,name));}catch{}
+ log("predecessor-reaped",String(other.pid));
 }
 
 /** 🔭️ Every live service of this workspace, whatever its implementation, state directory or stage: each descriptor of the runtime directory whose identity names `root` and whose process lives with the start time it recorded (a reused pid is none), a service that is `stopping` or draining included, newest first. `repo service host status` and `stop` act on this list, not only on the service of the implementation the caller computed, so a generation that is superseded, draining or stuck is found and ended too.
@@ -215,7 +224,7 @@ export function createHostServiceV1(options){
  const pool=createIndexPoolV1({maximumBytes:policy.maximumIndexBytes,maximumEntries:policy.maximumWorkspaces,now,onEvict:key=>{for(const memoKey of[...memo.keys()])if(memoKey.startsWith(key))memo.delete(memoKey);}});
  const memo=new Map(),workspaces=new Map(),connections=new Set(),spills=join(runtime.directory,"plans-"+runtime.tag);
  const counters={plans:0,hits:0,refused:0,evictedWorkspaces:0,jobs:0,coalesced:0,abandoned:0},jobs=new Map(),planned={budgetRefusals:0,load:undefined,computed:0,milliseconds:0,lastMilliseconds:0,captureFiles:0,captureProbes:0,unstaged:0};
- let standing,standingTimer,server,rootKey,keeper,closeResolve,closing=false,lastActivity=now(),idleTimer,residentTimer,cacheTimer,sweepTimer,reloadTimer,supersededSince,lastProgressAt=0;
+ let standing,standingTimer,server,rootKey,keeper,closeResolve,closing=false,lastActivity=now(),idleTimer,residentTimer,cacheTimer,sweepTimer,reloadTimer,supersededSince,lastProgressAt=0,lastTickAt=0,stampedAt=0;
  const closed=new Promise(resolve=>{closeResolve=resolve;});
  const touch=()=>{lastActivity=now();};
 
@@ -369,7 +378,7 @@ export function createHostServiceV1(options){
   const controller=new AbortController(),job={key,controller,clients:new Set(),answered:new Set(),progress:new Map()};
   jobs.set(key,job);counters.jobs++;
   const progress=(phase,done,total,messageKey,fields,observed=true)=>{
-   if(observed)lastProgressAt=now();
+   lastTickAt=now();if(observed)lastProgressAt=now();
    const row={phase,done,total,key:messageKey,fields};job.progress.set(phase,row);
    return Promise.all([...job.clients].map(client=>sendProgress(client,row,observed===true&&phase==="slice")));
   };
@@ -434,7 +443,7 @@ export function createHostServiceV1(options){
  const status=id=>{
   const stats=pool.stats();
   return{t:"service-status",id,pid:process.pid,instance,implementation,startedAt,...runtime.identity?{identity:{...runtime.identity,tag:runtime.tag,directory:runtime.directory,endpoint:runtime.endpoint,log:runtime.log}}:{},owner,rssMb:Math.round(process.memoryUsage().rss/MiB*10)/10,indexBytes:stats.bytes,indexes:stats.indexes,
-   workspaces:[...workspaces.values()].map(w=>({id:w.id,root:w.root,indexKey:w.indexKey??"0".repeat(64),indexBytes:w.indexKey===undefined?0:pool.size(w.indexKey),lastUsedAt:w.lastUsedAt,plans:w.plans})),memory:memoryStatusV1(ports.workers?.memory?.()),plans:{total:counters.plans,hits:counters.hits,computed:planned.computed,lastMilliseconds:planned.lastMilliseconds,totalMilliseconds:planned.milliseconds,captureFiles:planned.captureFiles,captureProbes:planned.captureProbes,unstaged:planned.unstaged,budgetRefusals:planned.budgetRefusals,...planned.load===undefined?{}:{load:planned.load}},clients:connections.size,queue:governor.queued,inFlight:governor.inFlight,...reload?{reload:reload.state()}:{}};
+   workspaces:[...workspaces.values()].map(w=>({id:w.id,root:w.root,indexKey:w.indexKey??"0".repeat(64),indexBytes:w.indexKey===undefined?0:pool.size(w.indexKey),lastUsedAt:w.lastUsedAt,plans:w.plans})),sliceWorkers:ports.workers?.status?.()??[],memory:memoryStatusV1(ports.workers?.memory?.()),plans:{total:counters.plans,hits:counters.hits,computed:planned.computed,lastMilliseconds:planned.lastMilliseconds,totalMilliseconds:planned.milliseconds,captureFiles:planned.captureFiles,captureProbes:planned.captureProbes,unstaged:planned.unstaged,budgetRefusals:planned.budgetRefusals,...planned.load===undefined?{}:{load:planned.load}},clients:connections.size,queue:governor.queued,inFlight:governor.inFlight,...reload?{reload:reload.state()}:{}};
  };
 
  function handleConnection(socket){
@@ -496,7 +505,7 @@ export function createHostServiceV1(options){
 
  let lastBusy=0;const ownStartMs=ownStartMsV1();
  const writeDescriptor=(stopping=false)=>{
-  try{atomicWrite(runtime.descriptor,JSON.stringify({v:1,pid:process.pid,startMs:ownStartMs,instance,startedAt,endpoint:runtime.endpoint,protocol:1,implementation,...runtime.identity?{identity:runtime.identity}:{},owner,busy:lastBusy,...(stopping?{stopping:true}:{})}));}catch(error){log("descriptor-failed",String(error));}
+  try{atomicWrite(runtime.descriptor,JSON.stringify({v:1,pid:process.pid,startMs:ownStartMs,instance,startedAt,endpoint:runtime.endpoint,protocol:1,implementation,...runtime.identity?{identity:runtime.identity}:{},owner,busy:lastBusy,progressAt:Math.max(lastTickAt,startedAt),...(stopping?{stopping:true}:{})}));}catch(error){log("descriptor-failed",String(error));}
  };
 
  const newerSibling=()=>{
@@ -524,7 +533,7 @@ export function createHostServiceV1(options){
    if((ports.resident?.rss??(()=>process.memoryUsage().rss))()>idleLimit*1.25)void drainAndExit("memory");
   }
   const busy=ports.workers?.active?.()??0;
-  if(busy!==lastBusy&&listening){lastBusy=busy;writeDescriptor(closing);}
+  if(listening&&(busy!==lastBusy||busy>0&&lastTickAt>stampedAt+5000)){lastBusy=busy;stampedAt=lastTickAt;writeDescriptor(closing);}
   supersededSince=newerSibling()?supersededSince??at:undefined;
   if(supersededDrainDueV1({supersededSinceMs:supersededSince,nowMs:at,lastProgressMs:lastProgressAt,lastActivityMs:lastActivity,connections:connections.size,inFlight:plansInFlight(),graceMilliseconds:policy.supersededGraceMilliseconds,stallMilliseconds:policy.reload.drainStallMilliseconds,idleConnectionMilliseconds:policy.supersededIdleConnectionMilliseconds}))void drainAndExit("superseded");
  };

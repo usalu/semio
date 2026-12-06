@@ -8,6 +8,11 @@ now=time.time()
 candidates=sorted(set([*g.glob('*/repo'),*(g/'cs').glob('*/repo'),*[f for f in g.iterdir() if f.is_file() and not f.is_symlink()],*(g/'dash-lat').glob('*'),*(g/'accepted').glob('*/*'),*(g/'cs').glob('*/*/repo'),*(g/'control-case-release').glob('*/*'),*(g/'noisy').glob('cli/*')]),key=lambda p:p.lstat().st_mtime)
 cargo_mode='--cargo' in __import__('sys').argv
 tool_mode='--guest-tools' in __import__('sys').argv
+if '--dashboard-witnesses' in __import__('sys').argv:
+    candidates=[f for f in (g/'dash-lat').rglob('*') if f.is_file() and not f.is_symlink() and f.lstat().st_blocks*512>8*2**20]
+if '--platform-witnesses' in __import__('sys').argv:
+    names=('w279','dashboard-win-verified','dashboard-win-static','dashboard-win-pe','noisy','help-parity','help-custody','help-compiled','linux-guest')
+    candidates=[p for name in names for p in (g/name).glob('*') if p.is_file() and not p.is_symlink()]
 if tool_mode:
     roots=[g/'windows-link',g/'devcontainer-base',g/'linux-guest/build',g/'remote-cache-native']
     candidates=sorted((p for root in roots for p in root.rglob('*') if not p.is_symlink() and p.is_file() and p.stat().st_size>8*2**20),key=lambda p:-p.stat().st_size)
@@ -36,7 +41,8 @@ for p in candidates:
     s=p.lstat()
     if not stat.S_ISREG(s.st_mode) or p.resolve()!=p or s.st_nlink!=1 or s.st_flags or s.st_size<(2 if cargo_mode else 8)*2**20 or now-s.st_mtime<3600: continue
     with p.open('rb') as binary:
-        if binary.read(4) not in (b'!<ar',b'\xcf\xfa\xed\xfe', b'\xfe\xed\xfa\xcf', b'\x7fELF', b'\xca\xfe\xba\xbe', b'\xca\xfe\xba\xbf') and p.suffix not in ('.log','.json','.nul','.txt'): continue
+        magic=binary.read(4)
+        if not (p.suffix=='.exe' and magic.startswith(b'MZ')) and magic not in (b'!<ar',b'\xcf\xfa\xed\xfe', b'\xfe\xed\xfa\xcf', b'\x7fELF', b'\xca\xfe\xba\xbe', b'\xca\xfe\xba\xbf') and p.suffix not in ('.log','.json','.nul','.txt'): continue
     if 'com.apple.ResourceFork' in names(p): continue
     with tempfile.TemporaryDirectory(prefix='.pack-',dir=g) as scratch:
         copy=Path(scratch)/'body'

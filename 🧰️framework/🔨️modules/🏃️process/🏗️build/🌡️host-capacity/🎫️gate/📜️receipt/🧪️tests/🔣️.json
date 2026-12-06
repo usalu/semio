@@ -1,0 +1,146 @@
+{
+  "identity": {
+    "id": "held-1234",
+    "pid": 21000,
+    "startMs": 140000,
+    "bootAtMs": 90000,
+    "admittedAtMs": 150000
+  },
+  "cases": [
+    {
+      "name": "owned",
+      "operation": "apply",
+      "marker": {
+        "version": 1,
+        "id": "held-1234",
+        "pid": 21000,
+        "startMs": 140000,
+        "bootAtMs": 90000,
+        "admittedAtMs": 150000,
+        "atMs": 155000,
+        "by": "waiter-1234"
+      },
+      "expected": true
+    },
+    {
+      "name": "successor",
+      "operation": "apply",
+      "marker": {
+        "version": 1,
+        "id": "held-1234",
+        "pid": 21000,
+        "startMs": 140000,
+        "bootAtMs": 90000,
+        "admittedAtMs": 151000,
+        "atMs": 155000,
+        "by": "waiter-1234"
+      },
+      "expected": false
+    },
+    {
+      "name": "reused-pid",
+      "operation": "apply",
+      "marker": {
+        "version": 1,
+        "id": "held-1234",
+        "pid": 21000,
+        "startMs": 140001,
+        "bootAtMs": 90000,
+        "admittedAtMs": 150000,
+        "atMs": 155000,
+        "by": "waiter-1234"
+      },
+      "expected": false
+    },
+    {
+      "name": "other-boot",
+      "operation": "apply",
+      "marker": {
+        "version": 1,
+        "id": "held-1234",
+        "pid": 21000,
+        "startMs": 140000,
+        "bootAtMs": 88000,
+        "admittedAtMs": 150000,
+        "atMs": 155000,
+        "by": "waiter-1234"
+      },
+      "expected": false
+    },
+    {
+      "name": "other-id",
+      "operation": "apply",
+      "marker": {
+        "version": 1,
+        "id": "other-1234",
+        "pid": 21000,
+        "startMs": 140000,
+        "bootAtMs": 90000,
+        "admittedAtMs": 150000,
+        "atMs": 155000,
+        "by": "waiter-1234"
+      },
+      "expected": false
+    },
+    {
+      "name": "pre-admission",
+      "operation": "apply",
+      "marker": {
+        "version": 1,
+        "id": "held-1234",
+        "pid": 21000,
+        "startMs": 140000,
+        "bootAtMs": 90000,
+        "admittedAtMs": 150000,
+        "atMs": 149999,
+        "by": "waiter-1234"
+      },
+      "expected": false
+    },
+    {
+      "name": "other-holder",
+      "operation": "apply",
+      "marker": {
+        "version": 1,
+        "id": "held-1234",
+        "pid": 21001,
+        "startMs": 140000,
+        "bootAtMs": 90000,
+        "admittedAtMs": 150000,
+        "atMs": 155000,
+        "by": "waiter-1234"
+      },
+      "expected": false
+    },
+    {
+      "name": "legacy-marker",
+      "operation": "closed",
+      "marker": {
+        "id": "held-1234",
+        "pid": 21000,
+        "startMs": 140000,
+        "bootAtMs": 90000,
+        "admittedAtMs": 150000,
+        "atMs": 155000,
+        "by": "waiter-1234"
+      },
+      "expected": false
+    },
+    {
+      "name": "foreign-marker-key",
+      "operation": "closed",
+      "marker": {
+        "version": 1,
+        "id": "held-1234",
+        "pid": 21000,
+        "startMs": 140000,
+        "bootAtMs": 90000,
+        "admittedAtMs": 150000,
+        "atMs": 155000,
+        "by": "waiter-1234",
+        "holders": "unknown"
+      },
+      "expected": false
+    }
+  ]
+}

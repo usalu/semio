@@ -1,0 +1,12 @@
+{
+  "growthBasisPoints": 200,
+  "cases": [
+    {"name": "newly over from below the warning share", "before": [], "after": [{"kind": "predict", "subject": "a", "value": 2100}], "expected": ["a"]},
+    {"name": "newly over from near", "before": [{"kind": "predict", "subject": "a", "value": 2000, "status": "near"}], "after": [{"kind": "predict", "subject": "a", "value": 2100}], "expected": ["a"]},
+    {"name": "already over and unchanged", "before": [{"kind": "predict", "subject": "a", "value": 2100, "status": "over"}], "after": [{"kind": "predict", "subject": "a", "value": 2100}], "expected": []},
+    {"name": "already over and grown within tolerance", "before": [{"kind": "predict", "subject": "a", "value": 2100, "status": "over"}], "after": [{"kind": "predict", "subject": "a", "value": 2142}], "expected": []},
+    {"name": "already over and grown past tolerance", "before": [{"kind": "predict", "subject": "a", "value": 2100, "status": "over"}], "after": [{"kind": "predict", "subject": "a", "value": 2143}], "expected": ["a"]},
+    {"name": "already over and shrunk", "before": [{"kind": "estimate", "subject": "b", "value": 1900, "status": "over"}], "after": [{"kind": "estimate", "subject": "b", "value": 1700}], "expected": []},
+    {"name": "estimate and predict of one unit are separate", "before": [{"kind": "estimate", "subject": "c", "value": 1900, "status": "over"}], "after": [{"kind": "predict", "subject": "c", "value": 2100}, {"kind": "estimate", "subject": "c", "value": 1900}], "expected": ["c"]}
+  ]
+}

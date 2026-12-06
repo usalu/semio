@@ -25,6 +25,7 @@ pub enum Expr {
     Error(&'static str),
     Cell(Cell),
     Range(Cell, Cell),
+    SheetSpan { first_sheet: String, last_sheet: String, first: Cell, last: Cell },
     Name(String),
     Neg(Box<Expr>),
     Percent(Box<Expr>),
@@ -125,7 +126,7 @@ impl Parser {
                 let inner = self.expression()?;
                 self.eat(")").then_some(inner)
             }
-            '"' => self.string().map(Expr::Str),
+            '"' => self.delimited('"').map(Expr::Str),
             '#' => {
                 let rest: String = self.chars[self.at..].iter().collect();
                 let literal = ERROR_LITERALS.into_iter().find(|literal| rest.to_ascii_uppercase().starts_with(literal))?;
@@ -133,47 +134,31 @@ impl Parser {
                 Some(Expr::Error(literal))
             }
             '\'' => {
-                let sheet = self.quoted_sheet()?;
-                self.reference(Some(sheet))
+                let sheet = self.delimited('\'')?;
+                if self.peek()? != '!' { return None }
+                self.at += 1;
+                match sheet.split_once(':') {
+                    Some((first, last)) => self.sheet_span(first.to_owned(), last.to_owned()),
+                    None => self.reference(Some(sheet)),
+                }
             }
             '0'..='9' | '.' => self.number(),
             _ => self.word(),
         }
     }
 
-    fn string(&mut self) -> Option<String> {
+    fn delimited(&mut self, quote: char) -> Option<String> {
         self.at += 1;
         let mut text = String::new();
         loop {
             let character = self.peek()?;
             self.at += 1;
-            if character != '"' {
-                text.push(character);
-            } else if self.peek() == Some('"') {
+            if character == quote {
+                if self.peek() != Some(quote) { return Some(text) }
                 self.at += 1;
-                text.push('"');
-            } else {
-                return Some(text);
             }
+            text.push(character);
         }
-    }
-
-    fn quoted_sheet(&mut self) -> Option<String> {
-        self.at += 1;
-        let mut name = String::new();
-        loop {
-            let character = self.peek()?;
-            self.at += 1;
-            if character != '\'' {
-                name.push(character);
-            } else if self.peek() == Some('\'') {
-                self.at += 1;
-                name.push('\'');
-            } else {
-                break;
-            }
-        }
-        (self.peek() == Some('!')).then(|| self.at += 1).map(|()| name)
     }
 
     fn number(&mut self) -> Option<Expr> {
@@ -194,6 +179,10 @@ impl Parser {
             } else {
                 self.at = mark;
             }
+        }
+        if matches!(self.peek(), Some(':' | '!')) {
+            self.at = start;
+            return self.word();
         }
         self.chars[start..self.at].iter().collect::<String>().parse().ok().map(Expr::Num)
     }
@@ -220,28 +209,54 @@ impl Parser {
                 self.at += 1;
                 self.arguments().map(|arguments| Expr::Call(word.to_ascii_uppercase(), arguments))
             }
+            Some(':') => {
+                self.at += 1;
+                let last = self.run();
+                if self.peek() == Some('!') {
+                    self.at += 1;
+                    self.sheet_span(word, last)
+                } else {
+                    let (first, last) = span_cells(&word, &last)?;
+                    Some(Expr::Range(first, last))
+                }
+            }
             _ => match cell_of(&word, None) {
-                Some(cell) => self.range_from(cell),
+                Some(cell) => Some(Expr::Cell(cell)),
                 None if word.eq_ignore_ascii_case("TRUE") => Some(Expr::Bool(true)),
                 None if word.eq_ignore_ascii_case("FALSE") => Some(Expr::Bool(false)),
                 None => Some(Expr::Name(word)),
-            },
+            }
         }
+    }
+
+    fn sheet_span(&mut self, first_sheet: String, last_sheet: String) -> Option<Expr> {
+        if [&first_sheet, &last_sheet].iter().any(|name| name.is_empty() || name.contains(['[', ']', ':'])) {
+            return None;
+        }
+        let start = self.run();
+        let end = if self.peek() == Some(':') {
+            self.at += 1;
+            Some(self.run())
+        } else {
+            None
+        };
+        let (first, last) = match end {
+            Some(end) => span_cells(&start, &end)?,
+            None => {
+                let cell = cell_of(&start, None)?;
+                (cell.clone(), cell)
+            }
+        };
+        Some(Expr::SheetSpan { first_sheet, last_sheet, first, last })
     }
 
     fn reference(&mut self, sheet: Option<String>) -> Option<Expr> {
         let word = self.run();
-        let cell = cell_of(&word, sheet)?;
-        self.range_from(cell)
-    }
-
-    fn range_from(&mut self, first: Cell) -> Option<Expr> {
-        if self.peek() != Some(':') {
-            return Some(Expr::Cell(first));
-        }
+        if self.peek() != Some(':') { return cell_of(&word, sheet).map(Expr::Cell) }
         self.at += 1;
-        let word = self.run();
-        Some(Expr::Range(first, cell_of(&word, None)?))
+        let (mut first, last) = span_cells(&word, &self.run())?;
+        first.sheet = sheet;
+        Some(Expr::Range(first, last))
     }
 
     fn arguments(&mut self) -> Option<Vec<Option<Expr>>> {
@@ -271,6 +286,27 @@ fn cell_of(word: &str, sheet: Option<String>) -> Option<Cell> {
     Some(Cell { sheet, row, col, absolute_col: word.starts_with('$'), absolute_row: word[..word.len() - digits.len()].ends_with('$') })
 }
 
+fn span_cells(first_word: &str, last_word: &str) -> Option<(Cell, Cell)> {
+    if let (Some(first), Some(last)) = (cell_of(first_word, None), cell_of(last_word, None)) {
+        return Some((first, last));
+    }
+    let column = |word: &str, row| {
+        let letters = word.trim_start_matches('$');
+        let col = column_index(letters).filter(|col| letters.len() <= 3 && *col <= XLSX_MAX_COLUMN)?;
+        Some(Cell { sheet: None, row, col, absolute_row: true, absolute_col: word.starts_with('$') })
+    };
+    if let (Some(first), Some(last)) = (column(first_word, 1), column(last_word, XLSX_MAX_ROW)) {
+        return Some((first, last));
+    }
+    let row = |word: &str, col| {
+        let digits = word.trim_start_matches('$');
+        if !digits.bytes().all(|character| character.is_ascii_digit()) { return None }
+        let row = digits.parse::<u32>().ok().filter(|row| (1..=XLSX_MAX_ROW).contains(row))?;
+        Some(Cell { sheet: None, row, col, absolute_row: word.starts_with('$'), absolute_col: true })
+    };
+    Some((row(first_word, 0)?, row(last_word, XLSX_MAX_COLUMN)?))
+}
+
 /// 🔎️ Parses one complete formula expression.
 pub fn parse_formula(text: &str) -> Option<Expr> {
     let mut parser = Parser { chars: text.chars().collect(), at: 0 };
@@ -284,6 +320,7 @@ pub fn stable_defined_expression(expr: &Expr) -> bool {
     match expr {
         Expr::Cell(cell) => cell.sheet.is_some() && cell.absolute_row && cell.absolute_col,
         Expr::Range(first, last) => first.sheet.is_some() && first.absolute_row && first.absolute_col && last.absolute_row && last.absolute_col,
+        Expr::SheetSpan { first, last, .. } => first.absolute_row && first.absolute_col && last.absolute_row && last.absolute_col,
         Expr::Neg(inner) | Expr::Percent(inner) => stable_defined_expression(inner),
         Expr::Binary(_, left, right) | Expr::Compare(_, left, right) => stable_defined_expression(left) && stable_defined_expression(right),
         Expr::Call(_, arguments) => arguments.iter().flatten().all(stable_defined_expression),

@@ -1,0 +1,987 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "raw-default",
+      "totalMegabytes": 16384,
+      "cores": 8,
+      "args": [
+        "build"
+      ],
+      "environment": {},
+      "nowMs": 1700000000000,
+      "store": {
+        "version": 1,
+        "classes": {}
+      },
+      "expected": {
+        "lineage": [
+          "cargo",
+          "cargo:build"
+        ],
+        "preferredJobs": 8,
+        "learned": {
+          "ratioBasisPoints": 10000,
+          "rampMilliseconds": 300000,
+          "samples": 0,
+          "quick": false
+        },
+        "measured": false,
+        "base": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 8,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1
+        },
+        "scaled": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 8,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048
+        },
+        "ramped": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 8,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 300000,
+          "rampSlot": false
+        },
+        "request": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 3,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 300000,
+          "rampSlot": false
+        },
+        "one": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 1,
+          "cpu": 1,
+          "memoryMegabytes": 2048,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 2048
+        },
+        "preferred": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 3,
+          "cpu": 3,
+          "memoryMegabytes": 6144,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 2048
+        }
+      }
+    },
+    {
+      "id": "small-host",
+      "totalMegabytes": 4096,
+      "cores": 2,
+      "args": [
+        "build",
+        "-j9"
+      ],
+      "environment": {},
+      "nowMs": 1700000000000,
+      "store": {
+        "version": 1,
+        "classes": {}
+      },
+      "expected": {
+        "lineage": [
+          "cargo",
+          "cargo:build"
+        ],
+        "preferredJobs": 9,
+        "learned": {
+          "ratioBasisPoints": 10000,
+          "rampMilliseconds": 300000,
+          "samples": 0,
+          "quick": false
+        },
+        "measured": false,
+        "base": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 9,
+          "fixedMegabytes": 1280,
+          "perJobMegabytes": 512,
+          "envelopePerJobMegabytes": 2048,
+          "cpuPerJob": 1
+        },
+        "scaled": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 9,
+          "fixedMegabytes": 914,
+          "perJobMegabytes": 365,
+          "envelopePerJobMegabytes": 512,
+          "cpuPerJob": 1
+        },
+        "ramped": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 9,
+          "fixedMegabytes": 914,
+          "perJobMegabytes": 365,
+          "envelopePerJobMegabytes": 512,
+          "cpuPerJob": 1,
+          "rampMilliseconds": 300000,
+          "rampSlot": true
+        },
+        "request": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 1,
+          "fixedMegabytes": 914,
+          "perJobMegabytes": 1088,
+          "envelopePerJobMegabytes": 512,
+          "cpuPerJob": 1,
+          "rampMilliseconds": 300000,
+          "rampSlot": true
+        },
+        "one": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 1,
+          "cpu": 1,
+          "memoryMegabytes": 512,
+          "fixedMegabytes": 914,
+          "floorMegabytes": 1536
+        },
+        "preferred": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 1,
+          "cpu": 1,
+          "memoryMegabytes": 512,
+          "fixedMegabytes": 914,
+          "floorMegabytes": 1536
+        }
+      }
+    },
+    {
+      "id": "argv-over-env",
+      "totalMegabytes": 16384,
+      "cores": 8,
+      "args": [
+        "build",
+        "--jobs=3"
+      ],
+      "environment": {
+        "CARGO_BUILD_JOBS": "7"
+      },
+      "nowMs": 1700000000000,
+      "store": {
+        "version": 1,
+        "classes": {}
+      },
+      "expected": {
+        "lineage": [
+          "cargo",
+          "cargo:build"
+        ],
+        "preferredJobs": 3,
+        "learned": {
+          "ratioBasisPoints": 10000,
+          "rampMilliseconds": 300000,
+          "samples": 0,
+          "quick": false
+        },
+        "measured": false,
+        "base": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 3,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1
+        },
+        "scaled": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 3,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048
+        },
+        "ramped": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 3,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 300000,
+          "rampSlot": false
+        },
+        "request": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 3,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 300000,
+          "rampSlot": false
+        },
+        "one": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 1,
+          "cpu": 1,
+          "memoryMegabytes": 2048,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 2048
+        },
+        "preferred": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 3,
+          "cpu": 3,
+          "memoryMegabytes": 6144,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 2048
+        }
+      }
+    },
+    {
+      "id": "environment-jobs",
+      "totalMegabytes": 16384,
+      "cores": 8,
+      "args": [
+        "check"
+      ],
+      "environment": {
+        "CARGO_BUILD_JOBS": "2"
+      },
+      "nowMs": 1700000000000,
+      "store": {
+        "version": 1,
+        "classes": {}
+      },
+      "expected": {
+        "lineage": [
+          "cargo",
+          "cargo:check"
+        ],
+        "preferredJobs": 2,
+        "learned": {
+          "ratioBasisPoints": 10000,
+          "rampMilliseconds": 300000,
+          "samples": 0,
+          "quick": false
+        },
+        "measured": false,
+        "base": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 2,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1
+        },
+        "scaled": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 2,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048
+        },
+        "ramped": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 2,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 300000,
+          "rampSlot": false
+        },
+        "request": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 2,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 300000,
+          "rampSlot": false
+        },
+        "one": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 1,
+          "cpu": 1,
+          "memoryMegabytes": 2048,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 2048
+        },
+        "preferred": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 2,
+          "cpu": 2,
+          "memoryMegabytes": 4096,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 2048
+        }
+      }
+    },
+    {
+      "id": "argv-boundary",
+      "totalMegabytes": 16384,
+      "cores": 8,
+      "args": [
+        "build",
+        "-j4",
+        "--",
+        "-j9"
+      ],
+      "environment": {},
+      "nowMs": 1700000000000,
+      "store": {
+        "version": 1,
+        "classes": {}
+      },
+      "expected": {
+        "lineage": [
+          "cargo",
+          "cargo:build"
+        ],
+        "preferredJobs": 4,
+        "learned": {
+          "ratioBasisPoints": 10000,
+          "rampMilliseconds": 300000,
+          "samples": 0,
+          "quick": false
+        },
+        "measured": false,
+        "base": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1
+        },
+        "scaled": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048
+        },
+        "ramped": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 300000,
+          "rampSlot": false
+        },
+        "request": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 3,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 300000,
+          "rampSlot": false
+        },
+        "one": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 1,
+          "cpu": 1,
+          "memoryMegabytes": 2048,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 2048
+        },
+        "preferred": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 3,
+          "cpu": 3,
+          "memoryMegabytes": 6144,
+          "fixedMegabytes": 1536,
+          "floorMegabytes": 2048
+        }
+      }
+    },
+    {
+      "id": "low-learned",
+      "totalMegabytes": 16384,
+      "cores": 8,
+      "args": [
+        "build",
+        "-p",
+        "demo",
+        "-j4"
+      ],
+      "environment": {},
+      "nowMs": 1700000000000,
+      "store": {
+        "version": 1,
+        "classes": {
+          "cargo": {
+            "samples": [
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              }
+            ]
+          },
+          "cargo:build": {
+            "samples": [
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              }
+            ]
+          },
+          "cargo:build:demo": {
+            "samples": [
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 3500,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 1000
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lineage": [
+          "cargo",
+          "cargo:build",
+          "cargo:build:demo"
+        ],
+        "preferredJobs": 4,
+        "learned": {
+          "ratioBasisPoints": 4375,
+          "rampMilliseconds": 60000,
+          "samples": 4,
+          "quick": true
+        },
+        "measured": true,
+        "base": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1
+        },
+        "scaled": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 672,
+          "perJobMegabytes": 896,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048
+        },
+        "ramped": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 672,
+          "perJobMegabytes": 896,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 60000,
+          "rampSlot": false,
+          "curveMegabytes": 1568
+        },
+        "request": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 3,
+          "fixedMegabytes": 672,
+          "perJobMegabytes": 1088,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 60000,
+          "rampSlot": false,
+          "curveMegabytes": 1568
+        },
+        "one": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 1,
+          "cpu": 1,
+          "memoryMegabytes": 2048,
+          "fixedMegabytes": 672,
+          "floorMegabytes": 2048
+        },
+        "preferred": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 3,
+          "cpu": 3,
+          "memoryMegabytes": 6144,
+          "fixedMegabytes": 672,
+          "floorMegabytes": 2048
+        }
+      }
+    },
+    {
+      "id": "high-learned",
+      "totalMegabytes": 16384,
+      "cores": 8,
+      "args": [
+        "build",
+        "-p",
+        "demo",
+        "-j4"
+      ],
+      "environment": {},
+      "nowMs": 1700000000000,
+      "store": {
+        "version": 1,
+        "classes": {
+          "cargo": {
+            "samples": [
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              }
+            ]
+          },
+          "cargo:build": {
+            "samples": [
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              }
+            ]
+          },
+          "cargo:build:demo": {
+            "samples": [
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              },
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 16000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000,
+                "peakMegabytes": 6000
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lineage": [
+          "cargo",
+          "cargo:build",
+          "cargo:build:demo"
+        ],
+        "preferredJobs": 4,
+        "learned": {
+          "ratioBasisPoints": 20000,
+          "rampMilliseconds": 60000,
+          "samples": 4,
+          "quick": true
+        },
+        "measured": true,
+        "base": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1
+        },
+        "scaled": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 3072,
+          "perJobMegabytes": 4096,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048
+        },
+        "ramped": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 3072,
+          "perJobMegabytes": 4096,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 60000,
+          "rampSlot": false,
+          "curveMegabytes": 7168
+        },
+        "request": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 2,
+          "fixedMegabytes": 3072,
+          "perJobMegabytes": 4096,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 60000,
+          "rampSlot": false,
+          "curveMegabytes": 7168
+        },
+        "one": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 1,
+          "cpu": 1,
+          "memoryMegabytes": 2048,
+          "fixedMegabytes": 3072,
+          "floorMegabytes": 2048
+        },
+        "preferred": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 2,
+          "cpu": 2,
+          "memoryMegabytes": 4096,
+          "fixedMegabytes": 3072,
+          "floorMegabytes": 2048
+        }
+      }
+    },
+    {
+      "id": "one-low",
+      "totalMegabytes": 16384,
+      "cores": 8,
+      "args": [
+        "build",
+        "-j4"
+      ],
+      "environment": {},
+      "nowMs": 1700000000000,
+      "store": {
+        "version": 1,
+        "classes": {
+          "cargo": {
+            "samples": [
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 4000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000
+              }
+            ]
+          },
+          "cargo:build": {
+            "samples": [
+              {
+                "atMs": 1700000000000,
+                "ratioBasisPoints": 4000,
+                "activeMilliseconds": 60000,
+                "peakAtMilliseconds": 30000
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "lineage": [
+          "cargo",
+          "cargo:build"
+        ],
+        "preferredJobs": 4,
+        "learned": {
+          "ratioBasisPoints": 7222,
+          "rampMilliseconds": 154167,
+          "samples": 1,
+          "quick": false
+        },
+        "measured": false,
+        "base": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 1536,
+          "perJobMegabytes": 2048,
+          "cpuPerJob": 1
+        },
+        "scaled": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 1109,
+          "perJobMegabytes": 1479,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048
+        },
+        "ramped": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 4,
+          "fixedMegabytes": 1109,
+          "perJobMegabytes": 1479,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 154167,
+          "rampSlot": true
+        },
+        "request": {
+          "id": "cargo-test-identity",
+          "operation": "cargo",
+          "priority": "batch",
+          "minimumJobs": 1,
+          "preferredJobs": 3,
+          "fixedMegabytes": 1109,
+          "perJobMegabytes": 1479,
+          "cpuPerJob": 1,
+          "envelopePerJobMegabytes": 2048,
+          "rampMilliseconds": 154167,
+          "rampSlot": true
+        },
+        "one": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 1,
+          "cpu": 1,
+          "memoryMegabytes": 2048,
+          "fixedMegabytes": 1109,
+          "floorMegabytes": 2048
+        },
+        "preferred": {
+          "version": 1,
+          "id": "cargo-test-identity",
+          "jobs": 3,
+          "cpu": 3,
+          "memoryMegabytes": 6144,
+          "fixedMegabytes": 1109,
+          "floorMegabytes": 2048
+        }
+      }
+    }
+  ]
+}

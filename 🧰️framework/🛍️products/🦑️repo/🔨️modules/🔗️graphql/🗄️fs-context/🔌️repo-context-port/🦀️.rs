@@ -34,32 +34,45 @@ impl RepoContext for FsRepoContext {
         result
     }
 
+    fn tree_paths(&self, scope: &str, include_files: bool) -> (Vec<Folder>, Vec<File>) {
+        let (mut folders, mut files) = (Vec::new(), Vec::new());
+        self.codebase.visit_tree_paths(scope, include_files, &mut || self.may_read(), &mut |path, directory| {
+            if directory { folders.push(self.listed_folder(path)); } else { files.push(self.listed_file(path)); }
+            true
+        });
+        folders.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+        files.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+        (folders, files)
+    }
+
     fn sections(&self) -> Vec<Section> {
-        let context = self.considered();
         let mut result = Vec::new();
-        for file in &context.files {
-            let Some(content) = self.read(file) else { continue };
+        self.codebase.visit_considered_source_files(&mut || self.may_read(), &mut |file| {
+            let Some(content) = self.read(file) else { return self.may_read(); };
             let file_id = self.codebase.build_file_id(file);
             for mut section in semio_framework_repo_languages::parse_sections(&content, file) {
-                section.file_path = file.clone();
+                if !self.may_read() { return false; }
+                section.file_path = file.to_owned();
                 section.id = semio_framework_repo_model::build_section_id(&file_id, &semio_framework_repo_languages::normalize_section_path(&section.path));
                 result.push(section);
             }
-        }
+            self.may_read()
+        });
         result
     }
 
     fn definitions(&self) -> Vec<Definition> {
-        let context = self.considered();
         let mut result = Vec::new();
-        for file in &context.files {
-            let Some(content) = self.read(file) else { continue };
+        self.codebase.visit_considered_source_files(&mut || self.may_read(), &mut |file| {
+            let Some(content) = self.read(file) else { return self.may_read(); };
             let file_id = self.codebase.build_file_id(file);
             for mut definition in semio_framework_repo_codebase::file_definitions(&content, file) {
+                if !self.may_read() { return false; }
                 definition.id = semio_framework_repo_codebase::definition_id(&file_id, &definition);
                 result.push(definition);
             }
-        }
+            self.may_read()
+        });
         result
     }
 
@@ -338,7 +351,7 @@ impl RepoContext for FsRepoContext {
             id: self.codebase.build_folder_id(path),
             path: path.to_string(),
             uri: self.codebase.folder_uri(path),
-            name: semio_framework_repo_identity::base_of(path),
+            name: semio_framework_repo_identity::base_of(path).to_owned(),
             parent_id: None,
             bundle_id: None,
             kind: self.codebase.derive_folder_kind(path),

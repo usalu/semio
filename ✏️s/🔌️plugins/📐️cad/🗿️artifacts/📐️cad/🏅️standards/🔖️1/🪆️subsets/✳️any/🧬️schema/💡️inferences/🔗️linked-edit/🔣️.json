@@ -1,0 +1,136 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/linked-edit.json",
+  "title": "CadLinkedEdit",
+  "description": "Edit event of a model space and the read-side outcome carrying the unlink warnings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "edit",
+    "result"
+  ],
+  "properties": {
+    "edit": {
+      "$ref": "#/$defs/CadGeometryEdit"
+    },
+    "result": {
+      "$ref": "#/$defs/CadLinkedEditResult"
+    }
+  },
+  "$defs": {
+    "CadGeometryEdit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "moves"
+      ],
+      "properties": {
+        "kind": {
+          "const": "translatePrimitives"
+        },
+        "moves": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "primitiveId",
+              "delta"
+            ],
+            "properties": {
+              "primitiveId": {
+                "type": "string"
+              },
+              "delta": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            }
+          }
+        }
+      }
+    },
+    "CadLinkedPrimitive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modelId",
+        "primitiveId",
+        "kind"
+      ],
+      "properties": {
+        "modelId": {
+          "type": "string"
+        },
+        "primitiveId": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "vertex",
+            "edge",
+            "wire",
+            "face",
+            "shell",
+            "solid"
+          ]
+        }
+      }
+    },
+    "CadUnlinkWarning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "originModelId",
+        "modelId",
+        "primitiveIds"
+      ],
+      "properties": {
+        "code": {
+          "const": "cad.link.models-unlinked"
+        },
+        "originModelId": {
+          "type": "string"
+        },
+        "modelId": {
+          "type": "string"
+        },
+        "primitiveIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "CadLinkedEditResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edited",
+        "warnings"
+      ],
+      "properties": {
+        "edited": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CadLinkedPrimitive"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CadUnlinkWarning"
+          }
+        }
+      }
+    }
+  }
+}

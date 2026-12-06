@@ -1,0 +1,14 @@
+{
+  "operation": "leases status",
+  "worker": "worker-0",
+  "fault": {
+    "code": "upload-timeout",
+    "en": "The action upload timed out after 60 seconds. Worker execution did not start.",
+    "de": "Das Hochladen des Auftrags wurde nach 60 Sekunden abgebrochen. Die Ausführung auf dem Worker wurde nicht gestartet."
+  },
+  "progress": {
+    "en": "Action upload timed out.",
+    "de": "Zeitüberschreitung beim Hochladen des Auftrags."
+  },
+  "otherWorker": "worker-1"
+}

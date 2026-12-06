@@ -1,0 +1,234 @@
+{
+  "checks": [
+    {
+      "name": "initial attachment",
+      "op": "attach",
+      "root": {
+        "pid": 5000,
+        "startMs": 1600,
+        "bootAtMs": 100
+      },
+      "accepted": true,
+      "revision": 2,
+      "pids": [
+        5000
+      ]
+    },
+    {
+      "name": "same birth retry",
+      "op": "attach",
+      "root": {
+        "pid": 5000,
+        "startMs": 1600,
+        "bootAtMs": 101
+      },
+      "accepted": true,
+      "revision": 2,
+      "pids": [
+        5000
+      ]
+    },
+    {
+      "name": "foreign boot",
+      "op": "attach",
+      "root": {
+        "pid": 4000,
+        "startMs": 1600,
+        "bootAtMs": 120101
+      },
+      "accepted": false,
+      "revision": 2,
+      "pids": [
+        5000
+      ]
+    },
+    {
+      "name": "second root sorted",
+      "op": "attach",
+      "root": {
+        "pid": 4000,
+        "startMs": 1600,
+        "bootAtMs": 100
+      },
+      "accepted": true,
+      "revision": 3,
+      "pids": [
+        4000,
+        5000
+      ]
+    },
+    {
+      "name": "current reservation",
+      "op": "verify",
+      "root": {
+        "pid": 5000,
+        "startMs": 1600,
+        "bootAtMs": 100
+      },
+      "minimum": 64,
+      "accepted": true,
+      "revision": 3,
+      "pids": [
+        4000,
+        5000
+      ]
+    },
+    {
+      "name": "insufficient reservation",
+      "op": "verify",
+      "root": {
+        "pid": 5000,
+        "startMs": 1600,
+        "bootAtMs": 100
+      },
+      "minimum": 65,
+      "accepted": false,
+      "revision": 3,
+      "pids": [
+        4000,
+        5000
+      ]
+    },
+    {
+      "name": "unregistered birth",
+      "op": "verify",
+      "root": {
+        "pid": 5000,
+        "startMs": 1700,
+        "bootAtMs": 100
+      },
+      "minimum": 64,
+      "accepted": false,
+      "revision": 3,
+      "pids": [
+        4000,
+        5000
+      ]
+    },
+    {
+      "name": "reused PID and departed root",
+      "op": "attach",
+      "root": {
+        "pid": 5000,
+        "startMs": 1700,
+        "bootAtMs": 100
+      },
+      "departed": 4000,
+      "accepted": true,
+      "revision": 4,
+      "pids": [
+        5000
+      ]
+    },
+    {
+      "name": "retired birth",
+      "op": "verify",
+      "root": {
+        "pid": 5000,
+        "startMs": 1600,
+        "bootAtMs": 100
+      },
+      "minimum": 64,
+      "accepted": false,
+      "revision": 4,
+      "pids": [
+        5000
+      ]
+    },
+    {
+      "name": "registered replacement birth",
+      "op": "verify",
+      "root": {
+        "pid": 5000,
+        "startMs": 1700,
+        "bootAtMs": 100
+      },
+      "minimum": 64,
+      "accepted": true,
+      "revision": 4,
+      "pids": [
+        5000
+      ]
+    }
+  ],
+  "schemaChecks": [
+    {
+      "name": "bounded sorted roots",
+      "roots": [
+        {
+          "pid": 4000,
+          "startMs": 1600,
+          "bootAtMs": 100
+        },
+        {
+          "pid": 5000,
+          "startMs": 1600,
+          "bootAtMs": 100
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "name": "duplicate root",
+      "roots": [
+        {
+          "pid": 5000,
+          "startMs": 1600,
+          "bootAtMs": 100
+        },
+        {
+          "pid": 5000,
+          "startMs": 1600,
+          "bootAtMs": 100
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "unsafe PID",
+      "roots": [
+        {
+          "pid": 4294967296,
+          "startMs": 1600,
+          "bootAtMs": 100
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "no kernel birth",
+      "roots": [
+        {
+          "pid": 5000,
+          "startMs": 0,
+          "bootAtMs": 100
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "no boot epoch",
+      "roots": [
+        {
+          "pid": 5000,
+          "startMs": 1600,
+          "bootAtMs": 0
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "unknown property",
+      "roots": [
+        {
+          "pid": 5000,
+          "startMs": 1600,
+          "bootAtMs": 100,
+          "reservedMegabytes": 10
+        }
+      ],
+      "accepted": false
+    }
+  ],
+  "maximumRoots": 32
+}

@@ -1,0 +1,10 @@
+{
+  "extends": "../../../../../../../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "incremental": false },
+  "include": [
+    "../../../../../../../✏️s/🔌️plugins/📐️cad/**/*.ts",
+    "../../../../../../../✏️s/🔌️plugins/📐️cad/**/*.tsx",
+    "../../../../../../../✏️s/🔨️modules/🌐️spatial-kernel/**/*.ts"
+  ],
+  "exclude": ["../../../../../../../**/node_modules/**", "../../../../../../../**/🗑️generated/**", "../../../../../../../**/🎯️target/**"]
+}

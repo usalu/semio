@@ -11,8 +11,8 @@ export function serviceEndCauseV1({reason,connected,settled,warden,exit}){
 
 /** 🪦️ The bilingual line of an ended service for the progress of the request. */
 export function serviceEndMessageV1(cause,{count,limit}){
- const fields={count,limit,next:String(cause.next??"the successor").slice(0,12)};
- if(cause.kind==="replaced")return renderBothV1("host-service-ended-replaced",fields);
+ const fields={count,limit,next:String(cause.next??"").slice(0,12)};
+ if(cause.kind==="replaced")return renderBothV1(cause.next===undefined?"host-service-handover-follow":"host-service-ended-replaced",fields);
  const detail={en:cause.detail.en,de:cause.detail.de},made=renderBothV1("host-service-ended-"+cause.kind,{...fields,detail:"\u0000"});
  return Object.fromEntries(Object.entries(made).map(([language,text])=>[language,text.replace("\u0000",detail[language]??detail.en)]));
 }

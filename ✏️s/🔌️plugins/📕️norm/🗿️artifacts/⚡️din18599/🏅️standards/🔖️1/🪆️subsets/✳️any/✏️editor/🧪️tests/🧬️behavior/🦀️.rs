@@ -14,12 +14,12 @@ use semio_s_artifact_norm_din18599_editor::commands::selected_check;
 use semio_s_artifact_norm_din18599_editor::commands::set_field;
 
 //#region ðï¸Behavior
-/// 🧮️ `setSelectedCheckIndex` is Results-window-config-only â it must dispatch cleanly and never touch the document.
+/// 🧮️ `setSelectedCheckId` is Results-window-config-only â it must dispatch cleanly and never touch the document.
 #[semio_framework_async_macros::async_test]
-async fn selected_check_index_is_a_config_only_edit() {
+async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, Din18599Command::SetSelectedCheckIndex(selected_check::SetSelectedCheckIndex { index: Some(2) })).await;
+    let result = context::dispatch(&mut app, Din18599Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
@@ -30,7 +30,7 @@ async fn selected_check_index_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, Din18599Command::SetSelectedCheckIndex(selected_check::SetSelectedCheckIndex { index: Some(1) })).await;
+    let result = context::dispatch(&mut app, Din18599Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
     assert!(result.mutations.is_empty());
     context::close(&mut app);
 }

@@ -86,10 +86,10 @@ fn entity_row(spec: ContextMenuItemSpec, action: ShortcutAction, context: &HostC
     }
 }
 
-fn focus_row(german: bool, index: Option<usize>) -> ContextMenuItemSpec {
+fn focus_row(german: bool, id: Option<String>) -> ContextMenuItemSpec {
     let spec = row("focus-check", pick(german, "Focus check", "Prüfung fokussieren"), None);
-    match index {
-        Some(index) => runs(spec, "setSelectedCheckIndex", DslValue::object(vec![("index".to_owned(), DslValue::uint(index as u64))])),
+    match id {
+        Some(id) => runs(spec, "setSelectedCheckId", DslValue::object(vec![("id".to_owned(), DslValue::String(id))])),
         None => spec.disabled_because(pick(german, "No check covers this entity", "Keine Prüfung betrifft diese Entität")),
     }
 }
@@ -109,8 +109,8 @@ fn bulk_edit_row(tree: &DslValue, collection: &str, ids: &[String], window: &str
     }
 }
 
-/// 🍽️ The rows of the context menu. `focus` answers the index of the governing check of an entity id; `german` picks the language (no default language: the caller states it). Over empty space outside the viewport the app has nothing to add and answers no rows, so the shell offers the window's own actions. Order: focus check, then duplicate, copy, paste, delete, bulk edit (2+ rows), and select all last; rows that cannot run stay in place, disabled with the reason announced.
-pub fn context_menu_items(tree: &DslValue, probe: &MenuProbe, context: &HostContext, focus: &dyn Fn(&str) -> Option<usize>, german: bool) -> Vec<ContextMenuItemSpec> {
+/// 🍽️ The rows of the context menu. `focus` answers the id of the governing check of an entity id and `check_id` the id of the check at a checks-window row index; `german` picks the language (no default language: the caller states it). Over empty space outside the viewport the app has nothing to add and answers no rows, so the shell offers the window's own actions. Order: focus check, then duplicate, copy, paste, delete, bulk edit (2+ rows), and select all last; rows that cannot run stay in place, disabled with the reason announced.
+pub fn context_menu_items(tree: &DslValue, probe: &MenuProbe, context: &HostContext, focus: &dyn Fn(&str) -> Option<String>, check_id: &dyn Fn(usize) -> Option<String>, german: bool) -> Vec<ContextMenuItemSpec> {
     let target = menu_target(tree, probe, context);
     let check_hit = probe.hits.iter().find_map(|(_, id)| check_row_index(id));
     if target.is_none() && check_hit.is_none() && !probe.window.contains("viewport") {
@@ -118,7 +118,7 @@ pub fn context_menu_items(tree: &DslValue, probe: &MenuProbe, context: &HostCont
     }
     let mut items = Vec::new();
     match (&target, check_hit) {
-        (_, Some(index)) => items.push(focus_row(german, Some(index))),
+        (_, Some(index)) => items.push(focus_row(german, check_id(index))),
         (Some((_, ids)), None) if ids.len() == 1 => items.push(focus_row(german, focus(ids[0].as_str()))),
         _ => {}
     }

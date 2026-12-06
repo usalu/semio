@@ -16,6 +16,7 @@ import {buildExecEnvironmentV1} from "../🌱️exec-environment/🟦️.ts";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {cacheArgumentsV1} from "../../🧹️cache-gc/⌨️command/🟦️.ts";
 import {validateBuildTaskArgumentsV1} from "../../🧭️selection/🟦️.ts";
+import latencyBudgets from "../../📏️incremental/🏎️bench/⏲️latency/🎯️budgets/🔣️.json" with {type:"json"};
 import snapshots from "./🧫️fixtures/📖️help/🔣️.json" with {type:"json"};
 import catalog from "../🔣️catalog.json" with {type:"json"};
 import taskArguments from "../../🧭️selection/🏃️run-many/🧬️schema/🔣️.json" with {type:"json"};
@@ -322,5 +323,14 @@ test("the neutral help never names a tool environment variable or a tool command
  for(const language of help.languages){
   const pages=[renderBuildHelpV1(help,{},language),...help.operations.flatMap(operation=>[renderBuildHelpV1(help,{operation:operation.name},language),...(operation.subcommands??[]).map(sub=>renderBuildHelpV1(help,{operation:operation.name,subcommand:sub.name},language))])].join("\n");
   expect(pages,language).not.toMatch(/\bNX_[A-Z_]+|\bBAZEL_[A-Z_]+|--remote_[a-z_]+|--nocache_test_results|--build_tests_only|nx reset/u);
+ }
+});
+
+
+test("latency help names every budgeted command in both languages",()=>{
+ const ids=latencyBudgets.commands.map(row=>row.id).join(", ");
+ for(const language of help.languages){
+  const page=renderBuildHelpV1(help,{operation:"bench",subcommand:"latency"},language);
+  expect(page.split("\n").find(line=>line.trimStart().startsWith("--commands=")),language).toContain(`(${ids})`);
  }
 });

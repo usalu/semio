@@ -1,0 +1,19 @@
+{
+  "arguments": [
+    {"argv":["cache","status","--tasks","--tool=semio"],"native":true},
+    {"argv":["--lang=de","--json","cache","status","--tasks","--tool=semio"],"native":true},
+    {"argv":["--tool","semio","cache","status","--tasks","--json","--lang","en"],"native":true},
+    {"argv":["cache","--tool=semio","status","--tasks"],"native":true},
+    {"argv":["cache","status","--tasks"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=nx"],"native":false},
+    {"argv":["cache","status","--tool=semio"],"native":false},
+    {"argv":["cache","clear","--tasks","--tool=semio"],"native":false},
+    {"argv":["cache","--tasks","status","--tool=semio"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--area=rust"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--deep"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--json=true"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--tool=nx"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--help"],"native":false},
+    {"argv":["cache","status","--tasks","--tool=semio","--", "--json"],"native":false}
+  ]
+}

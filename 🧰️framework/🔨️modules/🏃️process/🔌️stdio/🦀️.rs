@@ -3,6 +3,8 @@
 #[path = "📥️input/🦀️.rs"]
 mod input;
 pub use input::{read_stdin_prefix, WorkerInput};
+#[cfg(unix)]
+pub use input::StdinPrelude;
 
 use std::fs::File;
 use std::io::{self, Write};

@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "mode": "complete",
+      "expected": "completed"
+    },
+    {
+      "mode": "cancel",
+      "expected": "cancelled"
+    },
+    {
+      "mode": "flush-error",
+      "expected": "flush-error"
+    },
+    {
+      "mode": "child-error",
+      "expected": "child-error"
+    }
+  ]
+}

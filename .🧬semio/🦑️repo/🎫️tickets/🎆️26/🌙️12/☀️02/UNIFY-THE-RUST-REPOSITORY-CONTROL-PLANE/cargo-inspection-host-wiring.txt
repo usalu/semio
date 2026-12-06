@@ -1,0 +1,7 @@
+  const inspection=stripped[0]==="cargo"&&stripped[stripped.indexOf("--")+1]==="metadata"&&ports.repositoryRoot!==undefined?await import("../../🏃️process/🦀️cargo/🚪️launcher/📥️request/🔍️inspection/🛂️admission/🟦️.ts"):undefined;
+  const observed=await inspection?.isolatedCargoInspectionAdmissionV1(stripped,ports.repositoryRoot!,ports.cwd??process.cwd(),environment,ports.control?.signal);
+  const diskPorts={write:ports.write,signal:ports.control?.signal,expectedBytes:observed?inspection!.cargoInspectionExpectedBytesV1:disk.expectedDiskGrowthBytesV1(environment,requested.operation),heavy:!observed&&(await import("./🧹️disk-watermark/🟦️.ts")).heavyDiskAdmissionV1(requested.operation,requested.targets),...ports.disk};
+  const admitDisk=()=>disk.admitBuildDiskV1(environment,diskPorts);
+  relief=observed?await (await import("../⏱️profile/🟨️.mjs")).profilePhaseV1("cargo.metadata.disk",admitDisk,"isolated"):await admitDisk();
+  const inner=body;body=async granted=>{
+   bodyStarted=true;const result=await (observed?inspection!.withIsolatedCargoInspectionAdmissionV1(observed,()=>inner(granted)):inner(granted));

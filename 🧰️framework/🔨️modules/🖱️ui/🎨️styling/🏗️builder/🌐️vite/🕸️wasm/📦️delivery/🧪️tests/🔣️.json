@@ -1,0 +1,10 @@
+{
+  "packageName": "@semio-tech/example-wasm",
+  "files": ["engine.js", "engine_bg.wasm"],
+  "wasm": [0, 97, 115, 109, 1, 0, 0, 0],
+  "requests": [
+    {"file": "held/engine/engine_bg.wasm", "status": 200},
+    {"file": "held/engine/undeclared.wasm", "status": 403},
+    {"file": "other/engine/engine_bg.wasm", "status": 403}
+  ]
+}

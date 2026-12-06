@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by surface.extrude-crv.", "de": "Typologie, die von surface.extrude-crv erzeugt wird." },
     "reuse": { "en": "Typology produced by surface.extrude-crv.", "de": "Typologie, die von surface.extrude-crv erzeugt wird." }
   },
-  "actions": ["command.finish"],
+  "actions": ["command.finish", "command.addPoint", "command.assignDirectionFromPoint", "command.addSelection", "command.assignExtrusionDistance", "command.selectionBboxCenter"],
   "interactions": ["surface.extrudeCrv"],
   "primitiveKinds": ["solid"]
 }

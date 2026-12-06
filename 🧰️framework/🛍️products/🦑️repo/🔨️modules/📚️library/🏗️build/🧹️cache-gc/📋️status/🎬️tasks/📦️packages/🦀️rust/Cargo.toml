@@ -1,0 +1,24 @@
+[package]
+name = "semio-framework-repo-task-cache-status"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+workspace = "../../../../../../../../../../.."
+description = "Read-only Semio task cache status over admitted Products state"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-task-cache-status"
+
+[lib]
+path = "../../🦀️.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+semio-framework-filesystem-workspace = { workspace = true }
+semio-framework-native-storage-contract = { path = "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-repo-cache-store = { path = "../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📦️packages/🦀️rust" }
+serde = { workspace = true }
+serde_json = { workspace = true }

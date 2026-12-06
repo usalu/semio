@@ -1,0 +1,45 @@
+{
+  "valid": [
+    {
+      "version": 1,
+      "workspace": "/work/semio",
+      "sourceRoot": "/work/cut",
+      "sourceDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "overlayRoot": "/work/overlay"
+    },
+    {
+      "version": 1,
+      "workspace": "C:\\Users\\dev\\semio",
+      "sourceRoot": "C:\\s\\cut",
+      "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "overlayRoot": "C:\\s\\overlay"
+    }
+  ],
+  "invalidOverrides": [
+    {
+      "version": 2
+    },
+    {
+      "workspace": ""
+    },
+    {
+      "sourceRoot": ""
+    },
+    {
+      "sourceDigest": "invalid"
+    },
+    {
+      "overlayRoot": ""
+    },
+    {
+      "unexpected": true
+    }
+  ],
+  "missing": [
+    "version",
+    "workspace",
+    "sourceRoot",
+    "sourceDigest",
+    "overlayRoot"
+  ]
+}

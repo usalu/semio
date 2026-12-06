@@ -4,7 +4,7 @@
 set -u
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 root=$(CDPATH= cd -- "$here/../../../../../../.." && pwd)
-out="$here/🗑️generated"; mkdir -p "$out"
+out=${S_PRESENCE_OUTPUT_DIR:-"$here/🗑️generated"}; mkdir -p "$out"
 BUN=$(repo tools list --json | jq -er '.[] | select(.id == "bun") | .command') || exit 1
 [ -x "$BUN" ] || exit 1
 hub=http://127.0.0.1:8789

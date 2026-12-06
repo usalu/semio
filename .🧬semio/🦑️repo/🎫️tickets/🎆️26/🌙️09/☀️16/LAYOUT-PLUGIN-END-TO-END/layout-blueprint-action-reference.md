@@ -1,0 +1,5 @@
+# Layout Blueprint Action Reference
+
+The held Layout guest descriptor failed with `app-definition.invalid` because blueprint `window_kind_action_refs` included `patchDocument`, while the app declares that same ID as an app-wide `CommandDefinition`. The framework resolves window action references only against actions and forbids declaring one ID as both command and action. The existing inspector and retained command factory dispatch `patchDocument` to `patch-document`.
+
+Removed only the invalid window action reference. The document command, handler, metadata and inspector references remain. The native window-scope test now checks the six actual blueprint actions and verifies document/export commands as commands instead of treating them as window actions. A language-neutral fixture and independent SQLite check passed: 1 test, 6 assertions, checking all blueprint references, both document commands and the existing handler wiring. The real held descriptor trap is the production RED; a fresh actual Rust guest/native run has not yet verified GREEN. No competing native build was started while graph capacity was held.

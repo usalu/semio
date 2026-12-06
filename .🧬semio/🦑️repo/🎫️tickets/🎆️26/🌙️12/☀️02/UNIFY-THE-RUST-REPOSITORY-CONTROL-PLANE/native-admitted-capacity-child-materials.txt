@@ -1,0 +1,17 @@
+Cargo.toml
+Cargo.lock
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/🦀️.rs
+🧰️framework/🔨️modules/⚙️runtime/🚀️process/🪟️windows-child/🦀️.rs
+🧰️framework/🔨️modules/⚙️runtime/🚀️process/🪟️windows-child/🔌️abi/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🪟️windows/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🧪️tests/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧒️child/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧒️child/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧒️child/🧬️schema/🔣️.json
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧒️child/🧪️tests/🔣️.json
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧒️child/🧪️tests/🦀️.rs

@@ -13,6 +13,10 @@ struct Admission{
  state:Option<Arc<RetainedOwnerGate<ToolCancellationState>>>,
  cancel_close:Option<semio_framework_async::CancelTokenRetirement>,claim_close:Option<ControlledRetirement<PublicationClaimHandle>>,
 }
+impl PendingLease{
+ /// 🔁️ Drops every owner derived from a document scope that vanished while this admission was pending, so the next pass derives them from the replacement scope instead of aliasing the retired one.
+ fn forget_document(&mut self){self.existing_document=false;self.token=None;self.scope_token=None;self.scope_claim=None;self.lease_document_claim=None;}
+}
 impl Admission{const fn empty()->Self{Self{source:None,slots:None,operations:None,documents:None,cancel:None,claim:None,generation:None,active:None,state:None,cancel_close:None,claim_close:None}}}
 
 
@@ -99,18 +103,18 @@ impl ToolCancellationIssuer{
   if !pending.existing_document&&pending.document.is_none(){let Some((token,paid))=canonical.app_scope.admit_child(grant)?else{return Ok(None)};pending.document=Some(token);progress=paid;}
   else if keyed&&!pending.existing_document&&pending.document_claim.is_none(){let Some((claim,paid))=PublicationClaim::admit(grant)?else{return Ok(None)};pending.document_claim=Some(claim);progress=paid;}
   else if pending.token.is_none(){
-   let admitted=if let Some(document)=pending.document.as_ref(){document.admit_child(grant)?}else{let state=match canonical.state.try_lock(){Ok(state)=>state,Err(_)=>return Ok(None)};let Some(document)=state.keyed_documents.get(u64::from(key.document.0))else{drop(state);pending.existing_document=false;pending.token=None;return Ok(None)};if document.token.is_cancelled_now(){return Ok(None)}document.token.admit_child(grant)?};
+   let admitted=if let Some(document)=pending.document.as_ref(){document.admit_child(grant)?}else{let state=match canonical.state.try_lock(){Ok(state)=>state,Err(_)=>return Ok(None)};let Some(document)=state.keyed_documents.get(u64::from(key.document.0))else{drop(state);pending.forget_document();return Ok(None)};if document.token.is_cancelled_now(){return Ok(None)}document.token.admit_child(grant)?};
    let Some((token,paid))=admitted else{return Ok(None)};pending.token=Some(token);progress=paid;
   }else if pending.claim.is_none(){let Some((claim,paid))=PublicationClaim::admit(grant)?else{return Ok(None)};pending.claim=Some(claim);progress=paid;}
   else if pending.handle.is_none(){if grant.maximum_copy_bytes<size_of::<ToolCancellationHandle>(){return Ok(None)}let Some((handle,paid))=canonical.admit_alias(grant)?else{return Ok(None)};pending.handle=Some(handle);progress=paid;}
   else if pending.scope_claim.is_none(){
    let bytes=size_of::<PublicationClaimHandle>()*if keyed{2}else{1}+if keyed{size_of::<semio_framework_job::CancelToken>()}else{0};if grant.maximum_copy_bytes<bytes{return Ok(None)}
-   if keyed{let document_claim=if let Some(claim)=pending.document_claim.as_ref(){claim.clone()}else{let state=match canonical.state.try_lock(){Ok(state)=>state,Err(_)=>return Ok(None)};let Some(document)=state.keyed_documents.get(u64::from(key.document.0))else{drop(state);pending.existing_document=false;pending.token=None;return Ok(None)};document.publication_claim.clone()};pending.lease_document_claim=Some(document_claim);pending.scope_token=Some(pending.token.as_ref().unwrap().clone());}
+   if keyed{let document_claim=if let Some(claim)=pending.document_claim.as_ref(){claim.clone()}else{let state=match canonical.state.try_lock(){Ok(state)=>state,Err(_)=>return Ok(None)};let Some(document)=state.keyed_documents.get(u64::from(key.document.0))else{drop(state);pending.forget_document();return Ok(None)};document.publication_claim.clone()};pending.lease_document_claim=Some(document_claim);pending.scope_token=Some(pending.token.as_ref().unwrap().clone());}
    pending.scope_claim=Some(pending.claim.as_ref().unwrap().clone());progress=RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};
   }else{
    let bytes=size_of::<ToolCancellationLease>()+size_of::<ToolDocumentCancellationScope>()+if keyed&&!pending.existing_document{size_of::<ToolKeyedDocumentCancellationScope>()}else{0};if grant.maximum_copy_bytes<bytes{return Ok(None)}
    let mut state=match canonical.state.try_lock(){Ok(state)=>state,Err(_)=>return Ok(None)};
-   if keyed{if !state.keyed_operations.can_insert(key.operation_id.0){return Ok(None)}if pending.existing_document{let Some(document)=state.keyed_documents.get(u64::from(key.document.0))else{drop(state);pending.existing_document=false;pending.token=None;return Ok(None)};if document.token.is_cancelled_now(){return Ok(None)}}else if !state.keyed_documents.can_insert(u64::from(key.document.0)){return Ok(None)}}else if state.get(ToolCancellationHandle::slot(key.document)).is_some(){return Ok(None)}
+   if keyed{if !state.keyed_operations.can_insert(key.operation_id.0){return Ok(None)}if pending.existing_document{let Some(document)=state.keyed_documents.get(u64::from(key.document.0))else{drop(state);pending.forget_document();return Ok(None)};if document.token.is_cancelled_now(){return Ok(None)}}else if !state.keyed_documents.can_insert(u64::from(key.document.0)){return Ok(None)}}else if state.get(ToolCancellationHandle::slot(key.document)).is_some(){return Ok(None)}
    let mut original=self.pending.take().unwrap();
    if keyed{
     let id=u64::from(key.document.0);if !original.existing_document{state.keyed_documents.insert_admitted(id,ToolKeyedDocumentCancellationScope{token:original.document.take().unwrap(),publication_claim:original.document_claim.take().unwrap(),active:0});}state.keyed_documents.get_mut(id).unwrap().active+=1;

@@ -23,9 +23,9 @@
         "scope": {
           "own": {
             "cache": ["/🌐️remote-cache/", "/🗄️cas/", "/⚡️caching/", "/🧺️fleet-collect/🟦️.ts", "/🧺️fleet-collect/🔌️real/🟦️.ts", "/🧺️fleet-collect/🧬️schema/🔣️.json", "/🌡️host-capacity/🧹️disk-recovery/🟦️.ts", "/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts", "/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json", "/🛰️sidecar/🗄️cache/", "/🛰️sidecar/🧰️shared/", "/🛰️sidecar/🧮️closure/", "/🛰️sidecar/📈️metrics/", "/🛰️sidecar/🟦️.ts"],
-            "agent": ["/🌐️remote-execution/"], "scheduler": ["/🌐️remote-execution/"], "graph": ["/🌐️remote-execution/"], "pool": ["/🌐️remote-execution/"], "ready": ["/🌐️remote-execution/"], "spool": ["/🌐️remote-execution/"]
+            "agent": ["/🌐️remote-execution/"], "scheduler": ["/🌐️remote-execution/"], "graph": ["/🌐️remote-execution/"], "pool": ["/🌐️remote-execution/"], "ready": ["/🌐️remote-execution/"], "spool": ["/🌐️remote-execution/"], "health": ["/🏥️compile-health/", "/🛰️sidecar/🏥️health/", "/🛰️sidecar/🟦️.ts"]
           },
-          "foreign": {"cache": {"quietMilliseconds": 21600000, "maximumDeferralMilliseconds": 86400000, "minimumIntervalMilliseconds": 21600000}}
+          "foreign": {"cache": {"quietMilliseconds": 21600000, "maximumDeferralMilliseconds": 86400000, "minimumIntervalMilliseconds": 21600000}, "health": {"quietMilliseconds": 21600000, "maximumDeferralMilliseconds": 86400000, "minimumIntervalMilliseconds": 21600000}}
         }
       }
     },

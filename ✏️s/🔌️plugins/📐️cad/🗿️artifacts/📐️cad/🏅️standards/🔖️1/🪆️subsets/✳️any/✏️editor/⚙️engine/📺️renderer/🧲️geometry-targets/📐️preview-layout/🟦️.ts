@@ -14,8 +14,8 @@ export function isVec3Record(v: unknown): v is Vec3 {
 // #endregion 🪩️ArchivedFootprints
 // #region 📐️Layout
 /** 📐️ Center and axis-aligned scale for a unit `BoxGeometry` from two XY footprint corners and height. */
-export function computeBoxPreviewLayout(cornerA: Vec3, cornerB: Vec3, height: number, preview: SpatialPreviewKernel = scenePreview()): { readonly position: Vec3; readonly scale: Vec3 } {
-  return preview.computeBoxPreviewLayout(cornerA, cornerB, height);
+export function computeBoxPreviewLayout(cornerA: Vec3, cornerB: Vec3, height: number, preview: SpatialPreviewKernel = scenePreview(), yaw = 0): { readonly position: Vec3; readonly scale: Vec3; readonly yaw: number } {
+  return preview.computeBoxPreviewLayout(cornerA, cornerB, height, yaw);
 }
 
 /** 🟦️ Center and radius for the live sphere preview while the radius point is moving. */

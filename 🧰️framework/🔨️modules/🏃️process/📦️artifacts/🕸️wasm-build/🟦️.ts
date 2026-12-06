@@ -8,6 +8,7 @@ import {FileObservationErrorV1,observePhysicalFileV1} from "../../../📁️file
 import {concurrentEditV1,ConcurrentEditErrorV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {retryWasmSourceProofV1,createWasmCaptureDirectoriesV1} from "./🔁️proof/🟦️.ts";
 import sourceSchema from "../📤️publication/📥️sources/🧬️schema/🔣️.json" with {type:"json"};
+import cargoSourceSchema from "../🏗️native-build/📥️source/🎟️admission/🧬️schema/🔣️.json" with {type:"json"};
 import {lstat} from "node:fs/promises";
 import {availableParallelism} from "node:os";
 import { progressDeadlinePolicyV1 } from "../../⏱️budget/🟦️.ts";
@@ -53,7 +54,7 @@ export function admitWasmCargoSourcesV1(args: readonly string[], options: Readon
 }
 const wasmPolicySchema = JSON.parse(readFileSync(new URL("./🧬️schema/🔣️.json", import.meta.url), "utf8"));
 function admitWasmPolicy(value: unknown): WasmBuildPolicyV1 {
-  const errors = validateJsonSchemaSubset(wasmPolicySchema, value);
+  const errors = validateJsonSchemaSubset(wasmPolicySchema, value, wasmPolicySchema, [cargoSourceSchema]);
   if (errors.length) throw Error(`Invalid WASM compiler policy: ${errors.join("; ")}`);
   return value as WasmBuildPolicyV1;
 }

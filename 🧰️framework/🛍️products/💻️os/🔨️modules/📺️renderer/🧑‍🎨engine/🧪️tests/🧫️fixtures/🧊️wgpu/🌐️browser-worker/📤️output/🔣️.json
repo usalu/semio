@@ -28,15 +28,15 @@
         "nodeKey": "player",
         "rect": {
           "x": 1.25,
-          "y": 2,
-          "width": 32,
-          "height": 16
+          "y": 2.0,
+          "width": 32.0,
+          "height": 16.0
         },
         "clip": {
           "x": 1.25,
-          "y": 2,
-          "width": 32,
-          "height": 16
+          "y": 2.0,
+          "width": 32.0,
+          "height": 16.0
         },
         "paintOrder": 0,
         "occluded": false,

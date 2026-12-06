@@ -7,7 +7,7 @@ import {closeSync,fstatSync,openSync,readFileSync,readSync,statSync} from "node:
 import {createHash} from "node:crypto";
 import {join} from "node:path";
 import {createFrameDecoderV1,encodeFrameV1} from "../../📨️protocol/🟨️.mjs";
-import {profileRoundTripV1} from "../../../⏱️profile/🟨️.mjs";
+import {profilePhaseV1,profileRoundTripV1} from "../../../⏱️profile/🟨️.mjs";
 import {mintCapabilityV1} from "../../📨️protocol/🔑️capability/🟨️.mjs";
 import {canonicalRootV1,readServiceKeyV1} from "../../📨️protocol/📍️endpoint/🟨️.mjs";
 import {hostEndpointsV1,workspaceIdV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
@@ -50,15 +50,17 @@ function tryConnect(endpoint){
 const startupDiagnosticV1=waitSchema.definitions.Diagnostic.const;
 
 /** 🪵 Reads only recent log bytes for one observed startup coordinate. */
-/** 🌱️ The phase the starting service reports in its log (`[repo] still working after N s; last phase started: <phase>`), with the files it walked, or nothing while it has said none.
+/** 🌱️ What the starting service reports in its log: the phase of its last `[repo] still working after N s; last phase started: <phase>` line (the files it walked included, `done` once the profile says the phase ended) and the newest `[script] <command> · <sentence>` report written after that line, because the graph pipeline after the source phases reports through the script rows and not through profile phases; `undefined` while it has said none.
  * @see ./🧬️schema/🔣️.json */
 function bootPhaseV1(path,from){
  let file;
  try{
   file=openSync(path,"r");const facts=fstatSync(file),start=Math.max(from<=facts.size?from:0,facts.size-8192),buffer=Buffer.alloc(facts.size-start);
   if(buffer.length===0)return undefined;
-  const text=buffer.subarray(0,readSync(file,buffer,0,buffer.length,start)).toString("utf8"),found=[...text.matchAll(/^\[repo\] still working after \d+ s; last phase started: (\S+)(?: \(walked (\d+) files)?/gmu)].at(-1);
-  return found===undefined?undefined:found[1]+(found[2]===undefined?"":" ("+found[2]+" files)");
+  const text=buffer.subarray(0,readSync(file,buffer,0,buffer.length,start)).toString("utf8"),found=[...text.matchAll(/^\[repo\] still working after \d+ s; last phase started: (\S+)(?: \((done)\))?(?: \(walked (\d+) files)?/gmu)].at(-1);
+  const after=found===undefined?text:text.slice(found.index+found[0].length),report=[...after.matchAll(/^\[script\] [a-z][a-z0-9-]*:[a-z0-9-]+ · (.{1,200})$/gmu)].at(-1)?.[0].slice("[script] ".length);
+  if(report!==undefined)return {kind:"activity",activity:report};
+  return found===undefined?undefined:found[2]===undefined?{kind:"phase",phase:found[1]+(found[3]===undefined?"":" ("+found[3]+" files)")}:{kind:"done",phase:found[1]};
  }catch{return undefined;}finally{if(file!==undefined)try{closeSync(file);}catch{}}
 }
 
@@ -195,7 +197,7 @@ export async function connectHostV1({implementation,identify,environment=process
     throw new HostUnavailableErrorV1("timeout",undefined,startup);
    }
    if(!owner){const existing=await start();if(existing)return existing;}
-   if(elapsed-announced>=2000){announced=elapsed;const booting=bootPhaseV1(runtime.log,initialLogOffset);onProgress({phase:"start",done:0,total:0,message:booting===undefined?say("host-wait",{elapsed}):say("host-wait-phase",{elapsed,phase:booting})});}
+   if(elapsed-announced>=2000){announced=elapsed;const booting=bootPhaseV1(runtime.log,initialLogOffset);onProgress({phase:"start",done:0,total:0,message:booting===undefined?say("host-wait",{elapsed}):booting.kind==="activity"?say("host-wait-activity",{elapsed,activity:booting.activity}):say(booting.kind==="done"?"host-wait-done":"host-wait-phase",{elapsed,phase:booting.phase})});}
    await sleep(policy.startPollMilliseconds,signal);
   }
  }finally{owner?.close();}
@@ -351,7 +353,7 @@ export async function requestPlanV1(options){
   for(let attempt=0;attempt<attempts;attempt++){
    signal?.throwIfAborted();
    let started;
-   try{started=await connectHostV1({implementation,...identify===undefined?{}:{identify},environment,platform,spawnService,signal,onProgress,languages,...ignorePids?{ignorePids}:{}});}
+   try{started=await profilePhaseV1("graph.host.connect",()=>connectHostV1({implementation,...identify===undefined?{}:{identify},environment,platform,spawnService,signal,onProgress,languages,...ignorePids?{ignorePids}:{}}));}
    catch(error){
     if(!(error instanceof HostUnavailableErrorV1&&error.reason==="lost"&&spawnService!==undefined&&lostRestarts<lostStarts.maximum)){if(last?.planSilence!==undefined&&error instanceof HostUnavailableErrorV1&&error.afterSilence===undefined){error.message+="\nBefore that / Davor: "+last.message;error.afterSilence=last.planSilence;}throw error;}
     last=error;lostRestarts++;attempt--;
@@ -364,7 +366,7 @@ export async function requestPlanV1(options){
    if(previous&&previous.endpoint!==runtime.endpoint)releasePrevious();
    try{
     const canRetry=attempt+1<attempts||reattached<HOST_POLICY_V1.reattachMaximum;
-    const{reply,welcome}=await exchange({socket,runtime,implementation:connected??implementation,frame,agent,workspace,languages,signal,onProgress,sliceReport,retainForRetry:canRetry?retainForRetry:undefined,onJobProgress:releasePrevious,...silenceMilliseconds===undefined?{}:{silenceMilliseconds},...probe===undefined?{}:{probe},...quietHoldMilliseconds===undefined?{}:{quietHoldMilliseconds},...ignorePids?{ignorePids}:{}});
+    const{reply,welcome}=await profilePhaseV1("graph.host.plan",()=>exchange({socket,runtime,implementation:connected??implementation,frame,agent,workspace,languages,signal,onProgress,sliceReport,retainForRetry:canRetry?retainForRetry:undefined,onJobProgress:releasePrevious,...silenceMilliseconds===undefined?{}:{silenceMilliseconds},...probe===undefined?{}:{probe},...quietHoldMilliseconds===undefined?{}:{quietHoldMilliseconds},...ignorePids?{ignorePids}:{}}));
     return{reply,welcome,runtime,plan:resolvePlanV1(reply,runtime)};
    }catch(error){
     if(error instanceof PlanRefusedErrorV1&&error.code==="snapshot-stale"&&frame.snapshot!==undefined&&refreshes<snapshotRefresh.maximum){

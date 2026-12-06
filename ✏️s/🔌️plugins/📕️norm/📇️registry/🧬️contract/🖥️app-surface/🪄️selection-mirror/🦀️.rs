@@ -37,6 +37,12 @@ pub(crate) fn governing(report: &CheckReport, entity: &str) -> Option<usize> {
     report.checks.iter().enumerate().filter(|(_, check)| check.status != CheckStatus::NotApplicable && !check.subject.entity_id.is_empty() && semio_s_plugin_norm_structural_scene::projection_kit::base_id(&check.subject.entity_id) == semio_s_plugin_norm_structural_scene::projection_kit::base_id(entity)).max_by(|a, b| a.1.utilization.total_cmp(&b.1.utilization)).map(|(index, _)| index)
 }
 
+/// 🔖️ The position of the check with `id` in `report`, the consumer's own order; `None` for no id or an id the report does not hold.
+pub fn check_position(report: &CheckReport, id: Option<&str>) -> Option<u32> {
+    let id = id?;
+    report.checks.iter().position(|check| check.id == id).map(|index| index as u32)
+}
+
 impl NormSelection {
     /// 🪄️ Resolves interaction addresses and the stored check: an explicit check pick wins, otherwise entity picks retain a stored check only when it belongs to a picked owner, falling back to the first picked entity's governing check.
     pub fn resolve(report: &CheckReport, check_index: Option<u32>, picked: &[String]) -> Self {
@@ -203,25 +209,27 @@ pub struct LiveView<F: NormFamily> {
     pub worst: Option<String>,
     pub progress: semio_s_plugin_norm_compliance::incremental_evaluation::EvalProgress,
     pub settled: bool,
+    pub stored_check: Option<String>,
 }
 
 impl<F: NormFamily> LiveView<F> {
-    /// 🛰️ Settles the live report of `document` (no evaluate command) and resolves the selection from the stored check index and the picked interaction addresses.
-    pub fn new(document: F::Document, check_index: Option<u32>, picked: &[String]) -> Self {
-        Self::from_host(NormHost::<F>::live(document), true, check_index, picked)
+    /// 🛰️ Settles the live report of `document` (no evaluate command) and resolves the selection from the stored check id and the picked interaction addresses.
+    pub fn new(document: F::Document, check_id: Option<&str>, picked: &[String]) -> Self {
+        Self::from_host(NormHost::<F>::live(document), true, check_id, picked)
     }
 
     /// 🖼️ Like [`Self::new`] but never waits longer than `budget` for slow units: the partial report is shown with `settled == false` and the progress of the worker, and the next paint picks up what finished meanwhile.
-    pub fn within(document: F::Document, budget: std::time::Duration, check_index: Option<u32>, picked: &[String]) -> Self {
+    pub fn within(document: F::Document, budget: std::time::Duration, check_id: Option<&str>, picked: &[String]) -> Self {
         let (host, settled) = NormHost::<F>::live_within(document, budget);
-        Self::from_host(host, settled, check_index, picked)
+        Self::from_host(host, settled, check_id, picked)
     }
 
     /// 🫧️ Paints the committed document with provisional drag/ghost writes and incremental evaluation. Interaction picks carry the current entity or exact check; without picks, the view-lane check wins over stored configuration. During a drag geometry follows every frame while evaluation follows the T1 debounce, retaining the last preview report between evaluations.
-    pub fn with_lanes(document: F::Document, check_index: Option<u32>, picked: &[String], transient: &crate::NormTransient) -> Self {
-        let mut view = Self::over_lanes(document, transient.view.check.or(check_index), picked, transient);
+    pub fn with_lanes(document: F::Document, check_id: Option<&str>, picked: &[String], transient: &crate::NormTransient) -> Self {
+        let mut view = Self::over_lanes(document, check_id, picked, transient);
         if !picked.is_empty() {
-            view.selection = NormSelection::from_interaction(view.host.report(), transient.view.check.or(check_index), picked);
+            let stored = check_position(view.host.report(), check_id);
+            view.selection = NormSelection::from_interaction(view.host.report(), transient.view.check.or(stored), picked);
             view.focus = view.selection.primary(view.host.report());
         } else if transient.view.check.is_some() {
             view.selection = NormSelection::resolve(view.host.report(), transient.view.check, picked);
@@ -231,10 +239,10 @@ impl<F: NormFamily> LiveView<F> {
         view
     }
 
-    fn over_lanes(document: F::Document, check_index: Option<u32>, picked: &[String], transient: &crate::NormTransient) -> Self {
+    fn over_lanes(document: F::Document, check_id: Option<&str>, picked: &[String], transient: &crate::NormTransient) -> Self {
         let shown = overlay_preview::<F>(&document, transient).unwrap_or(document);
         if transient.drag.is_none() {
-            return Self::within(shown, PAINT_BUDGET, check_index, picked);
+            return Self::within(shown, PAINT_BUDGET, check_id, picked);
         }
         let family = std::any::type_name::<F>();
         let report = crate::with_clock(|clock| (!clock.report_due(crate::now_ms())).then(|| clock.cached_report(family)).flatten());
@@ -248,14 +256,19 @@ impl<F: NormFamily> LiveView<F> {
                 (host, settled)
             }
         };
-        Self::from_host(host, settled, check_index, picked)
+        Self::from_host(host, settled, check_id, picked)
     }
 
-    fn from_host(host: NormHost<F>, settled: bool, check_index: Option<u32>, picked: &[String]) -> Self {
-        let selection = NormSelection::resolve(host.report(), check_index, picked);
+    fn from_host(host: NormHost<F>, settled: bool, check_id: Option<&str>, picked: &[String]) -> Self {
+        let selection = NormSelection::resolve(host.report(), check_position(host.report(), check_id), picked);
         let focus = selection.primary(host.report());
         let worst = worst_owner(host.report());
-        Self { host, selection, focus, worst, progress: F::live_progress(), settled }
+        Self { host, selection, focus, worst, progress: F::live_progress(), settled, stored_check: check_id.map(str::to_owned) }
+    }
+
+    /// 🔍️ The id the inspection shows: the resolved selection's check, else the stored id, which the report may no longer hold (the inspection then says so); `None` shows the first check.
+    pub fn inspected_check(&self) -> Option<String> {
+        self.selection.check.and_then(|index| self.host.report().checks.get(index)).map(|check| check.id.clone()).or_else(|| self.stored_check.clone())
     }
 
     /// 📈️ The entity diagrams show: the focus, else the worst entity.

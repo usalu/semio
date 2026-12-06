@@ -6,6 +6,7 @@
     "test-file",
     "typecheck",
     "land",
+    "stage",
     "limits",
     "exec",
     "watch",
@@ -704,7 +705,8 @@
         "mcp",
         "stdio",
         "client"
-      ]
+      ],
+      "native": {"kind": "workspace", "arguments": ["dev", "mcp", "stdio", "client"]}
     },
     {
       "id": "not-stdio",
@@ -720,7 +722,8 @@
         "mcp",
         "http",
         "os"
-      ]
+      ],
+      "native": {"kind": "workspace", "arguments": ["dev", "mcp", "http", "os"]}
     },
     {
       "id": "incomplete-provider",
@@ -734,7 +737,8 @@
         "dev",
         "mcp",
         "stdio"
-      ]
+      ],
+      "native": {"kind": "workspace", "arguments": ["dev", "mcp", "stdio"]}
     },
     {
       "id": "mcp-explicit-root",
@@ -880,6 +884,12 @@
       "arguments": ["land", "--opaque=value"]
     },
     {
+      "id": "stage",
+      "argv": ["stage", "--opaque=value"],
+      "kind": "build",
+      "arguments": ["stage", "--opaque=value"]
+    },
+    {
       "id": "limits",
       "argv": ["limits", "--opaque=value"],
       "kind": "build",
@@ -934,8 +944,18 @@
           "-V"
         ]
       }
-    }
+    },
+    {"id": "mcp-prefix-language", "argv": ["--lang=en", "mcp", "codex"], "kind": "domain", "arguments": ["--lang=en", "mcp", "codex"], "native": {"kind": "mcp", "arguments": ["--lang=en", "codex"]}},
+    {"id": "mcp-mixed-repo-language", "argv": ["--repo", "root", "--lang", "de", "mcp", "generic"], "kind": "domain", "arguments": ["--repo", "root", "--lang", "de", "mcp", "generic"], "native": {"kind": "mcp", "arguments": ["--repo", "root", "--lang", "de", "generic"]}},
+    {"id": "dashboard-prefix-language", "argv": ["--lang", "de", "dashboard", "--help"], "kind": "domain", "arguments": ["--lang", "de", "dashboard", "--help"], "native": {"kind": "dashboard", "arguments": ["--lang", "de", "--help"]}},
+    {"id": "dashboard-mixed-language-root", "argv": ["--lang=en", "--repo=root", "dashboard", "--help"], "kind": "domain", "arguments": ["--lang=en", "--repo=root", "dashboard", "--help"], "native": {"kind": "dashboard", "arguments": ["--lang=en", "--repo=root", "--help"]}},
+    {"id": "dev-help", "argv": ["dev", "--help"], "kind": "domain", "arguments": ["dev", "--help"], "native": {"kind": "workspace", "arguments": ["dev", "--help"]}},
+    {"id": "dev-journeys", "argv": ["dev", "journeys", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "none-such"], "kind": "domain", "arguments": ["dev", "journeys", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "none-such"], "native": {"kind": "workspace", "arguments": ["dev", "journeys", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "none-such"]}},
+    {"id": "generate-help", "argv": ["generate", "--help"], "kind": "domain", "arguments": ["generate", "--help"], "native": {"kind": "workspace", "arguments": ["generate", "--help"]}},
+    {"id": "journeys-native-owner", "argv": ["journeys", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "mount", "--offload", "never"], "kind": "domain", "arguments": ["journeys", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "mount", "--offload", "never"], "native": {"kind": "build", "arguments": ["run", "@semio-tech/framework-os-dev:journeys", "--output=stream", "--", "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "--cases", "mount", "--offload", "never"]}}
   ],
+  "journeysArguments": ["run", "@semio-tech/framework-os-dev:journeys", "--output=stream", "--"],
+  "workspaceCommands": ["repo", "os", "components", "semio", "examples", "setup", "agents", "dev", "generate", "scale-fixture", "new", "schema", "lint", "verify", "format", "stdio", "build", "release", "cpp", "publish", "clean", "commit"],
   "rootScriptPrefixes": [
     [
       "dev",

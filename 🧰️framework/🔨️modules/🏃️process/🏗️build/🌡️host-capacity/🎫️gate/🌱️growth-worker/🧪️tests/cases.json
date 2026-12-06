@@ -1,0 +1,101 @@
+[
+  {
+    "name": "existing fixed scope with no new booking",
+    "megabytes": 0,
+    "floor": 0,
+    "chunks": [
+      "{\"id\":\"growth-test1\",\"megabytes\":0}\n"
+    ],
+    "outcome": 0,
+    "exits": false
+  },
+  {
+    "name": "zero cannot settle a positive booking",
+    "megabytes": 800,
+    "floor": 512,
+    "chunks": [
+      "{\"id\":\"growth-test1\",\"megabytes\":0}\n"
+    ],
+    "outcome": "refused",
+    "exits": false
+  },
+  {
+    "name": "full receipt",
+    "megabytes": 800,
+    "floor": 0,
+    "chunks": [
+      "{\"id\":\"growth-test1\",\"megabytes\":800}\n"
+    ],
+    "outcome": 800,
+    "exits": false
+  },
+  {
+    "name": "smaller physical booking",
+    "megabytes": 800,
+    "floor": 512,
+    "chunks": [
+      "{\"id\":\"growth-tes",
+      "t1\",\"megabytes\":512}\n"
+    ],
+    "outcome": 512,
+    "exits": false
+  },
+  {
+    "name": "other worker receipt",
+    "megabytes": 800,
+    "floor": 512,
+    "chunks": [
+      "{\"id\":\"growth-test2\",\"megabytes\":512}\n"
+    ],
+    "outcome": "refused",
+    "exits": false
+  },
+  {
+    "name": "too small to use",
+    "megabytes": 800,
+    "floor": 512,
+    "chunks": [
+      "{\"id\":\"growth-test1\",\"megabytes\":511}\n"
+    ],
+    "outcome": "refused",
+    "exits": false
+  },
+  {
+    "name": "too large to belong to the request",
+    "megabytes": 800,
+    "floor": 512,
+    "chunks": [
+      "{\"id\":\"growth-test1\",\"megabytes\":801}\n"
+    ],
+    "outcome": "refused",
+    "exits": false
+  },
+  {
+    "name": "unbooked partial receipt",
+    "megabytes": 800,
+    "floor": 0,
+    "chunks": [
+      "{\"id\":\"growth-test1\",\"megabytes\":512}\n"
+    ],
+    "outcome": "refused",
+    "exits": false
+  },
+  {
+    "name": "partial last line",
+    "megabytes": 800,
+    "floor": 512,
+    "chunks": [
+      "{\"id\":\"growth-test1\",\"megabytes\":512}"
+    ],
+    "outcome": "refused",
+    "exits": true
+  },
+  {
+    "name": "nonzero exit without reply",
+    "megabytes": 800,
+    "floor": 512,
+    "chunks": [],
+    "outcome": "refused",
+    "exits": true
+  }
+]

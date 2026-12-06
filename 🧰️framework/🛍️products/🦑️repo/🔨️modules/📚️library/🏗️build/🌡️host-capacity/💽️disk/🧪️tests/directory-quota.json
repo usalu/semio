@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "blockBytes": 4096,
+  "allocationCases": [
+    {
+      "name": "empty",
+      "filesystemBytes": 1073741824,
+      "allocatedBytes": 4096,
+      "capacityBytes": 1073741824,
+      "availableBytes": 1073737728
+    },
+    {
+      "name": "partial block",
+      "filesystemBytes": 2097152,
+      "allocatedBytes": 4097,
+      "capacityBytes": 2097152,
+      "availableBytes": 2088960
+    },
+    {
+      "name": "above envelope",
+      "filesystemBytes": 1048576,
+      "allocatedBytes": 3145728,
+      "capacityBytes": 1048576,
+      "availableBytes": 0
+    }
+  ],
+  "imageCases": [
+    {
+      "name": "active declared envelope",
+      "attached": true,
+      "filesystemBytes": 1073741824,
+      "maximumPhysicalBytes": 1074790400,
+      "anchorBytes": 237,
+      "availableBytes": 1073737728,
+      "expected": {
+        "id": "rust",
+        "capacityBytes": 1073741824,
+        "freeBytes": 1073737728
+      }
+    },
+    {
+      "name": "inactive declared envelope",
+      "attached": false,
+      "filesystemBytes": 1073741824,
+      "maximumPhysicalBytes": 1074790400,
+      "anchorBytes": 237,
+      "availableBytes": 1073737728,
+      "expected": null
+    }
+  ]
+}

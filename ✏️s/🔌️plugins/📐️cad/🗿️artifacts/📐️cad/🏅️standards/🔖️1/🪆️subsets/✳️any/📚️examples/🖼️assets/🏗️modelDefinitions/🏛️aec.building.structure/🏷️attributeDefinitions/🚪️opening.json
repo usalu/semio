@@ -1,6 +1,6 @@
 {
   "schema": "spatial.attribute",
-  "id": "spatial.shape.opening",
+  "id": "aec.building.structure.opening",
   "version": "1.0.0",
   "label": {
     "native": { "en": "Opening", "de": "Öffnung" },

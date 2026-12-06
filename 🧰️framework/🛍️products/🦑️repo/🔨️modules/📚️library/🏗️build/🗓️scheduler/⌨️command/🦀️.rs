@@ -10,6 +10,10 @@ use semio_framework_warden_pause as warden_pause;
 #[path = "../🔒️writer/🦀️.rs"]
 mod writer;
 
+pub(crate) use writer::ticket::run_ticket;
+pub(super) use snapshot::say as ticket_message;
+pub(super) use store::directory as ticket_directory;
+
 use super::{host_profile::memory, run_record::Run, script_runtime, session_store, store_gate, version};
 use serde_json::Value;
 use std::io::{self, Write};
@@ -24,10 +28,10 @@ static HOST: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(HOST_SCHEMA
 static BUILD: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🔣️policy.json")).expect("build policy"));
 static SEALED: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../🏛️sealed/🔣️.json")).expect("sealed door policy"));
 
-fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
-fn number(value: &Value) -> u64 { value.as_u64().unwrap_or_default() }
-fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
-fn store_protocol() -> &'static Value { &SCHEMA["definitions"]["StoreProtocol"]["const"] }
+pub fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
+pub fn number(value: &Value) -> u64 { value.as_u64().unwrap_or_default() }
+pub fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
+pub fn store_protocol() -> &'static Value { &SCHEMA["definitions"]["StoreProtocol"]["const"] }
 
 fn rank(priority: &str) -> i64 {
     let order = &HOST["definitions"]["Protocol"]["const"]["priorityOrder"];
@@ -78,6 +82,16 @@ fn arguments(args: &[String]) -> Option<Command<'_>> {
     }
 }
 
+/// 📈️ Reads bounded host learning for the scheduler's policy-sized reservation.
+pub(crate) fn learned_estimate(directory:&std::path::Path,class:&str,floor_megabytes:u64,cancelled:&dyn Fn()->bool)
+    ->io::Result<semio_framework_repo_scheduler_ticket::estimates::JobEstimate>{
+    use semio_framework_repo_scheduler_ticket::estimates;
+    let (path,name,at)=(directory.to_owned(),class.to_owned(),session_store::now());
+    let read=store_gate::read_observed(Some(cancelled),move||estimates::from_directory(&path,&name,floor_megabytes,at));
+    if cancelled(){return Err(io::ErrorKind::Interrupted.into());}
+    read.unwrap_or_else(||estimates::from_history(class,floor_megabytes,None,at))
+}
+
 /// 📸️ Reads the host scheduler's public snapshot without opening its coordination path.
 pub(crate) fn read_snapshot(env: Environment<'_>) -> Option<Value> {
     let directory = store::directory(env)?;
@@ -104,6 +118,19 @@ pub(super) fn supports(root: &std::path::Path, env: Environment<'_>) -> Option<(
     Some(())
 }
 
+/// 🪢 Confirms the enclosing job still belongs to a running ancestor in the shared scheduler.
+pub(crate) fn inherited_runner(env:Environment<'_>, id:&str)->Option<()> {
+    let state=store::load(&store::directory(env)?)?;
+    let job=state["jobs"].get(id)?;
+    let runner=job["runner"].as_str()?;
+    let ticket=job["tickets"].get(runner)?;
+    if job["status"]!="running" || job["stopping"]==true || ticket["state"]!="live" || state["ticketJob"][runner]!=id { return None; }
+    let process=&ticket["process"];
+    let pid=process["pid"].as_u64()?;
+    semio_framework_process_identity::observe_ancestor(pid)?;
+    matches!(writer::queue::ticket_owner(&Default::default(),process),tick::Owner::Alive).then_some(())
+}
+
 /// 📋️ Runs a snapshot read or an admitted scheduler control command.
 pub fn try_run(args: &[String]) -> Option<i32> {
     let command = arguments(args)?;
@@ -120,6 +147,9 @@ pub fn try_run(args: &[String]) -> Option<i32> {
         let lines = if json { vec![serde_json::to_string_pretty(&snapshot).ok()?] } else { snapshot::format(&snapshot, language)? };
         return Some(output(record(), 0, lines, false));
     }
+    let warden_path = root.join("🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json");
+    let warden = super::lease_status::snapshot::document(&warden_path)?;
+    if warden != *super::host_capacity::WARDEN { return None; }
     let directory = store::directory(&env)?;
     let capacity = match command {
         Command::Prioritize(..) => Some(writer::priority::Plan::prepare(&env)?),
@@ -179,47 +209,16 @@ fn output(mut record: Option<Run>, mut code: i32, lines: Vec<String>, errors: bo
     code
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    fn empty() -> Value {
-        json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"agents":{},"finished":[]})
+/// 🔬️ The scheduler internals the companion scheduler tests exercise.
+#[doc(hidden)]
+pub mod seam {
+    pub mod ticket {
+        pub use super::super::writer::ticket::run_ticket;
+        pub use semio_framework_repo_scheduler_ticket::{Completion,Exit,Notice,Progress,TicketPorts,TicketRequest,WorkDone};
     }
-
-    #[test]
-    fn native_scheduler_fold_and_snapshot_match_the_neutral_fixture() {
-        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/📸️native-status/🔣️.json")).unwrap();
-        let mut state = empty();
-        for event in fixture["events"].as_array().unwrap() { store::apply(&mut state, event).unwrap(); }
-        let snapshot = snapshot::project(&state, number(&fixture["now"]), number(&fixture["budget"])).unwrap();
-        let keys = |field: &str| Value::Array(snapshot[field].as_array().unwrap().iter().map(|job| job["jobId"].clone()).collect());
-        let running = &snapshot["running"][0];
-        let expected = &fixture["expected"];
-        assert_eq!(keys("queued"), expected["queued"]);
-        assert_eq!(keys("finished"), expected["recorded"]);
-        for field in ["agents", "waitedMs", "runMs"] { assert_eq!(running[field], expected[field]); }
-        assert_eq!(running["progress"]["done"], 2);
-        assert_eq!(running["stopping"], true);
-        assert_eq!(snapshot["reservedMegabytes"], expected["reservedMegabytes"]);
-        assert_eq!(snapshot::format(&snapshot, "en").unwrap()[0], expected["en"]);
-    }
-
-    #[test]
-    fn native_scheduler_returns_the_full_authored_queue_and_recent_finished_window() {
-        let mut state = empty();
-        for index in 0..number(&policy()["maxQueued"]) {
-            let id = index.to_string();
-            let request = json!({"type":"submitted","at":1,"jobId":id,"request":{"id":id,"agent":"a","workspace":"w","key":id,
-                "class":"plan","priority":"agent","depth":0,"estimate":{"class":"plan","floorMegabytes":1,"limitMegabytes":1}}});
-            store::apply(&mut state, &request).unwrap();
-        }
-        state["finished"] = Value::Array((0..number(&policy()["maxFinished"])).map(|job| json!({"jobId":job})).collect());
-        let snapshot = snapshot::project(&state, 1, 4096).unwrap();
-        let waiting = snapshot["queued"].as_array().unwrap();
-        assert_eq!(waiting.len() as u64, number(&policy()["maxQueued"]));
-        assert_eq!(number(&waiting.last().unwrap()["position"]), number(&policy()["maxQueued"]));
-        assert_eq!(snapshot["finished"].as_array().unwrap().len() as u64, number(&store_protocol()["finishedRows"]));
-    }
+    pub use super::{number, policy, store_protocol, text};
+    pub mod store { pub use super::super::store::{apply,load}; }
+    pub mod snapshot { pub use super::super::snapshot::{format, project, say}; }
+    pub mod tick { pub use super::super::tick::{apply, due, Owner}; }
+    pub mod queue { pub use super::super::writer::queue::{decide, now_ms, own_start, owner_alive, plan_queue, queued_ticket_owners, ticket_owner, Entry, Holder}; }
 }

@@ -30,6 +30,7 @@ export {
   pythonEnvironmentV1,
   pythonEnvironmentOfProjectV1,
   provisionedPythonV1,
+  pythonEnvironmentMissingV1,
   dotnetGlobalJsonV1,
   dotnetDirectoryBuildPropsV1,
   nativeToolSpecV1,

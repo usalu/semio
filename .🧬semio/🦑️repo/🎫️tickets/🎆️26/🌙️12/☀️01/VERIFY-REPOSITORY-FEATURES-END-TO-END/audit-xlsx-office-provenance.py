@@ -1,6 +1,8 @@
 """🧾 Exercise Office publication evidence using deterministic fixture digests."""
 
+from contextlib import redirect_stdout
 from hashlib import sha256
+from io import StringIO
 import os
 import importlib.util
 import json
@@ -20,6 +22,7 @@ FAMILIES = ("📝️docx", "📽️pptx", "📊️xlsx", "📰️idml")
 
 def verify_replay_admission(replay, digest, *, admitted):
     """🚦 Exercise the direct replay entry point before any browser work."""
+    replay.BROWSER_PIN = None
     with patch.object(sys, "argv", ["xlsx-replay.py", "--core-sha256", digest, "--profile", "strict"]), patch.object(replay, "execute") as execute:
         if admitted:
             replay.main()
@@ -71,7 +74,49 @@ def verify_build_wrapper(ticket, evidence):
                 assert run.call_args_list[-1].args[0][-1] == "--publication-check"
                 assert command[command.index("--sealed-source-tree") + 1] == evidence["source_tree_sha256"]
                 options = run.call_args_list[1].args[0]
-                assert options[options.index("--inputs-only") + 1:] == command[command.index("--strict-marketplace"):]
+                assert options[options.index("--inputs-only") + 1:] == command[command.index("--all-cases"):] == ["--all-cases"]
+
+
+def verify_sealed_wrapper(directory, evidence):
+    """🔒 Verify that replay uses the same captured publication on both sides of browser execution."""
+    script = TICKET / "run-xlsx-sealed-replay.py"
+    witness = directory / "sealed-publication.json"
+    witness.write_text(json.dumps(evidence), encoding="utf-8")
+    checkout = directory / "sealed"
+    for mode in ("--inputs-only", "--dry-run", "--publication-check", "--captured-publication=other.json", "--sealed-source-tree=other", "--core-sha256=other"):
+        argv = [str(script), str(witness), mode]
+        with patch.object(sys, "argv", argv), patch("subprocess.check_output") as checks, patch("subprocess.Popen") as browser:
+            try:
+                runpy.run_path(str(script), run_name="__main__")
+            except SystemExit as error:
+                assert error.code == 2, (mode, error)
+            else:
+                raise AssertionError(f"sealed replay accepted control option {mode}")
+            checks.assert_not_called()
+            browser.assert_not_called()
+    for fresh, after in ((True, evidence), (False, {**evidence, "core_sha256": "9" * 64})):
+        run = directory / f"sealed-wrapper-{fresh}"
+        run.mkdir()
+        argv = [str(script), str(witness), "--sealed-source-root", str(checkout), "--profile", "strict"]
+        reports = [json.dumps(evidence), json.dumps(after)]
+        with patch.object(sys, "argv", argv), patch("tempfile.mkdtemp", return_value=run), patch("subprocess.check_output", side_effect=reports) as checks, patch("subprocess.Popen") as browser:
+            child = browser.return_value.__enter__.return_value
+            child.stdout = ["fixture browser pass\n"]
+            child.wait.return_value = 0
+            try:
+                runpy.run_path(str(script), run_name="__main__")
+            except SystemExit as error:
+                assert not fresh and "differs from the requested sealed witness" in str(error), error
+            else:
+                assert fresh, "changed Office publication was accepted after browser replay"
+        assert checks.call_count == 2
+        for call in checks.call_args_list:
+            command = call.args[0]
+            assert command[-5:] == ["--publication-check", "--sealed-source-tree", evidence["source_tree_sha256"], "--sealed-source-root", str(checkout)]
+        browser.assert_called_once()
+        assert browser.call_args.args[0][-3:] == ["--all-cases", "--profile", "strict"]
+        assert browser.call_args.args[0][-5:-3] == ["--sealed-source-root", str(checkout)]
+        assert (run / "stdout.log").read_text(encoding="utf-8") == "fixture browser pass\n"
 
 
 def verify_batched_inputs(replay, directory):
@@ -163,14 +208,26 @@ def main():
     zip_owner = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/📦️opc/📦️packages/🦀️rust/🦀️.rs'
     source_schema = f"{replay.XLSX_BASE}/🧬️schema/🧬️mutations/📇set-content-type/🧬️schema/🔣️.json"
     zip_manifest = f"{replay.ZIP_ROOT}/📦️opc/📦️packages/🦀️rust/Cargo.toml"
-    source_paths = replay.REQUIRED_SOURCES | partition_sources | {zip_codec, zip_owner, source_schema, zip_manifest}
+    office_manifest = f"{replay.OFFICE}/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+    assert office_manifest in replay.REQUIRED_MANIFESTS
+    assert all((replay.ROOT / path).is_file() for path in replay.REQUIRED_MANIFESTS)
+    replay.REQUIRED_MANIFESTS = {office_manifest, "schema-model/Cargo.toml"}
+    assert all((replay.ROOT / path).is_file() for path in replay.REQUIRED_RETAINED_SOURCES)
+    route_source = "store-preparation/shared-route.rs"
+    replay.REQUIRED_RETAINED_SOURCES = {route_source, "store-preparation/lib.rs"}
+    source_paths = replay.REQUIRED_SOURCES | replay.REQUIRED_MANIFESTS | replay.REQUIRED_RETAINED_SOURCES | partition_sources | {zip_codec, zip_owner, source_schema, zip_manifest}
     with tempfile.TemporaryDirectory(prefix="receipt-", dir=replay.GENERATED) as directory:
         replay.ROOT = Path(directory)
-        replay.CORE = replay.ROOT / "semio_hub_stdio_office_component.core.wasm"
+        replay.GENERATED = replay.ROOT / "generated"
+        replay.GENERATED.mkdir()
+        replay.CORE = replay.ROOT / "modules/💼️stdio-office/semio_hub_stdio_office_component.core.wasm"
+        replay.CORE.parent.mkdir(parents=True)
+        replay.CORE.with_name("🌉️bridge.js").write_bytes(b"bridge")
+        replay.CORE.with_name("semio_hub_stdio_office_component.js").write_bytes(b"component js")
         replay.CORE.write_bytes(b"fixture browser core")
         descriptor_path = replay.CORE.with_name("🛂️.descriptor.semio")
         descriptor_path.write_bytes(b"fixture compact descriptor")
-        receipt = {"semanticDescriptorSha256": replay.digest(descriptor_path), "pluginId": "stdio-office", "packageId": "semio:stdio-office", "profile": "prototype", "target": "wasm32-wasip2", "sourceTreeDigest": "fixture", "wasmSha256": sha256(b"fixture-component").hexdigest()}
+        receipt = {"semanticDescriptorSha256": replay.digest(descriptor_path), "pluginId": "stdio-office", "packageId": "semio:stdio-office", "profile": "prototype", "target": "wasm32-wasip2", "sourceTreeDigest": "fixture", "provenanceSha256": "2" * 64, "wasmSha256": sha256(b"fixture-component").hexdigest()}
         rows = []
         for relative in sorted(source_paths):
             source = replay.ROOT / relative
@@ -197,8 +254,17 @@ def main():
         entry_path = replay.CORE.with_name("🧾️transpile.json")
         producer = None
 
+        def write_browser():
+            path = replay.CORE.parent.parent / ".r" / replay.CORE.parent.name / "receipt.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            identity = {"owner": f"{replay.OFFICE}/🧩️component/📦️packages/🦀️rust/Cargo.toml:browser", "plugin": "stdio-office", "package": "semio-hub-stdio-office-component", "profile": "prototype", "sourceTreeDigest": receipt["sourceTreeDigest"], "provenanceSha256": receipt["provenanceSha256"], "sourceCutDigest": "3" * 64}
+            files = sorted((file for file in replay.CORE.parent.rglob("*") if file.is_file()), key=lambda file: file.relative_to(replay.CORE.parent).as_posix().encode())
+            roster = [{"path": file.relative_to(replay.CORE.parent).as_posix(), "bytes": file.stat().st_size, "sha256": replay.digest(file)} for file in files]
+            path.write_text(json.dumps({"version": 1, "identity": identity, "files": roster}, ensure_ascii=False) + "\n", encoding="utf-8")
+
         def write_producer(entry):
             entry_path.write_text(json.dumps({**producer, "componentReceiptSha256": replay.digest(receipt_path), "transpile": entry}), encoding="utf-8")
+            write_browser()
 
         def write_inventory(records):
             data = json.dumps(records, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -225,6 +291,7 @@ def main():
                 raise AssertionError("unbound browser core accepted")
         write_producer(stage_entry)
         entry_path.unlink()
+        write_browser()
         try:
             replay.publication_evidence()
         except RuntimeError as error:
@@ -236,8 +303,32 @@ def main():
         assert evidence["registered_apps"] == 1
         assert evidence["descriptor_sha256"] == receipt["semanticDescriptorSha256"]
         assert evidence["required_omissions"] == evidence["changed"] == evidence["missing"] == []
+        invalid_rows = ([*rows, rows[0]], sorted([*rows, ["../unsealed.rs", "6" * 64]]), sorted([*rows, ["bad-digest.rs", "7"]]), list(reversed(rows)))
+        for invalid in invalid_rows:
+            write_inventory(invalid)
+            try:
+                replay.publication_evidence()
+            except RuntimeError as error:
+                assert "canonical source rows" in str(error), error
+            else:
+                raise AssertionError("invalid source rows accepted")
+        write_inventory(rows)
+        manifest = "Cargo.toml"
+        probe = ".cargo/config.toml"
+        (replay.ROOT / manifest).write_bytes(b"fixture Cargo manifest")
+        invocation_rows = sorted([*rows, [manifest, replay.digest(replay.ROOT / manifest)], [probe, None]])
+        write_inventory(invocation_rows)
+        assert replay.publication_evidence()["changed"] == []
+        (replay.ROOT / manifest).write_bytes(b"changed Cargo manifest")
+        probe_path = replay.ROOT / probe
+        probe_path.mkdir(parents=True)
+        assert set(replay.publication_evidence()["changed"]) == {manifest, probe}
+        write_inventory([[path, None if path == zip_codec else value] for path, value in rows])
+        assert replay.publication_evidence()["required_omissions"] == [zip_codec]
+        verify_replay_admission(replay, evidence["core_sha256"], admitted=False)
+        write_inventory(rows)
         inventory = json.loads(sources_path.read_text(encoding="utf-8"))
-        sources_path.write_text(json.dumps({**inventory, "rows": [*rows, ["unbound-source.rs", "6" * 64]]}), encoding="utf-8")
+        sources_path.write_text(json.dumps({**inventory, "rows": sorted([*rows, ["unbound-source.rs", "6" * 64]])}), encoding="utf-8")
         try:
             replay.publication_evidence()
         except RuntimeError as error:
@@ -245,10 +336,70 @@ def main():
         else:
             raise AssertionError("altered inventory accepted under the original source digest")
         sources_path.write_text(json.dumps(inventory), encoding="utf-8")
+        write_browser()
         replay.GENERATED = replay.ROOT / "generated"
         verify_replay_admission(replay, evidence["core_sha256"], admitted=True)
         (replay.ROOT / "🗑️generated").mkdir()
         verify_build_wrapper(replay.ROOT, evidence)
+        sealed = replay.ROOT / "sealed"
+        for name in [str(expected.relative_to(replay.ROOT)), *(row[0] for row in rows)]:
+            path = sealed / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes((replay.ROOT / name).read_bytes())
+        write_inventory([row for row in rows if row[0] != office_manifest])
+        without_manifest = replay.publication_evidence()
+        assert without_manifest["required_manifest_omissions"] == [office_manifest]
+        with patch.object(sys, "argv", ["xlsx-replay.py", "--publication-check"]), redirect_stdout(StringIO()):
+            try:
+                replay.main()
+            except SystemExit as error:
+                assert "required Cargo manifests" in str(error), error
+            else:
+                raise AssertionError("live acceptance allowed an omitted crate manifest")
+        checkout_check = ["xlsx-replay.py", "--publication-check", "--sealed-source-root", str(sealed)]
+        with patch.object(sys, "argv", [*checkout_check, "--sealed-source-tree", without_manifest["source_tree_sha256"]]), redirect_stdout(StringIO()):
+            replay.main()
+        write_inventory([row for row in rows if row[0] != route_source])
+        without_route = replay.publication_evidence()
+        assert without_route["required_retained_omissions"] == [route_source]
+        with patch.object(sys, "argv", ["xlsx-replay.py", "--publication-check"]), redirect_stdout(StringIO()):
+            try:
+                replay.main()
+            except SystemExit as error:
+                assert "required retained Store source" in str(error), error
+            else:
+                raise AssertionError("live acceptance allowed an omitted retained Store routing source")
+        with patch.object(sys, "argv", [*checkout_check, "--sealed-source-tree", without_route["source_tree_sha256"]]), redirect_stdout(StringIO()):
+            replay.main()
+        write_inventory(rows)
+        live_dependency = replay.ROOT / zip_codec
+        live_dependency.write_bytes(b"edited after capture")
+        assert replay.publication_evidence()["changed"] == [zip_codec]
+        check = ["xlsx-replay.py", "--publication-check", "--sealed-source-root", str(sealed), "--sealed-source-tree"]
+        with patch.object(sys, "argv", [*check, evidence["source_tree_sha256"]]), redirect_stdout(StringIO()) as output:
+            replay.main()
+            assert json.loads(output.getvalue()) == evidence
+        replay_argv = [
+            "xlsx-replay.py", "--core-sha256", evidence["core_sha256"], "--profile", "strict",
+            "--sealed-source-root", str(sealed), "--sealed-source-tree", evidence["source_tree_sha256"],
+        ]
+        expected.write_text('{"manifest":{"apps":[]}}', encoding="utf-8")
+        replay.BROWSER_PIN = None
+        with patch.object(sys, "argv", replay_argv), patch.object(replay, "execute") as execute:
+            replay.main()
+            execute.assert_called_once()
+        expected.write_text(json.dumps(surfaces), encoding="utf-8")
+        for tree, cause in (("9" * 64, "requested sealed source tree"), (evidence["source_tree_sha256"], "requested sealed checkout")):
+            (sealed / zip_codec).write_bytes(b"edited in captured checkout")
+            with patch.object(sys, "argv", [*check, tree]), redirect_stdout(StringIO()):
+                try:
+                    replay.main()
+                except SystemExit as error:
+                    assert cause in str(error), error
+                else:
+                    raise AssertionError("incorrect sealed checkout was accepted")
+        live_dependency.write_text(zip_codec, encoding="utf-8")
+        verify_sealed_wrapper(replay.ROOT, evidence)
         verify_batched_inputs(replay, replay.ROOT)
         verify_storage_link(replay, replay.ROOT)
         verify_signal_stops_process(replay, replay.ROOT)

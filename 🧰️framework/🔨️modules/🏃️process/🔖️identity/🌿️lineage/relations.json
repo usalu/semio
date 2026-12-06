@@ -1,0 +1,20 @@
+{
+  "processes": [
+    null,
+    {"parent": 0, "start": 10},
+    {"parent": 1, "start": 20},
+    {"parent": 2, "start": 40},
+    {"parent": 1, "start": 30},
+    {"parent": 4, "start": 50},
+    {"parent": 9, "start": 60},
+    {"parent": 4, "start": 30}
+  ],
+  "edges": [
+    [2, 2, "same"],
+    [2, 3, "contains"],
+    [3, 1, "inside"],
+    [3, 5, "disjoint"],
+    [4, 7, "contains"],
+    [2, 6, null]
+  ]
+}

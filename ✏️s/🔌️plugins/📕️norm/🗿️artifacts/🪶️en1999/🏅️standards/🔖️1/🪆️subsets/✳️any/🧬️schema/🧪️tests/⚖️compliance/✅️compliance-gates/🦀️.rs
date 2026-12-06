@@ -227,3 +227,27 @@ fn third_party_cross_check_agrees_with_rust() {
     assert_eq!(widths, 10, "A-02 b_haz rows");
     assert_eq!(documents, 11, "A-21 and A-22 utilisation rows");
 }
+
+/// 🔄️ EN 1999-1-3 7.1 S-N hand values of detail category 71 (`m1 = 4.3`, `m2 = 6.3`, `N = 6e6`) at the annex γ_Mf of the document: `Δσ_D = Δσ_C (2e6 / 5e6)^(1/m1)`, `Δσ_R(N > N_D) = Δσ_D (5e6 / N)^(1/m2)`, range check `Δσ_Ed / (Δσ_R / γ_Mf)`, damage `N / N_allow` with `N_allow` at `γ_Mf Δσ_Ed` (zero below the cut-off `Δσ_L`), and the fire ceiling of a vanished resistance (k_θ = 0) as one finite utilisation of 1e6 for the sum of terms.
+#[test]
+fn fatigue_and_fire_rows_follow_the_hand_s_n_curve_and_the_fire_ceiling() {
+    use semio_s_artifact_norm_en1999_io::text::snapshot::decode_en1999_snapshot_json;
+    let gamma_mf = na_de::AnnexParams::de().gamma_mf;
+    let (dc, m1, m2, n) = (71.0e6_f64, 4.3_f64, 6.3_f64, 6.0e6_f64);
+    let delta_d = dc * (2.0e6_f64 / 5.0e6).powf(1.0 / m1);
+    let delta_l = delta_d * (5.0e6_f64 / 1.0e8).powf(1.0 / m2);
+    let resistance = delta_d * (5.0e6_f64 / n).powf(1.0 / m2) / gamma_mf;
+    let damage = |ds: f64| {
+        let d = ds * gamma_mf;
+        if d < delta_l { 0.0 } else { n / if d >= delta_d { 2.0e6 * (dc / d).powf(m1) } else { 5.0e6 * (delta_d / d).powf(m2) } }
+    };
+    let row = |text: &str, id: &str| evaluate_structure(&decode_en1999_snapshot_json(text).expect("fixture")).checks.into_iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}")).utilization;
+    let spread = include_str!("../../../../🧪️tests/🧫️fixtures/🚦️check-outcome/bolts-spread-fail/🔣️.json");
+    let overload = include_str!("../../../../🧪️tests/🧫️fixtures/🚦️check-outcome/overload-fail/🔣️.json");
+    let close = |a: f64, b: f64| assert!((a - b).abs() <= 1e-9 * b.abs().max(1.0), "{a} !≈ {b}");
+    close(row(spread, "en1999.1-3.fat.range.fat-1"), 35.0e6 / resistance);
+    close(row(spread, "en1999.1-3.fat.fat-1"), damage(35.0e6));
+    close(row(overload, "en1999.1-3.fat.fat-1"), damage(90.0e6));
+    close(row(overload, "en1999.1-3.fat.range.fat-1"), 90.0e6 / resistance);
+    close(row(include_str!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json"), "en1999.1-2.fire.fire-1"), 1.0e6);
+}

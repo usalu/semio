@@ -42,3 +42,11 @@ The 20:03 UTC combined run completed 9 of 10 command tests, 71 of 115 editor tes
 The Raster envelope fixture now drives the reactor worker explicitly, alongside checked maintenance and the envelope handoff. Each call receives a separate renewed original turn, as required by operations that can allocate or spend the rest of the preceding turn. The fixture cooperatively yields between turns and includes its final poll in a bounded-loop failure. This follows the framework envelope reactor law. The edit passed Rust parsing and awaits the native suite.
 
 The 20:45 UTC rerun of 25 Raster neutral/schema test files plus the decoded-image composition file passed 160 tests and 931 assertions. It exercises independent schema checks and both the exact image and changed-pixel composition cases.
+
+## Serial Backend Test Results
+
+The 22:03 UTC combined run linked the editor test harness with `-Z no-parallel-backend` on that package. Command tests passed 10 of 10, editor tests 108 of 115, and owned-host tests 26 of 27. Startup accepted the same mask work contract in the factory and registration proof. The mask publication test, both live-envelope tests, labels, and the host-fact stroke case passed.
+
+The seven editor failures separate into three history-wire extent refusals (bucket, quick history, and quick conflict history), two previous-event stock refusals during undo after successful bake, one streamed edit stalled in store publication, and one reserved media import stalled inside PNG ingress before a decoded candidate. Captured producer-owner history markers were absent, so the shared append refusal now logs its caller location and exact extent. Additional bounded diagnostics cover the other three failure paths without changing their grants. The next combined run started at 22:46 UTC.
+
+The last owned-host failure expected a fault from a stale generation but gave the initializer no replacement slot identity. Its fixture now binds the old replacement, supplies the actual newer generation on the same slot and operation, and asserts cancellation, no candidate, and terminal-empty cleanup. This matches the initializer's existing staleness and retirement path.

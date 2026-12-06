@@ -1,4 +1,5 @@
-import {spawn} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
+import {readFileSync} from "node:fs";
 import {cpus,loadavg} from "node:os";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 
@@ -104,11 +105,24 @@ export function stallLimitsV1(environment:Readonly<Record<string,string|undefine
  return idle===0?undefined:Object.freeze({idleMilliseconds:idle,pollMilliseconds:Math.max(10,Math.min(policy.pollMilliseconds,Math.floor(idle/5))),progressMilliseconds:policy.progressMilliseconds,starvedFactor:policy.starvedFactor});
 }
 
-/** 📈️ Reads the host: the live warden state (level, swap-out rate) and the load per core; `undefined` when nothing can be read (the host is then taken as not overloaded). */
+/** 🧠️ The warden level the operating system itself reports when no warden state is live: macOS `kern.memorystatus_vm_pressure_level` (`1` normal, `2` warn, `4` critical) and Linux `/proc/pressure/memory` (`some avg10` from 10 % is `guard`, from 40 % `danger`); `undefined` where the platform tells nothing. A compiler paged out under memory pressure uses no CPU for minutes and must not be taken for a hung one. */
+export function osMemoryLevelV1(platform:NodeJS.Platform=process.platform,read:(platform:NodeJS.Platform)=>string|undefined=readOsMemoryPressureV1):"calm"|"guard"|"danger"|undefined{
+ const text=read(platform)?.trim();
+ if(text===undefined||text==="")return undefined;
+ if(platform==="darwin"){const level=Number(text);return!Number.isFinite(level)?undefined:level>=4?"danger":level>=2?"guard":"calm";}
+ const avg=/some avg10=(\d+(?:\.\d+)?)/u.exec(text);
+ return avg===null?undefined:Number(avg[1])>=40?"danger":Number(avg[1])>=10?"guard":"calm";
+}
+
+const readOsMemoryPressureV1=(platform:NodeJS.Platform):string|undefined=>{
+ try{return platform==="darwin"?spawnSync("sysctl",["-n","kern.memorystatus_vm_pressure_level"],{encoding:"utf8"}).stdout:platform==="linux"?readFileSync("/proc/pressure/memory","utf8"):undefined;}catch{return undefined;}
+};
+
+/** 📈️ Reads the host: the live warden state (level, swap-out rate), else the level the operating system reports, and the load per core; `undefined` when nothing can be read (the host is then taken as not overloaded). */
 export async function readHostSampleV1():Promise<HostSampleV1|undefined>{
  try{
   const state=(await import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")).readHostWardenStateV1();
-  return{level:state?.level,swapOutMegabytesPerSecond:state?.host.swapOutMegabytesPerSecond??0,loadPerCoreBasisPoints:Math.round(loadavg()[0]!/Math.max(1,cpus().length)*10000)};
+  return{level:state?.level??osMemoryLevelV1(),swapOutMegabytesPerSecond:state?.host.swapOutMegabytesPerSecond??0,loadPerCoreBasisPoints:Math.round(loadavg()[0]!/Math.max(1,cpus().length)*10000)};
  }catch{return undefined;}
 }
 

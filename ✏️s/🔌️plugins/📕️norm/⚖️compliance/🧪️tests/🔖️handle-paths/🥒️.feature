@@ -1,8 +1,14 @@
 @capability-norm-handle-paths
+@no-oracle-norm-repository-source-laws
+@comparison-ordered-json-v1
 Feature: Every handle writes a path that has an edit rule
-  Each artifact's scene handles write fields by path. The path literal, normalised to `[]` indices, must be a `SetFieldRule` path of the artifact's edit rules, a member-relative suffix of one, or the entity container of one. The Python check `🐍️.py` reads the Rust sources as text and is independent of the Rust kernel.
+  Every handle write path literal in a scene resolves to an edit rule of its artifact, directly, member-relative or as the entity container of one. The Python adapter `🐍️.py` reads the Rust sources as text.
 
-  Scenario: Handle write paths resolve to edit rules
+  @id-handle-paths-have-edit-rules
+  @level-quick
+  @mode-conformance
+  @seed-1
+  Scenario: Every handle write path of every scene is covered by an edit rule of the same artifact
     Given the committed norm artifacts
     When every handle write path literal of a scene is normalised
     Then each path is covered by an edit rule of the same artifact

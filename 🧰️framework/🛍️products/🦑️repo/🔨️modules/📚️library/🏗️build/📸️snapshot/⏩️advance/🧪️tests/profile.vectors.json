@@ -1,0 +1,20 @@
+{
+  "cold": {
+    "snapshot.base.advance": 1,
+    "snapshot.lane.refresh": 1,
+    "snapshot.lane.clone": 1,
+    "snapshot.lane.materialization": 1,
+    "snapshot.capture.copy": 1,
+    "snapshot.capture.hash-fill": 1,
+    "snapshot.capture.backoff": 1
+  },
+  "warm": {
+    "snapshot.base.advance": 1,
+    "snapshot.lane.refresh": 1,
+    "snapshot.lane.clone": 0,
+    "snapshot.lane.materialization": 1,
+    "snapshot.capture.copy": 0,
+    "snapshot.capture.hash-fill": 0,
+    "snapshot.capture.backoff": 0
+  }
+}

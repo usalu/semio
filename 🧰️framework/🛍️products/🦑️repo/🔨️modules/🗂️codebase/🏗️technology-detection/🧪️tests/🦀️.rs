@@ -21,6 +21,9 @@ fn nested_technology_markers_own_module_bundles() {
     assert_eq!(json!(codebase.technologies().iter().map(|technology| &technology.name).collect::<Vec<_>>()), data["technologies"]);
     assert_eq!(json!(codebase.bundles().iter().map(|bundle| json!({"name":bundle.name,"root":bundle.root,"kind":bundle.kind,"sourceRoot":bundle.source_root,"tags":bundle.tags})).collect::<Vec<_>>()), data["bundles"]);
     for row in data["lookup"].as_array().unwrap() {
+        let path = row["path"].as_str().unwrap();
+        let expected = codebase.bundles().into_iter().find(|bundle| Some(bundle.name.as_str()) == row["name"].as_str()).map(|bundle| codebase.bundle_id(&bundle));
+        assert_eq!(codebase.bundle_id_by_path(path), expected, "{path}");
         assert_eq!(json!(codebase.bundle_by_path(row["path"].as_str().unwrap()).map(|bundle| bundle.name)), row["name"]);
     }
     for case in data["selection"].as_array().unwrap() {

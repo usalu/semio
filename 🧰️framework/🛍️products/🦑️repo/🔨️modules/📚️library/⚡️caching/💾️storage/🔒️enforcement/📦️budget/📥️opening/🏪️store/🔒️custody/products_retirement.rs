@@ -64,7 +64,10 @@ pub fn retire_products_files(source: &str, unavailable: i32, stopped: &dyn Fn()-
         || backing.parent() != Some(image)
         || !matches!(backing.file_name().and_then(|name|name.to_str()),Some("fixed.dir" | "fixed.dmg"))
     { return Err(unavailable); }
-    if std::env::current_dir().ok().as_deref() != Some(workspace) { return Err(unavailable); }
+    let named = |path:&Path| std::fs::canonicalize(path).ok().as_deref()==Some(path);
+    if std::env::current_dir().ok().as_deref()!=Some(workspace) || !named(workspace) || !named(image) || !named(namespace) {
+        return Err(unavailable);
+    }
 
     let root = image.join("m");
     let keys=GraphStoreLeaseKeys::for_image(image).map_err(|_| unavailable)?;
@@ -75,6 +78,7 @@ pub fn retire_products_files(source: &str, unavailable: i32, stopped: &dyn Fn()-
     let backing_bytes=field("backingBytes")?.parse::<u64>().map_err(|_|2)?;
     let anchored=Workspace::new(&root).map_err(|_|failed())?;
     let image_directory=Workspace::new(image).map_err(|_|failed())?;
+    let image_id=image_directory.root_identity().map_err(|_|failed())?;
     let receipt_name="image.json";
     let receipt=image_directory.entry_facts(receipt_name,&cancelled).map_err(|_|failed())?.ok_or(1)?;
     if receipt.directory||receipt.link_count()!=1||receipt.byte_length()==0||receipt.byte_length()>4096{return Err(1);}
@@ -86,6 +90,9 @@ pub fn retire_products_files(source: &str, unavailable: i32, stopped: &dyn Fn()-
     require_receipt()?;
     let custody = || {
         check()?;
+        if !named(image)||!named(namespace)||named_entry(image,&cancelled).map_err(|_|failed())?.physical_identity()!=image_id {
+            return Err(1);
+        }
         writer.check().map_err(|_|failed())?;
         let root_facts=named_entry(&root,&cancelled).map_err(|_|failed())?;
         let backing_facts=named_entry(backing,&cancelled).map_err(|_|failed())?;

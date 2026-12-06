@@ -1,0 +1,188 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/selection/v1",
+  "title": "Native retained grant selection before physical allocation",
+  "definitions": {
+    "Version": {
+      "const": 1
+    },
+    "WardenCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "need",
+        "operation",
+        "now",
+        "warden",
+        "hold"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "need": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "operation": {
+          "type": "string"
+        },
+        "now": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warden": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "hold": {
+          "type": "boolean"
+        }
+      }
+    },
+    "DecisionCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "priority",
+        "operation",
+        "heldOperation",
+        "now",
+        "total",
+        "available",
+        "held",
+        "heldAge",
+        "wanted",
+        "result",
+        "adjustReserve"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "heldOperation": {
+          "type": "string"
+        },
+        "now": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "available": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "held": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "heldAge": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wanted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "result": {
+          "enum": [
+            "admit",
+            "lane",
+            "loan",
+            "memory"
+          ]
+        },
+        "adjustReserve": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PolicyCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wantedJobs",
+        "total",
+        "available",
+        "cores",
+        "jobs",
+        "cpu",
+        "booked",
+        "fixed",
+        "variable",
+        "minimum",
+        "name",
+        "operation",
+        "reason"
+      ],
+      "properties": {
+        "wantedJobs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "available": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cores": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "jobs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpu": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "booked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "variable": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimum": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "fits",
+            "reduced",
+            "shrunk"
+          ]
+        }
+      }
+    }
+  }
+}

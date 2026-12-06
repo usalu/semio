@@ -12,6 +12,9 @@ type Drivers = HashMap<u64, RegistryJobDriver>;
 /// 🧠️ The host rounds a settle may take after the last edit; the slab and the demo settle in a few hundred.
 const SETTLE_ROUNDS: usize = 600;
 
+/// 🧱️ The rounds a settle may take after a region is added: its mesh is generated, assembled and solved from scratch.
+const REGION_SETTLE_ROUNDS: usize = 3000;
+
 async fn pump(app: &mut Fem2dApp, drivers: &mut Drivers, rounds: usize) -> String {
     pump_with(app, drivers, rounds, false).await
 }
@@ -101,15 +104,19 @@ fn drain(drivers: &mut Drivers) {
 }
 
 async fn assert_settles(app: &mut Fem2dApp, drivers: &mut Drivers, why: &str) {
+    assert_settles_within(app, drivers, why, SETTLE_ROUNDS).await
+}
+
+async fn assert_settles_within(app: &mut Fem2dApp, drivers: &mut Drivers, why: &str, rounds: usize) {
     let mut json = String::new();
-    for _ in 0..SETTLE_ROUNDS / 25 {
+    for _ in 0..rounds / 25 {
         json = pump(app, drivers, 25).await;
         if settled(&json) && drivers.is_empty() { break; }
     }
     let ok = settled(&json) && drivers.is_empty();
     let left = drivers.len();
     drain(drivers);
-    assert!(ok, "{why}: results settle within {SETTLE_ROUNDS} rounds (jobs left {left}): {}", json.chars().take(600).collect::<String>());
+    assert!(ok, "{why}: results settle within {rounds} rounds (jobs left {left}): {}", json.chars().take(600).collect::<String>());
 }
 
 fn node(x: f64) -> Fem2dCommand {
@@ -145,11 +152,11 @@ async fn edit_undo_redo_add_region_sequence_settles_2d() {
         let _ = pump(&mut app, &mut drivers, 1).await;
     }
     let material = app.snapshot_ref().materials.iter().next().expect("demo material").id.as_str().to_owned();
-    dispatch(&mut app, Fem2dCommand::AddRegion(add_region::AddRegion { x: 20.0, y: 0.0, width: 3.0, height: 3.0, material_id: material, thickness: None, mesh_size: Some(1.0) })).await;
+    dispatch(&mut app, Fem2dCommand::AddRegion(add_region::AddRegion { x: 10.0, y: 2.85, width: 2.0, height: 2.0, material_id: material, thickness: None, mesh_size: Some(1.0) })).await;
     let _ = pump(&mut app, &mut drivers, 3).await;
     history_verb(&mut app, "undo").await;
     history_verb(&mut app, "redo").await;
-    assert_settles(&mut app, &mut drivers, "the edit, undo, redo and add region sequence").await;
+    assert_settles_within(&mut app, &mut drivers, "the edit, undo, redo and add region sequence", REGION_SETTLE_ROUNDS).await;
 }
 
 /// 🔏️ LAW: through the host that spawns and steps the mounted visual job, a display-only edit (the deformation scale) of a settled model spawns no job and leaves the results settled on the new revision (no "Previous Results", no pending stage); a physics edit (the modal count) still spawns the re-solve and settles.

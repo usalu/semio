@@ -91,6 +91,9 @@ export function readLaneBuildsV1(root:string,id:string):readonly number[]{
 /** 🧾️ Records that a build entered the lane at `startedMs`; only the last `laneUnits.recordedBuilds` starts are kept. Never throws. */
 export function recordLaneBuildV1(root:string,id:string,startedMs:number):void{try{writeAtomicV1(lanePathsV1(root,id).builds,JSON.stringify({version:1,startedMs:[startedMs,...readLaneBuildsV1(root,id)].slice(0,policy.laneUnits.recordedBuilds)}));}catch{}}
 
+/** 🛡️ Names the external claim that keeps a quiescing lane visible to collectors. */
+export const laneRecoveryClaimNameV1=(id:string):string=>"lane-recovery-"+id;
+
 /** 🚪️ Registers one running command in its lane and records who uses it for which crate set. The marker is kept fresh by a heartbeat and removed on release (a lane image that failed under the command keeps its marker: the release never turns the command's own result into an internal error, a dead holder frees the lane anyway); garbage collection never touches a lane with a fresh marker. */
 export function enterLaneV1(root:string,id:string,owner?:LaneOwnerV1,crates?:readonly string[],flavour?:string,workspace?:string):Readonly<{paths:ReturnType<typeof lanePathsV1>;release():void}>{
  const paths=lanePathsV1(root,id);

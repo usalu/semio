@@ -72,7 +72,7 @@ macro_rules! component_persistent_local {
 #[doc(hidden)]
 pub mod owned_abi {
     /// 📋️ Fixed stack authority preserves all original scalar fields and refuses malformed extents.
-    pub fn original_job_budget(arguments:[u64;19])->Result<semio_framework::kernel::OriginalJobBudget,semio_framework_value::ValueRefusalKind>{semio_framework::kernel::OriginalJobBudget::from_scalar_arguments(arguments).map_err(|error|error.kind)}
+    pub fn original_job_budget(arguments:[u64;19])->Result<semio_framework_actor::OriginalJobBudget,semio_framework_value::ValueRefusalKind>{semio_framework_actor::OriginalJobBudget::from_scalar_arguments(arguments).map_err(|error|error.kind)}
 
     use semio_framework_value_derive::{FromValue, ToValue};
     use serde::{Deserialize, Serialize};
@@ -81,18 +81,18 @@ pub mod owned_abi {
     #[serde(deny_unknown_fields)]
     #[value(deny_unknown_fields)]
     pub struct PollInput {
-        pub events: Vec<semio_framework::kernel::Event>,
-        pub command_page: Option<(semio_framework::kernel::CommandPageCursor, semio_framework::kernel::FixedCommandPage)>,
-        pub cold_pair_page: Option<semio_framework::kernel::ColdDocumentPairPage>,
+        pub events: Vec<semio_framework_kernel::Event>,
+        pub command_page: Option<(semio_framework_kernel::CommandPageCursor, semio_framework_kernel::FixedCommandPage)>,
+        pub cold_pair_page: Option<semio_framework_kernel::ColdDocumentPairPage>,
         pub limits: OwnedCorePollLimits,
     }
 
     pub use semio_framework_kernel_identity::{OwnedCorePollLimits, PollRequestLimits};
 
     /// 🌉️ Hand-written, not derived — `events`/`command_page`/`budget` are foreign kernel types
-    /// (`semio_framework::kernel::*`, owned by the `semio-framework`/`semio-os-kernel`
+    /// (`semio_framework_kernel::*`, owned by the `semio-framework`/`semio-os-kernel`
     /// crates), so neither `#[derive(ToValue, FromValue)]` nor a direct `impl … for
-    /// semio_framework::kernel::Event` is legal here (orphan rule: neither the trait nor the type
+    /// semio_framework_kernel::Event` is legal here (orphan rule: neither the trait nor the type
     /// is local to this crate). Bridges through the already-derived `Serialize`/`Deserialize` via
     /// `serde_json` instead, reusing the existing `DslValue <-> serde_json::Value` conversion.
     impl semio_framework_value::ToValue for PollInput {
@@ -133,7 +133,7 @@ pub mod owned_abi {
     #[derive(Deserialize, Serialize, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned)]
     pub enum ActorInput {
         #[serde(skip_deserializing)]
-        Job(semio_framework::kernel::OriginalJobSource),
+        Job(semio_framework_actor::OriginalJobSource),
         Poll(PollInput),
         Codec(CodecInput),
         Restore(RestoreInput),

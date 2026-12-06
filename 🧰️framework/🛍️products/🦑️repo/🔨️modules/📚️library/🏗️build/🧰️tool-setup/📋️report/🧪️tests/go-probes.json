@@ -1,0 +1,65 @@
+[
+  {
+    "name": "same pin",
+    "pin": "1.26.2",
+    "output": "go version go1.26.2 darwin/arm64",
+    "found": "1.26.2",
+    "status": "ok"
+  },
+  {
+    "name": "family pin",
+    "pin": "1.26",
+    "output": "émoji 🧰\r\ngo version go1.26.2 windows/amd64\r\n",
+    "found": "1.26.2",
+    "status": "ok"
+  },
+  {
+    "name": "reject a numeric prefix",
+    "pin": "1.2",
+    "output": "go version go1.26.2 linux/arm64",
+    "found": "1.26.2",
+    "status": "differs"
+  },
+  {
+    "name": "recognize only ASCII digits",
+    "pin": "1.2",
+    "output": "go version go１.２.３",
+    "found": null,
+    "status": "failed"
+  },
+  {
+    "name": "try later intact version",
+    "pin": "1.2.3",
+    "output": "go version go2.5\ngo version go1.2.3beta",
+    "found": "1.2.3",
+    "status": "ok"
+  },
+  {
+    "name": "first version matched",
+    "pin": "2.2.2",
+    "output": "go version go1.2.300.7\ngo version go2.2.2",
+    "found": "1.2.300",
+    "status": "differs"
+  },
+  {
+    "name": "string length is not numeric overflow",
+    "pin": "123456789012345678901234567890.02.03",
+    "output": "go version go123456789012345678901234567890.02.03",
+    "found": "123456789012345678901234567890.02.03",
+    "status": "ok"
+  },
+  {
+    "name": "malformed capture",
+    "pin": "1.2.3",
+    "output": "go version \\0go1.2.3",
+    "found": null,
+    "status": "failed"
+  },
+  {
+    "name": "retry overlapping prefix",
+    "pin": "1.2.3",
+    "output": "go version go version go1.2.3",
+    "found": "1.2.3",
+    "status": "ok"
+  }
+]

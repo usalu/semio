@@ -115,7 +115,7 @@ pub(crate) mod context {
     /// committed through its reserved job, then published — all three steps or the projection never moves.
     pub async fn history_verb(app: &mut WriterApp, action: &str) -> InvocationResult {
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|fault| panic!("history verb {action} admission: {fault:?}"));
-        let settled = semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap_or_else(|fault| panic!("history verb {action} reserved-job commit: {fault:?}"));
+        let settled = semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap_or_else(|fault| panic!("history verb {action} reserved-job commit: {fault:?}"));
         drain_typed_operations(app).await;
         settled
     }

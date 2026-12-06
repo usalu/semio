@@ -7,7 +7,7 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_value_derive as value_derive;
 
-pub use crate::mutations::change_selected_check_index::ChangeSelectedCheckIndex;
+pub use crate::mutations::change_selected_check_id::ChangeSelectedCheckId;
 pub use crate::mutations::NormResultsWindowConfigMutation;
 pub use crate::diff::NormResultsWindowConfigDiff;
 pub use crate::schema::NormResultsWindowConfig;

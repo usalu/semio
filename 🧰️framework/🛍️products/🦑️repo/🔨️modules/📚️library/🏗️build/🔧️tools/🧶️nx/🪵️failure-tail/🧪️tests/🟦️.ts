@@ -55,7 +55,7 @@ test("the evidence is bounded and ordered: the tail forgets the early line, the 
  const by=(id:string)=>(fixture.transcripts as Transcript[]).find(row=>row.id===id)!,policyOf=NX_FAILURE_TAIL_POLICY_V1;
  const early=by("early-refusal-survives-megabytes-of-progress"),text=replay(early);
  expect(text.length).toBeGreaterThan(early.maximum);expect(text.slice(text.length-early.maximum).includes("Another process kept editing")).toBe(false);expect(text.startsWith("@semio-tech/print:build-report: Another process kept editing /w/a.tex")).toBe(true);
- expect(replay(by("the-same-line-is-kept-once")).split("then starting the command again").length).toBe(2);
+ expect(replay(by("the-same-line-is-kept-once")).split("Another process kept editing").length).toBe(2);
  const newest=replay(by("only-the-newest-lines-are-kept")),kept=newest.split("\n").filter(line=>line.startsWith("Another process kept editing"));
  expect(kept.length).toBe(policyOf.maximumEvidenceLines);expect(kept[0]).toContain("/w/f6.tex");expect(kept.at(-1)).toContain("/w/f69.tex");
  const started=performance.now();replay(by("one-endless-line-costs-nothing"));expect(performance.now()-started).toBeLessThan(2000);
@@ -81,7 +81,7 @@ test("a task that yielded for an outdated implementation ends the invocation wit
 });
 
 test("a task whose inputs were edited while it ran makes the whole invocation run again, announced in English and German, until it passes",async()=>{
- for(const [language,fragment] of [["en_US.UTF-8","Taking a new snapshot, attempt 2 of 4"],["de_DE.UTF-8","Neuer Schnappschuss, Versuch 2 von 4"]] as const){
+ for(const [language,fragment] of [["en_US.UTF-8","Retrying the snapshot, attempt 2 of 4"],["de_DE.UTF-8","Neuer Schnappschuss, Versuch 2 von 4"]] as const){
   const announced:string[]=[],again=rerunOf([{code:0,tail:"done"}]);
   expect(await settleNxRunV1({code:1,tail:text("nx-generation-moved")},fixture.label,again.rerun,options({environment:{LANG:language},onRetry:(event:{text:string})=>announced.push(event.text)}))).toBe(0);
   expect(again.calls()).toBe(1);expect(announced.join("\n")).toContain(fragment);
@@ -93,7 +93,7 @@ test("a task whose inputs were edited while it ran makes the whole invocation ru
 test("edits that never stop end the retries at the bound of the build layer with the exhausted error, and cancellation ends the pause at once",async()=>{
  const maximum=churnProtocolV1().profiles.build.maximumAttempts,same=()=>({code:1,tail:text("nx-topology")}),again=rerunOf(Array.from({length:maximum},same));
  const failure=await settleNxRunV1(same(),fixture.label,again.rerun,options()).catch(error=>error);
- expect(failure.message).toContain("kept changing in all "+maximum+" attempts");expect(again.calls()).toBe(maximum-1);
+ expect(failure.message).toContain("reported a change in "+maximum+" attempts");expect(again.calls()).toBe(maximum-1);
  const controller=new AbortController(),waiting=rerunOf([same()]);
  const cancelled=settleNxRunV1(same(),fixture.label,waiting.rerun,options({signal:controller.signal,sleep:(_:number,signal?:AbortSignal)=>new Promise<void>((_accept,reject)=>signal?.addEventListener("abort",()=>reject(signal.reason),{once:true}))})).catch(error=>error);
  await Promise.resolve();controller.abort(Error("stop"));expect((await cancelled).message).toBe("stop");expect(waiting.calls()).toBe(0);

@@ -1,0 +1,12 @@
+import {mkdirSync,mkdtempSync,readFileSync,writeFileSync} from "node:fs";
+import {dirname,join} from "node:path";
+import {runLimitsCliV1} from "/Users/ueli/semio-wave-sp/1205/TU2/ov/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/⌨️command/🟦️.ts";
+import auth from "/Users/ueli/semio-wave-sp/1205/TU2/ov/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/🔣️.json" with {type:"json"};
+const [fixturePath,root,scopeIndex]=process.argv.slice(2) as [string,string,string];
+const fx=JSON.parse(readFileSync(fixturePath,"utf8"));
+const write=(file:string,text:string)=>{mkdirSync(dirname(join(root,file)),{recursive:true});writeFileSync(join(root,file),text);};
+for(const [path,value] of Object.entries(fx.files))write(path,value as string);
+write(auth.authored.file,JSON.stringify({storage:{sourceBoundary:fx.boundary}}));
+const out:string[]=[];
+const code=await runLimitsCliV1(root,[...fx.scopes[Number(scopeIndex)],"--json"],{SEMIO_LANGUAGE:"en"},line=>out.push(line),{directory:root,notice:()=>undefined,check:{nowMs:1795827800000,peaks:new Map(),telemetry:join(root,"none")}});
+console.log(JSON.stringify({code,report:JSON.parse(out.join("\n"))}));

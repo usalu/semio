@@ -66,7 +66,22 @@ impl ShellDockState {
             })
             .collect();
         let active = windows.active_utility_by_window.get(window_id).map(String::as_str);
-        window_utility_bar_nodes(&semio_ui_declaration::utilities::derive_utility_nodes(&session.app.controller_id, &specs, active))
+        fn bind_window(nodes: &mut [UtilityNode], window_id: &str) {
+            for node in nodes {
+                match node {
+                    UtilityNode::Toggle { on_change, .. } => {
+                        if let Some(semio_framework::DslValue::Object(args)) = on_change.args.as_mut() {
+                            args.push(("windowId".into(), semio_framework::DslValue::String(window_id.into())));
+                        }
+                    }
+                    UtilityNode::Collection { children, .. } => bind_window(children, window_id),
+                    _ => {}
+                }
+            }
+        }
+        let mut nodes = semio_ui_declaration::utilities::derive_utility_nodes(&session.app.controller_id, &specs, active);
+        bind_window(&mut nodes, window_id);
+        window_utility_bar_nodes(&nodes)
     }
 }
 

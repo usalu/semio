@@ -1,0 +1,57 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "generation": {
+        "enum": [
+          "warm",
+          "fresh"
+        ]
+      },
+      "passes": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "packages": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "jobs": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "live": {
+        "type": "boolean"
+      },
+      "serial": {
+        "type": "boolean"
+      },
+      "first": {
+        "type": "boolean"
+      },
+      "effects": {
+        "type": "boolean"
+      },
+      "expected": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "name",
+      "generation",
+      "passes",
+      "packages",
+      "jobs",
+      "live",
+      "serial",
+      "first",
+      "effects",
+      "expected"
+    ],
+    "additionalProperties": false
+  }
+}

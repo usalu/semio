@@ -53,8 +53,8 @@ test("the funded planar output fixture agrees with independent convex hull geome
   for(let index=0;index<positions.count;index+=3) volume+=vertex(index).dot(vertex(index+1).cross(vertex(index+2)))/6;
   hull.computeBoundingBox();
   expect(positions.count/3).toBe(example.triangles);
-  expect(hull.boundingBox?.min.toArray()).toEqual(example.low);
-  expect(hull.boundingBox?.max.toArray()).toEqual(example.high);
+  expect(hull.boundingBox?.min.toArray()).toEqual(example.low as [number,number,number]);
+  expect(hull.boundingBox?.max.toArray()).toEqual(example.high as [number,number,number]);
   expect(Math.abs(volume)).toBe(example.volume);
   hull.dispose();
 });

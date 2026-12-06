@@ -70,6 +70,30 @@
       "license": "AGPL-3.0-only",
       "testOnly": true,
       "rationale": "Independent evaluate oracle at compliance/python recomputes Part 2 volume and Part 5 part-number script within 0.5 percent and validates snapshot JSON Schema via third-party jsonschema."
+    },
+    {
+      "id": "iso16757-1-cross-check",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "shapely",
+      "version": "2.1.2",
+      "capabilities": [
+        "iso16757-1-cross-check"
+      ],
+      "comparisonProfiles": [
+        "numerical-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "homepage": "https://shapely.readthedocs.io",
+      "rationale": "🧮️ shapely polygon booleans on z-sections integrated with scipy quad, scipy ConvexHull and closed forms compute the vectors of `../🧪️tests/🧫️fixtures/🔮️cross-checks/🔣️.json` in `🌐️cross-checks/🐍️.py`; the vectors are blessed from that script, never from the Rust. National Annex and kernel parameters are inputs of the vectors.",
+      "engine": {
+        "family": "shapely",
+        "implementation": "Shapely polygon booleans on z-sections integrated with SciPy quadrature, SciPy ConvexHull and closed forms",
+        "version": "2.1.2"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
     }
   ],
   "noOracleDecisions": [],
@@ -1054,6 +1078,14 @@
           "subset": "part-1"
         }
       ]
+    }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-iso16757-model",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+      "rationale": "🧊️ The solid volume of the geometry model is the kernel the cross-check vectors judge."
     }
   ]
 }

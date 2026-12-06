@@ -1,0 +1,36 @@
+{
+  "base": {
+    "revision": 1,
+    "id": "scope-1234",
+    "operation": "command",
+    "priority": "interactive",
+    "jobs": 1,
+    "cpu": 1,
+    "reservedMegabytes": 768,
+    "retainReservation": true,
+    "observedMegabytes": null,
+    "pid": 1223,
+    "startMs": 140000,
+    "bootAtMs": 90000,
+    "admittedAtMs": 150000,
+    "plan": {"version":1,"id":"scope-1234","jobs":1,"cpu":1,"memoryMegabytes":768,"fixedMegabytes":0,"floorMegabytes":256},
+    "rebuildScope": "scope-1234",
+    "rebuildScopeMode": "fixed-retained"
+  },
+  "cases": [
+    {"name":"full fixed native command","patch":{},"recognized":true},
+    {"name":"retained scope without the native witness","patch":{"rebuildScopeMode":null},"recognized":false},
+    {"name":"native wire without an issuer scope","patch":{"rebuildScope":null},"recognized":false},
+    {"name":"another scope","patch":{"rebuildScope":"scope-1235"},"recognized":false},
+    {"name":"different operation","patch":{"operation":"graph-plan"},"recognized":false},
+    {"name":"loan-eligible priority","patch":{"priority":"batch"},"recognized":false},
+    {"name":"unavailable booking","patch":{"lentSinceMs":150010},"recognized":false},
+    {"name":"phase rebooking owner","patch":{"rebuildBookedAtMs":150010},"recognized":false},
+    {"name":"changeable reservation","patch":{"retainReservation":false},"recognized":false},
+    {"name":"quiet","patch":{"quiet":true},"recognized":false},
+    {"name":"partial booking","patch":{"reservedMegabytes":767},"recognized":false},
+    {"name":"unissued plan","patch":{"plan":null},"recognized":false},
+    {"name":"handover","patch":{"handover":{"token":"handover-1234","expiresMs":151000}},"recognized":false},
+    {"name":"external holder","patch":{"holder":"held-5678"},"recognized":false}
+  ]
+}

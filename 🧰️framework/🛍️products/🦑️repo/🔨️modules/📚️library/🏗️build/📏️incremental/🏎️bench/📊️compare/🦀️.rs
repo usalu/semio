@@ -1,4 +1,7 @@
-//! 📊️ Compares stored performance reports under the authored benchmark policy.
+//! 📊️ Projects and compares performance reports under authored benchmark policies.
+
+#[path = "../⏲️latency/🦀️.rs"]
+pub mod latency;
 
 use semio_framework_schema_validator::{OwnedJsonSchemaValidator, ValidationControl};
 use serde::{de::IgnoredAny, ser::SerializeMap, Deserialize, Serialize, Serializer};

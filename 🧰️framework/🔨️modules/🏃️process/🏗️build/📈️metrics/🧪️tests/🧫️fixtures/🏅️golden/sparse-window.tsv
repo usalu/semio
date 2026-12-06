@@ -1,0 +1,2 @@
+buckets	widthMs	firstMs	lastMs	maximumReadBuffer
+131072	1000	1000	131071000	1048576

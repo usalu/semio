@@ -34,9 +34,9 @@ const connect=(endpoint:string,request:AdmitRequestV1)=>{
 const eventually=async(check:()=>boolean)=>{const started=Date.now();while(!check()&&Date.now()-started<2000)await new Promise(done=>setTimeout(done,10));return check();};
 
 type Ask=Parameters<GrantGrowthPortV1["acquire"]>[0];
-const scenario=async(options:Readonly<{peakMiB:number;parentMiB:number;local:GrowthHostV1|undefined;fleet:readonly GrowthHostV1[]|undefined;growthPolicy?:Partial<typeof ADMISSION_POLICY_V1.growth>;acquire:(ask:Ask)=>ReturnType<GrantGrowthPortV1["acquire"]>}>,body:(context:Readonly<{broker:Awaited<ReturnType<typeof startAdmissionBrokerV1>>;client:ReturnType<typeof connect>;lines:string[];asks:Ask[]}>)=>Promise<void>)=>{
+const scenario=async(options:Readonly<{peakMiB:number;parentMiB:number;local:GrowthHostV1|undefined;fleet:readonly GrowthHostV1[]|undefined;growthPolicy?:Partial<typeof ADMISSION_POLICY_V1.growth>;onGrowthRevoked?:(reason:unknown)=>Promise<void>;acquire:(ask:Ask)=>ReturnType<GrantGrowthPortV1["acquire"]>}>,body:(context:Readonly<{broker:Awaited<ReturnType<typeof startAdmissionBrokerV1>>;client:ReturnType<typeof connect>;lines:string[];asks:Ask[]}>)=>Promise<void>)=>{
  const lines:string[]=[],asks:Ask[]=[],port:GrantGrowthPortV1={local:()=>options.local,fleet:()=>options.fleet,acquire:ask=>{asks.push(ask);return options.acquire(ask);}};
- const broker=await startAdmissionBrokerV1({physicalBytes:32*1024*MiB,history:history({big:options.peakMiB}),parentMemoryAllowanceBytes:options.parentMiB*MiB,growth:port,available:()=>undefined,warden:()=>"calm",cancels:()=>[],log:line=>lines.push(line),...options.growthPolicy?{growthPolicy:options.growthPolicy}:{}});
+ const broker=await startAdmissionBrokerV1({physicalBytes:32*1024*MiB,history:history({big:options.peakMiB}),parentMemoryAllowanceBytes:options.parentMiB*MiB,growth:port,onGrowthRevoked:options.onGrowthRevoked,available:()=>undefined,warden:()=>"calm",cancels:()=>[],log:line=>lines.push(line),...options.growthPolicy?{growthPolicy:options.growthPolicy}:{}});
  broker.registerPass(pass);
  const client=connect(broker.endpoint,unit("big"));
  try{await body({broker,client,lines,asks});}finally{client.socket.destroy();await broker.close();}
@@ -193,4 +193,34 @@ test("every growth text exists in English and German with the same placeholders"
  const en=schema.definitions.Messages.const.en.growth,de=schema.definitions.Messages.const.de.growth,holes=(text:string)=>[...text.matchAll(/\{([a-z]+)\}/gu)].map(row=>row[1]).sort();
  expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
  for(const name of Object.keys(en) as (keyof typeof en)[]){expect(holes(de[name]),name).toEqual(holes(en[name]));expect(formatGrowthV1("en",name,{}),name).not.toBe(formatGrowthV1("de",name,{}));}
+});
+
+test("a partly paid native growth is counted exactly and is not released before compiler settlement",async()=>{
+ const interrupted=new AbortController(), second=new AbortController();
+ const stops:unknown[]=[],released:number[]=[],requested:number[]=[];
+ let clientStop:()=>void=()=>undefined,settled!:()=>void;
+ const compiler=new Promise<void>(resolve=>{settled=resolve;});
+ const reason=Error("Native supplemental growth revoked");
+ await scenario({
+  peakMiB:4894,parentMiB:1536,local:host("local",32768,20000),fleet:[],
+  onGrowthRevoked:error=>{stops.push(error);clientStop();return compiler;},
+  acquire:async ask=>{
+   requested.push(ask.extraMegabytes);
+   const index=requested.length;
+   return {granted:true,megabytes:index===1?100:ask.extraMegabytes,revoked:(index===1?interrupted:second).signal,release:()=>{released.push(index);}};
+  },
+ },async({broker,client})=>{
+  try{
+   clientStop=()=>{client.socket.destroy();};
+   for(;;){const reply=await client.next();if(reply.admitted===true)break;expect(reply).toMatchObject({op:"verdict",admitted:false});}
+   expect(requested).toHaveLength(2);
+   expect(requested[1]).toBe(requested[0]!-100);
+   expect(broker.stats().running).toBe(1);
+   interrupted.abort(reason);
+   expect(stops[0]).toBe(reason);
+   expect(await eventually(()=>broker.stats().running===0)).toBe(true);
+   expect(released).toEqual([]);
+  }finally{settled();}
+  expect(await eventually(()=>released.length===2)).toBe(true);
+ });
 });

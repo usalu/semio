@@ -40,3 +40,7 @@ The catalogue lists conditional native entry points. Timings cover process launc
 | doctor | build_queries::show_fast_build_query |  | doctor --build-routes --json --lang=en | build_queries::show_fast_build_query | 7.65 |
 | session | session::try_run |  |  |  |  |
 | claim | claim::try_run |  |  |  |  |
+
+## Build prerequisites through the public gate
+
+The integrated macOS development binary 912366629feab4a4c534258d3437db6387f7f431c9f27ff1f28539dc81ae5df7 passed the CLI, English/German invocation, Ajv, and official MCP agreement checks for all 34 operations. Each operation reports its prerequisites. Semio inputs declares the backend-specific exception to whole-workspace dependency provisioning. The live locked Rust graph after the readiness crate split passed first-party source admission for all 378 units on macOS ARM64, Linux ARM64 musl and Windows x64 MSVC. These cross-target source gates are separate from binary execution on each operating system.

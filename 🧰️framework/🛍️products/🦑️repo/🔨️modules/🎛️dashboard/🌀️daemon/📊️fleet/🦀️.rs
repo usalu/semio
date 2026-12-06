@@ -216,7 +216,8 @@ impl Feed {
                 let origins = key.origins(&workspace);
                 let directory = key.state(&workspace).join("f/dashboard-observations");
                 let saved = origins.as_ref().and_then(|path| observation::load(&directory, path, &work, ipc::now_ms()));
-                if sender.send((key.clone(), Observation::Saved(saved.clone()))).is_err() { return; }
+                let saved_at = saved.as_ref().map(|snapshot| snapshot.at_ms);
+                if sender.send((key.clone(), Observation::Saved(saved))).is_err() { return; }
                 wake.wake();
                 let mut last = None::<Instant>;
                 let mut preview = |snapshot: &Snapshot| {
@@ -227,15 +228,15 @@ impl Feed {
                         wake.wake();
                     }
                 };
-                let publish = (early && saved.is_none()).then_some(&mut preview as &mut dyn FnMut(&Snapshot));
+                let publish = (early && saved_at.is_none()).then_some(&mut preview as &mut dyn FnMut(&Snapshot));
                 let mut snapshot = read_snapshot_with_control(&mut reader, origins.as_deref(), &work, ipc::now_ms(), &stop, publish);
                 let same_source = key.origins(&workspace) == origins;
                 if !same_source {
                     snapshot = read_snapshot(None, &work, ipc::now_ms());
                     let _ = sender.send((key.clone(), Observation::Saved(None)));
                 }
-                let save = same_source && snapshot.store == StoreState::Available && saved.as_ref().is_none_or(|last|
-                    snapshot.at_ms.saturating_sub(last.at_ms) >= Policy::get().heartbeat_ms);
+                let save = same_source && snapshot.store == StoreState::Available && saved_at.is_none_or(|at|
+                    snapshot.at_ms.saturating_sub(at) >= Policy::get().heartbeat_ms);
                 let persisted = save.then(|| snapshot.clone());
                 let _ = sender.send((key, Observation::Complete(reader, snapshot)));
                 wake.wake();

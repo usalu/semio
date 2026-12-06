@@ -1,0 +1,1 @@
+{"cases":[{"profile":"prototype","package":"semio-hub-flow-component","lto":"off"},{"profile":"prototype","package":"comp-a","lto":"thin"},{"profile":"release","package":"comp-a","lto":"off"}]}

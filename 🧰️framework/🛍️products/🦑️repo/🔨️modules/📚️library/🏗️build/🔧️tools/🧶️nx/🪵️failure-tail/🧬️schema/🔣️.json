@@ -4,13 +4,14 @@
   "description": "Schema-first contract of the output tail of one Nx invocation. Nx does not hand a failed task's output back to its caller, it streams it to the standard output and error of the `nx` process, so the repo adapter keeps the last `maximumTailCharacters` characters of everything that process printed (in arrival order, stdout and stderr together) plus every line that names a refusal class by its own words, kept when it arrives (a failed task may print its refusal long before the invocation ends, while its independent siblings keep printing progress for megabytes, so the tail alone forgets the evidence), and, when the invocation failed, classifies that tail like the Bazel lane classifies the tail of a failed action: a task that yielded because its implementation is outdated ends the invocation with the stale implementation error (the outermost command starts again), a nested command that announced its own restart (it exits 75, which Nx reports as an ordinary task failure) counts as such a task, a task whose inputs were edited while it ran makes the lane run the invocation again (the `build` layer of the churn policy; Nx's own cache makes the rerun execute only the tasks that did not finish).",
   "definitions": {
     "Policy": {
-      "description": "Authored numbers. `maximumTailCharacters`: the bounded tail kept per invocation. `maximumEvidenceLines` and `maximumEvidenceLineCharacters`: the bounded set of lines kept besides the tail, each decided when it arrives.",
+      "description": "Authored numbers. `maximumTailCharacters`: the bounded tail kept per invocation. `maximumEvidenceLines` and `maximumEvidenceLineCharacters`: the bounded set of lines kept besides the tail, each decided when it arrives. `maximumFooterLines`: the bounded footer of the run (the `Failed tasks`, `Tasks not run` and `Tasks stopped` lists, kept when they arrive, so the output a failed task prints after the footer cannot push the names of the failed tasks out of the tail).",
       "const": {
         "version": 1,
         "maximumTailCharacters": 262144,
         "maximumEvidenceLines": 64,
         "maximumEvidenceLineCharacters": 2048,
-        "maximumPendingLineCharacters": 16384
+        "maximumPendingLineCharacters": 16384,
+        "maximumFooterLines": 64
       }
     },
     "Summary": {
@@ -23,6 +24,9 @@
         "maximumTailLineCharacters": 400,
         "ansiPattern": "\\u001b\\[[0-9;]*[A-Za-z]",
         "tailNoisePattern": "^\\[(?:script|phase)\\] ",
+        "footerHeadingPattern": "^(?:Failed tasks|Tasks not run because their dependencies failed.*|Tasks stopped before they finished):\\s*$",
+        "maximumInterruptionReruns": 1,
+        "exitSignals": {"129": "SIGHUP", "130": "SIGINT", "143": "SIGTERM"},
         "reasonPattern": "(Error|error|failed|refused|stale|unserved|cannot|not found|differs)",
         "texts": {
           "en": {
@@ -36,7 +40,11 @@
             "unattributed": "no output carries this task's header; the output printed before the summary follows",
             "silent": "the task printed no output at all; its exit status and signal are in the stage log",
             "lateSignal": "[nx] {signal} reached this run after Nx had already ended with exit status {code} (failed: {tasks}); the failure is the cause and keeps its status, the signal is only reported and its sender is unknown (this run sends only SIGTERM and SIGKILL)",
-            "signal": "[nx] {signal} reached this run while Nx was still running; exit status {status}; the sender is unknown (this run sends only SIGTERM and SIGKILL)"
+            "signal": "[nx] {signal} reached this run while Nx was still running; exit status {status}; the sender is unknown (this run sends only SIGTERM and SIGKILL)",
+            "unsignalled": "[nx] Nx ended with exit status {code}, the status of {signal}, although no signal reached this run (failed: {tasks}); Nx reports it for a run it did not complete (it received a signal itself, a task was stopped or a task has no result); sender: {sender}",
+            "skippedDependents": "[nx] Nx ended with exit status {code}, the status of {signal}, only because dependents of the failed task(s) {tasks} were not run and Nx counts a task without result as an incomplete run; no signal and no stopped task is involved, the failure itself stands; sender: {sender}",
+            "senderUnknown": "unknown, no host warden cancel record names this run",
+            "interruptedRerun": "[nx] none of its failed tasks printed anything of its own, so the cause is not in this output: the run starts again once, the tasks that finished come from the Nx cache"
           },
           "de": {
             "header": "Nx-Lauf fehlgeschlagen: {failed} Aufgabe(n) gelang(en) nach {reruns} Wiederholung(en) des ganzen Laufs nicht.",
@@ -49,7 +57,11 @@
             "unattributed": "keine Ausgabe trägt die Kopfzeile dieser Aufgabe; es folgt die Ausgabe vor der Zusammenfassung",
             "silent": "die Aufgabe gab gar nichts aus; Exit-Status und Signal stehen im Stufenprotokoll",
             "lateSignal": "[nx] {signal} erreichte diesen Lauf, nachdem Nx schon mit Exit-Status {code} geendet hatte (fehlgeschlagen: {tasks}); der Fehlschlag ist die Ursache und behält seinen Status, das Signal wird nur gemeldet und sein Absender ist unbekannt (dieser Lauf sendet nur SIGTERM und SIGKILL)",
-            "signal": "[nx] {signal} erreichte diesen Lauf, während Nx noch lief; Exit-Status {status}; der Absender ist unbekannt (dieser Lauf sendet nur SIGTERM und SIGKILL)"
+            "signal": "[nx] {signal} erreichte diesen Lauf, während Nx noch lief; Exit-Status {status}; der Absender ist unbekannt (dieser Lauf sendet nur SIGTERM und SIGKILL)",
+            "unsignalled": "[nx] Nx endete mit Exit-Status {code}, dem Status von {signal}, obwohl kein Signal diesen Lauf erreichte (fehlgeschlagen: {tasks}); Nx meldet ihn für einen Lauf, den es nicht abschloss (es erhielt selbst ein Signal, eine Aufgabe wurde gestoppt oder eine Aufgabe hat kein Ergebnis); Absender: {sender}",
+            "skippedDependents": "[nx] Nx endete mit Exit-Status {code}, dem Status von {signal}, nur weil Abhängige der fehlgeschlagenen Aufgabe(n) {tasks} nicht liefen und Nx eine Aufgabe ohne Ergebnis als unvollständigen Lauf zählt; kein Signal und keine gestoppte Aufgabe sind beteiligt, der Fehlschlag selbst besteht; Absender: {sender}",
+            "senderUnknown": "unbekannt, kein Abbruchprotokoll des Wächters nennt diesen Lauf",
+            "interruptedRerun": "[nx] keine seiner fehlgeschlagenen Aufgaben gab etwas Eigenes aus, die Ursache steht nicht in dieser Ausgabe: der Lauf startet einmal neu, die fertigen Aufgaben kommen aus dem Nx-Cache"
           }
         }
       }

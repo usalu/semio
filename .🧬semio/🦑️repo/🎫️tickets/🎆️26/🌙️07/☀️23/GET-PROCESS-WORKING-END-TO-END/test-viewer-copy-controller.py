@@ -47,7 +47,7 @@ class ViewerControllerTest(unittest.TestCase):
             viewer.write_text(json.dumps({"exit": 0, "missing": [], "archivePreflightExit": 0}))
             with self.assertRaises(FileNotFoundError):
                 CONTROLLER.prerequisites(generated, candidate, native)
-            for count in (200, 660):
+            for count in (200, 250):
                 for suffix in ("semio-archive", "json"):
                     (generated / native / "archives" / f"process-copy-{count}.{suffix}").write_text("fixture")
             self.assertEqual(len(CONTROLLER.prerequisites(generated, candidate, native)), 2)
@@ -173,7 +173,7 @@ class ViewerControllerTest(unittest.TestCase):
             result.write_text('{"exit":')
             self.assertIsNone(CONTROLLER.prerequisites(generated, candidate, native))
             result.write_text(json.dumps({"exit": 0, "missing": [], "archivePreflightExit": 0}))
-            for count in (200, 660):
+            for count in (200, 250):
                 for suffix in ("semio-archive", "json"):
                     (work / "archives" / f"process-copy-{count}.{suffix}").write_text("fixture")
             self.assertIsNone(CONTROLLER.prerequisites(generated, candidate, native))
@@ -215,7 +215,7 @@ class ViewerControllerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=TICKET / "🗑️generated") as directory:
             work = Path(directory)
             (work / "archives").mkdir()
-            paths = [work / "archives" / f"process-copy-{count}.{suffix}" for count in (200, 660) for suffix in ("semio-archive", "json")]
+            paths = [work / "archives" / f"process-copy-{count}.{suffix}" for count in (200, 250) for suffix in ("semio-archive", "json")]
             for path in paths:
                 self.assertFalse(NATIVE.archive_pairs_exist(work))
                 path.write_text("fixture")
@@ -235,7 +235,7 @@ class ViewerControllerTest(unittest.TestCase):
             all_laws = [f"test tests::{name} ... ok" for name in NATIVE.VIEWER_LAWS]
             summary = "test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
             (work / "archives").mkdir()
-            for count in (200, 660):
+            for count in (200, 250):
                 for suffix in ("semio-archive", "json"):
                     (work / "archives" / f"process-copy-{count}.{suffix}").write_text("fixture")
             source = "Result is bound to source snapshot sha256:a40aac025ec0 (root)."

@@ -1,6 +1,6 @@
-@capability-en1993-1-evaluate
-@oracle-en1993-1-compliance-independent
-@comparison-numerical-v1
+@capability-en1993-1-scene
+@no-oracle-en1993-scene-projection-laws
+@comparison-ordered-json-v1
 Feature: EN 1993 structural scene
   The steel snapshot and its check report project to a deterministic, locale-free 3D scene, a set of 2D diagrams and drag handles.
 
@@ -14,3 +14,17 @@ Feature: EN 1993 structural scene
   - buckling, lateral-torsional and deflection shapes come from the mechanics kernel: Given a 6 m pinned HEB 240 beam When the flexural mode, the lateral-torsional mode and the deflection line are computed Then the critical load, the critical moment and the midspan deflection agree with an independent Python oracle And a fixed-base column buckles at a quarter of the pinned load
   - the mode track scrubs flexural and lateral-torsional eigenforms one layer at a time: Given a document whose members have a flexural and a lateral-torsional buckling check When the scene is projected Then a "mode" track of kind Mode snaps over indices 1 to 2 only when two mode layers exist And every keyframe reveals one mode layer whose entities carry a harmonic mode overlay of that index
   - joint plates and foundation blocks own their plates, bolts, block, grout and anchors: Given the special parts showcase When the scene is projected Then entity "plate-fin" owns "plate-fin:plate-1" and three bolts, "plate-web" owns two plates, and "block-bp" owns the concrete block, the grout layer and two anchors And the grips of "block-bp" write "foundationBlocks[id=block-bp].blockDepth", "groutThickness", "anchorEmbedment" and "anchorCount" And the incremental projection after a plate or block edit equals the full projection
+
+  The rows below are specification vectors of the production projection: each names one entity of the committed default document and the kind, drag handle count and diagram count its scene projection, handle set and focused diagrams must give. The remaining assertions above stay with the Rust unit tests of the scene crate.
+
+  @id-scene-law
+  @level-quick
+  @mode-conformance
+  Scenario Outline: the entity <entity> of the default document projects to its kind, handles and diagrams
+    Given the committed document shared://📄️documents/📍️default/🔣️.json
+    When the scene is projected
+    Then entity "<entity>" is of kind "<kind>" with <handles> handles and <diagrams> diagrams
+    Examples:
+      | id | entity | kind | handles | diagrams |
+      | member-b1 | member-b1 | solid | 0 | 0 |
+      | joint-j1 | joint-j1 | solid | 0 | 0 |

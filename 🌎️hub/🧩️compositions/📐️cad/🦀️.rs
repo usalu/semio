@@ -69,3 +69,9 @@ mod surface_tests;
 #[path = "🧪️tests/🔬️assembly/🦀️.rs"]
 mod assembly_tests;
 //#endregion 🧪️AssemblyTests
+
+//#region 🧪️ConvergenceTests
+#[cfg(test)]
+#[path = "🧪️tests/🔬️convergence/🦀️.rs"]
+mod convergence_tests;
+//#endregion 🧪️ConvergenceTests

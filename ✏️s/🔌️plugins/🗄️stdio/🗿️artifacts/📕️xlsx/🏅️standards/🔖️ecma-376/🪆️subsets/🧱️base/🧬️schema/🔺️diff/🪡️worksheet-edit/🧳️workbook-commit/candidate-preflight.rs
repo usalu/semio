@@ -2,7 +2,7 @@
 use super::*;
 use semio_framework_value::{RetainedCloneStep,RetainedWorkPoll,native_decoding::{NativeDecodeControl,NativeRetirementDecodeControl}};
 use semio_s_artifact_stdio_xlsx_base_worksheet_edit::{candidate_frontier::WorksheetCapturePrefixStage,capture_receiver::{WorksheetCaptureMetadata,WorksheetCaptureReceiveStage},capture_metadata::{WorksheetMetadataCancelStage,WorksheetMetadataDrive,WorksheetMetadataDriveStage,WorksheetMetadataDriveStatus,WorksheetMetadataDriveStep,WorksheetMetadataPostStage,WorksheetMetadataRejectionDrive,WorksheetMetadataRejectionStage}};
-use semio_os_kernel as protocol;
+use semio_framework_replication_retained::retained as protocol;
 type RetainedReply<'a,T> = Reply<'a,T>;
 type RetainedDone<'a,T> = Done<'a,T>;
 
@@ -312,7 +312,7 @@ pub fn candidate_preflight_into<'r,D>(
                         Ok(RetainedCloneStep::Progress(turn.progress))
                     }
                 }).map_err(Into::into);
-                let result=protocol::retained_settle(effect,before,result,work).result;
+                let result=protocol::settle(effect,before,result,work).result;
                 return Ok(match result{
                     Ok(_) if status==Some(WorksheetMetadataDriveStatus::Pending)=>reply.pending(),
                     Ok(step) if status==Some(WorksheetMetadataDriveStatus::Complete)=>reply.complete(Ok(RetainedDiffPreflightAdvance::Ready(step.progress(),false))),
@@ -354,7 +354,7 @@ pub fn candidate_preflight_into<'r,D>(
         };
         let work=(effect.performed_work()-before).checked_add(native_work)
             .ok_or_else(||ValueError::invariant("XLSX preflight Work overflow"))?;
-        let result=protocol::retained_settle(effect,before,progress.map(RetainedCloneStep::Progress).map_err(Into::into),work).result;
+        let result=protocol::settle(effect,before,progress.map(RetainedCloneStep::Progress).map_err(Into::into),work).result;
         Ok(match result{
             Ok(_) if pending=>reply.pending(),
             result=>reply.complete(result.map(|step|RetainedDiffPreflightAdvance::Progress(step.progress()))),

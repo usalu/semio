@@ -1,0 +1,45 @@
+[
+  {
+    "name": "one missing observation is transient",
+    "steps": [
+      "missing",
+      "same"
+    ],
+    "retiredAt": null
+  },
+  {
+    "name": "two missing observations end the daemon",
+    "steps": [
+      "missing",
+      "missing"
+    ],
+    "retiredAt": 1
+  },
+  {
+    "name": "inaccessible is not affirmative loss",
+    "steps": [
+      "missing",
+      "unavailable",
+      "missing",
+      "missing"
+    ],
+    "retiredAt": 3
+  },
+  {
+    "name": "interrupted local observation renews the count",
+    "steps": [
+      "missing",
+      "unavailable",
+      "same"
+    ],
+    "retiredAt": null
+  },
+  {
+    "name": "physical replacement is definitive",
+    "steps": [
+      "same",
+      "replaced"
+    ],
+    "retiredAt": 1
+  }
+]

@@ -1,6 +1,6 @@
-@capability-en1995-1-evaluate
-@oracle-en1995-1-compliance-independent
-@comparison-numerical-v1
+@capability-en1995-1-scene
+@no-oracle-en1995-scene-projection-laws
+@comparison-ordered-json-v1
 Feature: EN 1995 structural scene
   The timber snapshot and its check report project to a deterministic, locale-free 3D scene, a set of 2D diagrams and drag handles.
 
@@ -20,3 +20,17 @@ Feature: EN 1995 structural scene
   - tapers and cutouts have a grip on every numeric geometric field: Given a document with a double tapered member with rods, a single tapered member, a notch with rods and a hole When the grips of each entity are built Then every geometric field (taper angle, apex depth, inner radius, lamella thickness, apex angle, notch depth, notch length, notch distance, notch slope, hole diameter, position and height, rod count) has a grip that writes the stored field in metres, radians or counts and whose anchor reads back the current value And the notch void is as long as the notch length
   - entity curves follow the checks: Given the same document When the diagrams are built Then the single tapered beam shows the tapered and the parallel edge utilisation along its span for the moment line of its load case (the highest point of the curve equals the check utilisation and carries the governing-section marker, left of midspan for a uniform load on a beam that deepens towards the far support) with the marker on the member span, the notch shows k_v and the shear utilisation over its depth with the limit 1, the reinforced notch and the apex the tension utilisation over the depth and the rod count, the apex k_l, k_r and k_p over the inner radius and the hole the net-section utilisation over its diameter with the 0.15 h limit And every marker writes an entity field and an independent Python oracle reproduces k_v, k_l, k_p, k_r and the notch tension force
   - every check of the spec trace is bound: Given the spec trace of EN 1995 When the scene and the diagrams of the fixtures are built Then each check id has one registry row with its entity collection and diagram key And every entity that carries the check has a utilisation-coloured 3D body and its diagram has a marker bound to the check
+
+  The rows below are specification vectors of the production projection: each names one entity of the committed default document and the kind, drag handle count and diagram count its scene projection, handle set and focused diagrams must give. The remaining assertions above stay with the Rust unit tests of the scene crate.
+
+  @id-scene-law
+  @level-quick
+  @mode-conformance
+  Scenario Outline: the entity <entity> of the default document projects to its kind, handles and diagrams
+    Given the committed document shared://📄️documents/📍️default/🔣️.json
+    When the scene is projected
+    Then entity "<entity>" is of kind "<kind>" with <handles> handles and <diagrams> diagrams
+    Examples:
+      | id | entity | kind | handles | diagrams |
+      | beam-B1 | beam-B1 | solid | 0 | 0 |
+      | conn-C1 | conn-C1 | solid | 0 | 0 |

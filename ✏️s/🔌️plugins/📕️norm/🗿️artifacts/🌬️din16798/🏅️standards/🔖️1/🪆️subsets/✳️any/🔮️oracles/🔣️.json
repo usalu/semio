@@ -55,6 +55,53 @@
           ]
         }
       }
+    },
+    {
+      "id": "din16798-1-cross-check",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "scipy",
+      "version": "1.18.0",
+      "capabilities": [
+        "din16798-1-cross-check"
+      ],
+      "comparisonProfiles": [
+        "numerical-v1",
+        "method-spread-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "homepage": "https://scipy.org",
+      "rationale": "🧮️ scipy brentq (PMV and its inversion), scipy solve_ivp (CO2 balance) and IAPWS-IF97 vapour pressure compute the vectors of `../🧪️tests/🧫️fixtures/🔮️cross-checks/🔣️.json` in `🌐️cross-checks/🐍️.py`; the vectors are blessed from that script, never from the Rust. National Annex and kernel parameters are inputs of the vectors.",
+      "engine": {
+        "family": "scipy",
+        "implementation": "SciPy brentq, solve_ivp and quadrature on NumPy",
+        "version": "1.18.0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
+    },
+    {
+      "id": "din16798-1-comfort-independent",
+      "kind": "cross-semio-implementation",
+      "ecosystem": "python",
+      "package": "",
+      "capabilities": [
+        "din16798-1-comfort"
+      ],
+      "comparisonProfiles": [
+        "numerical-v1"
+      ],
+      "license": "AGPL-3.0-only",
+      "testOnly": true,
+      "rationale": "🌡️ An independent in-repository Python implementation of the DIN EN 16798-1 comfort and ventilation closed forms: the ISO 7730 Annex D PMV fixed point cross-checked by a bisection of the clothing heat balance, the adaptive comfort bands of Annex B.2, the outdoor-air rates of Tables B.6 and B.7 and the CO2 limits of Table B.5 with the national absolute limits. It is `../🧪️tests/🌡️indoor-comfort/🐍️.py`, which recomputes every vector of `../🧪️tests/🧫️fixtures/🌡️comfort-vectors/🔣️.json` and imports nothing from the Rust it judges.",
+      "engine": {
+        "family": "none",
+        "implementation": "in-repository comfort oracle",
+        "version": "1"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
     }
   ],
   "noOracleDecisions": [],
@@ -1776,6 +1823,20 @@
           ]
         }
       ]
+    }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-din16798-checks",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📦️packages/🦀️rust",
+      "rationale": "🧮️ The cross-check and comfort vectors are evaluated by the production DIN EN 16798-1 kernels the checks crate owns."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-plugin-norm-compliance",
+      "path": "✏️s/🔌️plugins/📕️norm/⚖️compliance/📦️packages/🦀️rust",
+      "rationale": "🌍️ The kernels take the shared annex and occupancy types the compliance crate owns."
     }
   ]
 }

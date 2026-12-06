@@ -1,0 +1,5 @@
+# Puzzle Generation Prerequisite
+
+The held-source log first reports the captured workspace candidate error for the managed `@tailwindcss/vite` dependency, then continues through graph planning, retries on changed inputs, and ends with `OriginalAdmissionClosed` naming `repository:command failed (1)`. No separate underlying error is printed between those events, so the exact failing nested stage cannot be inferred beyond that evidence.
+
+The Puzzle 2D `graph-generate` target declares `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🤖️generated` as its output. Its output manifest names Rust files `📇️registry/🦀️.rs`, `🏢️nakagin/🦀️.rs`, and `◻️puzzle2d-default/🦀️.rs` under that directory; all three are currently absent and correspond to scanned Rust mounts. The missing-mount scanner checks each unlisted target via live filesystem access, so a fresh scan should skip these requests once all mounted files are physically published. The standalone managed generator was still in graph inventory at inspection; its outcome was not assumed.

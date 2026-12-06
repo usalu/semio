@@ -12,6 +12,7 @@ import schema from"./🧬️schema/🔣️.json";
 import fixture from"./🔣️.json";
 import generatorSchema from"./🧬️schema/🏭️.json";
 import generatorFixture from"./🏭️.json";
+import * as contractReads from "../../../📜️contract-reads/🟨️.mjs";
 import{evaluateExtractedFunctionV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
 test("actual owner discovery constructs local native targets once per observation and lets Print catalog targets win as project assembly does",async()=>{
  const source=ts.createSourceFile("owner.mjs",readFileSync(new URL("../../🟨️.mjs",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true,ts.ScriptKind.JS),declaration=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="discoverBuildOwnerAdmissionFactsV1");if(!declaration)throw Error("Actual owner discovery required");expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);const db=new Database(":memory:");
@@ -34,11 +35,11 @@ test("generated import lookup visits only matching authored roots and checks phy
   const physical=new Set("physical" in row?row.physical:[]);
   let unrelatedReads=0,manifestReads=0;
   const unrelated=Array.from({length:generatorFixture.unrelatedRoots},(_,index)=>({inclusion:"ignored",get path(){unrelatedReads++;return "unrelated/"+index+".ts";}}));
-  const outputRoots=[...unrelated,...row.outputs.map(path=>({inclusion:"ignored",path}))];
-  const contracts={generator:{ownership:"owned",target:"fixture:generate",ownerPath:"made",outputRoots}};
+  const outputRoots=row.outputs.map(path=>({inclusion:"ignored",path}));
+  const contracts={other:{ownership:"owned",outputRoots:unrelated},generator:{ownership:"owned",target:"fixture:generate",ownerPath:"made",outputRoots}};
   const buildPath=(path:string)=>path.replaceAll("\\","/");
   const ports={
-   join,relative,isAbsolute,posix,buildPath,ownerAdmissionSchema:admissionSchema,PROJECT_BASENAME:"📋️project.json",
+   ...contractReads,join,relative,isAbsolute,posix,buildPath,ownerAdmissionSchema:admissionSchema,PROJECT_BASENAME:"📋️project.json",
    existsSync:(path:string)=>physical.has(buildPath(relative(workspace,path))),
    lstatSync:()=>({isDirectory:()=>false}),
    readPhysicalSource:()=>{
@@ -48,8 +49,9 @@ test("generated import lookup visits only matching authored roots and checks phy
   };
   const create=evaluateExtractedFunctionV1(`function createGeneratedResolver(){${declarations}\nreturn readBuildGeneratedCompileOutputV1;}`,"createGeneratedResolver",ports);
   const resolve=create(),request=join(workspace,row.request);
+  const tracked=contractReads.trackGeneratorContractsV1(contracts);
   const outcome=()=>{
-   try{return resolve(request,workspace,contracts)?.output??"";}
+   try{return resolve(request,workspace,tracked.view)?.output??"";}
    catch(error){
     const message=(error as Error).message;
     if(message.startsWith("Canonical generated import path required"))return "unsafe-path";
@@ -79,10 +81,18 @@ test("generated import lookup visits only matching authored roots and checks phy
   expect(outcome(),row.id).toBe(oracle);
   const initializedReads=unrelatedReads;
   expect(outcome(),row.id).toBe(oracle);
-  expect(unrelatedReads-initializedReads,row.id).toBe(0);
+  expect(unrelatedReads-initializedReads,row.id).toBe(row.request.startsWith("../")?0:unrelated.length);
+  if(row.id==="fallback"){
+   expect(contractReads.generatorContractReadsHoldV1(contracts,tracked.tree())).toBe(true);
+   outputRoots[0]!.path=row.request;
+   expect(contractReads.generatorContractReadsHoldV1(contracts,tracked.tree())).toBe(false);
+   expect(outcome()).toBe(row.request);
+  }
   if(row.id==="extensionless"){
    physical.add("made/file.d.ts");expect(outcome()).toBe("ambiguous-resolution");
    physical.clear();expect(outcome()).toBe(oracle);expect(manifestReads).toBe(3);
+   outputRoots[0]!.path="made/other.ts";expect(outcome()).toBe("");
+   outputRoots[0]!.path=row.outputs[0]!;expect(outcome()).toBe(oracle);
   }
  }}finally{db.close();}
 });

@@ -404,11 +404,69 @@ pub fn duplicate_object_entries(models: &CadPaneModels, object_id: &str) -> Vec<
 }
 /// 📄️ World-space offset a duplicate is placed at so it never hides inside its source.
 pub const CAD_DUPLICATE_OFFSET: f64 = 1.0;
-/// 🔁️ Re-deriving building/energy/structure typologies from shape geometry is expressible as `insert-element` entries
-/// on the target pane's model child, but the derivation RULES (which typology each source solid becomes, how openings and
-/// storeys map) are not written anywhere yet — a modelling decision, not a missing seam. Yields nothing until they are.
-pub fn apply_transformation_entries(_models: &CadPaneModels, _qid: &str) -> Vec<CadToolEntry> {
-    Vec::new()
+/// 🔁️ The entries that bake the bundled transformation `qid` into its target pane's model child: the target's objects are removed and the derived ones inserted, every one interpreted from the transformation asset by [`semio_s_artifact_cad_cad_transformation::transformation_apply::apply_transformation`] over the source pane's composed geometry, which stays untouched so primitive hashes link both panes. Yields nothing for an unknown `qid` or a source or target definition that no pane holds.
+pub fn apply_transformation_entries(snapshot: &CadSnapshot, children: &ChildContentView, qid: &str) -> Vec<CadToolEntry> {
+    use semio_s_artifact_cad_cad_transformation::transformation_apply::{apply_transformation, bundled_transformation, CadFaceFields};
+    let Some(spec) = bundled_transformation(qid) else {
+        return Vec::new();
+    };
+    let pane_of = |definition: &str| CadPaneId::all().into_iter().find(|pane| pane.model_definition_id() == definition).or_else(|| CadPaneId::all().into_iter().find(|pane| pane.model_definition_id().starts_with(&format!("{definition}."))));
+    let (Some(source), Some(target)) = (pane_of(&spec.source_model_definition), pane_of(&spec.target_model_definition)) else {
+        return Vec::new();
+    };
+    let models = semio_s_artifact_cad_cad_transform::cad_pane_models(snapshot, children);
+    let composed = CadComposedPanes::compose(snapshot, children);
+    let state = composed.pane(source);
+    let empty = semio_s_artifact_cad_cad_model::geometry::CadGeometry::default();
+    let outcome = apply_transformation(&spec, &state.objects, state.geometry(source).unwrap_or(&empty), &CadFaceFields::new());
+    let derived = spec.derive.is_some();
+    let removals = cad_model_objects(&models, target).into_iter().map(|object| CadToolEntry::Remove { id: object.id });
+    let topology = state.objects.iter().find_map(|object| object.solid_handle.clone()).or_else(|| semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(snapshot, source).map(|child| semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&child.child_id))).filter(|handle| snapshot.breps.iter().any(|child| child.child_id == *handle));
+    let creations = outcome.objects.into_iter().map(|object| create_object_entry(target, &CadObject { id: if derived { object.id } else { format!("{}.{}", spec.id, object.id) }, solid_handle: object.solid_handle.or_else(|| topology.clone()), ..object }));
+    removals.chain(creations).collect()
+}
+/// 📣️ One `cad.notice` app event per distinct unlink warning, its panes named by the model definition id the topology child is bound to (the child id when no pane binds it); en+de texts resolve from `code` in the editor's fault notices.
+pub fn cad_unlink_notice_events(warnings: &[semio_s_artifact_cad_cad_inferences::linked_edit::CadUnlinkWarning], label_of: &dyn Fn(&str) -> String) -> Vec<semio_framework::kernel::AppEvent> {
+    use semio_s_artifact_cad_cad_inferences::notice::{cad_unlink_notice, CAD_NOTICE_EVENT_KIND};
+    let mut seen: Vec<(String, String)> = Vec::new();
+    warnings
+        .iter()
+        .filter(|warning| {
+            let key = (warning.origin_model_id.clone(), warning.model_id.clone());
+            let fresh = !seen.contains(&key);
+            seen.push(key);
+            fresh
+        })
+        .map(|warning| {
+            let labelled = semio_s_artifact_cad_cad_inferences::linked_edit::CadUnlinkWarning { origin_model_id: label_of(&warning.origin_model_id), model_id: label_of(&warning.model_id), ..warning.clone() };
+            semio_framework::kernel::AppEvent { kind: CAD_NOTICE_EVENT_KIND.into(), payload: cad_unlink_notice(&labelled).payload() }
+        })
+        .collect()
+}
+/// 🔗️ Resolves every [`CadToolEntry::MovePrimitives`] against the document's topology children: the move is carried to every same-hash primitive of every child through [`semio_s_artifact_cad_cad_transformation::brep_bridge::linked_brep_move`] and lands as one [`CadToolEntry::BrepLeaves`] per changed child, in the same entries (hence the same transaction) as the rest. Answers the entries and the `cad.notice` events of the edit's unlink warnings; a move naming a primitive no child holds is refused as `cad.link.edit-refused`.
+pub fn cad_resolve_primitive_moves(snapshot: &CadSnapshot, children: &ChildContentView, entries: Vec<CadToolEntry>) -> Result<(Vec<CadToolEntry>, Vec<semio_framework::kernel::AppEvent>), Fault> {
+    use semio_s_artifact_cad_cad_inferences::linked_edit::CadPrimitiveMove;
+    use semio_s_artifact_cad_cad_transformation::brep_bridge::linked_brep_move;
+    use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
+    if !entries.iter().any(|entry| matches!(entry, CadToolEntry::MovePrimitives { .. })) {
+        return Ok((entries, Vec::new()));
+    }
+    let breps: Vec<(String, SemioBrepSnapshot)> = snapshot.breps.iter().filter_map(|child| children.typed_read::<SemioBrepSnapshot>("breps", &child.child_id).ok().map(|content| (child.child_id.clone(), (*content).clone()))).collect();
+    let composed = CadComposedPanes::compose(snapshot, children);
+    let label_of = |child_id: &str| CadPaneId::all().into_iter().find(|pane| semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(snapshot, *pane).is_some_and(|model| semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&model.child_id) == child_id) || composed.pane(*pane).objects.iter().any(|object| object.solid_handle.as_deref() == Some(child_id))).map_or_else(|| child_id.to_string(), |pane| pane.model_definition_id().to_string());
+    let mut resolved: Vec<CadToolEntry> = Vec::new();
+    let mut events: Vec<semio_framework::kernel::AppEvent> = Vec::new();
+    for entry in entries {
+        let CadToolEntry::MovePrimitives { moves, .. } = entry else {
+            resolved.push(entry);
+            continue;
+        };
+        let moves: Vec<CadPrimitiveMove> = moves.into_iter().map(|(primitive_id, delta)| CadPrimitiveMove { primitive_id, delta }).collect();
+        let linked = linked_brep_move(&breps, &moves).map_err(|error| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("cad.link.edit-refused"), format!("cad.link.edit-refused: {error:?}")))?;
+        resolved.extend(linked.children.into_iter().map(|child| CadToolEntry::BrepLeaves { child_id: child.child_id, leaves: child.leaves }));
+        events.extend(cad_unlink_notice_events(&linked.outcome.warnings, &label_of));
+    }
+    Ok((resolved, events))
 }
 /// 📦️ The pane's visible objects as world-space kernel solids, read from the composed pane ([`CadComposedPanes`]) and
 /// built as the viewport builds them ([`crate::standards::v1::subsets::any::schema::inferences::pane_world_solids`]).
@@ -626,7 +684,7 @@ fn commit_step(outcomes: &[interaction::CommitOutcome], entries: &[CadToolEntry]
         return format!("Rejected: {reason}");
     }
     if let Some(measure) = outcomes.iter().find_map(|outcome| if let CommitOutcome::Measured(measure) = outcome { Some(measure) } else { None }) {
-        return format!("{}: {:.4}", if measure.quantity == interaction::Quantity::Area { "Area" } else { "Distance" }, measure.value);
+        return format!("{}: {:.4}", match measure.quantity { interaction::Quantity::Area => "Area", interaction::Quantity::Volume => "Volume", interaction::Quantity::Distance => "Distance" }, measure.value);
     }
     let created: usize = outcomes.iter().map(|outcome| match outcome {
         CommitOutcome::Objects(objects) => objects.len(),
@@ -672,7 +730,15 @@ pub fn try_commit_session_entries(models: &CadPaneModels, scene: &dyn Fn() -> in
         match outcome {
             CommitOutcome::Objects(objects) => entries.extend(objects.iter().map(|object| create_object_entry(pane, object))),
             CommitOutcome::Replace(replacement) => entries.extend(replacement_entries(pane, replacement)),
-            CommitOutcome::Move { targets, delta } => entries.push(CadToolEntry::Transform(CadTransformRecord::drag(targets.clone(), *delta))),
+            CommitOutcome::Move { targets, delta } => {
+                let (objects, primitives): (Vec<String>, Vec<String>) = targets.iter().cloned().partition(|target| models.pane_of(target).is_some());
+                if !objects.is_empty() {
+                    entries.push(CadToolEntry::Transform(CadTransformRecord::drag(objects, *delta)));
+                }
+                if !primitives.is_empty() {
+                    entries.push(CadToolEntry::MovePrimitives { pane, moves: primitives.into_iter().map(|id| (id, *delta)).collect() });
+                }
+            }
             CommitOutcome::Copy { targets, delta } => entries.extend(targets.iter().filter_map(|target| {
                 let source_pane = models.pane_of(target)?;
                 let source = cad_model_objects(models, source_pane).into_iter().find(|object| &object.id == target)?;
@@ -840,3 +906,6 @@ impl Drop for CadDispatchCtx {
     }
 }
 //#endregion 🔖️Commands
+
+#[cfg(test)]
+include!("🧪️tests/🔬️notice-unit/🦀️.rs");

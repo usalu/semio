@@ -1,0 +1,485 @@
+{
+  "explicit plus literal": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 128,
+      "perJobMegabytes": 128,
+      "cpuPerJob": 2,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 128,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool",
+      "",
+      "Köln",
+      "--memory=999",
+      "--"
+    ],
+    "authority": "ordinary"
+  },
+  "memory ignores unknown operation": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "interactive",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 64,
+      "perJobMegabytes": 64,
+      "cpuPerJob": 1,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 64,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "explicit scoped service": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "interactive-service",
+      "priority": "interactive",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 100,
+      "perJobMegabytes": 100,
+      "cpuPerJob": 3,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 3,
+      "memoryMegabytes": 100,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 1024
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "fresh"
+  },
+  "named fixed default": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 2048,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1,
+      "minimumMegabytes": 1024
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 2048,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "fixed ignores caller cpu and jobs": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "show",
+      "priority": "interactive",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 3072,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 2,
+      "minimumMegabytes": 2304
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 3072,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "interactive policy outranks batch env": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "watch",
+      "priority": "interactive",
+      "minimumJobs": 1,
+      "preferredJobs": 5,
+      "fixedMegabytes": 1536,
+      "perJobMegabytes": 2048,
+      "cpuPerJob": 1
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 3,
+      "cpu": 3,
+      "memoryMegabytes": 6144,
+      "fixedMegabytes": 1536,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "fixed prerequisite": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "dependencies",
+      "priority": "interactive",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 3584,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 2,
+      "prerequisite": true,
+      "minimumMegabytes": 2304
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 2,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 3584,
+      "floorMegabytes": 4096
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "task jobs clamp": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "cargo",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1024,
+      "fixedMegabytes": 1536,
+      "perJobMegabytes": 2048,
+      "cpuPerJob": 1
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 3,
+      "cpu": 3,
+      "memoryMegabytes": 6144,
+      "fixedMegabytes": 1536,
+      "floorMegabytes": 4096
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "unknown priority stays policy": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "test-file",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 768,
+      "perJobMegabytes": 0,
+      "cpuPerJob": 1,
+      "minimumMegabytes": 512
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 0,
+      "fixedMegabytes": 768,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "first of duplicate declarations": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 64,
+      "perJobMegabytes": 64,
+      "cpuPerJob": 3,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 3,
+      "memoryMegabytes": 64,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "ECMAScript trim and octal": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 256,
+      "perJobMegabytes": 256,
+      "cpuPerJob": 1,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 256,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "unit library floor": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 1536,
+      "perJobMegabytes": 1536,
+      "cpuPerJob": 1,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 1536,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "unit final floor": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 4096,
+      "perJobMegabytes": 4096,
+      "cpuPerJob": 1,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 4096,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "unit carving": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 6600,
+      "perJobMegabytes": 6600,
+      "cpuPerJob": 1,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 6600,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "unit family": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 1997,
+      "perJobMegabytes": 1997,
+      "cpuPerJob": 1,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 1997,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "unit family anchored": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 1536,
+      "perJobMegabytes": 1536,
+      "cpuPerJob": 1,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 1536,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "unit final link": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 5307,
+      "perJobMegabytes": 5307,
+      "cpuPerJob": 1,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 5307,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  },
+  "unit explicit higher": {
+    "request": {
+      "id": "fixture-1234",
+      "operation": "command",
+      "priority": "batch",
+      "minimumJobs": 1,
+      "preferredJobs": 1,
+      "fixedMegabytes": 0,
+      "minimumMegabytes": 6144,
+      "perJobMegabytes": 6144,
+      "cpuPerJob": 1,
+      "retainReservation": true
+    },
+    "plan": {
+      "version": 1,
+      "id": "fixture-1234",
+      "jobs": 1,
+      "cpu": 1,
+      "memoryMegabytes": 6144,
+      "fixedMegabytes": 0,
+      "floorMegabytes": 2048
+    },
+    "argv": [
+      "tool"
+    ],
+    "authority": "ordinary"
+  }
+}

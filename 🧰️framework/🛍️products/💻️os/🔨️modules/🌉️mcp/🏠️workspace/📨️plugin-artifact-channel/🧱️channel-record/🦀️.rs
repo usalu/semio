@@ -38,6 +38,8 @@ pub struct PluginArtifactChannel {
     /// [`Self::ensure_document_backbone`]. Cleared per instance by [`Self::discard_instance`],
     /// because a guest that was thrown away holds no binding.
     pub(super) backbone_bindings: std::collections::BTreeSet<u32>,
+    /// 🎭️ The extension actors a guest's `Effect::InvokeExtension` is answered by; `None` refuses every invoke readably — see [`super::extension_router`].
+    pub(super) extension_actors: Option<Box<dyn super::extension_router::ExtensionActors + Send>>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]

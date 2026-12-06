@@ -126,6 +126,15 @@ fn native_summaries(messages: &Value, language: &str) -> Vec<(String,String)> {
     commands
 }
 
+/// 📋️ Every first word the unknown-command refusal lists as known.
+pub(super) fn known_command_words(language: &str) -> Vec<String> {
+    let registry:Value=serde_json::from_str(LAUNCHER).expect("launcher registry");
+    let native=native_summaries(&registry["messages"],language);
+    rows(&HELP_INDEX["operations"]).iter().map(string)
+        .chain(native.iter().filter_map(|(usage,_)|usage.split_ascii_whitespace().next()))
+        .collect::<std::collections::BTreeSet<_>>().into_iter().map(str::to_owned).collect()
+}
+
 pub(super) fn unknown_domain_command(parsed: &semio_framework_repo_cli_command_framework::Parsed<'_>, word: &str, language: &str) -> String {
     let selected=parsed.selected();
     if parsed.chain.len()>1 {
@@ -134,11 +143,7 @@ pub(super) fn unknown_domain_command(parsed: &semio_framework_repo_cli_command_f
         return super::language::expand(string(&DOOR_POLICY["texts"]["unknownSubcommand"][language]),
             &[("subcommand",word),("command",&parent),("known",&known)]);
     }
-    let registry:Value=serde_json::from_str(LAUNCHER).expect("launcher registry");
-    let native=native_summaries(&registry["messages"],language);
-    let known=rows(&HELP_INDEX["operations"]).iter().map(string)
-        .chain(native.iter().filter_map(|(usage,_)|usage.split_ascii_whitespace().next()))
-        .collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(", ");
+    let known=known_command_words(language).join(", ");
     super::language::expand(string(&DOOR_POLICY["texts"]["unknownCommand"][language]), &[("command",word),("known",&known)])
 }
 
@@ -237,7 +242,7 @@ mod tests {
 
     #[test]
     fn published_root_commands_match_the_executable_tree_in_order() {
-        let commands = super::super::command_tree::root().children.into_iter().map(|command| (command.use_line, command.short)).collect::<Vec<_>>();
+        let commands = super::super::root_command().children.into_iter().map(|command| (command.use_line, command.short)).collect::<Vec<_>>();
         assert_eq!(super::super::command_tree::summaries("en"), commands);
     }
 

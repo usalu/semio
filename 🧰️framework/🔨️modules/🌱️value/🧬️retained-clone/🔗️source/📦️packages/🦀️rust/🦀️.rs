@@ -8,7 +8,7 @@ use std::{mem::ManuallyDrop,sync::atomic::AtomicU64};
 static RETAINED_CLONE_SOURCE_IDS:AtomicU64=AtomicU64::new(1);
 #[path="../../🦀️.rs"]
 mod source_custody;
-pub use source_custody::{RetainedCloneSource,RetainedCloneSourceAdmission,StagedSourceAdmission,StagedProjectionSelection,OriginalProjectionContext,OriginalProjectionFrame,OriginalProjectionFramePhase,OriginalProjectionProducer,OriginalProjectionReply,OriginalSourceProjection};
+pub use source_custody::{RetainedCloneSource,RetainedCloneSourceAdmission,RetainedCloneSourceAdmissionBirth,StagedSourceAdmission,StagedProjectionSelection,OriginalProjectionContext,OriginalProjectionFrame,OriginalProjectionFramePhase,OriginalProjectionProducer,OriginalProjectionReply,OriginalSourceProjection};
 use source_custody::RetainedCloneLeaseOwner;
 #[path="../../🧯️compact-close/🦀️.rs"]
 mod compact_close;

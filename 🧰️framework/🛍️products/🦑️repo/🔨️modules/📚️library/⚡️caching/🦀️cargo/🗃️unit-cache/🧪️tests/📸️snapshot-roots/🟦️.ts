@@ -2,7 +2,7 @@
 import {expect,test} from "bun:test";
 import {checkoutSnapshotRootOfV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧭️place/🟦️.ts";
 import {localKeyV1,portableRootsV1} from "../../🛰️fleet/🪪️identity/🟦️.ts";
-import {existsSync,mkdtempSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdtempSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
@@ -13,7 +13,7 @@ import {workspaceFrameV1} from "../../🧭️remap/🟦️.ts";
 import {repositoryCargoSnapshotEnvironmentV1} from "../../../../📦️artifacts/🏗️native-build/🟦️.ts";
 
 const live="/Users/dev/semio",environment={HOME:"/Users/dev",CARGO_HOME:"/Users/dev/.cargo",RUSTUP_HOME:"/Users/dev/.rustup"};
-const snapshotA="/Users/dev/semio/.cache/s/0123456789ab",snapshotB="/Users/dev/semio/.cache/s/fedcba987654";
+const snapshotA="/Users/dev/semio/.l/3f08/c/0123456789ab",snapshotB="/Users/dev/semio/.l/3f08/c/fedcba987654";
 
 type Crate=Readonly<{name:string;relative:string;source:string;dependsOn:readonly string[]}>;
 const crates:readonly Crate[]=[
@@ -36,7 +36,7 @@ test("snapshot roots are recognised by place alone",()=>{
  expect(checkoutSnapshotRootOfV1(snapshotA+"/🧰️framework/base")).toBe(snapshotA);
  expect(checkoutSnapshotRootOfV1(snapshotA)).toBe(snapshotA);
  expect(checkoutSnapshotRootOfV1(live+"/🧰️framework/base")).toBeUndefined();
- expect(checkoutSnapshotRootOfV1("/x/.cache/s/short/a")).toBeUndefined();
+ expect(checkoutSnapshotRootOfV1("/x/.l/3f08/c/short/a")).toBeUndefined();
 });
 
 const channel=(()=>{for(const root of [process.env.SEMIO_TEST_CHECKOUT,process.cwd()]){if(root===undefined)continue;try{const value=/^channel\s*=\s*"([^"]+)"/mu.exec(readFileSync(join(root,"rust-toolchain.toml"),"utf8"))?.[1];if(value!==undefined)return value;}catch{}}return undefined;})();
@@ -44,7 +44,7 @@ const toolchains=join(process.env.RUSTUP_HOME??join(homedir(),".rustup"),"toolch
 const installed=(()=>{try{return channel===undefined?undefined:readdirSync(toolchains).find(name=>name.startsWith(channel+"-"));}catch{return undefined;}})();
 const compiler=process.env.SEMIO_TEST_RUSTC??(installed===undefined?undefined:join(toolchains,installed,"bin",process.platform==="win32"?"rustc.exe":"rustc"));
 (compiler!==undefined&&existsSync(compiler)?test:test.skip)("real rustc restores an unchanged unit from a second admitted snapshot",async()=>{
- const root=mkdtempSync(join(tmpdir(),"semio-snapshot-rustc-")),workspace=join(root,"live"),state=join(workspace,".cache"),cache=join(root,"cache"),output=join(root,"output"),previousCas=process.env.SEMIO_CAS_ROOT;
+ const root=realpathSync(mkdtempSync(join(tmpdir(),"semio-snapshot-rustc-"))),workspace=join(root,"live"),state=join(workspace,".cache"),cache=join(root,"cache"),output=join(root,"output"),previousCas=process.env.SEMIO_CAS_ROOT;
  const oldOut=process.stdout.write,oldErr=process.stderr.write;
  try{
   mkdirSync(join(workspace,"crates","pkg"),{recursive:true});mkdirSync(output,{recursive:true});

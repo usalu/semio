@@ -34,6 +34,9 @@
         "storeNamespace": "semio.build-telemetry/v1",
         "storeDirectory": "build-telemetry",
         "storeFile": "units.jsonl",
+        "unitHistoryReadMaximumBytes": 16777216,
+        "unitHistoryReadMaximumLineBytes": 4096,
+        "unitHistoryGrowthFactor": 1.1,
         "sourceExtension": ".rs",
         "packageManifestFile": "Cargo.toml",
         "forecastSizeToleranceBasisPoints": 2500,
@@ -53,8 +56,9 @@
           "cancelsShareMilliseconds": 1000
         },
         "growth": {
-          "description": "Grant growth: a unit that needs more than the parent memory grant asks the host for a supplementary reservation of the difference (the fair queue of the host capacity gate decides against free memory, the warden thresholds and the interactive reserve) and waits for it at most `waitMilliseconds` (a unit that fits the grant by itself and only misses the driver's own memory waits at most `overheadWaitMilliseconds` and then runs alone with the rest of the grant), printing a progress line every `progressMilliseconds`. A unit that no memory this host can ever hold carries is queued for a larger machine; a unit that no machine of the fleet can hold is refused. `fleetDirectory` is the folder below the fleet store that holds one `memory.json` per origin.",
+          "description": "Grant growth: a unit that needs more than the parent memory grant asks the host for a supplementary reservation of the difference (the fair queue of the host capacity gate decides against free memory, the warden thresholds and the interactive reserve) and waits for it at most `waitMilliseconds`; an exact component-parent request that previously timed out in the fair queue retries a matching request for at most `retryWaitMilliseconds` (a unit that fits the grant by itself and only misses the driver's own memory waits at most `overheadWaitMilliseconds` and then runs alone with the rest of the grant), printing a progress line every `progressMilliseconds`. A unit that no memory this host can ever hold carries is queued for a larger machine; a unit that no machine of the fleet can hold is refused. `fleetDirectory` is the folder below the fleet store that holds one `memory.json` per origin.",
           "waitMilliseconds": 900000,
+          "retryWaitMilliseconds": 30000,
           "overheadWaitMilliseconds": 30000,
           "progressMilliseconds": 30000,
           "fleetDirectory": "origins",
@@ -84,12 +88,16 @@
           "description": "The compile-memory budget per worker class: the most one compile unit may hold at its peak so that it fits the smallest worker (a 16 GB Mac that runs several agents). A library unit (everything but a `cdylib`) stays within `libraryMegabytes`; only a final `cdylib` link unit may use the higher `finalMegabytes`, and it must use the serial back end. `workerClass` names the class the fleet is carved for. `carving` is the closed list of units known to exceed their budget, each with its measured peak and the reduction it waits for; the list may only shrink. Every carving entry declares `budgetMegabytes`, the budget the host warden enforces at runtime for that unit (at least its measured peak, at most 10 percent above it): a unit on the list is cancelled while it runs once its resident footprint exceeds it and it runs without a capacity grant; an unlisted unit is cancelled above the budget of its kind when it runs without a capacity grant (a unit that runs under a grant is governed by its grant, the warden never cancels it for the budget of its kind: the budget is then a carving report), and an unlisted unit that completes above it fails the build (the unit-cache wrapper exits 1 and caches nothing, the native build pass throws after the unit completes): with `enforcement` set to `fail` a new unit over the budget is refused, never only reported; it stays `report` until every unit over the budget is listed with a peak measured at one compiler thread (the bound runner), then it is flipped. `finalLinks` is the closed list of final links measured above the final budget that wait for a split: each declares the peak measured at its link (`measuredMegabytes`) and the memory grant its build must ask the capacity gate for (`grantMegabytes`: at least the measured peak, at most 10 percent above it); `repo capacity run --unit=<crate>|<target>` requests it automatically, so the grant, not the generic ceiling, governs the link. A final link is never carved and listed at once. `families` is the closed list of homogeneous generated shard families (a regular expression over the whole crate name plus a target) whose per-shard peaks vary from run to run: its `measuredMegabytes` is the class measurement, the largest peak observed over any shard of the family (the `source` names the log lines), and its `budgetMegabytes` the budget every shard of the family may reach (at least the class measurement, at most 10 percent above it). A unit with its own carving entry uses that entry, else the family it matches.",
           "workerClass": "16g",
           "enforcement": "report",
+          "enforcementExit": "Exit criterion for flipping `enforcement` from `report` to `fail`: no carving entry or final link of the active worker class measures above its `finalMegabytes` (today 31 units do). Until then the build only reports, while `repo limits` and the land gate already refuse a change that newly pushes a unit over its budget.",
           "classes": {
             "16g": {
               "hostMegabytes": 16384,
+              "osReserveMegabytes": 6144,
               "libraryMegabytes": 1536,
               "finalMegabytes": 4096,
-              "finalBackend": "serial"
+              "graphPlanMegabytes": 2048,
+              "finalBackend": "serial",
+              "reasoning": "The 16 GB worker is the build target of the fleet (most workers are one): everything must build on it. osReserveMegabytes is what the machine keeps beside builds: the free-memory floor (12.5 percent, 2048 MB) plus the interactive reserve for the OS, daemons, editor and agents (25 percent, 4096 MB) of the host capacity policy at 16384 MB, in line with the 4 to 6 GB of OS and daemons observed; what is left, 10240 MB, is what grants may hold. libraryMegabytes is the peak one library unit may reach; graphPlanMegabytes the peak of the resident graph plan (the orchestrator was warden-killed at 1960 MB); finalMegabytes the peak of one serial final link. The class fits when the reserve, one final link, one graph plan and two library units share the machine (6144 + 4096 + 2048 + 2 * 1536 = 15360 of 16384 MB), so one unit at a time always has headroom."
             }
           },
           "carving": [
@@ -1197,6 +1205,7 @@
             "queued": "unit {unit} waits in the broker queue (place {place} of {count}): it needs about {predicted} MB, the {running} running unit(s) hold {held} MB of the {budget} MB budget; waited {seconds} s",
             "exclusive": "unit {unit} waits in the broker queue (place {place} of {count}) behind work the queue does not order: {foreign} MB of the compile memory of this machine are held by exclusive units and the other processes of the build, the {running} running unit(s) hold {held} MB; it starts by its place when that work ends, nothing is wrong; waited {seconds} s",
             "idle": "unit {unit} waits in the broker queue (place {place} of {count}) although nothing runs: it needs about {predicted} MB, the budget is {budget} MB and the grant {grant} MB; waited {seconds} s",
+            "guard": "unit {unit} waits in the broker queue (place {place} of {count}) although nothing runs: the host memory guard or the swap rate of this machine holds it back, it needs about {predicted} MB and starts by its place when the host calms down, nothing is wrong; waited {seconds} s",
             "growth": "unit {unit} waits for a wider memory grant: it needs about {predicted} MB; waited {seconds} s",
             "stalled": "unit {unit} waited {seconds} s with no unit running (estimated {predicted} MB, budget {budget} MB) and is selected for the next solo admission check",
             "expired": "unit {unit} waited {seconds} s in the broker queue, longer than the bound of {minutes} min, and the memory grant of its build cannot carry it: it is refused so that the build requeues it with a larger grant or on a fleet worker",
@@ -1242,6 +1251,7 @@
             "queued": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}): sie braucht etwa {predicted} MB, die {running} laufenden Einheiten halten {held} MB des Budgets von {budget} MB; {seconds} s gewartet",
             "exclusive": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}) hinter Arbeit, die die Warteschlange nicht ordnet: {foreign} MB des Compile-Speichers dieser Maschine halten exklusive Einheiten und die übrigen Prozesse des Baus, die {running} laufenden Einheiten halten {held} MB; sie startet nach ihrem Platz, sobald diese Arbeit endet, es ist nichts defekt; {seconds} s gewartet",
             "idle": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}), obwohl nichts läuft: sie braucht etwa {predicted} MB, das Budget beträgt {budget} MB und die Zuteilung {grant} MB; {seconds} s gewartet",
+            "guard": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}), obwohl nichts läuft: der Speicherwächter oder die Swap-Rate dieser Maschine hält sie zurück, sie braucht etwa {predicted} MB und startet nach ihrem Platz, sobald sich der Host beruhigt, es ist nichts defekt; {seconds} s gewartet",
             "growth": "Einheit {unit} wartet auf eine größere Speicherzuteilung: sie braucht etwa {predicted} MB; {seconds} s gewartet",
             "stalled": "Einheit {unit} wartete {seconds} s ohne laufende Einheit (geschätzt {predicted} MB, Budget {budget} MB) und wird für die nächste Einzelzulassung ausgewählt",
             "expired": "Einheit {unit} wartete {seconds} s in der Warteschlange des Brokers, länger als die Grenze von {minutes} min, und die Speicherzuteilung ihres Baus kann sie nicht tragen: sie wird abgelehnt, damit der Bau sie mit größerer Zuteilung oder auf einem Flotten-Worker erneut einreiht",
@@ -1940,6 +1950,23 @@
           "maximum": 9007199254740991
         }
       }
+    },
+    "WireProtocolV1": {
+      "description": "The definitions a wrapper and the broker exchange. Their annotation-free canonical form is the protocol the selected scheduler manifest declares as `package.metadata.semio.admission.protocol`.",
+      "const": [
+        "Path",
+        "AdmitRequestV1",
+        "ProvenanceV1",
+        "CachedRequestV1",
+        "QueueRequestV1",
+        "QueueV1",
+        "RecallRequestV1",
+        "VerdictV1",
+        "RefusalV1",
+        "RssReportV1",
+        "DoneReportV1",
+        "HeadroomV1"
+      ]
     },
     "SchedulerSelectionV1": {
       "type": "object",

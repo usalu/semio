@@ -1,0 +1,21 @@
+[package]
+name = "semio-framework-capacity-run-child"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../../../../../../.."
+rust-version.workspace = true
+description = "Runs an owned process tree under a verified live capacity reservation."
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-run-child"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-process-owned-child = { path = "../../../../../../🪓️termination/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

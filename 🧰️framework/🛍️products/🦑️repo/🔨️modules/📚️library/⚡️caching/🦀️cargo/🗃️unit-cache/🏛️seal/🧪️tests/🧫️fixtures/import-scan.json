@@ -1,0 +1,13 @@
+{
+  "source": "import {value} from \"./real.ts\";\nexport {value} from \"./real.ts\";\nconst asset = new URL(\"./asset.json\", import.meta.url);\nexport const generated = `\nimport { clock } from \"./generated-missing.js\";\n`;\nexport const loaded = `value: ${import(\"./lazy.ts\")}`;\nimport type {Never} from \"./type-only-missing.ts\";\n",
+  "dependency": "export const value = 1;\n",
+  "asset": "{\"asset\":true}\n",
+  "staticImports": [
+    "./real.ts",
+    "./real.ts"
+  ],
+  "missingSource": "import \"./missing-real.ts\";\n",
+  "lazy": "export const lazy = 2;\n",
+  "missingReexport": "export * from \"./missing-export.ts\";\n",
+  "invalidSource": "export const value = ;\n"
+}

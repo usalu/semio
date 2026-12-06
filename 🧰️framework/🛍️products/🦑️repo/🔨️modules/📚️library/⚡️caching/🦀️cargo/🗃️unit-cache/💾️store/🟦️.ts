@@ -1,3 +1,4 @@
+import {compileJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {appendUnitHistoryV1,unitHistoryFilesV1} from "./history.ts";
 import {dropDeadPlacementV1,isPlacementV1,placeRecordV1} from "./📌️place/🟦️.ts";
 import {spooledLocalKeysV1} from "../🛰️fleet/📏️spool-size/🟦️.ts";
@@ -6,6 +7,7 @@ import {appendFileSync,chmodSync,constants,copyFileSync,existsSync,lstatSync,mkd
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {buildDependencyPathsV1,differingComponentsV1,extraNeutralV1,extraRestoreV1,laneNeutralV1,laneRestoreV1,parseDepInfoV1,sha256V1,UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {compilerWrittenV1} from "../🔏️key/🔗️sources/🟦️.ts";
+import {localTextV1,portableTextV1,type PortableRootV1} from "../🛰️fleet/🪪️identity/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {casObjectPathV1,casRootV1} from "../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
 import {hasCasObjectSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,touchCasObjectSyncV1} from "../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
@@ -20,6 +22,10 @@ import {pruneSpillV1,touchSpillObjectV1,type SpillPruneV1} from "./🧽️spill-
 
 const policy=UNIT_CACHE_POLICY_V1,layout=policy.layout;
 type Definitions=typeof schema.definitions;
+const entrySchema=compileJsonSchemaSubset({$ref:"#/definitions/Entry"},schema);
+const outputNameSchema=compileJsonSchemaSubset(schema.definitions.Output.properties.name,schema);
+const validUnitEntryV1=(entry:UnitEntryV1|null,key:string):entry is UnitEntryV1=>entry?.key===key&&entrySchema.validate(entry).length===0;
+export type EntryMissReasonV1="absent"|"unreadable"|"invalid-entry"|"missing-output"|"changed-dependency"|"changed-environment"|"missing-object"|"restore-failed";
 /** 📦️ One cached compilation: the files it read, the environment it observed, the files it wrote and the compiler's own messages. */
 export type UnitEntryV1={version:1;key:string;slot?:string;session?:true;retention?:DeclarationV1;crate:string;dependencies:{path:string;sha256:string|null}[];environment:{name:string;value:string|null}[];outputs:{name:string;sha256:string;bytes:number;executable:boolean;template?:boolean}[];stderr:string|null;stdout:string|null;createdMs:number;provenance?:{peakRssBytes:number;userMs:number;sysMs:number;wallMs:number;rmetaOffsetMs:number|null}|null};
 /** 🧾️ One measured cache decision (`Event` in the schema). */
@@ -76,7 +82,7 @@ export function traceDifferencesV1(rows:readonly Readonly<{trace?:UnitTraceV1}>[
 }
 
 /** 🔎️ One unit lookup with the named components of its key (`Lookup` in the schema). */
-export type UnitLookupV1={version:1;atMs:number;lane:string;pid:number;crate:string;key:string;remote?:string;outcome:"local-hit"|"fleet-hit"|"miss";slot?:string;components:Record<string,string>;values?:Record<string,string>;trace?:UnitTraceV1};
+export type UnitLookupV1={version:1;atMs:number;lane:string;pid:number;crate:string;key:string;remote?:string;outcome:"local-hit"|"fleet-hit"|"miss";slot?:string;components:Record<string,string>;entryMissReasons?:readonly EntryMissReasonV1[];values?:Record<string,string>;trace?:UnitTraceV1};
 
 const logFiles=(root:string,name:string):[string,string]=>unitHistoryFilesV1(join(root,layout.lookups,name));
 const lookupFiles=(root:string):[string,string]=>logFiles(root,policy.lookups.file);
@@ -121,11 +127,15 @@ export function readLookupsV1(root:string,sinceMs=0):UnitLookupV1[]{
 }
 
 /** 🔀️ The churn of a window of lookups: how they ended, and for every crate that was looked up under more than one key, WHICH named components differ between its keys (with the texts seen for the small classes), plus the crates grouped by the set of differing components, most frequent first. A key is the fleet key when the lookup knew it, else the local key. */
-export type ChurnReportV1={lookups:number;outcomes:Record<string,number>;crates:number;multiKey:number;causes:{components:string[];crates:number;examples:string[]}[];perCrate:{crate:string;keys:number;differs:string[];samples:Record<string,string[]>;trace?:ReturnType<typeof traceDifferencesV1>}[]};
+export type ChurnReportV1={lookups:number;outcomes:Record<string,number>;entryMissReasons:Record<string,number>;crates:number;multiKey:number;causes:{components:string[];crates:number;examples:string[]}[];perCrate:{crate:string;keys:number;differs:string[];samples:Record<string,string[]>;trace?:ReturnType<typeof traceDifferencesV1>}[]};
 
 export function churnReportV1(rows:readonly UnitLookupV1[],limit=50):ChurnReportV1{
- const outcomes:Record<string,number>={},byCrate=new Map<string,Map<string,UnitLookupV1>>();
- for(const row of rows){outcomes[row.outcome]=(outcomes[row.outcome]??0)+1;let keys=byCrate.get(row.crate);if(!keys){keys=new Map();byCrate.set(row.crate,keys);}keys.set(row.remote??row.key,row);}
+ const entryMissReasons:Record<string,number>={},outcomes:Record<string,number>={},byCrate=new Map<string,Map<string,UnitLookupV1>>();
+ for(const row of rows){
+  if(row.outcome==="miss"&&Array.isArray(row.entryMissReasons)){
+   for(const reason of new Set(row.entryMissReasons))if(schema.definitions.EntryMissReason.enum.includes(reason))entryMissReasons[reason]=(entryMissReasons[reason]??0)+1;
+  }
+  outcomes[row.outcome]=(outcomes[row.outcome]??0)+1;let keys=byCrate.get(row.crate);if(!keys){keys=new Map();byCrate.set(row.crate,keys);}keys.set(row.remote??row.key,row);}
  const perCrate:ChurnReportV1["perCrate"]=[],causes=new Map<string,{components:string[];crates:string[]}>();
  for(const [crate,keys] of byCrate){
   if(keys.size<2)continue;
@@ -135,7 +145,7 @@ export function churnReportV1(rows:readonly UnitLookupV1[],limit=50):ChurnReport
   const id=differs.join(","),cause=causes.get(id)??{components:differs,crates:[]};cause.crates.push(crate);causes.set(id,cause);
  }
  perCrate.sort((left,right)=>right.keys-left.keys||left.crate.localeCompare(right.crate));
- return{lookups:rows.length,outcomes,crates:byCrate.size,multiKey:perCrate.length,causes:[...causes.values()].map(row=>({components:row.components,crates:row.crates.length,examples:row.crates.sort().slice(0,3)})).sort((left,right)=>right.crates-left.crates||left.components.join().localeCompare(right.components.join())),perCrate:perCrate.slice(0,limit)};
+ return{lookups:rows.length,outcomes,entryMissReasons,crates:byCrate.size,multiKey:perCrate.length,causes:[...causes.values()].map(row=>({components:row.components,crates:row.crates.length,examples:row.crates.sort().slice(0,3)})).sort((left,right)=>right.crates-left.crates||left.components.join().localeCompare(right.components.join())),perCrate:perCrate.slice(0,limit)};
 }
 
 const putObjectCas=(_root:string,bytes:Uint8Array|string):string=>putCasObjectSyncV1(casRootV1(),bytes);
@@ -170,20 +180,21 @@ export function dropSpillObjectsV1(root:string,entry:Readonly<{key?:string;outpu
 }
 /** 💧️ The entry of a unit whose objects wait in the spill folder (written beside them, outside the entry index the host store's holders read: its objects are not in the host store, so a collector would take it for dead and a lookup can never serve it); `undefined` when there is none. */
 export function readSpilledEntryV1(root:string,key:string):UnitEntryV1|undefined{
- try{const entry=JSON.parse(readFileSync(spilledEntryPath(root,key),"utf8")) as UnitEntryV1;return entry.version===1&&entry.key===key?entry:undefined;}catch{return undefined;}
+ try{const entry=JSON.parse(readFileSync(spilledEntryPath(root,key),"utf8")) as UnitEntryV1;return validUnitEntryV1(entry,key)?entry:undefined;}catch{return undefined;}
 }
 
 /** 🔎️ Returns the newest entry of `key` whose recorded files and environment still hold, `undefined` on a miss. A missing object, an unreadable entry or an entry that lacks one of the `expected` output names (a hit must leave every file a dependant names) is a miss, never an error. */
-export function lookupUnitV1(root:string,key:string,context:Readonly<{cwd:string;laneRoot:string|undefined;environment:Readonly<Record<string,string|undefined>>;stampDirectory:string|undefined;expected?:readonly string[]}>):UnitEntryV1|undefined{
+export function lookupUnitV1(root:string,key:string,context:Readonly<{cwd:string;laneRoot:string|undefined;roots?:readonly PortableRootV1[];environment:Readonly<Record<string,string|undefined>>;stampDirectory:string|undefined;expected?:readonly string[];onMiss?:(reason:EntryMissReasonV1)=>void}>):UnitEntryV1|undefined{
  const directory=entryDirectory(root,key);let names:string[];
- try{names=readdirSync(directory).filter(name=>name.endsWith(".json")).sort().reverse();}catch{return undefined;}
+ try{names=readdirSync(directory).filter(name=>name.endsWith(".json")).sort().reverse();}catch(error){context.onMiss?.((error as NodeJS.ErrnoException).code==="ENOENT"?"absent":"unreadable");return undefined;}
+ if(names.length===0)context.onMiss?.("absent");
  for(const name of names.slice(0,policy.key.maximumVariants)){
-  let entry:UnitEntryV1;try{entry=JSON.parse(readFileSync(join(directory,name),"utf8"));}catch{continue;}
-  if(entry.version!==1||entry.key!==key)continue;
-  if(context.expected&&uncoveredOutputsV1(entry.outputs.map(row=>row.name),context.expected).length>0)continue;
-  if(entry.dependencies.some(row=>digestFileV1(resolveStored(context.cwd,generatedRestoreV1(laneRestoreV1(row.path,context.laneRoot),context.environment["OUT_DIR"])),context.stampDirectory)!==row.sha256))continue;
-  if(entry.environment.some(row=>{const value=context.environment[row.name];return(value===undefined?null:laneNeutralV1(value,context.laneRoot))!==row.value;}))continue;
-  if(lostObjectV1(root,entry))continue;
+  let entry:UnitEntryV1;try{entry=JSON.parse(readFileSync(join(directory,name),"utf8"));}catch(error){context.onMiss?.(error instanceof SyntaxError?"invalid-entry":"unreadable");continue;}
+  if(!validUnitEntryV1(entry,key)){context.onMiss?.("invalid-entry");continue;}
+  if(context.expected&&uncoveredOutputsV1(entry.outputs.map(row=>row.name),context.expected).length>0){context.onMiss?.("missing-output");continue;}
+  if(entry.dependencies.some(row=>digestFileV1(resolveStored(context.cwd,rootsLocalV1(generatedRestoreV1(laneRestoreV1(row.path,context.laneRoot),context.environment["OUT_DIR"]),context.roots)),context.stampDirectory)!==row.sha256)){context.onMiss?.("changed-dependency");continue;}
+  if(entry.environment.some(row=>{const value=context.environment[row.name];return(value===undefined?null:rootsNeutralV1(laneNeutralV1(value,context.laneRoot),context.roots))!==row.value;})){context.onMiss?.("changed-environment");continue;}
+  if(lostObjectV1(root,entry)){context.onMiss?.("missing-object");continue;}
   holdHostObjectsV1(root);keepHostObjectsV1(root,entry);
   if(entry.slot!==undefined)claimUnitV1(root,key);
   return entry;
@@ -193,6 +204,17 @@ export function lookupUnitV1(root:string,key:string,context:Readonly<{cwd:string
 
 function resolveStored(cwd:string,path:string):string{return isAbsolute(path)?path:resolve(cwd,path);}
 
+/** 🧳️ The text with every checkout root of the unit replaced by its token (a no-op without roots): an entry names the places a unit read (its dependency files, the environment it observed, its dependency file and messages) by role, so the one entry serves the unit in every checkout, task view and retained snapshot whose bytes are equal, and no entry holds the directory of the machine or the seal that compiled it. */
+export const rootsNeutralV1=(text:string,roots:readonly PortableRootV1[]|undefined):string=>roots===undefined?text:portableTextV1(text,roots);
+
+/** 🧳️ The inverse of {@link rootsNeutralV1} on the checkout that uses the entry. */
+export const rootsLocalV1=(text:string,roots:readonly PortableRootV1[]|undefined):string=>roots===undefined?text:localTextV1(text,roots);
+
+/** 🧳️ An entry as the checkout with `roots` names its places: the recorded dependency paths and environment values with the root tokens replaced by this checkout's directories. */
+export function localEntryV1<Entry extends Readonly<{dependencies:readonly Readonly<{path:string;sha256:string|null}>[];environment:readonly Readonly<{name:string;value:string|null}>[]}>>(entry:Entry,roots:readonly PortableRootV1[]|undefined):Entry{
+ return roots===undefined?entry:{...entry,dependencies:entry.dependencies.map(row=>({...row,path:rootsLocalV1(row.path,roots)})),environment:entry.environment.map(row=>({...row,value:row.value===null?null:rootsLocalV1(row.value,roots)}))};
+}
+
 /** 🧷️ Puts a file in place under its final name in one step (written aside, renamed over), so a compiler that reads the output directory while a cached unit is restored sees the old file or the new one and never an absent name. */
 function placeV1(destination:string,write:(temporary:string)=>void):void{
  const temporary=destination+"."+randomBytes(4).toString("hex")+".tmp";
@@ -200,13 +222,15 @@ function placeV1(destination:string,write:(temporary:string)=>void):void{
 }
 
 /** ♻️ Writes a cached compilation into `outDir` as the compiler would have: output files by reflink where the filesystem supports it (a copy elsewhere, never a shared inode) stamped with the restore time as a compile writes them (a reflink or Windows copy keeps the cache object's last-use time, which Cargo reads as an output older than a dependency's and re-runs the unit on every later build; see https://doc.rust-lang.org/nightly/nightly-rustc/cargo/core/compiler/fingerprint/index.html), the dependency file rewritten for this lane, and the compiler's messages returned for replay. */
-export function restoreUnitV1(root:string,entry:UnitEntryV1,context:Readonly<{outDir:string;laneRoot:string|undefined;stampDirectory:string|undefined;extra?:string;generated?:string}>):{stdout:string;stderr:string}{
- const extra=context.extra??"",render=(text:string)=>extraRestoreV1(laneRestoreV1(generatedRestoreV1(text.split(policy.key.outputToken).join(context.outDir),context.generated),context.laneRoot),extra);
+export function restoreUnitV1(root:string,entry:UnitEntryV1,context:Readonly<{outDir:string;laneRoot:string|undefined;roots?:readonly PortableRootV1[];stampDirectory:string|undefined;extra?:string;generated?:string}>):{stdout:string;stderr:string}{
+ const extra=context.extra??"",render=(text:string)=>rootsLocalV1(extraRestoreV1(laneRestoreV1(generatedRestoreV1(text.split(policy.key.outputToken).join(context.outDir),context.generated),context.laneRoot),extra),context.roots);
  ensure(context.outDir);
  const staged:Array<{row:UnitEntryV1["outputs"][number];destination:string;temporary:string}>=[];
  try{
   for(const row of entry.outputs){
-   const destination=join(context.outDir,extraRestoreV1(row.name,extra)),temporary=destination+"."+randomBytes(4).toString("hex")+".tmp",source=objectPath(row.sha256);
+   const name=extraRestoreV1(row.name,extra);
+   if(outputNameSchema.validate(name).length)throw Error("Invalid restored unit output name");
+   const destination=join(context.outDir,name),temporary=destination+"."+randomBytes(4).toString("hex")+".tmp",source=objectPath(row.sha256);
    staged.push({row,destination,temporary});
    if(row.template)writeFileSync(temporary,render(readFileSync(source,"utf8")));
    else{copyFileSync(source,temporary,constants.COPYFILE_FICLONE);chmodSync(temporary,row.executable?0o755:0o644);}
@@ -233,13 +257,13 @@ function stampFile(path:string,sha:string,stampDirectory:string):void{
 }
 
 /** 📥️ Publishes one successful compilation. Objects are content-addressed and the entry is renamed into place last, so a reader sees all of it or none of it. Returns the digests, `undefined` when the dependency file is missing, an `expected` output is absent (an entry that cannot serve its dependants is never stored) or the outputs exceed the bound. */
-export function publishUnitV1(root:string,input:Readonly<{key:string;crate:string;cwd:string;outDir:string;generated?:string;laneRoot:string|undefined;outputs:readonly string[];stdout:string;stderr:string;stampDirectory:string|undefined;provenance?:UnitEntryV1["provenance"];slot?:string;retention?:Readonly<{workspace:string|undefined;externs:readonly string[];units?:readonly string[];toolchain:string}>;spill?:boolean;session?:boolean;expected?:readonly string[];extra?:string}>):UnitEntryV1|undefined{
+export function publishUnitV1(root:string,input:Readonly<{key:string;crate:string;cwd:string;outDir:string;generated?:string;laneRoot:string|undefined;roots?:readonly PortableRootV1[];outputs:readonly string[];stdout:string;stderr:string;stampDirectory:string|undefined;provenance?:UnitEntryV1["provenance"];slot?:string;retention?:Readonly<{workspace:string|undefined;externs:readonly string[];units?:readonly string[];toolchain:string}>;spill?:boolean;session?:boolean;expected?:readonly string[];extra?:string}>):UnitEntryV1|undefined{
  const putObject=input.spill===true?putSpillObjectV1:putObjectCas;
  if(input.expected&&uncoveredOutputsV1(input.outputs.map(path=>basename(path)),input.expected).length>0)return undefined;
  const depInfoPath=input.outputs.find(path=>path.endsWith(".d"));if(!depInfoPath||!existsSync(depInfoPath))return undefined;
  const info=parseDepInfoV1(readFileSync(depInfoPath,"utf8"));
  if(info.dependencies.length>policy.key.maximumDependencyFiles)return undefined;
- const extra=input.extra??"",neutral=(text:string)=>extraNeutralV1(laneNeutralV1(generatedNeutralV1(text.split(input.outDir).join(policy.key.outputToken),input.generated),input.laneRoot),extra);
+ const extra=input.extra??"",neutral=(text:string)=>rootsNeutralV1(extraNeutralV1(laneNeutralV1(generatedNeutralV1(text.split(input.outDir).join(policy.key.outputToken),input.generated),input.laneRoot),extra),input.roots);
  let total=0;const outputs:UnitEntryV1["outputs"]=[];
  if(input.spill===true){let incoming=0;for(const path of input.outputs)try{incoming+=statSync(path).size;}catch{return undefined;}if(incoming>pruneSpillObjectsV1(root,{incomingBytes:incoming}).boundBytes)return undefined;}
  for(const path of input.outputs){
@@ -248,9 +272,9 @@ export function publishUnitV1(root:string,input:Readonly<{key:string;crate:strin
   outputs.push({name:extraNeutralV1(basename(path),extra),sha256:sha,bytes:bytes.length,executable:(stat.mode&0o111)!==0&&!template,...(template?{template:true}:{})});
   if(!template&&input.stampDirectory&&input.spill!==true)stampFile(path,sha,input.stampDirectory);
  }
- const dependencies=info.dependencies.filter(path=>!compilerWrittenV1(path)).map(path=>({path:laneNeutralV1(generatedNeutralV1(path,input.generated),input.laneRoot),sha256:digestFileV1(resolveStored(input.cwd,path),input.stampDirectory)}));
- const retention=input.retention===undefined?undefined:declareV1({kind:"rust-unit",toolchain:input.retention.toolchain,sources:workspaceRowsV1({dependencies,cwd:input.cwd,workspace:input.retention.workspace,generatedRoots:buildPolicy.remoteCache.server.staleness.generatedRoots}),externs:input.retention.externs,self:input.key,units:input.retention.units});
- const entry:UnitEntryV1={version:1,key:input.key,...(input.slot===undefined?{}:{slot:input.slot}),...(input.session===true?{session:true as const}:{}),...(retention===undefined?{}:{retention}),crate:input.crate,dependencies,environment:info.environment.map(row=>({name:row.name,value:row.value===null?null:laneNeutralV1(row.value,input.laneRoot)})),outputs,stderr:input.stderr?putObject(root,neutral(input.stderr)):null,stdout:input.stdout?putObject(root,neutral(input.stdout)):null,createdMs:Date.now(),provenance:input.provenance??null};
+ const named=info.dependencies.filter(path=>!compilerWrittenV1(path)).map(path=>({path:laneNeutralV1(generatedNeutralV1(path,input.generated),input.laneRoot),sha256:digestFileV1(resolveStored(input.cwd,path),input.stampDirectory)})),dependencies=named.map(row=>({path:rootsNeutralV1(row.path,input.roots),sha256:row.sha256}));
+ const retention=input.retention===undefined?undefined:declareV1({kind:"rust-unit",toolchain:input.retention.toolchain,sources:workspaceRowsV1({dependencies:named,cwd:input.cwd,workspace:input.retention.workspace,generatedRoots:buildPolicy.remoteCache.server.staleness.generatedRoots}),externs:input.retention.externs,self:input.key,units:input.retention.units});
+ const entry:UnitEntryV1={version:1,key:input.key,...(input.slot===undefined?{}:{slot:input.slot}),...(input.session===true?{session:true as const}:{}),...(retention===undefined?{}:{retention}),crate:input.crate,dependencies,environment:info.environment.map(row=>({name:row.name,value:row.value===null?null:rootsNeutralV1(laneNeutralV1(row.value,input.laneRoot),input.roots)})),outputs,stderr:input.stderr?putObject(root,neutral(input.stderr)):null,stdout:input.stdout?putObject(root,neutral(input.stdout)):null,createdMs:Date.now(),provenance:input.provenance??null};
  if(input.spill===true){const path=spilledEntryPath(root,entry.key),temporary=path+"."+randomBytes(4).toString("hex")+".tmp";ensure(dirname(path));writeFileSync(temporary,JSON.stringify(entry));renameSync(temporary,path);}
  else writeEntryV1(root,entry);
  return entry;
@@ -269,7 +293,7 @@ export function writeEntryV1(root:string,entry:UnitEntryV1):void{
 export function newestEntryV1(root:string,key:string):UnitEntryV1|undefined{
  const directory=entryDirectory(root,key);let names:string[];
  try{names=readdirSync(directory).filter(name=>name.endsWith(".json")).sort().reverse();}catch{return undefined;}
- for(const name of names){try{const entry=JSON.parse(readFileSync(join(directory,name),"utf8")) as UnitEntryV1;if(entry.version===1&&entry.key===key)return entry;}catch{}}
+ for(const name of names){try{const entry=JSON.parse(readFileSync(join(directory,name),"utf8")) as UnitEntryV1;if(validUnitEntryV1(entry,key))return entry;}catch{}}
  return undefined;
 }
 

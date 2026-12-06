@@ -8,7 +8,7 @@ import {bunTestCeilingV1} from "../🧪️testing/🟨️bun/🧯️ceiling/🟦
 import {routeRegisteredCommandV1} from "../🧰️tools/🔌️funnel/🟦️.ts";
 import {tmpdir} from "node:os";
 import {prepareTestCommandV1,testProtocolMessageV1} from "../🧪️testing/🚦️protocol/🟦️.ts";
-export {withOwnedCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,writeOwnedCommandChannelV1,finishOwnedCommandChannelInputV1,closeOwnedCommandChannelV1,readOwnedCommandChannelDiagnosticsV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1,type OwnedCommandTerminalV1,writeOwnedCommandOutputV1,type OwnedCommandOutputSinkV1,captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1,readOwnedCommandCaptureV1,type OwnedCommandCaptureV1,type OwnedCommandCaptureOptionsV1,type OwnedCommandSpawnHookV1,type OwnedCommandInputV1,type OwnedCommandInputFramesV1} from "./📥️capture/🟦️.ts";
+export {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,writeOwnedCommandChannelV1,finishOwnedCommandChannelInputV1,closeOwnedCommandChannelV1,readOwnedCommandChannelDiagnosticsV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1,type OwnedCommandTerminalV1,writeOwnedCommandOutputV1,type OwnedCommandOutputSinkV1,captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1,readOwnedCommandCaptureV1,type OwnedCommandCaptureV1,type OwnedCommandCaptureOptionsV1,type OwnedCommandSpawnHookV1,type OwnedCommandInputV1,type OwnedCommandInputFramesV1} from "./📥️capture/🟦️.ts";
 import { ownedKillRecorderV1, terminateOwnedChildTreeGracefullyV1 } from "../🪓️termination/🟦️.ts";
 import { reapWithParentV1 } from "../🪓️termination/🧹️reaper/🟦️.ts";
 import { deathCauseV1, findCrashReportV1, ownedDeathNoteV1, stopRequestSenderV1, wardenKillSenderV1 } from "./🪦️death-note/🟦️.ts";
@@ -246,7 +246,7 @@ export async function runOwnedCommand(command: string, args: string[], cwd: stri
     stopProgress();
     if(consumerRefused)await Promise.allSettled([...pending]);else await Promise.race([Promise.all([...pending]), interrupted]);
     if(options.outputStyle==="static")try{for(const row of buffered)await Promise.race([writeOwnedCommandOutputV1(row.destination,row.text,options.control!),interrupted.then(()=>{throw Error(`${label} output delivery stopped: ${stopped}`);})]);}catch(error){deliveryFailed=true;deliveryFailure=error;}
-    try{await Promise.all([process.stdout,process.stderr].map(output=>new Promise<void>((accept,reject)=>output.write("",error=>error?reject(error):accept()))));}catch(error){if(!deliveryFailed){deliveryFailed=true;deliveryFailure=error;}}
+    try{await Promise.race([Promise.all([process.stdout,process.stderr].map(output=>new Promise<void>((accept,reject)=>output.write("",error=>error?reject(error):accept())))),interrupted]);}catch(error){if(!deliveryFailed){deliveryFailed=true;deliveryFailure=error;}}
     if(consumerRefused){const returned=await Promise.all(consumerWork),failures=[consumerFailure,...returned.flatMap(row=>row.status==="rejected"?[row.reason]:[]),...(publicationRefused?[publicationFailure]:[])];if(failures.length>1)throw new AggregateError(failures,`${label} output consumer and accepted work failed`);throw consumerFailure;}
     if (publicationRefused) throw publicationFailure;
     if(auxiliary&&commandSignal?.aborted)throw commandSignal.reason;

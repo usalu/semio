@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {mkdtempSync,readFileSync,rmSync} from "node:fs";
-import {join} from "node:path";
+import {join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 
 const root=process.env.SEMIO_WORKSPACE_ROOT;
@@ -27,12 +27,47 @@ if(!(await replica.peers?.(platform)??[]).includes(worker)){
  process.exit(2);
 }
 
-let nativeTest=readFileSync(join(modules,"⌨️cli/🧪️tests/🚪️public-process/🟦️.ts"));
-const inputs=[];
+const fixture="🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚪️public-process";
+const sealPath=process.env.SEMIO_WINDOWS_RELEASE_SEAL;
+const seal=sealPath===undefined?undefined:JSON.parse(readFileSync(sealPath));
+const fixtureSource=process.env.SEMIO_WINDOWS_RELEASE_FIXTURE_SOURCE;
+assert.ok(fixtureSource===undefined||seal!==undefined,"A substitute fixture location requires exact sealed material hashes");
+const hash=data=>createHash("sha256").update(data).digest("hex");
+const fixtureBytes=name=>{
+ const path=fixture+"/"+name,bytes=readFileSync(join(fixtureSource??seal?.cut??root,path));
+ if(seal!==undefined)assert.equal(hash(bytes),seal.materials[path],path+" is not part of the selected release");
+ return bytes;
+};
+let nativeTest=fixtureBytes("🟦️.ts");
+const inputs=["mcp-port.json","mcp-dry-run.json"].map(name=>[name,fixtureBytes(name)]);
 if(artifact){
  const executable=readFileSync(artifact);
  assert.equal(executable.subarray(0,2).toString(),"MZ");
+ const expected=hash(executable);
+ if(seal!==undefined){
+  const receiptPath=process.env.SEMIO_WINDOWS_RELEASE_SUBJECT;
+  assert.ok(receiptPath,"The sealed release requires its matching Windows executable receipt");
+  const subject=JSON.parse(readFileSync(receiptPath));
+  assert.equal(subject.cut,seal.receipt.digest);
+  assert.equal(subject.lock,seal.materials["Cargo.lock"]);
+  assert.equal(subject.source.sealSha256,hash(readFileSync(sealPath)));
+  assert.equal(subject.target,"x86_64-pc-windows-gnullvm");
+  assert.equal(subject.profile,"release");
+  assert.equal(subject.binary,resolve(artifact));
+  assert.equal(subject.sha256,expected);
+  assert.equal(subject.bytes,executable.length);
+ }
+ console.error(JSON.stringify({kind:"windows-release-subject",source:seal?.receipt.digest,sha256:expected,bytes:executable.length,worker}));
  inputs.push(["native-repo-probe.exe",executable]);
+ nativeTest=Buffer.concat([nativeTest,Buffer.from(`
+test("the enrolled worker executes the supplied release bytes",async()=>{
+ const fs=await import("node:fs"),hash=await import("node:crypto");
+ expect(process.platform).toBe("win32");
+ expect(process.arch).toBe("x64");
+ expect(program).toBe(delivered);
+ expect(hash.createHash("sha256").update(fs.readFileSync(delivered)).digest("hex")).toBe(${JSON.stringify(expected)});
+});
+`)]);
 }else{
  nativeTest=Buffer.concat([nativeTest,Buffer.from(`
 test("the enrolled worker uses its verified native-only installation",async()=>{
@@ -52,7 +87,7 @@ test("the enrolled worker uses its verified native-only installation",async()=>{
 const file="native-repo-probe.test.ts";
 const bytes=new Map(),entries=[];
 for(const [path,data] of [...inputs,[file,nativeTest]]){
- const after=createHash("sha256").update(data).digest("hex");
+ const after=hash(data);
  entries.push({path,op:"write",after});
  bytes.set(after,data);
 }

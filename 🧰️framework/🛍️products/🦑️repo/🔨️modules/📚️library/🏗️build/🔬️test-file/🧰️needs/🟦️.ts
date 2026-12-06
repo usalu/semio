@@ -14,12 +14,22 @@ type Platform="darwin"|"linux"|"win32";
 /** 🔌️ The seams of a machine's answer to the needs of a test file: which managed tools match their pin (`present`), the repository tool setup that provisions missing ones (`provision`), a system tool (`system`) and a condition of the machine (`condition`). Tests replace them with a fake fleet; production asks the machine itself. */
 export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[],signal?:AbortSignal)=>Promise<boolean>;condition:(name:string,rule:Condition,signal?:AbortSignal)=>Promise<boolean>}>;
 
+export type ManagedToolProgressV1=Readonly<{phase:"verify"|"provision";state:"started"|"waiting";tools:readonly string[]}>;
+export type ManagedToolProgressPortV1=Readonly<{report:(event:ManagedToolProgressV1)=>void;intervalMilliseconds?:number}>;
+
+async function managedToolPhaseV1<T>(phase:ManagedToolProgressV1["phase"],tools:readonly string[],port:ManagedToolProgressPortV1|undefined,work:()=>Promise<T>):Promise<T>{
+ if(!port)return work();
+ port.report({phase,state:"started",tools});let count=0;
+ const timer=setInterval(()=>{if(++count<=8)port.report({phase,state:"waiting",tools});if(count>=8)clearInterval(timer);},port.intervalMilliseconds??15000);
+ try{return await work();}finally{clearInterval(timer);}
+}
+
 /** 🏁️ Whether a machine meets the needs of a file: `met` with the managed tools it provisioned first, or the needs it cannot meet (a typed answer, never a guess). */
 export type TestFileNeedsOutcomeV1=Readonly<{met:true;provisioned:readonly string[]}>|Readonly<{met:false;unmet:readonly TestFileUnmetV1[];provisioned:readonly string[]}>;
 
 /** ✅️ Checks the needs of one test file on a machine through `ports`: a system tool or a condition that is absent (or not applicable on this platform) is unmet and never provisioned; a managed tool that does not match its pin is provisioned through the repository tool setup, then checked again; every need that still fails is named. The order of the answer follows the declaration, so it is deterministic.
  * @see ../🧬️schema/🔣️.json */
-export async function ensureTestFileNeedsV1(need:TestFileNeedV1,ports:TestFileNeedsPortsV1,signal:AbortSignal,rules:TestFilePolicyV1=toolPolicy as TestFilePolicyV1):Promise<TestFileNeedsOutcomeV1>{
+export async function ensureTestFileNeedsV1(need:TestFileNeedV1,ports:TestFileNeedsPortsV1,signal:AbortSignal,rules:TestFilePolicyV1=toolPolicy as TestFilePolicyV1,progress?:ManagedToolProgressPortV1):Promise<TestFileNeedsOutcomeV1>{
  signal.throwIfAborted();
  const unmet:TestFileUnmetV1[]=[],applies=(platforms:readonly string[]|undefined):boolean=>platforms===undefined||platforms.includes(ports.platform),provisioned:string[]=[];
  for(const name of need.system??[]){
@@ -34,12 +44,12 @@ export async function ensureTestFileNeedsV1(need:TestFileNeedV1,ports:TestFileNe
  }
  const wanted=need.managed??[];
  if(wanted.length>0){
-  const have=new Set(await ports.present(wanted,signal)),missing=wanted.filter(id=>!have.has(id));
+  const have=new Set(await managedToolPhaseV1("verify",wanted,progress,()=>ports.present(wanted,signal))),missing=wanted.filter(id=>!have.has(id));
   signal.throwIfAborted();
   if(missing.length>0){
-   await ports.provision(missing,signal).catch(()=>undefined);
+   await managedToolPhaseV1("provision",missing,progress,()=>ports.provision(missing,signal)).catch(()=>undefined);
    signal.throwIfAborted();
-   const after=new Set(await ports.present(missing,signal));
+   const after=new Set(await managedToolPhaseV1("verify",missing,progress,()=>ports.present(missing,signal)));
    signal.throwIfAborted();
    for(const id of missing){if(after.has(id))provisioned.push(id);else unmet.push({kind:"managed",id});}
   }

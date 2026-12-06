@@ -10,7 +10,8 @@
     "cases",
     "reads",
     "mimeType",
-    "bridgeCases"
+    "bridgeCases",
+    "clientRoutes"
   ],
   "properties": {
     "version": {
@@ -100,6 +101,11 @@
     },
     "mimeType": {
       "const": "application/json"
+    },
+    "clientRoutes": {
+      "type": "array", "minItems": 2, "uniqueItems": true,
+      "items": {"type": "object", "additionalProperties": false, "required": ["name", "prefix"],
+        "properties": {"name": {"type": "string", "minLength": 1}, "prefix": {"type": "array", "items": {"type": "string", "minLength": 1}}}}
     },
     "bridgeCases": {
       "type": "array",

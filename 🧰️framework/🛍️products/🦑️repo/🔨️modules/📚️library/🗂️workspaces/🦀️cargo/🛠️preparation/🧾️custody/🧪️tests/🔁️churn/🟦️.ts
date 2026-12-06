@@ -3,10 +3,11 @@ import { Database } from "bun:sqlite";
 import { resolve, dirname, join } from "node:path";
 import cases from "./🔣️.json" with { type: "json" };
 import discovery from "./📁️discovery.json" with { type: "json" };
-import { readdirSync } from "node:fs";
+import { readdirSync,readFileSync } from "node:fs";
+import ts from "typescript";
 import * as custody from "../../🟦️.ts";
 import * as routing from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { concurrentEditOfV1, retryOnConcurrentEditV1, STALE_IMPLEMENTATION_CODE_V1 } from "../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import { concurrentEditOfV1,concurrentEditV1, retryOnConcurrentEditV1, STALE_IMPLEMENTATION_CODE_V1 } from "../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
 test("Cargo preparation retries changed reads and refuses conflicting output writes", async () => {
   const root = custody.cargoPreparationSourceRootV1(), path = resolve(import.meta.dirname, "🔣️.json");
@@ -75,4 +76,22 @@ test("registry directory custody depends on children the discovery actually exam
       expect(() => custody.cargoPreparationInputV1(root, path, "discovery", suffix)).toThrow();
     }
   } finally { sql.close(); }
+});
+
+test("membership discovery retries an observed concurrent write",async()=>{
+ const source=readFileSync(new URL("../../../../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("cargo.ts",source,ts.ScriptTarget.Latest,true);
+ const owner=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="publishMembership");
+ const guard=owner?.body?.statements.find(node=>ts.isIfStatement(node)&&node.getText(tree).includes("Cargo workspace changed during member discovery"));
+ if(!guard)throw Error("Actual membership guard required");
+ const root="/workspace",manifest="Cargo.toml",db=new Database(":memory:");
+ try{
+  for(const row of discovery.membershipCases){
+   let reads=0;
+   const check=new Function("readFileSync","physical","root","owner","source","concurrentEditV1",guard.getText(tree));
+   const observed=()=>++reads===1?row.observed:row.original;
+   await retryOnConcurrentEditV1("build",async()=>check(observed,join,root,{manifest},row.original,concurrentEditV1),{modifiedAgeMs:()=>undefined,sleep:async()=>{},onRetry:()=>{}});
+   const expected=db.query("select 1 + (?1 <> ?2)").values(row.observed,row.original)[0]![0];
+   expect(reads).toBe(expected);expect(reads).toBe(row.attempts);
+  }
+ }finally{db.close();}
 });

@@ -46,7 +46,7 @@ use semio_plugin_decl_views::PresenceView;
 use semio_plugin_decl_views::child_view::ChildContentView;
 use semio_plugin_decl_views::history_view::HistoryView;
 use semio_plugin_instance_app::VcsArtifactApp;
-use semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission;
+use semio_plugin_testing_laws::artifact_app_laws::settle_framework_reserved_admission;
 use semio_plugin_instance_children::children_instance_root::genesis_member_schema;
 use semio_plugin_instance_ladders::ladders_plugin_app_impl::MAINTENANCE_STAGES;
 use semio_plugin_interaction::UiAssemblyResult;

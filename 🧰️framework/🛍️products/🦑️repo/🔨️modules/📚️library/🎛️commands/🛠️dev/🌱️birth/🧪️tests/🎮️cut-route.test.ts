@@ -9,7 +9,7 @@ import fixture from "./🎮️cut-route.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {rootDevPlaygroundRequestV1} from "../📨️playground-request/🟦️.ts";
 
-test("only the declared React prototype requests select a source cut",()=>{
+test("only the declared browser prototype requests select a source cut",()=>{
  const valid=new Ajv().compile({type:"object",required:["version","cases"],properties:{version:{const:1},cases:{type:"array",items:{type:"object",required:["argv","cut"],properties:{argv:{type:"array",items:{type:"string"}},cut:{enum:[true,false,null]},component:{const:"gis"},request:{type:"object"}},additionalProperties:false}}},additionalProperties:false});
  expect(valid(fixture)).toBe(true);
  const admit=new Ajv({strict:false}).compile(schema.$defs.PlaygroundRequest);

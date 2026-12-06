@@ -1,0 +1,7 @@
+[
+  {"case":"create","before":null,"intervening":null,"cancel":false,"status":"published","after":"candidate"},
+  {"case":"replace","before":"initial","intervening":null,"cancel":false,"status":"published","after":"candidate"},
+  {"case":"appearance","before":null,"intervening":"separate","cancel":false,"status":"conflict","after":"separate"},
+  {"case":"replace-conflict","before":"initial","intervening":"concurrent","cancel":false,"status":"conflict","after":"concurrent"},
+  {"case":"cancel","before":"initial","intervening":null,"cancel":true,"status":"cancelled","after":"initial"}
+]

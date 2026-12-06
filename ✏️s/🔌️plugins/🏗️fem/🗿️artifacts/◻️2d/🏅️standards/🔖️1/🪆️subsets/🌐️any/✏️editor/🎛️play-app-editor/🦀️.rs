@@ -8,6 +8,11 @@ use semio_s_artifact_fem_2d_editor_terminology::editor::fem2d::terminology::FEM2
 #[derive(Default)]
 pub struct Fem2dPlayApp;
 
+thread_local! {
+    /// 🅿️ Gumball preview owners whose retirement the mounted maintenance and close turns finish, because it waits on owners that only advance between turns.
+    static PARKED_PREVIEWS: std::cell::RefCell<semio_s_fem_app_surface::ParkedPreviews<Fem2dSnapshot>> = const { std::cell::RefCell::new(semio_s_fem_app_surface::ParkedPreviews::new()) };
+}
+
 /// 🫧️ The one transient mutation replaces the whole gumball transient, so its admitted payload moves into the new transient.
 fn fem2d_transient_footprint(_: &<Fem2dPlayApp as ArtifactEditor>::TransientMutation) -> Result<store::os_store::one_item::ArtifactStoreOneItemFootprint, String> {
     Ok(store::os_store::one_item::ArtifactStoreOneItemFootprint::for_ephemeral_item(size_of::<<Fem2dPlayApp as ArtifactEditor>::TransientMutation>()))
@@ -259,18 +264,27 @@ impl ArtifactEditor for Fem2dPlayApp {
     }
 
     fn mounted_job_maintenance_phase(instance_id: u32) -> Option<semio_plugin::MountedOwnerPhaseV1> {
-        semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::maintenance_pending(instance_id).then_some(semio_plugin::MountedOwnerPhaseV1::Maintenance)
+        (PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) || semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::maintenance_pending(instance_id)).then_some(semio_plugin::MountedOwnerPhaseV1::Maintenance)
     }
 
-    fn mounted_job_maintenance_demands(instance_id: u32, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+    fn mounted_job_maintenance_demands(instance_id: u32, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) {
+            return PARKED_PREVIEWS.with_borrow(|parked| parked.demands(instance_id, body));
+        }
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::maintenance_demands(instance_id)
     }
 
-    fn mounted_job_close_demands(instance_id: u32, _body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+    fn mounted_job_close_demands(instance_id: u32, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        if PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) {
+            return PARKED_PREVIEWS.with_borrow(|parked| parked.demands(instance_id, body));
+        }
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::close_demands(instance_id)
     }
 
     fn mounted_job_maintenance_step(instance_id: u32,cx:&mut semio_framework_job::StepContext<'_>,grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure> {
+        if PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) {
+            return PARKED_PREVIEWS.with_borrow_mut(|parked| parked.step(instance_id, cx, grant));
+        }
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::maintenance_step(instance_id, cx, grant)
     }
 
@@ -287,15 +301,18 @@ impl ArtifactEditor for Fem2dPlayApp {
     }
 
     fn mounted_deferred_retirement_pending(instance_id: u32) -> bool {
-        semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::deferred_retirement_pending(instance_id)
+        PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) || semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::deferred_retirement_pending(instance_id)
     }
 
     fn mounted_job_close_step(instance_id: u32,cx:&mut semio_framework_job::StepContext<'_>,grant: semio_framework_value::RetainedCloneGrant) -> Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure> {
+        if PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) {
+            return PARKED_PREVIEWS.with_borrow_mut(|parked| parked.step(instance_id, cx, grant));
+        }
         semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::close_step(instance_id, cx, grant)
     }
 
     fn mounted_jobs_terminal_is_empty(instance_id: u32) -> bool {
-        semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::terminal_is_empty(instance_id)
+        !PARKED_PREVIEWS.with_borrow(|parked| parked.pending(instance_id)) && semio_s_artifact_fem_2d_editor_session::editor::fem2d::session::terminal_is_empty(instance_id)
     }
 
     fn mounted_job_prepare_snapshot_read(operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &semio_plugin::WindowConfigOwnerRegistry, view: Option<&ViewModel>, grant: semio_framework_value::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
@@ -616,16 +633,14 @@ impl ArtifactEditor for Fem2dPlayApp {
         interaction: &InteractionView<'_>,
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        let rendered:(semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>,Option<Fem2dSnapshot>)=(||{
+        let instance = doc.render_operation_ref().map(|operation| operation.app_instance_id).filter(|_| PARKED_PREVIEWS.with_borrow(semio_s_fem_app_surface::ParkedPreviews::has_room));
         let clock = transient.window::<results_window::transient::Fem2dResultsWindowTransientOwner>().and_then(|window| window.clock);
-        let preview = transient.snapshot.preview::<Fem2dSnapshot, semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotValue, Fem2dMutation>(doc.snapshot, Fem2dSnapshot::to_reference, |value| Fem2dSnapshot::from_reference(value).ok());
+        let preview = instance.and_then(|_| transient.snapshot.preview::<Fem2dSnapshot, semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::snapshot::Fem2dSnapshotValue, Fem2dMutation>(doc.snapshot, Fem2dSnapshot::to_reference, |value| Fem2dSnapshot::from_reference(value).ok()));
         let tree = Self::render_body(body_key, doc, preview.as_ref(), cfg, view_state, Fem2dInteractionSnapshot::from_interaction(interaction), clock);
-        (tree, preview)
-
-        })();
-        let (rendered, preview) = rendered;
-        Self::retire_preview(preview, cx)?;
-        rendered.map(Some).map_err(Into::into)
+        if let (Some(instance), Some(preview)) = (instance, preview) {
+            PARKED_PREVIEWS.with_borrow_mut(|parked| parked.retire(instance, preview, cx));
+        }
+        tree.map(Some).map_err(Into::into)
         }
 
     /// 🎛️ The model window's utility options: the transform gumball's handle flags, read from the captured model-window config.
@@ -637,26 +652,6 @@ impl ArtifactEditor for Fem2dPlayApp {
 }
 
 impl Fem2dPlayApp {
-    /// ♻️ Pays the retirement of a gumball preview snapshot through the render turn's funded original effect, because its sealed lists refuse a plain drop of their last owner.
-    fn retire_preview(preview: Option<Fem2dSnapshot>, cx: &mut semio_plugin::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
-        let Some(preview) = preview else { return Ok(()) };
-        let mut owner = semio_framework_value::retirement::controlled::ControlledRetirement::retain(preview);
-        cx.with_original_retirement(|cx| {
-            while !owner.terminal_is_empty() {
-                let demand = owner.selected_demand(cx.retained_grant().maximum_copy_bytes)?;
-                semio_framework_job::close_original_effect_step(cx, demand, |effect| {
-                    let body = effect.grant().maximum_copy_bytes;
-                    owner.step(body, effect)
-                })?;
-                if cx.retirement_should_yield() {
-                    break;
-                }
-            }
-            Ok(())
-        })?;
-        if owner.terminal_is_empty() { Ok(()) } else { std::mem::forget(owner); Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit, "fem2d preview retirement exceeds the render turn's grant").into()) }
-    }
-
     /// 🖼️ Body-key routing table shared by both render entry points: two Canvas2d windows and the
     /// three dock panels. While a gumball gesture is open both canvas windows paint its `preview` (the committed
     /// document with the open transaction applied, never history); the panels keep the committed document. The results

@@ -8,8 +8,8 @@ const S1: &str = "m2/person";
 
 /// 📊️ Registered NDPs and table cells of din16798.
 pub const ROWS: &[NdpEntry] = &[
-    c("ndp.din16798-1.occupancy.classroom", S0, "Annex B", "typical floor area per person, classroom", Number(2.0), S1, S0),
-    c("ndp.din16798-1.occupancy.meeting", S0, "Annex B", "typical floor area per person, meeting", Number(2.0), S1, S0),
-    c("ndp.din16798-1.occupancy.office", S0, "Annex B", "typical floor area per person, office", Number(10.0), S1, S0),
-    c("ndp.din16798-1.occupancy.retail", S0, "Annex B", "typical floor area per person, retail", Number(7.0), S1, S0),
+    c("ndp.en16798-1.occupancy.classroom", S0, "Annex B", "typical floor area per person, classroom", Number(2.0), S1, S0),
+    c("ndp.en16798-1.occupancy.meeting", S0, "Annex B", "typical floor area per person, meeting", Number(2.0), S1, S0),
+    c("ndp.en16798-1.occupancy.office", S0, "Annex B", "typical floor area per person, office", Number(10.0), S1, S0),
+    c("ndp.en16798-1.occupancy.retail", S0, "Annex B", "typical floor area per person, retail", Number(7.0), S1, S0),
 ];

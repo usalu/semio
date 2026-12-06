@@ -68,6 +68,18 @@ describe("ComponentReceiptV1", () => {
     expect(componentProvenanceDigestsV1({ ...observed, units: [...observed.units].reverse() }, roots)).toEqual(expected);
   });
 
+  it("binds Cargo invocation manifests and absent probes into component provenance", () => {
+    const { observed, roots } = fixture.provenance;
+    const invocationInputs = [{ path: `${roots.repository}/Cargo.toml`, sha256: "a".repeat(64) }, { path: `${roots.repository}/Cargo.lock`, sha256: null }];
+    const base = componentProvenanceDigestsV1({ ...observed, invocationInputs }, roots);
+    const changedManifest = componentProvenanceDigestsV1({ ...observed, invocationInputs: [{ ...invocationInputs[0]!, sha256: "b".repeat(64) }, invocationInputs[1]!] }, roots);
+    const createdLock = componentProvenanceDigestsV1({ ...observed, invocationInputs: [invocationInputs[0]!, { ...invocationInputs[1]!, sha256: "c".repeat(64) }] }, roots);
+    expect(changedManifest.sourceTreeDigest).not.toBe(base.sourceTreeDigest);
+    expect(changedManifest.provenanceSha256).not.toBe(base.provenanceSha256);
+    expect(createdLock.provenanceSha256).not.toBe(base.provenanceSha256);
+    expect(createdLock.sourceTreeDigest).not.toBe(base.sourceTreeDigest);
+  });
+
   it("names every disagreement between a receipt and the bytes it is read beside", () => {
     const wasm = new TextEncoder().encode("\0asm\r\0\x01\0component"), pack = new TextEncoder().encode("semantic descriptor");
     const sha = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");

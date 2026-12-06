@@ -67,10 +67,10 @@ try {
   await openSpace(a, space, misses);
   const kinds = await creatableKinds(a);
   evidence.offeredKinds = kinds.map(kind => ({ id: kind.kindId, label: kind.label }));
-  const pdf = kinds.find(kind => /(?:^|[.])pdf(?:$|[.])/u.test(kind.kindId) && /1\.7/u.test(kind.value));
-  if (!pdf) throw new Error("The hub's creation catalog offered no PDF 1.7 dialect");
-  const document = await createArtifact(a, marker, pdf, budget);
-  evidence.artifact = { space, document, kind: pdf.kindId };
+  const pdfKind = kinds.find(kind => /(?:^|[.])pdf(?:$|[.])/u.test(kind.kindId) && /1\.7/u.test(kind.value));
+  if (!pdfKind) throw new Error("The hub's creation catalog offered no PDF 1.7 dialect");
+  const document = await createArtifact(a, marker, pdfKind, budget);
+  evidence.artifact = { space, document, kind: pdfKind.kindId };
   await awaitMounted(a, budget);
   const localActor = await until(async () => {
     const status = await readStatus(a.page);

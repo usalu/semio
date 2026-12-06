@@ -3,7 +3,7 @@ import {spawn} from "node:child_process";
 import {INODE_PRESSURE_V1,inodePressureFactsV1,type InodePressureV1} from "../../../🧹️cache-gc/🔢️inode-pressure/🟦️.ts";
 import {processRecordAliveV1,readProcessStartV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {hostBootAtV1,hostCapacityDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
-import {statSync} from "node:fs";
+import {lstatSync,statSync} from "node:fs";
 import {storeGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {readdir,rm,rmdir} from "node:fs/promises";
 import {join} from "node:path";
@@ -56,6 +56,8 @@ const aliveByDefault=(pid:number):boolean=>processRecordAliveV1(pid);
 
 /** 🚀️ Runs `repo cache gc` of this workspace as the product's own collector and waits for it, in a clean environment that marks it as a child of the recovery so that it never starts a recovery itself. */
 export async function runLedgerCollectorV1(workspace:string,environment:Readonly<Record<string,string|undefined>>,signal?:AbortSignal,reclaimBytes?:number,areas?:string,marks:Readonly<Record<string,string>>={},executable?:RepoExecutableV1,dryRun:boolean=false,inodePressure?:InodePressureV1):Promise<void>{
+ signal?.throwIfAborted();
+ if(environment[DISK_RECOVERY_POLICY_V1.environmentChild]==="1")return;
  const{graphCollectorEnvironmentV1}=await import("../../../🧹️cache-gc/🚀️launch/🟦️.ts");
  await new Promise<void>((accept,reject)=>{
   const [command,args,env]=bootstrapRepoCommandV1(workspace,["cache","gc",...areas===undefined?[]:["--area="+areas],...reclaimBytes!==undefined&&reclaimBytes>0?["--reclaim="+Math.ceil(reclaimBytes)]:[],...dryRun?["--dry-run"]:[]],{...graphCollectorEnvironmentV1(environment),[INODE_PRESSURE_V1.environment]:inodePressure===undefined?undefined:JSON.stringify(inodePressure),...inodePressure===undefined?{}:{[INODE_PRESSURE_V1.developmentEnvironment]:"1"},[DISK_RECOVERY_POLICY_V1.environmentChild]:"1",...marks},executable??[environment.SEMIO_REPO_BINARY||"repo"]);
@@ -226,7 +228,8 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
     return Math.max(0,(free()??before)-before);
    }};}
    case "bun-cache":return{...base,collect:async({signal})=>{
-    if(dryRun)return 0;
+    signal?.throwIfAborted();
+    if(dryRun||!lstatSync(root,{throwIfNoEntry:false})?.isDirectory())return 0;
     await runLedgerCollectorV1(context.workspace,context.environment,signal,undefined,"dependencies",{...collectorMarks,[DISK_RECOVERY_POLICY_V1.environmentBunCache]:"1"});
     return 0;
    }};

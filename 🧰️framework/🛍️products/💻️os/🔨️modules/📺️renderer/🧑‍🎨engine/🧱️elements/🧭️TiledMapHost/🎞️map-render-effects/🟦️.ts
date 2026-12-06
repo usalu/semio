@@ -6,6 +6,8 @@ import { DEFAULT_CAMERA_JSON, type MapCamera, type MapRenderMode, parseCameraJso
 import { MapRenderer } from "../🖼️map-renderer/🟦️.ts";
 import type { MapCore1 } from "../🧰️map-state/🟦️.ts";
 
+type MapRendererFailure = "session" | "canvas2d" | "scene" | "tile-refresh" | "recovery" | "startup-timeout";
+
 const MAP_STARTUP_TIMEOUT_MS = 15_000;
 const MAP_GPU_ATTACH_TIMEOUT_MS = 4_000;
 const KEYBOARD_PAN = new Map<string, readonly [number, number]>([
@@ -19,13 +21,14 @@ export function useMapRenderEffects(core: MapCore1) {
   const { canvasRef, clampCamera, containerRef, dispatchCameraRef, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, panningRef, popupFeature, popupRef, readContainerSize, rendererRef, resolveMapPaneElement, scene, setContextMenu, setMarqueeOverlay, shellScope, userAdjustedCameraRef } = core;
   const [renderAttempt, setRenderAttempt] = useState(0);
   const [canvasRevision, setCanvasRevision] = useState(0);
-  const [rendererUnavailable, setRendererUnavailable] = useState(false);
+  const [rendererFailure, setRendererFailure] = useState<MapRendererFailure | null>(null);
+  const rendererUnavailable = rendererFailure !== null;
   const recoveryCamera = useRef<MapCamera | null>(null);
   const pendingCanvas = useRef<((canvas: HTMLCanvasElement | null) => void) | null>(null);
   const latestScene = useRef(scene);
   latestScene.current = scene;
   const retryRenderer = useCallback(() => {
-    setRendererUnavailable(false);
+    setRendererFailure(null);
     setCanvasRevision((revision) => revision + 1);
     setRenderAttempt((attempt) => attempt + 1);
   }, []);
@@ -40,7 +43,7 @@ export function useMapRenderEffects(core: MapCore1) {
     const container = containerRef.current;
     if (!initialCanvas || !container || !scene) return;
     let canvas = initialCanvas;
-    setRendererUnavailable(false);
+    setRendererFailure(null);
     let disposed = false;
     let renderer: MapRenderer | null = null;
     let resizeRafId: number | null = null;
@@ -62,7 +65,7 @@ export function useMapRenderEffects(core: MapCore1) {
       if (rendererRef.current === renderer) rendererRef.current = null;
       renderer?.dispose();
     };
-    const fail = (): void => {
+    const fail = (failure: MapRendererFailure): void => {
       if (disposed) return;
       if (renderer && rendererRef.current === renderer) {
         recoveryCamera.current = renderer.camera;
@@ -74,9 +77,9 @@ export function useMapRenderEffects(core: MapCore1) {
       panningRef.current = false;
       setMarqueeOverlay(null);
       setContextMenu((previous) => ({ ...previous, open: false }));
-      setRendererUnavailable(true);
+      setRendererFailure(failure);
     };
-    const startupTimer = setTimeout(fail, MAP_STARTUP_TIMEOUT_MS);
+    const startupTimer = setTimeout(() => fail("startup-timeout"), MAP_STARTUP_TIMEOUT_MS);
     const attachCanvas2d = async (next: MapRenderer): Promise<void> => {
       if (disposed) return;
       stopWatchingContext();
@@ -98,7 +101,7 @@ export function useMapRenderEffects(core: MapCore1) {
       const next = renderer;
       if (disposed || !next) return;
       if (usingCanvas2d) {
-        fail();
+        fail("recovery");
         return;
       }
       next.stopLoop();
@@ -107,7 +110,7 @@ export function useMapRenderEffects(core: MapCore1) {
         watchContext();
         next.startLoop(recover);
         next.scheduleRefreshTiles();
-      }).catch(fail);
+      }).catch(() => fail("recovery"));
     };
     const watchContext = (): void => {
       const watched = canvas;
@@ -115,12 +118,14 @@ export function useMapRenderEffects(core: MapCore1) {
       stopWatchingContext = () => watched.removeEventListener("contextlost", recover);
     };
 
+    let bootFailure: MapRendererFailure = "session";
     const boot = async (): Promise<void> => {
       const session = await createMapSession();
       if (disposed) {
         session.free();
         return;
       }
+      bootFailure = "scene";
       const next = new MapRenderer(scene.tileUrlTemplate, scene.vectorTileUrlTemplate, session);
       renderer = next;
       let { w, h } = readContainerSize();
@@ -141,11 +146,13 @@ export function useMapRenderEffects(core: MapCore1) {
         ]);
         usingCanvas2d = canvas.dataset.mapRenderer === "canvas2d";
       } catch {
+        bootFailure = "canvas2d";
         await attachCanvas2d(next);
       } finally {
         clearTimeout(attachTimer);
       }
       if (disposed) return;
+      bootFailure = "scene";
       watchContext();
       const current = latestScene.current ?? scene;
       next.setRenderMode(current.renderMode as MapRenderMode);
@@ -208,10 +215,10 @@ export function useMapRenderEffects(core: MapCore1) {
       applySize();
       next.startLoop(recover);
       next.setLodMode(current.lodMode);
-      void next.refreshTiles().catch(fail);
+      void next.refreshTiles().catch(() => fail("tile-refresh"));
       clearTimeout(startupTimer);
     };
-    void boot().catch(fail);
+    void boot().catch(() => fail(bootFailure));
     return release;
   }, [clampCamera, readContainerSize, renderAttempt, resolveMapPaneElement, scene?.tileUrlTemplate, scene?.vectorTileUrlTemplate]);
 
@@ -330,7 +337,7 @@ export function useMapRenderEffects(core: MapCore1) {
     mirrorSessionCameraToReact();
     renderer.scheduleRefreshTiles();
   }, [canvasRef, mirrorSessionCameraToReact, panningRef, rendererRef, userAdjustedCameraRef]);
-  return { onMapKeyDown, renderAttempt: canvasRevision, rendererUnavailable, retryRenderer };
+  return { onMapKeyDown, renderAttempt: canvasRevision, rendererFailure, rendererUnavailable, retryRenderer };
 }
 
 export type MapCore2 = MapCore1 & ReturnType<typeof useMapRenderEffects>;

@@ -71,8 +71,30 @@ export function selectGeneratorContractsV1(contracts, selection, argument) {
   const tracker = trackers.get(contracts);
   if (tracker === undefined) return Object.values(contracts).filter(contract => contract !== null && typeof contract === "object" && SELECTIONS[selection](contract, argument));
   const keys = selectedKeys(tracker.raw, selection, argument);
-  tracker.note(POLICY.selectionPrefix + selection + POLICY.selectionSeparator + JSON.stringify(argument), keys);
+  noteSelection(tracker, selection, argument, keys);
   return keys.map(key => contracts[key]);
+}
+
+const noteSelection = (tracker, selection, argument, keys) => tracker.note(POLICY.selectionPrefix + selection + POLICY.selectionSeparator + JSON.stringify(argument), keys);
+
+/** 🏭️ Scans the current contracts once for one generated import's possible paths, reporting each answer only when the resolver asks for it. */
+export function selectIgnoredOutputContractsV1(contracts, paths) {
+  const tracker = trackers.get(contracts), raw = tracker?.raw ?? contracts;
+  const matches = new Map(), candidates = new Set(paths);
+  for (const [key, contract] of Object.entries(raw)) {
+    if (contract === null || typeof contract !== "object" || contract.ownership !== "owned") continue;
+    for (const output of contract.outputRoots ?? []) {
+      if (output.inclusion !== "ignored" || !candidates.has(output.path)) continue;
+      const keys = matches.get(output.path);
+      if (keys === undefined) matches.set(output.path, [key]);
+      else if (keys.at(-1) !== key) keys.push(key);
+    }
+  }
+  return path => {
+    const keys = matches.get(path) ?? [];
+    if (tracker !== undefined) noteSelection(tracker, "ignored-output-at", path, keys);
+    return keys.map(key => contracts[key]);
+  };
 }
 
 /** ✅️ Whether everything an inference read of the contracts (a ReadsTree) has the same answer in `contracts`. */

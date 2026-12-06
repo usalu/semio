@@ -105,7 +105,7 @@ export class TrustedStdioGisBundleCheckScript extends BundleScript {
       if (first < 0 || last < 0) throw new Error(`trusted stdio+GIS source boundary is missing ${start}`);
       return source.slice(first, last);
     };
-    const materializer = body("publication", "\nasync function withMaterializedTrustedCatalogBundleV1", "\n}\n");
+    const materializer = body("publication", "\nasync function withMaterializedTrustedCatalogStrategyV1", "\n}\n");
     const writer = body("bundle", "\nfunction trustedBootstrapWriteNew", "\nfunction trustedBootstrapFsyncDirectory");
     const publisher = body("publication", "\nasync function publishTrustedBootstrapCurrent", "\nasync function proveTrustedStdioGisCandidatePlan");
     const stalePlan = body("publication", "\nasync function proveTrustedStdioGisStalePlanRejected", "\n/** 🟢️ Publishes current metadata");

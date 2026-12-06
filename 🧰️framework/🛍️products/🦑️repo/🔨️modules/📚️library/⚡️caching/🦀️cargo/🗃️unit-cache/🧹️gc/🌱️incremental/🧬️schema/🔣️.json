@@ -15,6 +15,7 @@
           "b/*",
           "t/*",
           "u/l/*",
+          "u/l/*/b",
           "u/l/*/t",
           "components/*/b",
           "components/*/t"
@@ -25,6 +26,7 @@
         "yieldEvery": 4,
         "laneBase": "u/l/*",
         "excludedLaneChildren": [
+          "b",
           "t",
           "v",
           "m"

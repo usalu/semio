@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "policy": {
+    "probeIntervalMilliseconds": 500,
+    "missingObservations": 2
+  },
+  "observations": [
+    {
+      "name": "one missing observation is transient",
+      "steps": [
+        "missing",
+        "same"
+      ],
+      "retiredAt": null
+    },
+    {
+      "name": "two missing observations end the daemon",
+      "steps": [
+        "missing",
+        "missing"
+      ],
+      "retiredAt": 1
+    },
+    {
+      "name": "inaccessible is not affirmative loss",
+      "steps": [
+        "missing",
+        "unavailable",
+        "missing",
+        "missing"
+      ],
+      "retiredAt": 3
+    },
+    {
+      "name": "interrupted local observation renews the count",
+      "steps": [
+        "missing",
+        "unavailable",
+        "same"
+      ],
+      "retiredAt": null
+    },
+    {
+      "name": "physical replacement is definitive",
+      "steps": [
+        "same",
+        "replaced"
+      ],
+      "retiredAt": 1
+    }
+  ],
+  "headless": [
+    {
+      "name": "ordinary shutdown removes its own markers",
+      "workspace": "same",
+      "retired": true
+    },
+    {
+      "name": "lost workspace retires",
+      "workspace": "missing",
+      "retired": true
+    },
+    {
+      "name": "lost workspace drains a live task",
+      "workspace": "missing",
+      "retired": true,
+      "liveTask": true,
+      "finalOutput": "child retired by INT"
+    },
+    {
+      "name": "inaccessible workspace retains the daemon until deletion",
+      "workspace": "inaccessible",
+      "retired": true
+    },
+    {
+      "name": "physical replacement automatically retires predecessor",
+      "workspace": "replaced",
+      "retired": true
+    },
+    {
+      "name": "replacement retains successor markers",
+      "workspace": "replaced",
+      "retired": true,
+      "successorMarkers": true
+    }
+  ],
+  "endpointCustody": [
+    {
+      "name": "moved checkout cannot attach to unrelated successor",
+      "languages": [
+        "en",
+        "de"
+      ]
+    }
+  ]
+}

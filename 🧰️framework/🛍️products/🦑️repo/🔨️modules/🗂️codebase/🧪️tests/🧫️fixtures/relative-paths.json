@@ -1,0 +1,57 @@
+[
+  {
+    "root": "repo",
+    "path": "repo/a.rs",
+    "relative": "a.rs"
+  },
+  {
+    "root": "repo",
+    "path": "repo/./a.rs",
+    "relative": "a.rs"
+  },
+  {
+    "root": "repo",
+    "path": "repo/././a.rs",
+    "relative": "./a.rs"
+  },
+  {
+    "root": "repo",
+    "path": "././a.rs",
+    "relative": "a.rs"
+  },
+  {
+    "root": "repo",
+    "path": "repo-other/a",
+    "relative": "repo-other/a"
+  },
+  {
+    "root": "/p/repo",
+    "path": "/p/repo/s/a",
+    "relative": "s/a"
+  },
+  {
+    "root": "/p/repo",
+    "path": "/p/repo",
+    "relative": "/p/repo"
+  },
+  {
+    "root": "C:/work/repo",
+    "path": "C:/work/repo/a.rs",
+    "relative": "a.rs"
+  },
+  {
+    "root": "x",
+    "path": "./x//a",
+    "relative": "/a"
+  },
+  {
+    "root": ".",
+    "path": "./",
+    "relative": ""
+  },
+  {
+    "root": "C:\\repo",
+    "path": "C:\\repo\\file",
+    "relative": "file"
+  }
+]

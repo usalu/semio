@@ -12,7 +12,10 @@ const PROCESS3D_DOCUMENT_MAXIMUM_ITEMS: usize = 4_096;
 /// 🔤️ Longest single id, label, handle or recipe parameter name the retained lane admits, in either
 /// the base or a mutation payload.
 pub const PROCESS3D_DOCUMENT_TEXT_BYTES: usize = 256;
-pub const PROCESS3D_DOCUMENT_MAXIMUM_BYTES: usize = 512 * 1_024;
+/// 📏️ The most retained bytes one admitted document may hold: the store's retained-snapshot bound, itself derived from its member
+/// envelope maximum (the one source of truth), so the encoded envelope of a document the host admits, history included, is never
+/// one the store refuses to open (see `store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_RETAINED_SNAPSHOT_MAXIMUM_BYTES`).
+pub const PROCESS3D_DOCUMENT_MAXIMUM_BYTES: usize = store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_RETAINED_SNAPSHOT_MAXIMUM_BYTES;
 /// 🎟️ What one `advance`/`close_step` turn costs, and the ONLY figure the grant is ever compared
 /// against. The host drives this lane with a fixed `ArtifactStoreOneItemGrant { maximum_items: 1,
 /// maximum_copy_bytes: TYPED_OPERATION_RESULT_PAGE_BYTES }` (4 KiB), so a gate that scaled with the

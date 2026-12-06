@@ -1,8 +1,15 @@
-@capability-norm-check-stations @oracle-python @comparison-closed-form
+@capability-norm-check-stations
+@no-oracle-norm-repository-source-laws
+@comparison-ordered-json-v1
 Feature: Check stations carry utilisation along members and over plates
-  A check may sample its utilisation at positions of the entity (`[s]`, `[x, y]` or `[x, y, z]`). The governing utilisation always equals the maximum over the stations, and the fixture is validated by the third-party Ajv validator and an independent Python oracle.
+  The committed check report fixture `🧫️fixtures/🔬️check-report/🔣️.json` holds checks sampled at stations along members and over plates. The Python adapter `🐍️.py` reads it as text and is independent of the Rust kernel.
 
-  Further specification assertions, asserted by the Rust unit tests of the crate and not by the platform adapters:
-  - The governing utilisation is the maximum over the stations: Given a member check sampled at five positions along its length When the check is built Then its utilisation equals the largest station utilisation And a station above 1.0 makes the check fail
-  - Stations are bounded by the schema: Given the committed check report fixture with stations Then a position with four coordinates is rejected And a negative station utilisation is rejected
-  - Not applicable checks carry no stations: Given a check marked not applicable after stations were attached When the check is built Then it has no stations and zero utilisation
+  @id-check-stations-govern-utilisation
+  @level-quick
+  @mode-conformance
+  @seed-1
+  Scenario: The utilisation of a check with stations is the largest station utilisation and the stations stay inside the schema bounds
+    Given the committed check report fixture with stations
+    When every check that carries stations is read
+    Then its utilisation equals the largest station utilisation, and a failing check reports at least 1.0
+    And every station position has one to three coordinates, a single coordinate lies in 0 to 1 and no station utilisation is negative

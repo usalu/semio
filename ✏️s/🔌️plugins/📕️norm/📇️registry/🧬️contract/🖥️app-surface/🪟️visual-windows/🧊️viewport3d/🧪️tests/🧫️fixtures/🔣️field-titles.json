@@ -1,0 +1,123 @@
+{
+ "cases": [
+  {
+   "id": "wind-external",
+   "en": "Wind external",
+   "de": "Wind außen"
+  },
+  {
+   "id": "wind-net+0.2",
+   "en": "Wind net, c_pi +0.2",
+   "de": "Wind netto, c_pi +0.2"
+  },
+  {
+   "id": "wind-net-0.3",
+   "en": "Wind net, c_pi -0.3",
+   "de": "Wind netto, c_pi -0.3"
+  },
+  {
+   "id": "fatigue-ratio",
+   "en": "Fatigue ratio",
+   "de": "Ermüdungsverhältnis"
+  },
+  {
+   "id": "grade-fck",
+   "en": "Grade fck",
+   "de": "Güte fck"
+  },
+  {
+   "id": "punching-perimeter",
+   "en": "Punching perimeter",
+   "de": "Durchstanz-Rundschnitt"
+  },
+  {
+   "id": "fire-temp@30",
+   "en": "Fire temperature at 30 min",
+   "de": "Brandtemperatur bei 30 min"
+  },
+  {
+   "id": "fire-demand@120",
+   "en": "Fire demand at 120 min",
+   "de": "Brandbeanspruchung bei 120 min"
+  },
+  {
+   "id": "fire-theta@600",
+   "en": "Fire temperature θ at 600 s",
+   "de": "Brandtemperatur θ bei 600 s"
+  },
+  {
+   "id": "distribution-3",
+   "en": "Distribution 3",
+   "de": "Verteilung 3"
+  },
+  {
+   "id": "distribution@8",
+   "en": "Distribution 8",
+   "de": "Verteilung 8"
+  },
+  {
+   "id": "wall-yield-deflection",
+   "en": "Wall yield deflection",
+   "de": "Wand-Fließverformung"
+  },
+  {
+   "id": "pile-moment",
+   "en": "Pile moment",
+   "de": "Pfahlmoment"
+  },
+  {
+   "id": "pore-pressure",
+   "en": "Pore pressure",
+   "de": "Porenwasserdruck"
+  },
+  {
+   "id": "drift-x",
+   "en": "Drift x",
+   "de": "Verschiebung x"
+  },
+  {
+   "id": "drift",
+   "en": "Storey drift",
+   "de": "Stockwerksverschiebung"
+  },
+  {
+   "id": "storey-force",
+   "en": "Storey force",
+   "de": "Geschosskraft"
+  },
+  {
+   "id": "spectrum-ordinate",
+   "en": "Spectrum ordinate",
+   "de": "Spektralordinate"
+  },
+  {
+   "id": "combination:equ:6.10:Q-office",
+   "en": "Combination EQU 6.10 · Q office",
+   "de": "Kombination EQU 6.10 · Q office"
+  },
+  {
+   "id": "combination:sls-char:6.14b:Q-snow",
+   "en": "Combination SLS characteristic 6.14b · Q snow",
+   "de": "Kombination GZG charakteristisch 6.14b · Q snow"
+  },
+  {
+   "id": "combination:sls-qp:6.16b:",
+   "en": "Combination SLS quasi-permanent 6.16b",
+   "de": "Kombination GZG quasi-ständig 6.16b"
+  },
+  {
+   "id": "utilisation",
+   "en": "Utilisation",
+   "de": "Ausnutzung"
+  },
+  {
+   "id": "settlement",
+   "en": "Settlement",
+   "de": "Setzung"
+  }
+ ],
+ "humanisedAlike": [
+  "unknown-field",
+  "other_field@7"
+ ]
+}

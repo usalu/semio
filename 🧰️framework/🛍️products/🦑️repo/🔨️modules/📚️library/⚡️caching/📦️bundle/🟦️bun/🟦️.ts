@@ -1,3 +1,5 @@
+import {requireCapturedBuildCommandV1,type CapturedBuildCommandProofV1} from "../../../🏗️build/📥️source/🔏️closure/🚪️command/🟦️.ts";
+import {requireCheckoutSnapshotRootV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import{readNativeCallerAuthorityV1,sameCallerCheckoutV1}from"../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
@@ -94,14 +96,15 @@ async function compileBunBundle(request: BunBundleRequest): Promise<BunBundleRes
   return { source: await result.outputs[0]!.text(), inputs: [], physicalInputs: [], loadedRuntime: loaded.size };
 }
 /** 🏃️ Program of the sibling router: the former top-level body of its `📜️script.ts`, kept verbatim. */
-export async function runScriptProgram(): Promise<void> {
+export async function runScriptProgram(proof?:CapturedBuildCommandProofV1): Promise<void> {
+  if(proof)requireCapturedBuildCommandV1(proof,import.meta.semioCapturedImplementationIdentity,import.meta.semioCapturedLoaderIdentity);
   
   if(true){
-   if(process.argv.length!==3||process.argv[2]!=="compile")throw new Error("Usage: compile (bounded request stdin; output data stdout)");
+   if(!proof&&(process.argv.length!==3||process.argv[2]!=="compile"))throw new Error("Usage: compile (bounded request stdin; output data stdout)");
    await receiveScriptProcessInvocation(process.env,async invocation=>{
-   const authority=readNativeCallerAuthorityV1(invocation.capabilities),workspace=findWorkspaceRoot(import.meta.dirname),control=scriptCompilerAdmissionControlV1(invocation,"bun:compile-leaf",120000);if(!sameCallerCheckoutV1(authority.original,workspace)||process.env.SEMIO_BUILD_MODE!==authority.original.buildMode||process.env.SEMIO_COMPILER_CAPACITY_HELD!==undefined)throw new Error("Exact unmarked compiler leaf Original required");
+   const authority=readNativeCallerAuthorityV1(invocation.capabilities),workspace=proof?authority.repositoryRoot:findWorkspaceRoot(import.meta.dirname),control=scriptCompilerAdmissionControlV1(invocation,"bun:compile-leaf",120000);if(!sameCallerCheckoutV1(authority.original,workspace)||process.env.SEMIO_BUILD_MODE!==authority.original.buildMode||process.env.SEMIO_COMPILER_CAPACITY_HELD!==undefined)throw new Error("Exact unmarked compiler leaf Original required");if(proof){await requireCheckoutSnapshotRootV1(proof.root,workspace);proof.recheck();}
    let size=0;const chunks:Buffer[]=[];for await(const chunk of process.stdin){control.signal.throwIfAborted();size+=chunk.byteLength;if(size>16*1024*1024)throw new Error("Bun compiler request bytes refused");chunks.push(chunk);}const request=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)))as BunBundleRequest;if(readBuildMode(authority.original.buildMode)!==request.mode)throw new Error("Bun compiler request contradicts the selected build mode");
-   const result=await compileBunBundle(request),{bunBundleStreamFramesV1}=await import("./📤️stream/🟦️.ts"),{writeOwnedCommandOutputV1}=await import("@semio-tech/process/execution"),files=[{name:"source.js",bytes:Buffer.from(result.source)},...(result.sourceMap!==undefined?[{name:"source.js.map",bytes:Buffer.from(result.sourceMap)}]:[]),{name:"metadata.json",bytes:Buffer.from(JSON.stringify({inputs:result.inputs,physicalInputs:result.physicalInputs,loadedRuntime:result.loadedRuntime}))}];for(const frame of bunBundleStreamFramesV1(createHash("sha256").update(JSON.stringify(request)).digest("hex"),files))await writeOwnedCommandOutputV1(process.stdout,frame,control);
+   const result=await compileBunBundle(request),{bunBundleStreamFramesV1}=await import("./📤️stream/🟦️.ts"),{writeOwnedCommandOutputV1}=await import("@semio-tech/process/execution"),files=[{name:"source.js",bytes:Buffer.from(result.source)},...(result.sourceMap!==undefined?[{name:"source.js.map",bytes:Buffer.from(result.sourceMap)}]:[]),{name:"metadata.json",bytes:Buffer.from(JSON.stringify({inputs:result.inputs,physicalInputs:result.physicalInputs,loadedRuntime:result.loadedRuntime}))}];for(const frame of bunBundleStreamFramesV1(createHash("sha256").update(JSON.stringify(request)).digest("hex"),files))await writeOwnedCommandOutputV1(process.stdout,frame,control);if(proof){proof.recheck();await requireCheckoutSnapshotRootV1(proof.root,workspace);}
    });
   }
 }

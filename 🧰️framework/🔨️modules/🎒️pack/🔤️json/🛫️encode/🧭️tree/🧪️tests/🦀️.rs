@@ -1015,3 +1015,21 @@ let grant=admitted(Default::default());let(mut source,_)=admit_source(map,grant)
 for _ in 0..100_000{if source.terminal_is_empty(){break}let(step,heap)=observe_heap_allocations_on_this_thread(||crate::fp(grant,|e|source.close_step(e.grant().maximum_copy_bytes,e)).result.unwrap());let progress=step.progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));}assert!(source.terminal_is_empty());let((),heap)=observe_heap_allocations_on_this_thread(||drop(source));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
 }
 }
+
+#[test]
+fn compact_octet_arrays_match_serde_with_bounded_copy_receipts(){crate::warm();
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔢️octets.json")).unwrap();
+ let seed:Vec<u8>=serde_json::from_value(fixture["values"].clone()).unwrap();
+ assert_eq!(serde_json::to_string(&seed).unwrap(),fixture["canonical"].as_str().unwrap());
+ let values:Vec<u8>=seed.into_iter().cycle().take(4096).collect();
+ let expected=serde_json::to_vec(&values).unwrap();
+ let birth=RetainedCloneSource::<Vec<u8>>::owned_constructor_demand::<()>();
+ let grant=admitted(RetirementDemand{copy_bytes:RetainedCloneSource::<Vec<u8>>::constructor_copy_bytes(),capacity_bytes:birth.capacity_bytes,depth:birth.depth,..Default::default()});
+ let(mut source,_)=admit_source(values,grant);let projection=project_tree(&source).0;
+ let(mut cursor,_)=ArtifactCanonicalJsonTreeCursor::admit(projection,admitted(ArtifactCanonicalJsonTreeCursor::constructor_demand())).unwrap_or_else(|(error,_)|panic!("tree admission: {error}"));
+ let(mut output,mut copied)=(Vec::new(),0usize);
+ for turn in 0..100_000{if cursor.terminal_is_empty(){break}let mut bytes=[0u8;8];let grant=admitted(cursor.next_demand().unwrap());let step=crate::fx(grant,|effect|cursor.advance(&mut bytes,effect)).unwrap();copied+=step.ownership.progress().copied_bytes;output.extend_from_slice(&bytes[..step.written_bytes]);assert!(turn<99_999);}
+ assert_eq!(output,expected);assert!(copied<expected.len()*20,"{copied} copied bytes for {} output bytes",expected.len());
+ for turn in 0..100_000{if source.terminal_is_empty(){break}let copy=source.next_close_copy_byte_demand().unwrap();let grant=admitted_cold_source(RetirementDemand{copy_bytes:copy,capacity_bytes:source.next_close_capacity_byte_demand(copy).unwrap(),release_bytes:source.next_close_release_byte_demand().unwrap(),depth:source.next_close_depth_demand().unwrap()});crate::fp(grant,|effect|source.close_step(effect.grant().maximum_copy_bytes,effect)).result.unwrap();assert!(turn<99_999);}
+ assert!(source.terminal_is_empty());
+}

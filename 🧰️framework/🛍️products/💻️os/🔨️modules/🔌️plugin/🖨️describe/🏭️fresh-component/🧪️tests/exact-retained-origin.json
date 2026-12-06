@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"observed":"held","claimed":"held","digest":"held","mode":"release","accept":true},{"observed":"foreign","claimed":"held","digest":"held","mode":"release","accept":false},{"observed":"held","claimed":"held","digest":"foreign","mode":"release","accept":false},{"observed":"live","claimed":"held","digest":"held","mode":"prototype","accept":false}]}

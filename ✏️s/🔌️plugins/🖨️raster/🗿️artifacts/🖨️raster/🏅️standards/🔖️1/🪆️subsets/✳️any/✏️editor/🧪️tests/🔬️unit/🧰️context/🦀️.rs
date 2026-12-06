@@ -80,8 +80,12 @@ pub fn raster_view_state() -> ViewModel {
 pub async fn dispatch(app: &mut RasterAppFixture, command: RasterCommand) -> InvocationResult {
     let mut action = artifact_laws::meta("local");
     action.view_state = Some(raster_view_state().into());
+    let diagnostic = std::env::var_os("SEMIO_RUNTIME_DIAGNOSTICS").is_some();
+    let start = diagnostic.then(|| app.1.cx().retained_progress());
     let mut result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &action, raster_mounted_owner_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
+    let admitted = diagnostic.then(|| app.1.cx().retained_progress());
     let settled = artifact_laws::settle_registered_typed_operation(&mut app.0, artifact_laws::meta("local").instance_id, raster_mounted_owner_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("settle the typed operation");
+    if diagnostic { eprintln!("raster fixture dispatch start={start:?} admitted={admitted:?} settled={:?}", app.1.cx().retained_progress()); }
     result.requested_effects.extend(settled.effects);
     result
 }
@@ -124,4 +128,19 @@ pub async fn semio_app() -> RasterAppFixture {
     retire_raster_envelope(envelope);
     semio_plugin::artifact_app_laws::load_document(&mut app.0, &files, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("load semio");
     app
+}
+
+/// 🔡️ The composite scene is a packed record (`"bytes":[…]` arrays in the projected tree) — decodes
+/// every byte array lossily and returns the flattened text.
+pub fn packed_scene_text(json: &str) -> String {
+    let mut text = String::new();
+    let mut rest = json;
+    while let Some(start) = rest.find("\"bytes\":[") {
+        let body = &rest[start + 9..];
+        let end = body.find(']').unwrap_or(body.len());
+        let bytes: Vec<u8> = body[..end].split(',').filter_map(|token| token.trim().parse::<u8>().ok()).collect();
+        text.push_str(&String::from_utf8_lossy(&bytes));
+        rest = &body[end..];
+    }
+    text
 }

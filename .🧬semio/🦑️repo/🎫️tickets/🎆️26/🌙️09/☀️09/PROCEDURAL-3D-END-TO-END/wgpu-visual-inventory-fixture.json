@@ -1,0 +1,1 @@
+[{"id":"uniform","pixels":[20,20,20,255,20,20,20,255],"blank":true},{"id":"varied","pixels":[20,20,20,255,60,20,20,255],"blank":false},{"id":"transparent","pixels":[20,20,20,0,60,20,20,0],"blank":true}]

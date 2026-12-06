@@ -217,6 +217,13 @@ impl ArtifactEditor for Generation3dPlayApp {
         doc: &ArtifactView<'_, Generation3dSnapshot>,
         _transient: &semio_plugin::TransientView<'_, Generation3dTransient>,
     ) -> Result<semio_plugin::Media, MediaError> {
+        if let Some(row) = semio_s_artifact_procedural_3d_io::document_io::geometry_row_of_port(port) {
+            let meshes = owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
+                owner.with_session(|session| export_meshes_from_session(doc.snapshot, &Generation3dConfig::default(), session, None))
+            }).map_err(|error| MediaError::Payload(port.into(), error.message))?.map_err(|error| MediaError::Payload(port.into(), error.to_string()))?;
+            let export = semio_s_artifact_procedural_3d_io::document_io::export_prepared_geometry(&meshes, row.id).map_err(|error| MediaError::Payload(port.into(), error.to_string()))?;
+            return Ok(semio_plugin::Media { media_type: MediaType { class: MediaClass::ThreeD, form: MediaForm::Mesh }, payload: semio_plugin::MediaPayload::Structured { schema: row.kind_id.into(), json: export.data } });
+        }
         if port != "geometry:out" {
             return Self::export_media(port, doc);
         }

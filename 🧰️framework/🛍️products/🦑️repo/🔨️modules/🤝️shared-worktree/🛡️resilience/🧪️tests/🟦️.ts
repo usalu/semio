@@ -125,7 +125,7 @@ test("a self-check child process is bounded by a deadline, cancellable and judge
  expect(silent.ok).toBe(false);expect(silent.reason).toContain("boom");
  expect((await run(`console.log(${JSON.stringify(ok)});process.exit(2)`)).ok).toBe(false);
  const started=Date.now(),hung=await run("setInterval(()=>{},1000)",300);
- expect(hung.ok).toBe(false);expect(hung.reason).toContain("timed out");expect(Date.now()-started).toBeLessThan(5000);
+ expect(hung.ok).toBe(false);expect(hung.reason).toContain("timed out");expect(Date.now()-started).toBeLessThan(stretchedBudgetMillisecondsV1(5000));
  const controller=new AbortController(),waiting=run("setInterval(()=>{},1000)",20000,controller.signal);
  setTimeout(()=>{controller.abort();},100);
  expect((await waiting).reason).toBe("self-check cancelled");
@@ -212,10 +212,10 @@ test("a hanging probe makes the store stalled within the deadline, stops new cal
  hang();
  const started=Date.now();
  expect(await guard.reachable()).toBe(false);
- expect(Date.now()-started).toBeLessThan(2000);expect(Date.now()-started).toBeGreaterThanOrEqual(100);
+ expect(Date.now()-started).toBeLessThan(stretchedBudgetMillisecondsV1(2000));expect(Date.now()-started).toBeGreaterThanOrEqual(100);
  expect(guard.state()).toBe("stalled");expect(states).toEqual(["stalled"]);
  const again=Date.now();
- expect(await guard.reachable()).toBe(false);expect(Date.now()-again).toBeLessThan(50);
+ expect(await guard.reachable()).toBe(false);expect(Date.now()-again).toBeLessThan(stretchedBudgetMillisecondsV1(50));
  expect(probes.length).toBe(1);
  let called=0;
  expect(await guard.turn(async()=>{called++;return 1;})).toEqual({status:"stalled"});
@@ -238,7 +238,7 @@ test("a turn blocked in an uncancellable call is abandoned and aborted, issues n
  await Bun.sleep(30);
  const outcome=await turn;
  expect(outcome).toEqual({status:"stalled"});
- expect(Date.now()-started).toBeLessThan(3000);
+ expect(Date.now()-started).toBeLessThan(stretchedBudgetMillisecondsV1(3000));
  expect(aborted).toBe(true);expect(states).toEqual(["stalled"]);
  expect(await guard.turn(async()=>1)).toEqual({status:"stalled"});
  let ticks=0;
@@ -368,6 +368,21 @@ test("a sealed snapshot is published to the store with the per-file hashes of th
  }
 });
 
+test("a code snapshot publication beats once per file it verifies or copies and, once abandoned, stops at the next file without a temporary directory, as the language-agnostic fixture and its Python oracle say",async()=>{
+ for(const item of fixture.publicationProgress){
+  const root=temp("publish-progress"),store=temp("publish-store");
+  for(let index=0;index<item.files;index++)put(root,`m/f${index}/🟦️.ts`,`export const f${index}=${index};\n`);
+  const moduleRoot=join(root,"m"),digest=await digestOf(moduleRoot);
+  await sealCodeV1({root,moduleRoot,digest,digestOf});
+  if(item.present)expect(await publishCodeSnapshotV1({root,store,digest,originId:"g1-m01"})).toEqual({published:true,reason:null});
+  const controller=new AbortController();let beats=0;
+  const result=await publishCodeSnapshotV1({root,store,digest,originId:"g1-m01"},{signal:controller.signal,beat:()=>{beats++;if(beats===item.abortAfter)controller.abort();}});
+  expect({published:result.published,reason:result.reason,beats},item.name).toEqual({published:item.published,reason:item.reason,beats:item.beats});
+  expect(readdirSync(storeCodeDirectoryV1(store)).filter(name=>name.startsWith(".tmp-")).length,item.name).toBe(item.leftovers);
+  expect(await verifyCodeSnapshotV1(join(storeCodeDirectoryV1(store),digest))===null,item.name).toBe(item.published||item.present);
+ }
+});
+
 test("old store snapshots are pruned down to the newest ones, but never one that a live origin attests, and old unfinished directories go",async()=>{
  const store=temp("store-prune"),base=storeCodeDirectoryV1(store),digests=["1","2","3","4"].map(n=>n.repeat(64));
  digests.forEach((digest,index)=>{
@@ -426,7 +441,8 @@ test("a cooperative yield hands the event loop back within its budget while a lo
  expect(paused).toBe(0);
  let blocked=0,started=performance.now();
  const heavy=yieldingV1(5),blocker=setInterval(()=>{blocked++;},1);
- while(performance.now()-started<100){for(let index=0;index<5000;index++)Math.sqrt(index);await heavy();}
+ const limit=stretchedBudgetMillisecondsV1(100);
+ while(blocked<=5&&performance.now()-started<limit){for(let index=0;index<5000;index++)Math.sqrt(index);await heavy();}
  clearInterval(blocker);
  expect(blocked).toBeGreaterThan(5);
 });

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/📕️norm/🪟️results/🎚️config/🧬️schema/🧬️mutations/☑️change-selected-check-id",
+  "semanticKind": "change-selected-check-id",
+  "displayName": "Change Selected Check Id",
+  "emoji": "☑️",
+  "aggregateVariant": "ChangeSelectedCheckId",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "change-selected-check-id",
+  "binaryTag": 0,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "typescript",
+    "graphql",
+    "protobuf",
+    "text",
+    "binary"
+  ]
+}

@@ -21,9 +21,9 @@ pub struct DocumentPairWire {
 /// 🎟️ Every turn input of the actor world: its operation tag names the one export allowed to consume the slot.
 pub enum ActorInputWire {
     Poll { events: Vec<DslValue>, shape: TurnShape },
-    StartJob { source: Option<semio_framework::kernel::OriginalJobSource> },
+    StartJob { source: Option<semio_framework_actor::OriginalJobSource> },
     Restore { state: Vec<u8> },
-    Succeed { succession: semio_framework::kernel::OriginalActorSuccession },
+    Succeed { succession: semio_framework_actor::OriginalActorSuccession },
     SqliteSchema { dialect: String },
     SqliteExport { input: SnapshotInput },
     SqliteImport { input: SnapshotInput },
@@ -107,21 +107,21 @@ fn snapshot(value: &DslValue) -> Read<SnapshotInput> {
     }
     Ok(SnapshotInput { dialect: text(field(value, "dialect")?)?, encoding, payload: bytes(field(value, "payload")?)?, limits: limits(field(value, "limits")?)?, native: grant(field(value, "native")?)? })
 }
-fn job_source(value: &DslValue) -> Read<Option<semio_framework::kernel::OriginalJobSource>> {
+fn job_source(value: &DslValue) -> Read<Option<semio_framework_actor::OriginalJobSource>> {
     if value.is_null() {
         return Ok(None);
     }
     let value = closed(value, &["job", "kind", "input", "checkpoint"])?;
-    Ok(Some(semio_framework::kernel::OriginalJobSource { job: uint(field(value, "job")?)?, kind: text(field(value, "kind")?)?, input: optional_bytes(field(value, "input")?)?, checkpoint: optional_bytes(field(value, "checkpoint")?)? }))
+    Ok(Some(semio_framework_actor::OriginalJobSource { job: uint(field(value, "job")?)?, kind: text(field(value, "kind")?)?, input: optional_bytes(field(value, "input")?)?, checkpoint: optional_bytes(field(value, "checkpoint")?)? }))
 }
 fn extent(value: &DslValue) -> Read<usize> {
     usize::try_from(uint(value)?).map_err(|_| ActorInputRefusal)
 }
-fn succession(value: &DslValue) -> Read<semio_framework::kernel::OriginalActorSuccession> {
+fn succession(value: &DslValue) -> Read<semio_framework_actor::OriginalActorSuccession> {
     let value = closed(value, &["operation", "generation", "epoch", "successor", "grant", "fuel"])?;
     let grant = closed(field(value, "grant")?, &["maximumItems", "maximumCopyBytes", "maximumCapacityBytes", "maximumReleaseBytes", "maximumDepth"])?;
     let identity = |name: &str| uint(field(value, name)?).and_then(|identity| if identity == 0 { Err(ActorInputRefusal) } else { Ok(identity) });
-    Ok(semio_framework::kernel::OriginalActorSuccession {
+    Ok(semio_framework_actor::OriginalActorSuccession {
         operation: identity("operation")?,
         generation: identity("generation")?,
         epoch: identity("epoch")?,
@@ -164,7 +164,7 @@ fn snapshot_value(input: &SnapshotInput) -> DslValue {
 fn grant_value(native: &SnapshotGrant) -> DslValue {
     object(vec![("maximum_items", number(native.maximum_items)), ("maximum_copy_bytes", number(native.maximum_copy_bytes)), ("maximum_capacity_bytes", number(native.maximum_capacity_bytes)), ("maximum_release_bytes", number(native.maximum_release_bytes)), ("maximum_depth", number(native.maximum_depth))])
 }
-fn succession_value(succession: &semio_framework::kernel::OriginalActorSuccession) -> DslValue {
+fn succession_value(succession: &semio_framework_actor::OriginalActorSuccession) -> DslValue {
     let grant = &succession.grant;
     object(vec![
         ("operation", number(succession.operation)),
@@ -275,12 +275,12 @@ impl ActorInputWire {
 
     /// 📤️ Encodes the wire the host admits in the repo's container-less binary pack value (`store::pack_rt::encode_wire_value`).
     pub fn encode(&self) -> Vec<u8> {
-        semio_os_kernel::pack_rt::encode_wire_value(&self.to_value())
+        semio_os_pack::pack_rt::encode_wire_value(&self.to_value())
     }
 
     /// 📥️ Decodes an admitted wire straight from pack bytes into the typed envelope.
     pub fn decode(bytes: &[u8]) -> Read<Self> {
-        Self::from_value(&semio_os_kernel::pack_rt::decode_wire_value(bytes).map_err(|_| ActorInputRefusal)?)
+        Self::from_value(&semio_os_pack::pack_rt::decode_wire_value(bytes).map_err(|_| ActorInputRefusal)?)
     }
 }
 
@@ -308,7 +308,7 @@ mod tests {
                 continue;
             }
             let value = semio_framework_value::DslValue::from(&case["wire"]);
-            assert!(ActorInputWire::decode(&semio_os_kernel::pack_rt::encode_wire_value(&value)).is_err(), "{}", case["reason"]);
+            assert!(ActorInputWire::decode(&semio_os_pack::pack_rt::encode_wire_value(&value)).is_err(), "{}", case["reason"]);
         }
     }
 }

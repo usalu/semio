@@ -1,0 +1,7 @@
+# Renderer Cut Verification
+
+The runtime Wasm verifier now distinguishes ordinary live observations from source-cut observations. A cut observation requires the actual owned or received cut and its issued control, matching snapshot root and digest, a renderer output under the Original products partition qualified by that digest, and the original renderer owner. It validates the held snapshot before and after the observation and retains all existing transformation, roster and physical checks.
+
+For a cut, the observed Cargo invocation must use the snapshot as its working directory and physically match the captured package manifest, workspace manifest, lockfile and both Cargo configuration probes. The verifier independently runs the existing Cargo currentness reader against the snapshot using the retained compiler-store context before accepting the caller's additional check.
+
+The targeted runtime Wasm tests passed through `repo tools exec --light bun`: 10 tests, 97 assertions. The held-cut test uses a genuine issued Original and a ticket-owned short machine-state directory; it reaches physical validation with the correct cut and rejects copied or retired authority, changed digest, a foreign output and cancellation. The existing schema, independent Ajv and SQLite roster tests also pass. The fixture stops at physical validation; it does not prove a successful complete renderer publication or run a compiler.

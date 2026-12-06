@@ -15,6 +15,7 @@ import uuid
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--apply", action="store_true")
 parser.add_argument("--keep-latest", action="store_true")
+parser.add_argument("--other-than-active-domains", action="store_true")
 args = parser.parse_args()
 generated = Path(__file__).resolve().parent / "🗑️generated"
 entry = generated / "entry"
@@ -26,7 +27,7 @@ profiles = [
         "x86_64-unknown-linux-gnu",
     )),
 ]
-cutoff = time.time() - (15 if args.keep_latest else 90) * 60
+cutoff = time.time() - (15 if args.keep_latest or args.other_than_active_domains else 90) * 60
 before = shutil.disk_usage(entry).free
 retired = []
 eligible = []
@@ -69,13 +70,25 @@ with ExitStack() as locks:
                     continue
                 modified = max(row.st_mtime for row in rows)
                 allocated = 512 * sum(row.st_blocks for row in rows)
-                family = crate.name.rsplit("-", 1)[0]
+                family = crate.name
                 candidate = (modified, session, allocated, family)
                 candidates.append(candidate)
                 if family not in latest or candidate[:2] > latest[family][:2]:
                     latest[family] = candidate
         for modified, session, allocated, family in candidates:
+            if args.other_than_active_domains and any(name in family for name in ("repo_cli","stage","dashboard","build_unit","filesystem_workspace","schema_validator")):
+                continue
             if modified >= cutoff or args.keep_latest and session == latest[family][1]:
+                continue
+            if session.name.endswith("-working"):
+                continue
+            guard = session.with_name(session.name.rsplit("-", 1)[0] + ".lock")
+            if not guard.is_file() or guard.is_symlink():
+                continue
+            session_lock = locks.enter_context(os.fdopen(os.open(guard, os.O_RDONLY | os.O_NOFOLLOW), "rb"))
+            try:
+                fcntl.flock(session_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
                 continue
             count += 1
             alloc += allocated

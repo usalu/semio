@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "nested-module",
+      "cwd": ".",
+      "files": [
+        "outer/contained/pkg/probe_test.go"
+      ],
+      "routes": [
+        [
+          "outer/contained/pkg/probe_test.go",
+          "outer/contained",
+          "./pkg"
+        ]
+      ]
+    },
+    {
+      "id": "caller-directory",
+      "cwd": "outer/contained",
+      "files": [
+        "pkg/probe_test.go"
+      ],
+      "routes": [
+        [
+          "outer/contained/pkg/probe_test.go",
+          "outer/contained",
+          "./pkg"
+        ]
+      ]
+    },
+    {
+      "id": "ordered-duplicate",
+      "cwd": ".",
+      "files": [
+        "outer/outer_test.go",
+        "outer/contained/pkg/probe_test.go",
+        "outer/outer_test.go"
+      ],
+      "routes": [
+        [
+          "outer/outer_test.go",
+          "outer",
+          "."
+        ],
+        [
+          "outer/contained/pkg/probe_test.go",
+          "outer/contained",
+          "./pkg"
+        ]
+      ]
+    },
+    {
+      "id": "missing-file",
+      "cwd": ".",
+      "files": [
+        "outer/never_test.go"
+      ],
+      "declined": true
+    },
+    {
+      "id": "missing-module",
+      "cwd": ".",
+      "files": [
+        "unowned/unowned_test.go"
+      ],
+      "declined": true
+    },
+    {
+      "id": "case-adapter",
+      "cwd": ".",
+      "files": [
+        "outer/🧪️tests/variant/🐹️.go"
+      ],
+      "declined": true
+    },
+    {
+      "id": "outside-checkout",
+      "cwd": ".",
+      "files": [
+        "../outside_test.go"
+      ],
+      "declined": true
+    },
+    {
+      "id": "mixed-runners",
+      "cwd": ".",
+      "files": [
+        "outer/outer_test.go",
+        "outer/example.test.ts"
+      ],
+      "declined": true
+    },
+    {
+      "id": "closed-request",
+      "cwd": ".",
+      "files": [
+        "outer/outer_test.go"
+      ],
+      "extra": 1,
+      "declined": true
+    },
+    {
+      "id": "retained-source-grammar",
+      "cwd": ".",
+      "files": [
+        "outer/indeterminate_test.go"
+      ],
+      "declined": true
+    }
+  ],
+  "materials": {
+    "outer/go.mod": "module example.test/outer\n\ngo 1.21\n",
+    "outer/contained/go.mod": "module example.test/contained\n\ngo 1.21\n",
+    "outer/contained/pkg/probe_test.go": "package pkg\n",
+    "outer/outer_test.go": "package outer\n",
+    "unowned/unowned_test.go": "package unowned\n",
+    "outer/🧪️tests/variant/🐹️.go": "package variant\n",
+    "outer/🧪️tests/variant/🥒️.feature": "Feature: Variant\n",
+    "outer/example.test.ts": "export {};\n",
+    "outer/indeterminate_test.go": "package outer\n\n// An alternate test owner mentions vitest.\n"
+  },
+  "cancellation": [
+    {
+      "language": "en",
+      "when": "before",
+      "exit": 130
+    },
+    {
+      "language": "de",
+      "when": "pending",
+      "exit": 130
+    }
+  ]
+}

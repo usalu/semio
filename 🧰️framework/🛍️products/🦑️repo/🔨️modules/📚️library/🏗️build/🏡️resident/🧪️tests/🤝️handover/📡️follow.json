@@ -1,0 +1,7 @@
+[
+  {"name":"original-sealed","sealed":true,"asked":"original","action":"spawn","aliveAtStart":null},
+  {"name":"successor-live-tree","sealed":false,"asked":"successor","action":"spawn","aliveAtStart":null},
+  {"name":"successor-sealed-within-grace","sealed":true,"asked":"successor","action":"join","elapsed":1000,"startRow":false,"alive":true},
+  {"name":"successor-sealed-after-grace-with-living-start-row","sealed":true,"asked":"successor","action":"join","elapsed":500000,"startRow":true,"alive":true},
+  {"name":"successor-sealed-after-grace-without-start-row","sealed":true,"asked":"successor","action":"join","elapsed":500000,"startRow":false,"alive":false}
+]

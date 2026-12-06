@@ -110,7 +110,10 @@ impl BuildTool {
                         return Err(format!("{name} must be an array of 1 to {} strings", policy.limits.max_arguments));
                     }
                     let item = property.items.as_ref().ok_or_else(|| format!("{name} has no item schema"))?;
-                    let words = values.iter().map(|v| word(name, v, item, limit)).collect::<Result<Vec<_>, _>>()?;
+                    let words = values.iter().map(|v| {
+                        if input.argv && item.min_length == 0 && v.as_str() == Some("") { Ok(String::new()) }
+                        else { word(name, v, item, limit) }
+                    }).collect::<Result<Vec<_>, _>>()?;
                     if input.argv {
                         trailing.push("--".into());
                         trailing.extend(words);

@@ -211,8 +211,12 @@ export function EngagementPreviewLayer({ items, color }: { readonly items: reado
           const width = Math.max(Math.abs(bx - ax), 0.05);
           const depth = Math.max(Math.abs(by - ay), 0.05);
           const height = Math.max(Math.abs(item.height ?? 0.05), 0.05);
+          const yaw = item.yaw ?? 0;
+          const [pivotX, pivotY] = [Math.min(ax, bx), Math.min(ay, by)];
+          const [halfWidth, halfDepth] = [width * 0.5, depth * 0.5];
+          const center: [number, number, number] = [pivotX + halfWidth * Math.cos(yaw) - halfDepth * Math.sin(yaw), pivotY + halfWidth * Math.sin(yaw) + halfDepth * Math.cos(yaw), az + height * 0.5];
           return (
-            <mesh key={`preview-box-${index}`} position={[(ax + bx) * 0.5, (ay + by) * 0.5, az + height * 0.5]} raycast={() => null}>
+            <mesh key={`preview-box-${index}`} position={center} rotation={[0, 0, yaw]} raycast={() => null}>
               <boxGeometry args={[width, depth, height]} />
               <meshBasicMaterial color={color} transparent opacity={0.35} depthWrite={false} wireframe />
             </mesh>

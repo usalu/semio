@@ -27,13 +27,8 @@ const protocol=schema.definitions.ImageProtocol.const;
 
 import {readNativeImageMaintenanceRequestV1,readNativeImageRetirementRequestV1,requireNativeImageEnvelopeV1,nativeImageRootV1,nativeImageDirectoryNamesV1,requireNativeStoragePathV1,type NativeImageStorageV1,type NativeImageMaintenanceRequestV1,type NativeImageRetirementRequestV1} from "../🌐️platform/📋️contract/🟦️.ts";
 
-import {observeNativeImageInventoryV1} from "./📥️information/🟦️.ts";
+import {readNativeImageInformationV1} from "./📥️information/🟦️.ts";
 import {detachNativeImageWithRetryV1,createNativeImageDetachPortV1,nativeImageDetachSleepV1,NATIVE_IMAGE_DETACH_POLICY_V1 as detachPolicy} from "./🔁️detach/🟦️.ts";
-
-/** 📄️ Captures complete bounded system image metadata before strict structural admission. */
-async function readNativeImageInformationV1(directory:string,control:ResourceLeaseControl):Promise<Record<string,unknown>>{
- return observeNativeImageInventoryV1(()=>captureOwnedCommandV1(nativeImageHdiutilProgramV1,["info","-plist"],directory,{control,output:{maximumBytes:protocol.informationMaximumBytes,maximumLines:protocol.informationMaximumLines}}),information=>information,{attempts:protocol.informationAttempts,backoffMilliseconds:protocol.informationBackoffMilliseconds,signal:control.signal});
-}
 
 /** 🔁️ Detaches the mounted image of `root` without force and waits out a transient reader: a busy refusal is retried with the schema-declared back-off, each wait is reported in English and German naming the holders, and cancellation of `control` ends the wait. @see ./🔁️detach/🟦️.ts */
 function detachOwnedNativeImageV1(directory:string,root:string,control:ResourceLeaseControl):Promise<void>{

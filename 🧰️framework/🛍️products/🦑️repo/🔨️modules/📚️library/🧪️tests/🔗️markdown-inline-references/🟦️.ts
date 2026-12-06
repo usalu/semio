@@ -1,13 +1,15 @@
 import { afterAll, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { closeSync, constants, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync, type Stats } from "node:fs";
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync, type Stats } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv from "ajv";
 import { parse, type ParseError } from "jsonc-parser";
 import ts from "typescript";
+import { repositoryCacheBudgetV1 } from "../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import { normalizationEngineDeclarations } from "../../🧹️normalization/🧪️support/🏗️source-services/🟦️.ts";
 
 type Token = Readonly<{ adapter: "markdown"; structuredLocation: string; start: number; end: number; value: string }>;
@@ -22,6 +24,8 @@ type NativeParser = { helpers: NativeHelpers; inline: { parse(source: string, pa
 type NativeSpan = Readonly<{ value: string; start: number; end: number; raw: string }>;
 const library = resolve(import.meta.dir, "../.."), root = resolve(library, "../../../../..");
 const oracleRequire = createRequire(import.meta.url), MarkdownIt = oracleRequire("markdown-it") as new () => NativeParser;
+const dependencyStore = repositoryCacheBudgetV1(resolve(process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT ?? root)).partitions.dependencies.directory;
+const insideStore = (path: string): boolean => { const local = relative(dependencyStore, path); return local !== "" && !local.startsWith("..") && !isAbsolute(local); };
 const normalizerPath = join(library, "🧹️normalization");
 const vectorPath = join(import.meta.dir, "../🧫️fixtures/🔗️markdown-inline-references/🔣️.json");
 const packagePath = join(library, "📦️packages/🟦️typescript/package.json"), oraclePath = fileURLToPath(import.meta.resolve("markdown-it/package.json")), oracleEntryPath = oracleRequire.resolve("markdown-it");
@@ -34,11 +38,12 @@ const compilers = [
 ];
 
 /** 🛡️ Rechecks named workspace ancestors without following a symlink or entering an opaque path. */
-function ancestry(path: string): string {
-  const local = relative(root, path), normalized = local.split(sep).join("/");
+function ancestry(path: string, workspace = root): string {
+  const base = insideStore(path) ? dependencyStore : workspace;
+  const local = relative(base, path), normalized = local.split(sep).join("/");
   if (resolve(path) !== path || !local || isAbsolute(local) || normalized === ".." || normalized.startsWith("..") || ["compose", "temp/compose"].some((prefix) => normalized === prefix || normalized.startsWith(prefix + "/"))) throw new Error("Unsafe named input: " + path);
-  const names = relative(root, dirname(path)).split(sep).filter(Boolean), identities: unknown[] = [];
-  let current = root;
+  const names = relative(base, dirname(path)).split(sep).filter(Boolean), identities: unknown[] = [];
+  let current = base;
   for (const name of ["", ...names]) {
     current = name ? join(current, name) : current;
     const stat = lstatSync(current);
@@ -53,28 +58,28 @@ function fileIdentity(stat: Stats): string {
 }
 
 /** 📷️ Reads an exact regular input through a checked descriptor and revalidates its ancestry and identity. */
-function snapshot(path: string): Buffer {
-  const parents = ancestry(path), before = lstatSync(path);
-  if (!before.isFile() || before.isSymbolicLink() || ancestry(path) !== parents) throw new Error("Unsafe named input: " + path);
+function snapshot(path: string, base = root): Buffer {
+  const parents = ancestry(path, base), before = lstatSync(path);
+  if (!before.isFile() || before.isSymbolicLink() || ancestry(path, base) !== parents) throw new Error("Unsafe named input: " + path);
   const descriptor = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
     const opened = fstatSync(descriptor);
-    if (!opened.isFile() || fileIdentity(opened) !== fileIdentity(before) || ancestry(path) !== parents) throw new Error("Input changed before read: " + path);
+    if (!opened.isFile() || fileIdentity(opened) !== fileIdentity(before) || ancestry(path, base) !== parents) throw new Error("Input changed before read: " + path);
     const bytes = readFileSync(descriptor), after = fstatSync(descriptor);
-    if (ancestry(path) !== parents || fileIdentity(after) !== fileIdentity(before) || fileIdentity(lstatSync(path)) !== fileIdentity(before) || bytes.length !== before.size) throw new Error("Input changed during read: " + path);
+    if (ancestry(path, base) !== parents || fileIdentity(after) !== fileIdentity(before) || fileIdentity(lstatSync(path)) !== fileIdentity(before) || bytes.length !== before.size) throw new Error("Input changed during read: " + path);
     return bytes;
   } finally { closeSync(descriptor); }
 }
 
 /** 📝️ Creates only a new run leaf, with fresh no-follow parent checks before writing. */
-function writeNew(path: string, content: string): void {
-  const parents = ancestry(path), descriptor = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0), 0o600);
+function writeNew(path: string, content: string, base = root): void {
+  const parents = ancestry(path, base), descriptor = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0), 0o600);
   try {
-    if (!fstatSync(descriptor).isFile() || ancestry(path) !== parents) throw new Error("Unsafe output parent: " + path);
+    if (!fstatSync(descriptor).isFile() || ancestry(path, base) !== parents) throw new Error("Unsafe output parent: " + path);
     writeFileSync(descriptor, content);
-    if (ancestry(path) !== parents) throw new Error("Output parent changed: " + path);
+    if (ancestry(path, base) !== parents) throw new Error("Output parent changed: " + path);
   } finally { closeSync(descriptor); }
-  if (!snapshot(path).equals(Buffer.from(content))) throw new Error("Output changed after write: " + path);
+  if (!snapshot(path, base).equals(Buffer.from(content))) throw new Error("Output changed after write: " + path);
 }
 
 function declarations(content: string): Readonly<Record<string, string | null>> {
@@ -164,16 +169,18 @@ const driver = [
 /** ⏱️ Gives one pure compiler child one monotonic deadline and one combined stdout/stderr cap. */
 async function stress(compiler: typeof compilers[number]) {
   assertPureClosure();
-  const owner = join(root, ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️17/END-TO-END-TAXONOMY-NORMALIZATION/📓️markdown-inline-reference-tests");
-  snapshot(join(owner, "📝️.md"));
-  const runs = join(owner, "🧾️runs"), parent = ancestry(runs);
-  try { lstatSync(runs); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; mkdirSync(runs); }
-  if (ancestry(runs) !== parent) throw new Error("Ticket owner changed before run");
-  const parents = ancestry(join(runs, "📜️script.ts")), run = mkdtempSync(join(runs, "🔖️")), driverPath = join(run, "📜️script.ts"), code = compiler.compile(closure);
-  if (ancestry(join(runs, "📜️script.ts")) !== parents) throw new Error("Run container changed during allocation");
+  const owner = mkdtempSync(join(tmpdir(), "markdown-inline-reference-"));
+  try { await stressIn(compiler, owner); } finally { rmSync(owner, { recursive: true, force: true }); }
+}
+
+async function stressIn(compiler: typeof compilers[number], owner: string) {
+  const runs = join(owner, "🧾️runs");
+  mkdirSync(runs);
+  const parents = ancestry(join(runs, "📜️script.ts"), owner), run = mkdtempSync(join(runs, "🔖️")), driverPath = join(run, "📜️script.ts"), code = compiler.compile(closure);
+  if (ancestry(join(runs, "📜️script.ts"), owner) !== parents) throw new Error("Run container changed during allocation");
   const inputs = vector.stress.map((row) => ({ path: "📝️.md", source: row.unit.repeat(row.repeat) + row.suffix }));
-  writeNew(driverPath, driver);
-  writeNew(join(run, "../🧫️fixtures/🔗️markdown-inline-references/🔣️.json"), JSON.stringify({ compiler: compiler.id, declarationSha256: sha(closure), sourceDeclarations: closure, limits: vector.limits, stress: vector.stress }, null, 2) + "\n");
+  writeNew(driverPath, driver, owner);
+  writeNew(join(run, "🔣️.json"), JSON.stringify({ compiler: compiler.id, declarationSha256: sha(closure), sourceDeclarations: closure, limits: vector.limits, stress: vector.stress }, null, 2) + "\n", owner);
   const started = performance.now(), child = spawn(process.execPath, [driverPath], { cwd: run, stdio: ["pipe", "pipe", "pipe"] });
   let bytes = 0, timedOut = false, overflow = false, spawnError: string | null = null;
   const stdout: Buffer[] = [], stderr: Buffer[] = [];
@@ -197,7 +204,7 @@ async function stress(compiler: typeof compilers[number]) {
   if (child.pid !== undefined) try { process.kill(child.pid, 0); alive = true; } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error; }
   const outcome = { compiler: compiler.id, declarationSha256: sha(closure), compiledSha256: sha(code), driverSha256: sha(driver), pid: child.pid, ...terminal, timedOut, overflow, spawnError, bytes, elapsedMs, alive, stdout: out, stderr: err };
   const fence = String.fromCharCode(96).repeat(3);
-  writeNew(join(run, "📝️.md"), "# Markdown Inline Compiler Child\n\nNew run, not reconstructed historical evidence. The driver imports only node:path and the extracted production closure has no process/import escape capability. No child descendants are created by this closed execution path.\n\n" + fence + "json\n" + JSON.stringify(outcome, null, 2) + "\n" + fence + "\n");
+  writeNew(join(run, "📝️.md"), "# Markdown Inline Compiler Child\n\nNew run, not reconstructed historical evidence. The driver imports only node:path and the extracted production closure has no process/import escape capability. No child descendants are created by this closed execution path.\n\n" + fence + "json\n" + JSON.stringify(outcome, null, 2) + "\n" + fence + "\n", owner);
   expect(alive).toBe(false);
   expect({ timedOut, overflow, spawnError, code: terminal.code, signal: terminal.signal }, err).toEqual({ timedOut: false, overflow: false, spawnError: null, code: 0, signal: null });
   expect(bytes).toBeLessThanOrEqual(vector.limits.childOutputBytes);
@@ -206,6 +213,13 @@ async function stress(compiler: typeof compilers[number]) {
   expect(result.rows).toEqual(vector.stress.map((row) => row.expected));
   expect(result.elapsedMs).toBeLessThan(vector.limits.childMilliseconds);
 }
+
+test("the declared dependency store is a sealed input root and nothing else outside the workspace is", () => {
+  expect(isAbsolute(dependencyStore) && dependencyStore.endsWith(join(".cache", "b", "d"))).toBe(true);
+  expect(ancestry(oraclePath)).toContain(dependencyStore);
+  expect(() => ancestry(dependencyStore + "-sibling/x")).toThrow("Unsafe named input");
+  expect(() => ancestry(join(tmpdir(), "outside"))).toThrow("Unsafe named input");
+});
 
 test("Markdown inline references have closed neutral vectors and exact UTF-16 spans", () => {
   

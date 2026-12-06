@@ -19,7 +19,8 @@
     "reclaimMode",
     "escalateStallMilliseconds",
     "unmanaged",
-    "priorityEnvironment"
+    "priorityEnvironment",
+    "inodes"
   ],
   "properties": {
     "version": {
@@ -118,7 +119,8 @@
         "pollMilliseconds",
         "progressMilliseconds",
         "startGraceMilliseconds",
-        "maximumWaitMilliseconds"
+        "maximumWaitMilliseconds",
+        "hostEmergencyBytes"
       ],
       "properties": {
         "heavyOperations": {
@@ -152,6 +154,11 @@
           "type": "integer",
           "minimum": 1000,
           "maximum": 86400000
+        },
+        "hostEmergencyBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The host free bytes below which even a command whose writes go into an already allocated image waits: the host still needs room for its own temporary files, logs and the growth of sparse images."
         }
       }
     },
@@ -271,6 +278,71 @@
     "priorityEnvironment": {
       "type": "string",
       "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+    },
+    "inodes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hard",
+        "maximumPercent",
+        "softMultiplier",
+        "hysteresisPercentOfHard",
+        "heavyNeedFiles",
+        "areas",
+        "minimumReclaimFiles",
+        "usefulFiles"
+      ],
+      "properties": {
+        "hard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "files",
+            "percent"
+          ],
+          "properties": {
+            "files": {
+              "$ref": "#/$defs/files"
+            },
+            "percent": {
+              "$ref": "#/$defs/percent"
+            }
+          }
+        },
+        "maximumPercent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "softMultiplier": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 16
+        },
+        "hysteresisPercentOfHard": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 400
+        },
+        "heavyNeedFiles": {
+          "$ref": "#/$defs/files"
+        },
+        "areas": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "uniqueItems": true
+        },
+        "minimumReclaimFiles": {
+          "$ref": "#/$defs/files"
+        },
+        "usefulFiles": {
+          "$ref": "#/$defs/files"
+        }
+      }
     }
   },
   "$defs": {
@@ -283,6 +355,11 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 50
+    },
+    "files": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1099511627776
     },
     "Rule": {
       "type": "object",
@@ -408,6 +485,29 @@
         }
       }
     },
+    "ReliefAuthority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "scope", "pid", "birthMs", "atMs", "targetBytes"],
+      "properties": {
+        "version": {"const": 1},
+        "scope": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "pid": {"type": "integer", "minimum": 1},
+        "birthMs": {"type": "integer", "minimum": 1},
+        "atMs": {"type": "integer", "minimum": 1},
+        "targetBytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      }
+    },
+    "ReliefRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "scope", "targetFreeBytes"],
+      "properties": {
+        "version": {"const": 1},
+        "scope": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "targetFreeBytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+      }
+    },
     "State": {
       "type": "object",
       "additionalProperties": false,
@@ -461,6 +561,12 @@
             "hard"
           ]
         },
+        "driver": {
+          "enum": [
+            "bytes",
+            "inodes"
+          ]
+        },
         "volume": {
           "type": "object",
           "additionalProperties": false,
@@ -478,6 +584,13 @@
             },
             "freeBytes": {
               "$ref": "#/$defs/bytes"
+            },
+            "totalFiles": {
+              "$ref": "#/$defs/files"
+            },
+            "freeFiles": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         },
@@ -498,6 +611,12 @@
             },
             "targetBytes": {
               "$ref": "#/$defs/bytes"
+            },
+            "softFiles": {
+              "$ref": "#/$defs/files"
+            },
+            "hardFiles": {
+              "$ref": "#/$defs/files"
             }
           }
         },
@@ -599,6 +718,10 @@
             },
             "freedBytes": {
               "type": "integer"
+            },
+            "freedFiles": {
+              "type": "integer",
+              "minimum": 0
             },
             "scope": {
               "enum": [
@@ -725,6 +848,22 @@
           "status": {
             "en": "Disk: {free} free of {total} on {partition}; watermarks soft {soft}, hard {hard}, target {target}; level {level}; reclaim {state} ({mode}).",
             "de": "Platte: {free} frei von {total} auf {partition}; Wasserstände weich {soft}, hart {hard}, Ziel {target}; Stufe {level}; Rückgewinnung {state} ({mode})."
+          },
+          "statusInodes": {
+            "en": "Disk inodes: {free} of {total} file slots free on {partition}; watermarks soft {soft}, hard {hard}; level {level}.",
+            "de": "Platten-Inodes: {free} von {total} Dateiplätzen frei auf {partition}; Wasserstände weich {soft}, hart {hard}; Stufe {level}."
+          },
+          "startedInodes": {
+            "en": "[disk] {free} file slots free on {partition}, below the {level} inode watermark {mark}: starting `repo cache gc {arguments}` to free the many small files of the cache trees (goal {reclaim} file slots).",
+            "de": "[disk] {free} Dateiplätze frei auf {partition}, unter dem {level}en Inode-Wasserstand {mark}: `repo cache gc {arguments}` startet, um die vielen kleinen Dateien der Cache-Bäume freizugeben (Ziel {reclaim} Dateiplätze)."
+          },
+          "waitingInodes": {
+            "en": "[disk] {free} file slots free on {partition}, below the inode watermark {mark} (hard mark plus the command's need): waiting for inodes ({progress}) instead of failing with no space left on device; waited {seconds}s of {maximum}s.",
+            "de": "[disk] {free} Dateiplätze frei auf {partition}, unter dem Inode-Wasserstand {mark} (harter Wasserstand plus Bedarf des Befehls): es wird auf Inodes gewartet ({progress}), statt mit Speicherplatz-Mangel auf dem Gerät zu scheitern; {seconds}s von {maximum}s gewartet."
+          },
+          "statusLastInodes": {
+            "en": "Last disk reclaim: {level} ended {seconds}s ago, {outcome}, freed {freed} file slots.",
+            "de": "Letzte Plattenrückgewinnung: {level} endete vor {seconds}s, {outcome}, {freed} Dateiplätze freigegeben."
           },
           "statusRunning": {
             "en": "Disk reclaim {level} running for {seconds}s since {startFree} free, goal {reclaim}: {progress}",

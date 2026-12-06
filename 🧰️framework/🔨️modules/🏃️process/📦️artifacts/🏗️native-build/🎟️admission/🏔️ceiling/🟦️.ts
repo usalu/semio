@@ -1,7 +1,7 @@
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 
-/** 🏔️ The compile-memory budget of a worker class (`Policy.unitCeiling.classes`): the library budget, the higher allowance of a final `cdylib` link unit and the host the class stands for. */
-export type CompileBudgetClassV1 = Readonly<{ hostMegabytes: number; libraryMegabytes: number; finalMegabytes: number; finalBackend: string }>;
+/** 🏔️ The compile-memory budget of a worker class (`Policy.unitCeiling.classes`): the host the class stands for, what the machine keeps beside builds (`osReserveMegabytes`), the library budget, the higher allowance of a final `cdylib` link unit, the peak of the resident graph plan and the reasoning of the figures. The single source of the limits check, the land gate and the capacity admission defaults. */
+export type CompileBudgetClassV1 = Readonly<{ hostMegabytes: number; osReserveMegabytes: number; libraryMegabytes: number; finalMegabytes: number; graphPlanMegabytes: number; finalBackend: string; reasoning: string }>;
 
 /** 🏷️ The budget kind of a unit: `final` for a linked unit (`cdylib`, `bin`, `dylib`, `staticlib`; a `--test` executable is a `bin`), `library` for everything else. */
 export type CompileBudgetKindV1 = "library" | "final";
@@ -32,6 +32,28 @@ export const UNIT_CEILING_POLICY_V1: CompileBudgetPolicyV1 = compileBudgetPolicy
 export function unitKeyPartsV1(key: string): Readonly<{ crate: string; target: string }> | null {
   const [identity = "", target = "", profile, types, ...rest] = key.split("|"), crate = identity.slice(identity.indexOf("@") + 1);
   return identity.includes("@") && crate && target && profile !== undefined && types !== undefined && !rest.length ? { crate, target } : null;
+}
+
+/** 👷️ The worker class a policy is carved for: the budget class named by `workerClass`, or a typed fault when it is unknown. */
+export function workerClassOfPolicyV1(policy: CompileBudgetPolicyV1): CompileBudgetClassV1 {
+  const budget = policy.classes[policy.workerClass];
+  if (!budget) throw Error(`Unknown worker class ${policy.workerClass}`);
+  return budget;
+}
+
+/** 🧮️ What grants may hold on a worker of this class: its physical memory less the reserve it keeps beside builds. */
+export function workerClassHoldableMegabytesV1(budget: CompileBudgetClassV1): number {
+  return Math.max(0, budget.hostMegabytes - budget.osReserveMegabytes);
+}
+
+/** 🧮️ The memory one machine of the class needs when its largest consumers coincide: the reserve, one serial final link, one graph plan and two library units. The class is buildable only when this stays within the physical memory. */
+export function workerClassDemandMegabytesV1(budget: CompileBudgetClassV1): number {
+  return budget.osReserveMegabytes + budget.finalMegabytes + budget.graphPlanMegabytes + 2 * budget.libraryMegabytes;
+}
+
+/** ✅️ Whether the budgets of a worker class fit its machine (`workerClassDemandMegabytesV1` within `hostMegabytes`) and are ordered (library under final link). */
+export function workerClassFitsV1(budget: CompileBudgetClassV1): boolean {
+  return workerClassDemandMegabytesV1(budget) <= budget.hostMegabytes && budget.libraryMegabytes < budget.finalMegabytes && budget.graphPlanMegabytes < budget.finalMegabytes;
 }
 
 /** 🔗️ The crate types whose unit links an artifact and therefore carries the `final` budget. */
@@ -69,7 +91,7 @@ export function finalLinkOfUnitV1(policy: CompileBudgetPolicyV1, unit: Readonly<
 export function unitGrantMegabytesV1(policy: CompileBudgetPolicyV1, unit: Readonly<{ crate: string; target: string; final: boolean }>, learnedMegabytes?: number): number {
   const budget = policy.classes[policy.workerClass];
   if (!budget) throw Error(`Unknown worker class ${policy.workerClass}`);
-  const learned = learnedMegabytes !== undefined && Number.isFinite(learnedMegabytes) && learnedMegabytes > 0 ? Math.ceil(learnedMegabytes * 1.1) : 0;
+  const learned = learnedMegabytes !== undefined && Number.isFinite(learnedMegabytes) && learnedMegabytes > 0 ? Math.ceil(learnedMegabytes * schema.definitions.Policy.const.unitHistoryGrowthFactor) : 0;
   return Math.max(unit.final ? budget.finalMegabytes : budget.libraryMegabytes, finalLinkOfUnitV1(policy, unit)?.grantMegabytes ?? 0, carvingOfUnitV1(policy, unit)?.budgetMegabytes ?? 0, learned);
 }
 

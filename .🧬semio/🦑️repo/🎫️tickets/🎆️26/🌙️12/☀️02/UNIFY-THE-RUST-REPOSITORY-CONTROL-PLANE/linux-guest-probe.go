@@ -4,14 +4,17 @@ package main
 import (
  "bufio"
  "bytes"
+ "context"
  "crypto/sha256"
  "encoding/json"
  "fmt"
  "io"
+ "net/url"
  "os"
  "os/exec"
  "path/filepath"
  "runtime"
+ "reflect"
  "sort"
  "strings"
  "syscall"
@@ -29,6 +32,307 @@ func command(args ...string) []byte {
  data, err := cmd.CombinedOutput()
  if err != nil { panic(fmt.Sprintf("%v: %s: %v",args,data,err)) }
  return data
+}
+
+func verifyStageDiscovery(page map[string]any, next func(string, int) map[string]any) {
+ expected := map[string][]string{"stage_lock":{"stage"}, "stage_cargo":{"stage","args"}}
+ names := map[string]bool{}
+ cursors := map[string]bool{}
+ for id:=3; id<19; id++ {
+  for _,item:=range page["tools"].([]any) {
+   tool:=item.(map[string]any)
+   name:=tool["name"].(string)
+   if names[name] {panic("Repeated MCP tool across pages: "+name)}
+   names[name]=true
+   fields,required:=expected[name]
+   if !required {continue}
+   schema:=tool["inputSchema"].(map[string]any)
+   if schema["type"]!="object" || schema["additionalProperties"]!=false {panic("Open stage tool argument schema: "+name)}
+   declared:=map[string]bool{}
+   for _,value:=range schema["required"].([]any) {declared[value.(string)]=true}
+   if len(declared)!=len(fields) {panic("Unexpected stage tool arguments: "+name)}
+   for _,field:=range fields {if !declared[field] {panic("Missing required stage tool argument: "+name+" "+field)}}
+   delete(expected,name)
+  }
+  if raw,exists:=page["nextCursor"]; !exists || raw==nil {
+   if len(expected)!=0 {panic(fmt.Sprintf("Missing declared MCP stage tools: %v",expected))}
+   fmt.Println("SEMIO_LINUX_MCP_STAGE_PASS stage_lock stage_cargo")
+   return
+  }
+  cursor:=page["nextCursor"].(string)
+  if cursor=="" || cursors[cursor] {panic("Invalid MCP tool cursor")}
+  cursors[cursor]=true
+  page=next(cursor,id)
+ }
+ panic("MCP tool catalogue exceeded the test page bound")
+}
+
+func verifyGlobalOptions(data []byte) {
+ var corpus struct {
+  Arguments [][]string `json:"arguments"`
+  InvalidArguments [][]string `json:"invalidArguments"`
+  Capabilities []string `json:"capabilities"`
+ }
+ check(json.Unmarshal(data,&corpus))
+ if len(corpus.Arguments)==0 || len(corpus.InvalidArguments)==0 || len(corpus.Capabilities)==0 {panic("incomplete MCP global options corpus")}
+ root:="/work/portable checkout é"
+ check(os.MkdirAll(filepath.Join(root,".🧬semio/🦑️repo"),0755))
+ check(os.WriteFile(filepath.Join(root,"package.json"),[]byte(`{"workspaces":[]}`),0644))
+ check(os.WriteFile(filepath.Join(root,"📋️project.json"),[]byte(`{}`),0644))
+ const wire=`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"linux-mcp-global-options","version":"1"}}}`+"\n"
+ run:=func(vector []string) ([]byte,string,error) {
+  args:=make([]string,len(vector))
+  for i,word:=range vector {args[i]=strings.ReplaceAll(word,"{root}",root)}
+  ctx,cancel:=context.WithTimeout(context.Background(),15*time.Second)
+  defer cancel()
+  cmd:=exec.CommandContext(ctx,"/repo",args...)
+  cmd.Dir=root
+  cmd.Env=append(os.Environ(),"SEMIO_LANGUAGE=en")
+  cmd.Stdin=strings.NewReader(wire)
+  var stderr bytes.Buffer
+  cmd.Stderr=&stderr
+  stdout,err:=cmd.Output()
+  check(ctx.Err())
+  return stdout,stderr.String(),err
+ }
+ for _,vector:=range corpus.Arguments {
+  stdout,stderr,err:=run(vector)
+  if err!=nil {panic(fmt.Sprintf("MCP globals %q: %v: %s",vector,err,stderr))}
+  var initialized bool
+  for _,line:=range bytes.Split(bytes.TrimSpace(stdout),[]byte("\n")) {
+   var reply struct {
+    ID json.RawMessage `json:"id"`
+    Result struct {Capabilities map[string]json.RawMessage `json:"capabilities"`} `json:"result"`
+   }
+   check(json.Unmarshal(line,&reply))
+   if string(reply.ID)!="1" {continue}
+   if initialized {panic("duplicate MCP initialize response")}
+   initialized=true
+   for _,name:=range corpus.Capabilities {
+    if raw,ok:=reply.Result.Capabilities[name];!ok || bytes.Equal(raw,[]byte("null")) {panic(fmt.Sprintf("MCP globals %q missing %s",vector,name))}
+   }
+  }
+  if !initialized {panic(fmt.Sprintf("MCP globals %q missing initialize response",vector))}
+ }
+ for _,vector:=range corpus.InvalidArguments {
+  stdout,stderr,err:=run(vector)
+  expect:="Unknown language"
+  for _,word:=range vector {if word=="--repo" {expect="--repo"}}
+  exit,ok:=err.(*exec.ExitError)
+  if !ok || exit.ExitCode()<=0 || len(stdout)!=0 || !strings.Contains(stderr,expect) {panic(fmt.Sprintf("MCP globals accepted invalid %q: %v %q %q",vector,err,stdout,stderr))}
+ }
+ fmt.Printf("SEMIO_LINUX_MCP_GLOBAL_OPTIONS_PASS accepted=%d refused=%d capabilities=%s\n",len(corpus.Arguments),len(corpus.InvalidArguments),strings.Join(corpus.Capabilities,","))
+}
+
+func verifyClientRoots(binary,base string) {
+ marker:=filepath.Join(base,"one space é")
+ other:=filepath.Join(base,"other")
+ for path,file:=range map[string]string{marker:"affirmed.rs",other:"ungranted.rs"} {
+  check(os.MkdirAll(filepath.Join(path,"code"),0755))
+  check(os.WriteFile(filepath.Join(path,"package.json"),[]byte(`{"workspaces":[]}`),0644))
+  check(os.WriteFile(filepath.Join(path,"📋️project.json"),[]byte(`{}`),0644))
+  check(os.WriteFile(filepath.Join(path,"code",file),[]byte("pub fn owned() {}\n"),0644))
+ }
+ ctx,cancel:=context.WithTimeout(context.Background(),15*time.Second)
+ defer cancel()
+ cmd:=exec.CommandContext(ctx,binary,"--json","mcp","codex")
+ cmd.WaitDelay=time.Second
+ cmd.Dir="/"
+ for _,value:=range os.Environ(){
+  key,_,_:=strings.Cut(value,"=")
+  if key!="SEMIO_WORKSPACE_ROOT" && key!="REPO_ROOT" && key!="SEMIO_LANGUAGE" {cmd.Env=append(cmd.Env,value)}
+ }
+ cmd.Env=append(cmd.Env,"SEMIO_LANGUAGE=en")
+ input,err:=cmd.StdinPipe();check(err)
+ output,err:=cmd.StdoutPipe();check(err)
+ var stderr bytes.Buffer
+ cmd.Stderr=&stderr
+ check(cmd.Start())
+ defer cmd.Process.Kill()
+ writer,reader:=json.NewEncoder(input),json.NewDecoder(output)
+ send:=func(fields map[string]any){fields["jsonrpc"]="2.0";check(writer.Encode(fields))}
+ read:=func()map[string]any {
+  var response map[string]any
+  if err:=reader.Decode(&response);err!=nil { _=cmd.Wait();panic(fmt.Sprintf("MCP roots: %v: %s",err,stderr.String())) }
+  return response
+ }
+ notify:=func(method string){send(map[string]any{"method":method})}
+ send(map[string]any{"id":1,"method":"initialize","params":map[string]any{
+  "protocolVersion":"2025-11-25","capabilities":map[string]any{"roots":map[string]bool{"listChanged":true}},
+  "clientInfo":map[string]string{"name":"linux-mcp-roots","version":"1"},
+ }})
+ result:=read()
+ if result["id"]!=float64(1) || result["result"]==nil {panic(fmt.Sprintf("MCP roots initialization: %v",result))}
+ notify("notifications/initialized")
+ disclose:=func(path string) {
+  request:=read()
+  if request["method"]!="roots/list" || request["id"]==nil {panic(fmt.Sprintf("MCP roots request: %v",request))}
+  uri:=(&url.URL{Scheme:"file",Path:path}).String()
+  send(map[string]any{"id":request["id"],"result":map[string]any{"roots":[]map[string]string{{"uri":uri}}}})
+ }
+ files:=func(id int,authorized bool){
+  send(map[string]any{"id":id,"method":"resources/read","params":map[string]string{"uri":"repo://files/page?directory=code&limit=5"}})
+  reply:=read()
+  if reply["id"]!=float64(id) {panic(fmt.Sprintf("MCP roots reply: %v",reply))}
+  if !authorized {
+   detail,ok:=reply["error"].(map[string]any)
+   if !ok || !strings.Contains(fmt.Sprint(detail["message"]),"root changed") {panic(fmt.Sprintf("MCP roots accepted a changed root: %v",reply))}
+   return
+  }
+  if reply["error"]!=nil {panic(fmt.Sprintf("MCP roots scope refused authorized files: %v",reply))}
+  contents:=reply["result"].(map[string]any)["contents"].([]any)
+  var data struct {Items []struct{Path string `json:"path"`} `json:"items"`}
+  check(json.Unmarshal([]byte(contents[0].(map[string]any)["text"].(string)),&data))
+  if len(data.Items)!=1 || data.Items[0].Path!="code/affirmed.rs" {panic(fmt.Sprintf("MCP roots wrong file scope: %+v",data))}
+ }
+ disclose(marker);files(2,true)
+ notify("notifications/roots/list_changed");disclose(other);files(3,false)
+ notify("notifications/roots/list_changed");disclose(marker);files(4,true)
+ check(input.Close());check(cmd.Wait())
+ fmt.Println("SEMIO_LINUX_MCP_JSON_ROOTS_PASS disclosed refused-changed reconfirmed")
+}
+
+func verifyObserver() {
+ check(os.MkdirAll("/observer/🗑️generated",0700))
+ ctx,cancel:=context.WithTimeout(context.Background(),55*time.Second)
+ defer cancel()
+ cmd:=exec.CommandContext(ctx,"/usr/bin/bun","/observer/verify-mcp-activity-headless.ts","/repo")
+ cmd.WaitDelay=time.Second
+ cmd.Dir="/observer"
+ data,err:=cmd.CombinedOutput()
+ fmt.Print(string(data));check(err)
+ fmt.Println("SEMIO_LINUX_MCP_OBSERVER_PASS")
+}
+
+func verifyFleetOutputActor() {
+ const driver="/integrated-release/fleet-output.mjs"
+ if _,err:=os.Stat(driver);os.IsNotExist(err){return}else{check(err)}
+ ctx,cancel:=context.WithTimeout(context.Background(),12*time.Second)
+ defer cancel()
+ cmd:=exec.CommandContext(ctx,"/usr/bin/bun",driver,"/repo","/integrated-release/fleet-output-vectors.json","/integrated-release/fleet-output-wire.json")
+ cmd.WaitDelay=time.Second
+ data,err:=cmd.CombinedOutput()
+ fmt.Print(string(data));check(err)
+}
+
+func integratedCommand(args ...string) ([]byte, []byte) {
+ ctx,cancel:=context.WithTimeout(context.Background(),20*time.Second)
+ defer cancel()
+ cmd:=exec.CommandContext(ctx,"/repo",args...)
+ cmd.WaitDelay=time.Second
+ cmd.Dir="/work"
+ cmd.Env=append(os.Environ(),"SEMIO_LANGUAGE=en","SEMIO_REPO_PROFILE=json")
+ var stderr bytes.Buffer
+ cmd.Stderr=&stderr
+ output,err:=cmd.Output()
+ if err!=nil {panic(fmt.Sprintf("public %q: %v: %s %s",args,err,output,stderr.Bytes()))}
+ return output,stderr.Bytes()
+}
+
+func verifyGraphRequests() {
+ fixture,err:=os.ReadFile("/integrated-release/native-graph-route-expectations.json")
+ if os.IsNotExist(err) {return}
+ check(err)
+ var expected map[string][]string
+ check(json.Unmarshal(fixture,&expected))
+ output,_:=integratedCommand("--lang=en","doctor","--build-routes","--json")
+ var report struct {Operations []struct {
+  Operation string
+  NativeGraphRequests []string
+ }}
+ check(json.Unmarshal(output,&report))
+ if len(expected)==0 || len(report.Operations)!=len(expected) {panic("incomplete public graph route roster")}
+ seen:=map[string]bool{}
+ selected:=0
+ for _,row:=range report.Operations {
+  requests,found:=expected[row.Operation]
+  if !found || seen[row.Operation] || !reflect.DeepEqual(requests,row.NativeGraphRequests) {
+   panic(fmt.Sprintf("wrong public graph requests for %q: %v",row.Operation,row.NativeGraphRequests))
+  }
+  seen[row.Operation]=true
+  if len(requests)>0 {selected++}
+ }
+ fmt.Printf("SEMIO_LINUX_NATIVE_GRAPH_REQUESTS_PASS operations=%d selected=%d\n",len(seen),selected)
+}
+
+func profileIncludes(stderr []byte, name string) bool {
+ for _,line:=range bytes.Split(stderr,[]byte("\n")) {
+  var record struct { Version int; Unit string; Rows []struct{Phase string} }
+  if json.Unmarshal(line,&record)!=nil || record.Version!=1 || record.Unit!="ms" {continue}
+  for _,row:=range record.Rows { if row.Phase==name {return true} }
+ }
+ return false
+}
+
+func verifyIntegratedStages() {
+ var expected struct {Messages map[string]map[string]string}
+ messages,err:=os.ReadFile("/integrated-release/stage-texts.json");check(err)
+ check(json.Unmarshal(messages,&expected))
+ stage:="/work/staged documentation é"
+ check(os.MkdirAll(filepath.Join(stage,"tree"),0755))
+ documents:=map[string]string{"stage.json":`{"version":1,"id":"linux-stage","lane":"evidence","title":"No Cargo change","bases":{},"deletes":[]}`,"tree/guide.md":"Staged documentation.\n"}
+ for file,value:=range documents {check(os.WriteFile(filepath.Join(stage,file),[]byte(value),0644))}
+ for _,language:=range []string{"en","de"} {
+  output,stderr:=integratedCommand("--repo","/work","--lang="+language,"stage","lock",stage,"--json")
+  var result struct {Status,Overlay string; Lines []string}
+  check(json.Unmarshal(output,&result))
+  if result.Status!="passed" || result.Overlay!="" || len(result.Lines)!=1 || result.Lines[0]!=expected.Messages["none.lock"][language] {panic(fmt.Sprintf("Stage no-Cargo result: %s",output))}
+  if !profileIncludes(stderr,"stage.lock.native") || profileIncludes(stderr,"stage.lock.cargo") || profileIncludes(stderr,"door.runtime") {panic(fmt.Sprintf("Stage native path: %s",stderr))}
+  for file,value:=range documents {actual,err:=os.ReadFile(filepath.Join(stage,file));check(err);if string(actual)!=value{panic("Stage changed an original fixture")}}
+ }
+ fmt.Println("SEMIO_LINUX_NATIVE_STAGE_LOCK_PASS en de")
+}
+
+func verifyIntegratedBench() {
+ output,_:=integratedCommand("bench","latency","--commands=mcp-init","--runs=3","--json","--strict")
+ var report struct {Results []struct{
+  Command,Mode,Status string
+  Samples []struct {Exit int; Observation struct {ProfilePhase struct {Name string; DurationMs float64}}}
+  Verdict struct {Status string; Rows []struct {Metric string; Value,Budget float64}}
+ }}
+ check(json.Unmarshal(output,&report))
+ if len(report.Results)!=1 {panic(string(output))}
+ row:=report.Results[0]
+ if row.Command!="mcp-init" || row.Mode!="dry-run" || row.Status!="ran" || row.Verdict.Status!="ok" || len(row.Samples)!=3 || len(row.Verdict.Rows)!=2 {panic(string(output))}
+ for _,sample:=range row.Samples {
+  phase:=sample.Observation.ProfilePhase
+  if sample.Exit!=0||phase.Name!="mcp.workspace.initialize"||phase.DurationMs<=0 {panic(string(output))}
+ }
+ fmt.Printf("SEMIO_LINUX_NATIVE_MCP_BENCH_PASS wallMs=%.1f initializationMs=%.1f\n",row.Verdict.Rows[0].Value,row.Verdict.Rows[1].Value)
+}
+
+func verifyIntegratedCache() {
+ store:="/work/cache-proof/v1/main/nx"
+ check(os.MkdirAll(store+"/ab",0755))
+ check(os.WriteFile(store+"/ab/abcdef",[]byte("hello"),0644))
+ check(os.WriteFile(store+"/wrong-depth",[]byte("not a cache entry"),0644))
+ output,stderr:=integratedCommand("remote-cache","status","--directory=/work/cache-proof","--text")
+ var result struct {Remote json.RawMessage; Store struct {Entries,Bytes int}}
+ check(json.Unmarshal(output,&result))
+ if string(result.Remote)!="null" || result.Store.Entries!=1 || result.Store.Bytes!=5 || !profileIncludes(stderr,"remote-cache.local-only") {panic(fmt.Sprintf("Native cache report: %s %s",output,stderr))}
+ fmt.Println("SEMIO_LINUX_NATIVE_CACHE_LOCAL_PASS entries=1 bytes=5")
+}
+
+func verifyIntegratedPlacement() {
+ var fixture []struct {ID string;Request,Result json.RawMessage}
+ body,err:=os.ReadFile("/integrated-release/placement-cases.json");check(err)
+ check(json.Unmarshal(body,&fixture))
+ for _,row:=range fixture {
+  ctx,cancel:=context.WithTimeout(context.Background(),3*time.Second)
+  cmd:=exec.CommandContext(ctx,"/repo","--resolve-fleet-placement-v1")
+  cmd.Stdin=bytes.NewReader(row.Request)
+  data,err:=cmd.Output();cancel()
+  if string(row.Result)=="null" {
+   exit,ok:=err.(*exec.ExitError)
+   if !ok||exit.ExitCode()!=2||len(data)!=0 {panic(fmt.Sprintf("Placement accepted %s: %v %q",row.ID,err,data))}
+   continue
+  }
+  check(err)
+  var expected,actual any
+  check(json.Unmarshal(row.Result,&expected));check(json.Unmarshal(data,&actual))
+  if !reflect.DeepEqual(actual,expected) {panic(fmt.Sprintf("Placement %s: %s != %s",row.ID,data,row.Result))}
+ }
+ fmt.Printf("SEMIO_LINUX_NATIVE_FLEET_PLACEMENT_PASS vectors=%d\n",len(fixture))
 }
 
 func renameOracle() {
@@ -53,6 +357,12 @@ func renameOracle() {
   }
  }
  fmt.Println("SEMIO_LINUX_GO_RENAME_PASS")
+}
+
+func verifyGroup(name string, body func()) (passed bool) {
+ defer func(){if failure:=recover();failure!=nil {fmt.Printf("SEMIO_LINUX_GROUP_FAIL %s: %v\n",name,failure)}}()
+ body()
+ return true
 }
 
 func verify() {
@@ -90,7 +400,11 @@ func verify() {
   if _,err:=os.Stat("/tmp/absent-scheduler");!os.IsNotExist(err){panic("read mutated scheduler storage")}
   fmt.Println("SEMIO_NATIVE_FLEET_SCHEDULER_PASS")
  }
- cmd := exec.Command("/repo","mcp","--repo","/work")
+ globalOptions,globalErr:=os.ReadFile("/mcp-global-options.json")
+ if globalErr!=nil && !os.IsNotExist(globalErr) {check(globalErr)}
+ args:=[]string{"mcp","--repo","/work"}
+ if globalErr==nil {args=[]string{"--lang","en","--repo=/work","mcp"}}
+ cmd := exec.Command("/repo",args...)
  cmd.Env=append(os.Environ(),"SEMIO_LANGUAGE=en","SEMIO_REPO_MCP_CLIENT=codex")
  input,err:=cmd.StdinPipe();check(err)
  output,err:=cmd.StdoutPipe();check(err)
@@ -111,15 +425,43 @@ func verify() {
  if response()["protocolVersion"]==nil {panic("MCP negotiation")}
  send(`{"jsonrpc":"2.0","method":"notifications/initialized"}`)
  send(`{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`)
- tools:=response()["tools"].([]any)
+ firstPage:=response()
+ tools:=firstPage["tools"].([]any)
  if len(tools)<1 {panic("MCP discovery")}
+ if _,err:=os.Stat("/mcp-stage-only");err==nil {
+  verifyStageDiscovery(firstPage,func(cursor string,id int) map[string]any {
+   message,err:=json.Marshal(map[string]any{"jsonrpc":"2.0","id":id,"method":"tools/list","params":map[string]any{"cursor":cursor}});check(err)
+   send(string(message))
+   return response()
+  })
+ }
+ if globalErr==nil {
+  send(`{"jsonrpc":"2.0","id":30,"method":"tasks/list","params":{}}`)
+  if tasks,ok:=response()["tasks"].([]any);!ok || len(tasks)!=0 {panic("new MCP session should have an empty task list")}
+  fmt.Println("SEMIO_LINUX_MCP_GLOBAL_TASKS_PASS")
+ }
  check(input.Close());check(cmd.Wait())
+ if globalErr==nil {verifyGlobalOptions(globalOptions)}
+ failures:=[]string{}
+ group:=func(name string,body func()){if !verifyGroup(name,body){failures=append(failures,name)}}
+ if _,err:=os.Stat("/observer/verify-mcp-activity-headless.ts");err==nil {
+  group("mcp-roots",func(){verifyClientRoots("/repo","/work/root-proof")})
+  group("mcp-observer",verifyObserver)
+ }else if !os.IsNotExist(err){check(err)}
  if _,err:=os.Stat("/native-tests");err==nil {
   results,err:=exec.Command("/native-tests","linux_rename","--test-threads=1").CombinedOutput()
   if err!=nil || !bytes.Contains(results,[]byte("1 passed")) {panic(string(results))}
   fmt.Println("SEMIO_LINUX_RENAME_PASS")
  }
  renameOracle()
+ if _,err:=os.Stat("/integrated-release/placement-cases.json");err==nil {
+  group("stage",verifyIntegratedStages)
+  group("mcp-bench",verifyIntegratedBench)
+  group("cache",verifyIntegratedCache)
+  group("placement",verifyIntegratedPlacement)
+  group("fleet-output",verifyFleetOutputActor)
+  group("graph-requests",verifyGraphRequests)
+ } else if !os.IsNotExist(err) {check(err)}
  if _,err:=os.Stat("/cli-tests");err==nil {
   for _,filter:=range []string{"installation::tests","native_query_output_matches","native_status_matches_neutral_route","status_reader_accepts_only"} {
    results,err:=exec.Command("/cli-tests",filter,"--test-threads=1").CombinedOutput()
@@ -188,7 +530,8 @@ func verify() {
   if err!=nil || bytes.Contains(output,[]byte("ok. 0 passed;")) {fmt.Printf("SEMIO_LINUX_DASHBOARD_FAIL %s\n%s\n",area,output);continue}
   fmt.Printf("SEMIO_LINUX_DASHBOARD_PASS %s %s\n",area,strings.TrimSpace(string(output[bytes.LastIndex(output,[]byte("test result:")):])))
  }
- verifyDevcontainer()
+ group("devcontainer",verifyDevcontainer)
+ if len(failures)>0 {panic("independent groups failed: "+strings.Join(failures,", "))}
  kernel,err:=os.ReadFile("/proc/sys/kernel/osrelease");check(err)
  fmt.Printf("SEMIO_LINUX_PASS kernel=%s arch=%s workloads=%d mcpToolsFirstPage=%d\n",strings.TrimSpace(string(kernel)),runtime.GOARCH,len(workloads),len(tools))
 }
@@ -598,7 +941,46 @@ func verifyLandStatus() {
  fmt.Println("SEMIO_LINUX_LAND_STATUS_PASS")
 }
 
+func holdObserverExec(ready, release string, args []string) int {
+ runtime.LockOSThread()
+ defer runtime.UnlockOSThread()
+ child:=exec.Command("/repo",args...)
+ child.Stdin,child.Stdout,child.Stderr=os.Stdin,os.Stdout,os.Stderr
+ child.SysProcAttr=&syscall.SysProcAttr{Ptrace:true}
+ check(child.Start())
+ pid:=child.Process.Pid
+ defer child.Process.Release()
+ var status syscall.WaitStatus
+ _,err:=syscall.Wait4(pid,&status,0,nil);check(err)
+ if !status.Stopped(){panic("observer client startup was not held")}
+ check(syscall.PtraceSetOptions(pid,syscall.PTRACE_O_TRACECLONE|syscall.PTRACE_O_TRACEFORK|syscall.PTRACE_O_TRACEVFORK|syscall.PTRACE_O_TRACEEXEC|syscall.PTRACE_O_EXITKILL))
+ check(syscall.PtraceCont(pid,0))
+ bound:=time.Now().Add(20*time.Second)
+ held:=0
+ for time.Now().Before(bound){
+  if held!=0 {
+   if _,err:=os.Stat(release);err==nil{check(syscall.PtraceCont(held,0));held=0}else if !os.IsNotExist(err){check(err)}
+  }
+  owner,err:=syscall.Wait4(-1,&status,syscall.WALL|syscall.WNOHANG,nil)
+  if err==syscall.EINTR{continue};check(err)
+  if owner==0{time.Sleep(time.Millisecond);continue}
+  if owner==pid&&(status.Exited()||status.Signaled()){if status.Exited(){return status.ExitStatus()};return 128+int(status.Signal())}
+  if !status.Stopped(){continue}
+  signal:=status.StopSignal()
+  if signal==syscall.SIGTRAP&&status.TrapCause()==syscall.PTRACE_EVENT_EXEC&&owner!=pid&&held==0 {
+   command,err:=os.ReadFile(fmt.Sprintf("/proc/%d/cmdline",owner));check(err)
+   if bytes.Contains(command,[]byte("\x00test-file\x00")){
+    held=owner;check(os.WriteFile(ready,[]byte(fmt.Sprint(owner)),0600));continue
+   }
+  }
+  if signal==syscall.SIGTRAP||signal==syscall.SIGSTOP{signal=0}
+  if err:=syscall.PtraceCont(owner,int(signal));err!=syscall.ESRCH{check(err)}
+ }
+ panic("held observer exceeded deadline")
+}
+
 func main() {
+ if len(os.Args)>5&&os.Args[1]=="--held-observer" { os.Exit(holdObserverExec(os.Args[2],os.Args[3],os.Args[4:])) }
  for _, mount:=range [][2]string{{"devtmpfs","/dev"},{"proc","/proc"},{"sysfs","/sys"}} {
   os.MkdirAll(mount[1],0755)
   syscall.Mount(mount[0],mount[1],mount[0],0,"")

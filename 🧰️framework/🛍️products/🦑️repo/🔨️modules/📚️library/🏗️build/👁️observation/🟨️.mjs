@@ -1,12 +1,13 @@
 import{descriptorRefusalV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧷️descriptor/🟦️.ts";
 import{refuseBuildV1}from"../📖️texts/🟦️.ts";
+import{createStringPoolV1}from"./🧵️string-pool/🟨️.mjs";
 import{createBoundedCacheV1}from"../🧊️bounded/🟨️.mjs";
 import{REVISION_POLICY_V1,captureBoundedSourceRevisionV1,implementationPinnedV1,observeCurrentSourceRevisionV1,physicalSourceOriginV1}from"../📥️inputs/🔏️revision/🟨️.mjs";
 import{declareFormatStampV1}from"../🧷️format-stamps/🟨️.mjs";
 import{publishFileDurablySyncV1,staleImplementationV1}from"../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {withBuildGraphOptionalPublicationV1,registerBuildGraphOptionalHandleV1,requireRepositoryBuildGraphObservationPathV1 as requireManagedGraphObservationPathV1} from "../📥️inputs/💾️storage/🟨️.mjs";
 import * as fs from "node:fs";
-import{fieldExtractorIdentityV1,fieldFactV1,fieldValueV1,installedPackageFileV1,jsonPointerValueV1,registerFieldExtractorV1}from"./🧩️field/🟨️.mjs";
+import{fieldExtractorIdentityV1,fieldFactV1,sampleFieldV1,installedPackageFileV1,jsonPointerValueV1,registerFieldExtractorV1}from"./🧩️field/🟨️.mjs";
 import{noteObservedInReadParentV1}from"./🚧️read-parent/🟨️.mjs";
 import{retireProducerPublicationAtExitV1}from"./🪦️producer-publications/🟨️.mjs";
 
@@ -206,7 +207,7 @@ function residentFactV1(fact){
  if(fact===null||typeof fact!=="object")return true;
  if(Array.isArray(fact))return fact.length<=32&&fact.every(residentFactV1);
  for(const value of Object.values(fact)){
-  if(typeof value==="string"){if(value.length>8192)return false;}
+  if(typeof value==="string"){if(value.length>OBSERVATION_LIMITS_V1.factTextCharacters)return false;}
   else if(Array.isArray(value)){if(value.length>32)return false;}
   else if(value!==null&&typeof value==="object"&&!residentFactV1(value))return false;
  }
@@ -218,7 +219,7 @@ function projectObservationHoldsV1(row,parent){
  const seen=rebaseRowV1(row);
  if(machineLocalRowV1(seen.kind,seen.path))return true;
  const factText=JSON.stringify(row.fact);
- if(factText.length>8192)return seen.kind==="file"?fileFactHolds(seen.path,seen.fact)&&JSON.stringify(facts.file(seen.path)?.sha256??null)===JSON.stringify(seen.fact.sha256??null):current([seen]);
+ if(factText.length>OBSERVATION_LIMITS_V1.factTextCharacters)return seen.kind==="file"?fileFactHolds(seen.path,seen.fact)&&JSON.stringify(facts.file(seen.path)?.sha256??null)===JSON.stringify(seen.fact.sha256??null):current([seen]);
  let checks=parent&&projectChecks.get(parent),rows=parent&&rowChecks.get(parent);if(parent&&!checks){checks=new Map();projectChecks.set(parent,checks);trackV1("projectChecks",checks);}if(parent&&!rows){rows=new WeakMap();rowChecks.set(parent,rows);}
  const shared=rows?.get(row);if(shared!==undefined)return shared;
  const key=rowTableV1.id(row),previous=checks?.get(key);if(previous!==undefined){rows?.set(row,previous);return previous;}
@@ -249,7 +250,7 @@ export function adoptInferenceAuthorityV1(rows){
 }
 
 /** 🎟️ Admits one physical project's own input observations through its own computation, bound to the sealed authority digest. */
-export async function observeProjectInferenceV1({cachePath,key,owner,reusable,stamps=[],prepare,fleet,deferOffer=false,verdict,verdictFinal=false,prepareAttempts=1,stale},compute){
+export async function observeProjectInferenceV1({cachePath,key,owner,reusable,stamps=[],prepare,fleet,deferOffer=false,verdict,verdictFinal=false,prepareAttempts=1,stale,signal},compute){
  requireCurrentObservationV1();requireInferenceReuseV1(reusable);originalInferencePublications.delete(cachePath);usedInference.delete(cachePath);
  const parent=scopes.getStore(),identity=sha256HexV1(JSON.stringify([recordStampV1(),null,key])),previous=projectImages.get(cachePath);
  const inherit=rows=>{retainSourceFactsV1(rows);retainObservationsV1(parent,rows);};
@@ -257,7 +258,7 @@ export async function observeProjectInferenceV1({cachePath,key,owner,reusable,st
   const value=internJsonStringsV1(JSON.parse(previous.image.toString("utf8")),graphStringInternerV1);
   if(await inferenceReusableV1(reusable,value)&&(parent?consistentObservationsV1(previous.observations):current(previous.observations))){inherit(previous.observations);originalInferencePublications.set(cachePath,previous.publication);usedInference.set(cachePath,previous.headerDigest);return value;}
  }
- let own;const value=await observeInferenceComputationV1({cachePath,key,reusable,prepare,fleet,deferOffer,verdict,verdictFinal,prepareAttempts,stale,published:found=>{own=found;}},async()=>{projectComputations.set(owner,(projectComputations.get(owner)??0)+1);observedInferenceStampsV1(stamps);const image=jsonImage(await compute());if(image===undefined)throw Error("Project inference requires a language-neutral JSON image");return JSON.parse(image);},Boolean(parent&&inferenceValidationScopes.getStore()));
+ let own;const value=await observeInferenceComputationV1({cachePath,key,reusable,prepare,fleet,deferOffer,verdict,verdictFinal,prepareAttempts,stale,signal,published:found=>{own=found;}},async()=>{projectComputations.set(owner,(projectComputations.get(owner)??0)+1);observedInferenceStampsV1(stamps);const image=jsonImage(await compute());if(image===undefined)throw Error("Project inference requires a language-neutral JSON image");return JSON.parse(image);},Boolean(parent&&inferenceValidationScopes.getStore()));
  const publication=own??originalInferencePublications.get(cachePath);
  if(!publication)throw Object.assign(Error("Original project inference observations required for "+String(owner)+" ("+cachePath+") / Ursprüngliche Beobachtungen der Projektableitung erforderlich für "+String(owner)+" ("+cachePath+")"),{code:"BUILD_INFERENCE_PUBLICATION_LOST",semioProject:typeof owner==="string"?owner:undefined});
  inherit(publication.observations);
@@ -486,7 +487,7 @@ function conflictingInferenceErrorV1({row,key,previous,meaning}){
 
 /** 🗃️ The plan-wide capture that keeps no row object: each distinct row (by its number in the row table) is appended once to a row log and only its log id is kept, so the memory of a capture over thousands of owners is four bytes per distinct row and the rows are read back in batches where they are consumed. */
 class SpilledCaptureV1{
- constructor(builder){this.builder=builder;this.marks=new Uint8Array(1024);this.list=undefined;}
+ constructor(builder){this.builder=builder;this.marks=new Uint8Array(OBSERVATION_LIMITS_V1.consistencyMarkSlots);this.list=undefined;}
  set(id,row){
   const byte=id>>>3,bit=1<<(id&7);
   if(byte>=this.marks.length){const next=new Uint8Array(Math.max(byte+1,this.marks.length*2));next.set(this.marks);this.marks=next;}
@@ -532,7 +533,7 @@ function fileShaV1(path,stat){
  const live=observedWorlds.getStore()===undefined,stamp=stat.size+":"+stat.mtimeMs+":"+stat.ctimeMs+":"+stat.ino,known=live?fileShaMemoV1.get(path):undefined;
  if(known!==undefined&&known.stamp===stamp)return known.sha256;
  const sha256=sha256HexV1(world.readFileSync(path));
- if(live&&Date.now()-Math.max(stat.mtimeMs,stat.ctimeMs)>2000){if(fileShaMemoV1.size>=200000)fileShaMemoV1.clear();fileShaMemoV1.set(path,{stamp,sha256});}
+ if(live&&Date.now()-Math.max(stat.mtimeMs,stat.ctimeMs)>RACY_MS){if(fileShaMemoV1.size>=200000)fileShaMemoV1.clear();fileShaMemoV1.set(path,{stamp,sha256});}
  return sha256;
 }
 /** 🧂️ {@link fileShaV1} without blocking, for the verification of recorded rows: the digest of a file whose stamp changed is taken once per stamp in this process (a checkout that a replica rewrote with the same bytes is read once, not once per owner, per round and per seal), and a digest is remembered only when the file is calm and its stamp is the same after the read as before it.
@@ -543,7 +544,7 @@ async function fileShaAsyncV1(path,stat,signal){
  const hash=createHash("sha256");
  for await(const chunk of fs.createReadStream(path,{end:stat.size,highWaterMark:OBSERVATION_LIMITS_V1.fileDigestChunkBytes,signal}))hash.update(chunk);
  const sha256=hash.digest("hex");
- if(Date.now()-Math.max(stat.mtimeMs,stat.ctimeMs)>2000){
+ if(Date.now()-Math.max(stat.mtimeMs,stat.ctimeMs)>RACY_MS){
   const after=await statAsync(path);
   if(after.size+":"+after.mtimeMs+":"+after.ctimeMs+":"+after.ino===stamp){if(fileShaMemoV1.size>=200000)fileShaMemoV1.clear();fileShaMemoV1.set(path,{stamp,sha256});}
  }
@@ -641,9 +642,11 @@ export async function observedSourceAnalysisAsyncV1(provider,path){
 
 /** 🧩️ Reads one field of a data file (a JSON pointer, a TOML key path or a registered projection) and records only the digest of that value: the closure holds while the re-extracted value is the same, so an edit of any other part of the file moves nothing. A missing file, unparsable text or an absent field throws after recording its own distinct digest. */
 export function observedFieldV1(path,format,pointer,{paths=[]}={}){
- const key=absolute(path),read=()=>world.readFileSync(path,"utf8"),other=file=>world.readFileSync(file,"utf8"),named=paths.map(absolute).sort(),fact=fieldFactV1(key,format,pointer,read,other,named);
- record("field",key,fact);
- return fieldValueV1(key,format,pointer,read,other);
+ const key=absolute(path),read=()=>world.readFileSync(path,"utf8"),other=file=>world.readFileSync(file,"utf8"),named=paths.map(absolute).sort();
+ const sample=sampleFieldV1(key,format,pointer,read,other,named);
+ record("field",key,sample.fact);
+ if("error" in sample)throw sample.error;
+ return sample.value;
 }
 export{jsonPointerValueV1,registerFieldExtractorV1};
 
@@ -735,7 +738,7 @@ function currentDirectoryStampV1(path){
  if(known===undefined){try{known=directoryStampV1(fs.statSync(path)).text;}catch{known=null;}reads?.stamps.set(path,known);}
  return known===null?undefined:known;
 }
-const LISTED_INDEX_ENTRIES_V1=64,listedIndexesV1=new WeakMap();
+const LISTED_INDEX_ENTRIES_V1=OBSERVATION_LIMITS_V1.listedIndexEntries,listedIndexesV1=new WeakMap();
 /** 📇️ Whether the round's listing of the parent directory already proves one recorded fact about a child (its type, its existence, or its absence), so the child is not probed once more: a directory whose listing is verified in the same call (`listed`, the paths of its `readdir` rows) is read once and answers every `lstat`, `exists`, `fileExists` and `directoryExists` row of its entries. Only a confirmation counts: a missing name that differs from a listed one by letter case, a link, any other node type, or a disagreement is left to the real probe, which stays the single authority. */
 function listedChildHoldsV1(kind,path,fact,listed){
  const cut=Math.max(path.lastIndexOf("/"),path.lastIndexOf("\\")),parent=path.slice(0,cut),name=path.slice(cut+1);
@@ -978,10 +981,9 @@ const witnessTupleV1=path=>{try{const status=fs.statSync(path);return status.siz
 const witnessLinkV1=path=>{try{return fs.lstatSync(path).isSymbolicLink();}catch{return false;}};
 const witnessDirectoryV1=path=>{try{return fs.lstatSync(path).isDirectory();}catch{return false;}};
 const WITNESS_TYPED_V1=new Set(["lstat","stat","exists","fileExists","directoryExists"]),WITNESS_LISTED_V1=new Set(["readdir","readdirNames"]);
-const witnessStringsV1=new Map();
+
 /** 🧵️ One shared copy of a path of a witness: every row of every walked node rebases its own copy of the same few thousand paths, and a graph of ten thousand nodes held each of them seventeen times over (2.4 million path strings, 255 MB, in the preflight of the tool closures); the table is bounded (4 M entries: the closure of a whole-closure read has far more than the 262 k of the first bound, which made it start again all the time and left 2.9 M path strings, 600 MB, behind the `typed`, `code`, `live`, `paths` and `tuples` arrays of the witnesses in the heap summary) and starts again when it is full. */
-const internWitnessStringV1=text=>{if(typeof text!=="string")return text;let shared=witnessStringsV1.get(text);if(shared===undefined){if(witnessStringsV1.size>=WITNESS_STRING_LIMIT_V1)witnessStringsV1.clear();witnessStringsV1.set(text,text);shared=text;}return shared;};
-const WITNESS_STRING_LIMIT_V1=4194304;
+const witnessStringsV1=createStringPoolV1(OBSERVATION_LIMITS_V1.witnessPoolCharacters),internWitnessStringV1=text=>witnessStringsV1.share(text);
 /** 🪪️ The witness of rows that all hold now: the stamps of the few files and directories whose state decides them, so that a later verification of the same rows is one stat per distinct path instead of one probe per row and no stored layer is read. An `analysis` row is decided by the bytes of its file (and the registered revision of its parser, kept in `code`) and by its nested rows; a type or existence row (`lstat`, `stat`, `exists`, `fileExists`, `directoryExists`) by its own name alone and is kept in `typed` with the fact it recorded: stamping the directory that holds the name (as an earlier form did) made every stamp fail whenever anything was created or removed beside it, in the workspace root, in a home directory or in a plugin folder a peer works in, and the full verification that followed read every layer again (11 to 28 CPU seconds per Rust owner instead of one); a listing row by the directory it lists; a module resolution of an absolute path by the directory of the target (the listing the extension probes read) and, for a directory or link, by the target and its `package.json`. Every other row (fields, owner registry questions, realpaths, TypeScript text) is kept in `live` and probed again by every verification. Undefined while a path is not calm (it was written within the racy window before `since`, the start of the verification that found the rows holding), a row is of a kind or shape that cannot be witnessed, or the observation runs over a plan port instead of the disk. Each stamped path is stated once: its stamp is refused unless it was last written and changed before `since` minus the racy window (a write inside the verification cannot hide), and the stamp kept is that same stat.
  * @see ./🧪️tests/🪪️witness */
 export function observationWitnessV1(rows,{since=Date.now(),typedRow}={}){
@@ -1099,12 +1101,19 @@ function recordedFactHoldsV1(kind,path,fact){if(kind==="global")return globalFac
 /** 🧠️ The digest of a field, kept while the stamps (size, both times, inode) of every file it read are unchanged and none lies within the racy window: one verification round re-extracts a field once however many closures hold it, and an untouched file is not read again. */
 const fieldDigests = new Map();
 function fieldFactCachedV1(path, fact) {
-  const files = [path, ...(fact.paths ?? [])], read = () => world.readFileSync(path, "utf8"), other = file => world.readFileSync(file, "utf8"), compute = () => fieldFactV1(path, fact.format, fact.pointer, read, other, fact.paths ?? []);
+  const files = [path, ...(fact.paths ?? [])], read = () => world.readFileSync(path, "utf8");
+  let covered = true;
+  const other = file => {
+    if (!files.includes(file)) covered = false;
+    return world.readFileSync(file, "utf8");
+  };
+  const compute = () => fieldFactV1(path, fact.format, fact.pointer, read, other, fact.paths ?? []);
   let stamp;
   try { const taken = Date.now(); stamp = files.map(file => { const status = world.statSync(file); if (!(status.mtimeMs < taken - RACY_MS && status.ctimeMs < taken - RACY_MS)) throw Error("racy"); return status.size + ":" + status.mtimeMs + ":" + status.ctimeMs + ":" + status.ino; }).join("|"); } catch { return compute(); }
-  const key = fact.format + "\0" + fact.pointer + "\0" + path, known = fieldDigests.get(key);
+  const key = fact.format + "\0" + fact.pointer + "\0" + files.join("\0"), known = fieldDigests.get(key);
   if (known?.stamp === stamp) return known.fact;
   const fresh = compute();
+  if (!covered || fresh.digest === "!unregistered") return fresh;
   if (fieldDigests.size >= OBSERVATION_LIMITS_V1.fieldMemoRows) fieldDigests.clear();
   fieldDigests.set(key, { stamp, fact: fresh });
   return fresh;
@@ -1535,7 +1544,8 @@ async function lookupLapAsyncV1(key,work){const at=performance.now();try{return 
 /** ⏱️ The lookup clock of this process, in whole milliseconds. */
 export function observationLookupClockV1(){return Object.fromEntries(Object.entries(lookupClockV1).map(([key,value])=>[key,Math.round(value)]));}
 /** 📤️ With `deferOffer` a record that is found stored here is not offered to the fleet cache by this look (the take pass of a machine that does not serve the fleet: every look would build the documents of the record, closure bundles with their layers inline, and queue up to 64 of them for upload before the next look may go on). */
-async function observeInferenceComputationV1({cachePath,key,reusable,prepare,fleet,deferOffer=false,verdict,verdictFinal=false,prepareAttempts=1,stale,published},compute,nestedProject) {
+async function observeInferenceComputationV1({cachePath,key,reusable,prepare,fleet,deferOffer=false,verdict,verdictFinal=false,prepareAttempts=1,stale,published,signal},compute,nestedProject) {
+  signal?.throwIfAborted();
   requireCurrentObservationV1();loadSealed = true;
   originalInferencePublications.delete(cachePath);usedInference.delete(cachePath);
   const parent=scopes.getStore();
@@ -1547,21 +1557,30 @@ async function observeInferenceComputationV1({cachePath,key,reusable,prepare,fle
   return undefined;
   };
   const port=fleet!==undefined?projectFleetPort:undefined;let gate,computedElsewhere=false;
-  const info=port?{cachePath,fleet,keyText:JSON.stringify([recordStampV1(),null,key]),exportRecord:()=>exportProjectRecordV1(cachePath),closures:projectClosureTravel,import:portable=>importProjectRecordV1(cachePath,portable)}:undefined;
+  const info=port?{cachePath,fleet,signal,keyText:JSON.stringify([recordStampV1(),null,key]),exportRecord:()=>exportProjectRecordV1(cachePath),closures:projectClosureTravel,import:portable=>importProjectRecordV1(cachePath,portable)}:undefined;
   let reused=await lookup();
-  if(reused&&port&&!deferOffer)await lookupLapAsyncV1("offer",()=>port.offer(info));
-  if(!reused&&port){gate=await lookupLapAsyncV1("gate",()=>port.gate(info)).catch(()=>undefined);if(gate?.deferred)throw Object.assign(Error("owner left to a live peer: this reader has other owners to infer / Owner einem aktiven Peer überlassen: dieser Leser hat andere Owner abzuleiten"),{code:"BUILD_OWNER_DEFERRED"});if(gate?.seeded)reused=await lookup();}
+  signal?.throwIfAborted();
   try{
+   if(reused&&port&&!deferOffer)await lookupLapAsyncV1("offer",()=>port.offer(info));
+   if(!reused&&port){
+    gate=await lookupLapAsyncV1("gate",()=>port.gate(info)).catch(()=>{signal?.throwIfAborted();return undefined;});
+    signal?.throwIfAborted();
+    if(gate?.deferred)throw Object.assign(Error("owner left to a live peer: this reader has other owners to infer / Owner einem aktiven Peer überlassen: dieser Leser hat andere Owner abzuleiten"),{code:"BUILD_OWNER_DEFERRED"});
+    if(gate?.seeded)reused=await lookup();
+   }
    for(let attempt=0;!reused&&prepare!==undefined&&attempt<prepareAttempts&&await prepare();attempt++){computedElsewhere=true;reused=await lookup();}
+   signal?.throwIfAborted();
    if(reused){if(computedElsewhere&&gate&&!gate.seeded)gate.publish();return reused.value;}
-  }catch(error){await gate?.abandon?.();throw error;}
   const observations = new LayeredScopeV1(), started = Date.now();
   inferenceRowCountsV1.set(cachePath,()=>observations.size);
   const records=observedRecordStoreV1(`${cachePath}.records`);
-  const result = await inferenceValidationScopes.run(inferenceValidationScopes.getStore()??observations,()=>recordScopes.run({ records, hints }, () => scopes.run(observations, compute)));
-  requireCurrentObservationV1();records.flush();
-  if(records.stats.records>2*records.stats.accessed)records.retainAccessed();else if(records.stats.packs>RECORD_STORE_PACK_LIMIT)records.compact();
-  releaseObservedRecordStoreV1(`${cachePath}.records`);
+  let result;
+  try{
+   result=await inferenceValidationScopes.run(inferenceValidationScopes.getStore()??observations,()=>recordScopes.run({records,hints},()=>scopes.run(observations,compute)));
+   signal?.throwIfAborted();
+   requireCurrentObservationV1();records.flush();
+   if(records.stats.records>2*records.stats.accessed)records.retainAccessed();else if(records.stats.packs>RECORD_STORE_PACK_LIMIT)records.compact();
+  }finally{releaseObservedRecordStoreV1(`${cachePath}.records`);}
   const rows = [...authority, ...observations.values()];retainSourceFactsV1(rows);
   retainObservationsV1(parent,rows);
   const conflict=firstObservationConflictV1(rows),consistent=conflict===undefined;
@@ -1574,10 +1593,11 @@ async function observeInferenceComputationV1({cachePath,key,reusable,prepare,fle
     fs.mkdirSync(dirname(cachePath), { recursive: true });
     const image=JSON.stringify(result),temporary = `${cachePath}.${process.pid}.${started}.tmp`, header = inferenceHeaderTextV1(digest,sha256HexV1(image),authority,rows,dirname(cachePath));
     const packed=await packInferenceRecordV1(Buffer.from(`${header}\n${image}`)),bytes=packed.byteLength;let previous=0;try{previous=fs.lstatSync(cachePath).size;}catch(error){if(error.code!=="ENOENT")throw error;}
+    signal?.throwIfAborted();
     if(withBuildGraphOptionalPublicationV1(cachePath,{peakBytes:bytes,retainedDeltaBytes:bytes-previous},()=>{publishFileDurablySyncV1(temporary,cachePath,packed);})){usedInference.set(cachePath,sha256HexV1(header));gate?.publish();}
   }
-  await gate?.abandon?.();
   return result;
+  }finally{await gate?.abandon?.();}
 }
 
 /**

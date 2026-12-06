@@ -22,7 +22,7 @@ export function TiledMapHost(props: ComponentSceneHostProps) {
   Object.assign(core, useMapState(props));
   Object.assign(core, useMapRenderEffects(core));
   Object.assign(core, useMapPointer(core));
-  const { canvasRef, containerRef, contextMenu, contextMenuTitleLabel, emptySceneLabel, marqueeOverlay, node, onMapKeyDown, overlayIndex, popupFeature, popupRef, renderAttempt, rendererUnavailable, retryRenderer, scene, setContextMenu, sourceAvailableLabel } = core;
+  const { canvasRef, containerRef, contextMenu, contextMenuTitleLabel, emptySceneLabel, marqueeOverlay, node, onMapKeyDown, overlayIndex, popupFeature, popupRef, renderAttempt, rendererFailure, rendererUnavailable, retryRenderer, scene, setContextMenu, sourceAvailableLabel } = core;
   const mapLabel = useLabel("ui.surfaceContextMenu.map");
   const canvasUnavailableLabel = useLabel("ui.host.canvasUnavailable");
   const retryLabel = useLabel("ui.common.retry");
@@ -34,7 +34,7 @@ export function TiledMapHost(props: ComponentSceneHostProps) {
       <canvas key={renderAttempt} ref={canvasRef} role="application" aria-label={mapLabel} aria-hidden={rendererUnavailable || undefined} tabIndex={rendererUnavailable ? -1 : 0} onKeyDown={onMapKeyDown} style={rendererUnavailable ? { visibility: "hidden" } : undefined} className="absolute inset-0 block size-full touch-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" />
       {rendererUnavailable ? (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 p-2 text-center">
-          <p role="alert" className="text-sm text-muted-foreground">{canvasUnavailableLabel}</p>
+          <p role="alert" data-map-renderer-failure={rendererFailure} className="text-sm text-muted-foreground">{canvasUnavailableLabel}</p>
           <Button icon="rotate-ccw" text={retryLabel} onClick={retryRenderer} />
         </div>
       ) : null}

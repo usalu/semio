@@ -24,7 +24,7 @@ mod tracks;
 mod slabs;
 
 #[path = "🧷️slip-arrows/🦀️.rs"]
-mod slip_arrows;
+pub mod slip_arrows;
 
 #[path = "🌈️fields/🦀️.rs"]
 mod fields;
@@ -143,15 +143,3 @@ fn summary(input: &SceneInput) -> LocalizedCopy {
         format!("EN-1994-Verbundmodell ({}) mit {} Trägern, {} Stützen und {} Decken; größte Ausnutzung {:.0} %.", kind.1, d.beams.len(), d.columns.len(), d.slabs.len(), worst * 100.0),
     )
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod unit;
-
-#[cfg(test)]
-#[path = "🧪️tests/🔬️live/🦀️.rs"]
-mod live_law;
-
-#[cfg(test)]
-#[path = "🧪️tests/🗂️cases/🦀️.rs"]
-mod cases_tests;

@@ -54,7 +54,7 @@ export function defaultBuildRoutesV1() {
   const kernel = routes.get(operation)!;
   const graph = readsGraph({kind: kernel, verb: operation});
   const subcommands=(row.subcommands??[]).map((sub:{name:string;flags?:readonly string[]|undefined})=>({name:sub.name,flags:sub.flags??row.flags}));
-  return {operation, kernel, module: schema.properties.kernels.const[kernel], nativeHandlers, nativeGraphRequests:row.nativeGraphRequests??[], flags:row.flags,subcommands,dryRun:row.dryRun,progress:row.progress,cancellable:row.cancellable,readsGraph: graph, memoryCapped: graph || schema.properties.capped.const.kinds.includes(kernel)};
+  return {operation, requires:row.requires, ...row.toolRequirements?{toolRequirements:row.toolRequirements}:{}, kernel, module: schema.properties.kernels.const[kernel], nativeHandlers, nativeGraphRequests:row.nativeGraphRequests??[], flags:row.flags,subcommands,dryRun:row.dryRun,progress:row.progress,cancellable:row.cancellable,readsGraph: graph, memoryCapped: graph || schema.properties.capped.const.kinds.includes(kernel)};
  });
  const globalFlags=catalogue.flags.filter(flag=>!flag.operations).map(flag=>flag.name);
  return {version: 1, globalFlags, examples:routing.cases, operations};

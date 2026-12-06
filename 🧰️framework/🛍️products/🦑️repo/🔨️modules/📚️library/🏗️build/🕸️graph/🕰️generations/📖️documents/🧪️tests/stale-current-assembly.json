@@ -1,0 +1,12 @@
+[
+  {"output": "whole-stdout", "stale": false, "accept": true},
+  {"output": "whole-stdout", "stale": true, "accept": true},
+  {"output": "whole-report", "stale": false, "accept": true},
+  {"output": "whole-report", "stale": true, "accept": false},
+  {"output": "project-stdout", "stale": false, "accept": true},
+  {"output": "project-stdout", "stale": true, "accept": true},
+  {"output": "project-report", "stale": false, "accept": true},
+  {"output": "project-report", "stale": true, "accept": false},
+  {"output": "whole-report", "stale": true, "heldPublication": true, "accept": true},
+  {"output": "project-report", "stale": true, "heldPublication": true, "accept": true}
+]

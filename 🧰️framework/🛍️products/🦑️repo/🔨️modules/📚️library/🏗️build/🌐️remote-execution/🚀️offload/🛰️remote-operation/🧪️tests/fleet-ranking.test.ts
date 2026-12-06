@@ -40,11 +40,57 @@ test("the operation uses injected load before limiting the Ready peers",async()=
 test("the action declares its effective memory budget to scheduler placement",async()=>{
  const {runRemoteOperationV1}=await import("../🔌️client/🟦️.ts"),{remoteExecutionPeakMegabytesV1}=await import("../../../🟦️.ts"),properties: {name:string;value:string}[][]=[];
  const ports={replica:{origin:"requester",cut:async()=>({}),peers:async()=>["worker"]},openSession:async()=>({endpoint:"http://example.test",content:{},instance:"test"}),ship:async(input:{platform:{name:string;value:string}[]})=>{properties.push(input.platform);return {declined:true,detail:"fixture"};}};
- await runRemoteOperationV1({root:"/nonexistent",memoRoot:"/nonexistent",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:3072},language:"en",ports:ports as never});
- await runRemoteOperationV1({root:"/nonexistent",memoRoot:"/nonexistent",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},budget:{seconds:30,memoryMegabytes:1},language:"en",ports:ports as never});
+ await runRemoteOperationV1({root:"/nonexistent",memoRoot:"/nonexistent",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},platform:"linux-x64",budget:{seconds:30,memoryMegabytes:3072},language:"en",ports:ports as never});
+ await runRemoteOperationV1({root:"/nonexistent",memoRoot:"/nonexistent",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"worker"},platform:"linux-x64",budget:{seconds:30,memoryMegabytes:1},language:"en",ports:ports as never});
  const {remoteOperationTableV1}=await import("../📐️policy/🟦️.ts");expect(properties).toHaveLength(2);expect(remoteExecutionPeakMegabytesV1(properties[1]!)).toBe(remoteOperationTableV1().get("leases status")!.spec.memoryMegabytes);const peak=remoteExecutionPeakMegabytesV1(properties[0]!);expect(peak).toBe(3072);
  const valid=new Ajv().compile({type:"array",items:{type:"object",required:["free","committed","available","cooldown","admit"],additionalProperties:false,properties:{free:{type:"integer",minimum:0},committed:{type:"integer",minimum:0},available:{type:"integer",minimum:0},cooldown:{type:"integer",minimum:0},admit:{type:"boolean"}},allOf:[{if:{anyOf:[{properties:{available:{type:"integer",maximum:3071}}},{properties:{cooldown:{type:"integer",minimum:1,maximum:3072}}}]},then:{properties:{admit:{const:false}}},else:{properties:{admit:{const:true}}}}]}});expect(valid(fixture.placement)).toBe(true);
  const {placementHasHeadroomV1}=await import("../../../🗓️scheduler/⚖️placement/🟦️.ts");
  for(const row of fixture.placement){expect(row.available).toBe(row.free-row.committed);const worker={draining:false,running:0,concurrency:1,refusedUntilMs:0,committedMegabytes:row.committed,cooldowns:row.cooldown?[{untilMs:2,peakMegabytes:row.cooldown}]:[]},entry={report:{pressure:"normal",headroom:true,freeMegabytes:row.free}};expect(placementHasHeadroomV1(worker as never,entry as never,1,peak)).toBe(row.admit);}
 
+});
+
+test("an unbound named fleet reader never opens a remote session or falls back to the installed reader",async()=>{
+ const {runRemoteOperationV1}=await import("../🔌️client/🟦️.ts");
+ const input={root:"/unavailable",memoRoot:"/unavailable",id:"leases status",arguments:{},target:{kind:"worker" as const,name:"selected"},
+  budget:{seconds:5,memoryMegabytes:64},language:"en" as const,ports:{openSession:async()=>{throw Error("unbound selection must never open a session");}}};
+ for(const environment of [{},{SEMIO_FLEET_NATIVE_READER:"relative",SEMIO_TOOL_REPO:"relative"},
+  {SEMIO_FLEET_NATIVE_READER:"/not-the-launcher",SEMIO_TOOL_REPO:"/launcher"}]){
+  const outcome=await runRemoteOperationV1({...input,environment});
+  expect(outcome).toMatchObject({kind:"fault",fault:{code:"unavailable",en:expect.stringContaining("launcher-bound fleet reader unavailable")}});
+ }
+});
+
+test("zero and one ready worker need no fleet load read and empty placement reports the platform",async()=>{
+ const {runRemoteOperationV1}=await import("../🔌️client/🟦️.ts");
+ const validate=new Ajv().compile({type:"array",items:{type:"object",required:["platform","ready"],properties:{platform:{type:"string"},ready:{type:"array",maxItems:1,items:{type:"string"}}}}});
+ expect(validate(fixture.smallFleets)).toBe(true);
+ for(const {platform,ready} of fixture.smallFleets){
+  const candidates=ready.map(origin=>({origin}));let loads=0;
+  const load=async()=>{loads++;return undefined;};
+  expect(await rankRemoteWorkersByLoadV1(candidates,load)).toEqual(candidates);
+  expect(loads).toBe(0);
+  if(ready.length)continue;
+  const ports={replica:{origin:"requester",cut:async()=>({}),peers:async()=>[]},load,openSession:async()=>{throw Error("empty placement attempted a session");}};
+  const outcome=await runRemoteOperationV1({root:"/none",memoRoot:"/none",environment:{},id:"leases status",arguments:{},target:{kind:"any",capability:"doctor",headroomMegabytes:256},platform:platform as "win32-x64",language:"en",budget:{seconds:15,memoryMegabytes:256},ports:ports as never});
+  expect(outcome).toMatchObject({kind:"fault",fault:{code:"worker-checkout-unavailable",en:expect.stringContaining(platform),de:expect.stringContaining(platform)}});
+  const local=await runRemoteOperationV1({root:"/none",memoRoot:"/none",environment:{},id:"leases status",arguments:{},target:{kind:"any",capability:"doctor",headroomMegabytes:256},language:"de",budget:{seconds:15,memoryMegabytes:256},ports:ports as never});
+  expect(local).toMatchObject({kind:"fault",fault:{de:expect.stringContaining(process.platform+"-"+process.arch)}});
+  expect(loads).toBe(0);
+ }
+});
+
+test("incomplete named observations retain the reader path and cause in each selected language",async()=>{
+ const {checkoutReplicaIncompleteV1}=await import("../../🔬️checkout-test/🧭️replica/🟦️.ts");
+ const {runRemoteOperationV1}=await import("../🔌️client/🟦️.ts");
+ const row=fixture.observationFailure;
+ const replica={origin:"requester",cut:async()=>({}),peers:async()=>{throw checkoutReplicaIncompleteV1({part:"part.worker",origin:"selected",source:"source.reader",cause:"cause.unanswered",path:row.reader});}};
+ const outcome=await runRemoteOperationV1({root:"/none",memoRoot:"/none",environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"selected"},platform:"win32-x64",language:"de",budget:{seconds:15,memoryMegabytes:256},ports:{replica} as never});
+ expect(outcome.kind).toBe("fault");
+ if(outcome.kind==="fault"){
+  expect(outcome.fault.en).toContain(row.reader);
+  expect(outcome.fault.de).toContain(row.reader);
+  expect(outcome.fault.en).toContain(row.en);
+  expect(outcome.fault.de).toContain(row.de);
+  expect(outcome.fault.de).not.toContain(row.en);
+ }
 });

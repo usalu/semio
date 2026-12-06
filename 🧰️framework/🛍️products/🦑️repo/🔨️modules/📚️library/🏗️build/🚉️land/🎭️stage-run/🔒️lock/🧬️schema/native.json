@@ -1,0 +1,13 @@
+{
+ "$schema":"http://json-schema.org/draft-07/schema#",
+ "title":"Native Stage lock observation limits",
+ "type":"object",
+ "additionalProperties":false,
+ "required":["maximumFiles","maximumBytes","maximumFileBytes","maximumPathUnits"],
+ "properties":{
+  "maximumFiles":{"const":4096},
+  "maximumBytes":{"const":33554432},
+  "maximumFileBytes":{"const":8388608},
+  "maximumPathUnits":{"const":256}
+ }
+}

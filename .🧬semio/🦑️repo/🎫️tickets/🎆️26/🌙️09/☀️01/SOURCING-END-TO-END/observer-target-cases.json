@@ -1,0 +1,7 @@
+[
+  {"name":"published exact marker", "marker":123, "pid":123, "reverse_live":false, "restart_parent":false, "restart_grandparent":false, "expected":"target"},
+  {"name":"published wrong marker", "marker":124, "pid":123, "reverse_live":true, "restart_parent":true, "restart_grandparent":true, "expected":"abort"},
+  {"name":"launch before marker", "marker":null, "pid":123, "reverse_live":true, "restart_parent":true, "restart_grandparent":true, "expected":"pending"},
+  {"name":"unmarked without reverse", "marker":null, "pid":123, "reverse_live":false, "restart_parent":true, "restart_grandparent":true, "expected":"abort"},
+  {"name":"unmarked wrong ancestry", "marker":null, "pid":123, "reverse_live":true, "restart_parent":false, "restart_grandparent":true, "expected":"abort"}
+]

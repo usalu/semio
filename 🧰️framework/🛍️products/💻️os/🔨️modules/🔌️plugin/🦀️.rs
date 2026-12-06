@@ -262,7 +262,7 @@ pub mod artifact_app_laws {
 #[doc(hidden)]
 #[cfg(any(test, feature = "artifact-app-testing"))]
 pub mod reactor_turn_laws {
-    pub use semio_plugin_reactor_lifecycle::command_stall::{command_idle_turn_limit, command_stalled, note_command_turn, set_command_idle_turn_limit, COMMAND_IDLE_TURN_LIMIT, COMMAND_STALLED_FAULT_CODE};
+    pub use semio_plugin_reactor_lifecycle::command_stall::{command_idle_turn_limit, command_stalled, command_turn_is_quiet, note_command_turn, set_command_idle_turn_limit, COMMAND_IDLE_TURN_LIMIT, COMMAND_STALLED_FAULT_CODE};
     pub use semio_plugin_reactor_turn::{last_turn_more_work_sources, poll_kernel, retained_command_ingress_occupancy, ReactorTurnState};
 }
 #[cfg(any(test, feature = "artifact-app-testing"))]

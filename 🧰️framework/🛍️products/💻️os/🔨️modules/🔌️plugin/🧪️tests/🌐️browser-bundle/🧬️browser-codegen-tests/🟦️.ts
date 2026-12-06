@@ -110,7 +110,7 @@ export function createBrowserCodegenTests(dependencies: import("../../../🌐️
       packages: fixture.packages.map(([name, version]: string[]) => ({ name, version, lockSha256: digest.sha256, manifestSha256: digest.sha256 })),
       parser: { name: "typescript", version: "5.9.3", manifestSha256: digest.sha256, lockRowSha256: digest.sha256, entry: { logicalPath: "typescript/lib/typescript.js", ...digest } },
       firstParty: [{ logicalPath: "browser/script.ts", ...digest }],
-      options: { jco: "1.34.0", entrypoint: "@bytecodealliance/jco/component", target: "browser", format: "esm", name: "browser-actor", instantiation: "async", asyncMode: "jspi", nodejsCompat: false, base64Cutoff: 0, importInterfaces: [...browserActorInterfaces], asyncImports: [...browserActorAsyncImports] },
+      options: { jco: "1.39.0", entrypoint: "@bytecodealliance/jco/component", target: "browser", format: "esm", name: "browser-actor", instantiation: "async", asyncMode: "jspi", nodejsCompat: false, base64Cutoff: 0, importInterfaces: [...browserActorInterfaces], asyncImports: [...browserActorAsyncImports] },
     };
     assert(validate(input), JSON.stringify(validate.errors));
     const sealed = sealBrowserCodegenPolicy(input);

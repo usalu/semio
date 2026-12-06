@@ -5,6 +5,7 @@ import { cadReloadMatchesV1 } from "./🧬️reload/🟦️.ts";
 import { cadSessionActorMatchesV1 } from "./🧬️session/🟦️.ts";
 import { cadCreationReplayMatchesV1 } from "./🧬️creation/🟦️.ts";
 import { cadForeignExchangeRefusedV1 } from "./🧬️exchange/🟦️.ts";
+import { cadEventsConvergedV1 } from "./🧬️convergence/🟦️.ts";
 import { HUB_CAD_ROOT_TEST_MILLISECONDS_V1 } from "../../../🧪️testing/🎛️run/📏️budget/🟦️.ts";
 import { directoryCommandRequestJson, sealDirectoryCommandRequestV1 } from "@semio-tech/framework/directory/io/text";
 import { readFileSync } from "node:fs";
@@ -15,7 +16,7 @@ import { captureOwnedCommandResultV1 } from "@semio-tech/process/owned-execution
 import { parseDocumentOpenPlanV1 } from "@semio-tech/framework-os/modules/directory/schema/document-open";
 import { parseSpaceArtifactCreationStatusJsonV1 } from "@semio-tech/framework-os/modules/directory/io/text/space-artifact-creation-v1";
 import { sealSpaceArtifactCreateV1 } from "@semio-tech/framework-os/modules/directory/schema/space-artifact-creation-v1";
-import { parseDocumentSocketGrantReceiptV1 } from "@semio-tech/framework-os";
+import { parseDocumentSocketGrantReceiptV1, encodePackValue } from "@semio-tech/framework-os";
 import { encodeClientFrame, decodeServerFrame } from "@semio-tech/framework-replication";
 import { withBuiltLocalHubHostV1, withLocalHubHostTaskV1, startLocalHub, finishLocalHub, waitForReadiness, TRUSTED_CATALOG_READINESS_STALL_BOUND_MS } from "../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
 import { withPublishedIsolatedTrustedCatalogV1 } from "../../../🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🟦️.ts";
@@ -150,6 +151,33 @@ describe.skipIf(process.env.HUB_E2E !== "1" || process.env.HUB_CAD_ROOT_E2E !== 
                 const reloadSession = await waitFrame(reopened, frame => "Session" in frame, "reloaded CAD root Session");
                 expect(cadSessionActorMatchesV1(reloadSession, reloaded.grant.actorId)).toBe(true);
 
+                const cadFixture = JSON.parse(readFileSync(new URL("../../🧫️fixtures/📐️cad-mutation-envelopes-v1/🔣️.json", import.meta.url), "utf8")) as { envelopes: { mutationId: string; diffSchema: string; diffBase64: string; inverseSchema: string; inverseBase64: string; snapshotSha256After: string }[]; finalSha256: string; baseSnapshotSha256: string };
+                expect(cadFixture.finalSha256).toBe(cadFixture.baseSnapshotSha256);
+                const sendFixture = (socket: typeof sockets[number], row: typeof cadFixture.envelopes[number], batch: number) => socket.socket.send(encodeClientFrame({ Commands: { batch_id: batch, envelopes: [{ mutation_id: row.mutationId, document_id: documentId, actor: socket.actor, dependencies: [], observed: null, target: [], diff: { schema: row.diffSchema, payload: Array.from(Buffer.from(row.diffBase64, "base64")) }, inverse: { schema: row.inverseSchema, payload: Array.from(Buffer.from(row.inverseBase64, "base64")) }, timestamp: { actor: 1, physical_ms: Date.now(), logical: 0 }, transaction: null, verb: null }] } }, "command"));
+                const payloadOf = (frame: any, id: string) => frame.Commands.envelopes.find((row: any) => row.mutation_id === id);
+                const editorA = sockets[0]!, committed = cadFixture.envelopes.map(row => row.mutationId);
+                sendFixture(editorA, cadFixture.envelopes[0]!, 101);
+                expect(JSON.stringify((await waitFrame(editorA, frame => "Ack" in frame && frame.Ack.batch_id === 101, "CAD fixture 1 Ack")).Ack.stages)).toContain("Accepted");
+                const first = await waitFrame(reopened, frame => "Commands" in frame && payloadOf(frame, committed[0]!) !== undefined, "B observes CAD fixture 1");
+                expect(Buffer.from(payloadOf(first, committed[0]!).diff.payload).toString("base64")).toBe(cadFixture.envelopes[0]!.diffBase64);
+                reopened.socket.close();
+                await Promise.race([reopened.closed, new Promise((_, reject) => setTimeout(() => reject(Error("CAD root B did not drop")), 15_000))]);
+                for (const [index, row] of cadFixture.envelopes.slice(1).entries()) {
+                  sendFixture(editorA, row, 102 + index);
+                  expect(JSON.stringify((await waitFrame(editorA, frame => "Ack" in frame && frame.Ack.batch_id === 102 + index, `CAD fixture ${index + 2} Ack while B is away`)).Ack.stages)).toContain("Accepted");
+                }
+                const back = await openPlan(tokenB, 1, "cad-root-1-reconnect");
+                expect(back.grant.actorId).toBe(plans[1]!.grant.actorId);
+                const rejoined = await openSocket({ label: "cad-root-1-reconnect", token: back.token, actor: back.grant.actorId, surfaceId: back.plan.surface.surfaceId, artifactSchema: back.plan.artifact.schema, packSchemaHashHex: back.plan.artifact.packSchemaHash, wsUrl: `ws://127.0.0.1:${run.port}/scopes/${encodeURIComponent(`${spaceId}/${documentId}`)}/document/ws?surface=${encodeURIComponent(back.plan.surface.surfaceId)}`, protocols: ["semio.session.v1", back.token] });
+                sockets.push(rejoined);
+                await waitFrame(rejoined, frame => "Session" in frame, "reconnected CAD root Session");
+                await waitFrame(rejoined, frame => "Commands" in frame && payloadOf(frame, committed[committed.length - 1]!) !== undefined, "B catches up to the last CAD fixture envelope");
+                const observed = rejoined.frames.flatMap((frame: any) => "Commands" in frame ? frame.Commands.envelopes.map((row: any) => row.mutation_id as string) : []);
+                expect(cadEventsConvergedV1(committed, observed), JSON.stringify(observed)).toBe(true);
+                for (const row of cadFixture.envelopes) {
+                  const frame = rejoined.frames.find((candidate: any) => "Commands" in candidate && payloadOf(candidate, row.mutationId) !== undefined);
+                  expect(Buffer.from(payloadOf(frame, row.mutationId).diff.payload).toString("base64"), `${row.mutationId} bytes after the reconnect`).toBe(row.diffBase64);
+                }
               } finally { for (const socket of sockets) socket.socket.close(); }
             } catch (error) { console.error(run.output().slice(-12000)); throw error; }
             finally { await finishLocalHub(run); }

@@ -147,3 +147,51 @@ fn does_not_publish_under_a_namespace_attached_during_preparation() {
     assert!(!managed.join("first").exists());
     assert!(!root.0.join("old/first").exists());
 }
+
+#[cfg(unix)]
+#[test]
+fn converges_when_peers_replace_the_source_identity_between_inspection_and_publication() {
+    use std::os::unix::fs::symlink;
+    let corpus: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔁️.json")).unwrap();
+    for row in corpus.as_array().unwrap() {
+        let root = Scratch::new();
+        root.package("p/a", "@demo/core");
+        root.roster(&["p/a"]);
+        let link = root.0.join(ENDPOINT).join("@demo/core");
+        match &row["linkedBeforeInspection"] {
+            Value::Bool(true) => {
+                fs::create_dir_all(link.parent().unwrap()).unwrap();
+                symlink(root.0.join("p/a"), &link).unwrap();
+            }
+            Value::String(_) => {
+                root.package("p/other", "other");
+                fs::create_dir_all(link.parent().unwrap()).unwrap();
+                symlink(root.0.join("p/other"), &link).unwrap();
+            }
+            _ => {}
+        }
+        let outcome = match Prepared::inspect(&root.0, || false) {
+            Err(error) => Err(error),
+            Ok(prepared) => {
+                if row["replaceSourceAfterInspection"] == true {
+                    let source = root.0.join("p/a");
+                    fs::rename(&source, root.0.join("p/old")).unwrap();
+                    fs::create_dir(&source).unwrap();
+                    fs::write(source.join("package.json"), json!({"name":"@demo/core"}).to_string()).unwrap();
+                }
+                std::thread::scope(|scope| {
+                    let peers = (0..2).map(|_| scope.spawn(|| Prepared::inspect(&root.0, || false).and_then(|plans| plans.publish(|| false)))).collect::<Vec<_>>();
+                    let own = prepared.publish(|| false);
+                    peers.into_iter().map(|peer| peer.join().unwrap()).fold(own, |all, peer| all.and(peer))
+                })
+            }
+        };
+        match row["outcome"].as_str().unwrap() {
+            "published" => {
+                outcome.unwrap_or_else(|error| panic!("{}: {error}", row["id"]));
+                assert_eq!(link.canonicalize().unwrap(), root.0.join("p/a").canonicalize().unwrap(), "{}", row["id"]);
+            }
+            expected => assert!(outcome.unwrap_err().to_string().contains(expected), "{}", row["id"]),
+        }
+    }
+}

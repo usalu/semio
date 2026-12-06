@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/repo/scheduler/work-class/v1",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "compilerPrograms": ["cargo", "rustc", "rustup", "rustdoc", "wasm-pack", "wasm-bindgen", "cc", "clang", "gcc", "g++", "swiftc", "xcodebuild", "gradle", "tsc", "esbuild", "vite", "webpack", "rollup"],
+        "scriptOnlySubcommands": ["journeys", "journeys-*"],
+        "scriptClass": "phase:script",
+        "scriptFloorMegabytes": 2048,
+        "compileClass": "phase:compile",
+        "compileFloorMegabytes": 512,
+        "cargoClassPrefix": "phase:cargo:le",
+        "cargoClosureBuckets": [1, 4, 16, 64]
+      }
+    },
+    "Execution": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["command", "noop"]},
+        "command": {"type": "string"},
+        "commands": {"type": "array", "items": {"oneOf": [{"type": "string"}, {"type": "object", "required": ["command"], "properties": {"command": {"type": "string"}}}]}},
+        "program": {"type": "string"},
+        "args": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "ClassVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "tasks", "expected"],
+      "properties": {
+        "name": {"type": "string"},
+        "tasks": {"type": "object", "additionalProperties": {"oneOf": [{"$ref": "#/definitions/Execution"}, {"type": "null"}]}},
+        "expected": {"enum": ["script", "compile"]}
+      }
+    },
+    "BucketVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["closure", "estimateClass"],
+      "properties": {
+        "closure": {"type": ["integer", "null"], "minimum": 1},
+        "estimateClass": {"type": ["string", "null"]}
+      }
+    },
+    "CargoVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "arguments", "workspace", "dependencies", "directories", "owner", "expectedClosure"],
+      "properties": {
+        "name": {"type": "string"},
+        "arguments": {"type": "array", "items": {"type": "string"}},
+        "workspace": {"type": "boolean"},
+        "dependencies": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}},
+        "directories": {"type": "array", "items": {"type": "string"}},
+        "owner": {"type": ["string", "null"]},
+        "expectedClosure": {"type": ["integer", "null"], "minimum": 1}
+      }
+    },
+    "Vectors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classes", "buckets", "cargo"],
+      "properties": {
+        "classes": {"type": "array", "items": {"$ref": "#/definitions/ClassVector"}},
+        "buckets": {"type": "array", "items": {"$ref": "#/definitions/BucketVector"}},
+        "cargo": {"type": "array", "items": {"$ref": "#/definitions/CargoVector"}}
+      }
+    }
+  }
+}

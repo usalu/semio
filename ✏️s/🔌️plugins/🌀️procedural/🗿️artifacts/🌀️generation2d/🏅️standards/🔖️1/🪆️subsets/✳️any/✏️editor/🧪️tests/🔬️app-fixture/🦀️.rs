@@ -78,7 +78,7 @@ pub async fn select_graph(app: &mut Generation2dApp, granularity: &str, ids: &[&
     let targets_json = serde_json::to_string(&targets).expect("selection targets");
     let args: semio_framework_value::DslValue = serde_json::json!({ "domainId": semio_s_artifact_procedural_2d_model::GENERATION2D_INTERACTION_DOMAIN, "targets": targets_json, "merge": "replace", "method": "pick" }).into();
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, semio_framework::INTERACTION_SELECT_ACTION_ID, Some(args.clone()), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("interaction selection admitted");
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("interaction selection settles its reserved tool job")
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted).await.expect("interaction selection settles its reserved tool job")
 }
 
 pub async fn render(app: &mut Generation2dApp, body_key: &str) -> String {

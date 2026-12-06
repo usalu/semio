@@ -1,0 +1,7 @@
+A quiet broken tree, reachable file   [fixed timer]        gave-up   120.0 s (virtual)
+A quiet broken tree, reachable file   [settle]             settled   0.0 s (virtual)
+B peer editing reachable file 20 s ago [fixed timer]       gave-up   120.0 s (virtual)
+B peer editing reachable file 20 s ago [settle]            settled   40.0 s (virtual)
+C peer editing UNRELATED file, no proof [fixed timer]      gave-up   120.0 s (virtual)
+C peer editing UNRELATED file, proof   [settle]            healthy   0.0 s (virtual)
+D real clock, quiet reachable break [settle]               settled   0.00 s

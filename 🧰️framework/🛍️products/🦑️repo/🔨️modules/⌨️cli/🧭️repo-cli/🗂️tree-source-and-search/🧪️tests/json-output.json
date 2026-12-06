@@ -1,0 +1,6 @@
+{
+  "children": 1024,
+  "label": "Käfer 🪲",
+  "maximumBatchBytes": 65536,
+  "lineTerminator": 10
+}

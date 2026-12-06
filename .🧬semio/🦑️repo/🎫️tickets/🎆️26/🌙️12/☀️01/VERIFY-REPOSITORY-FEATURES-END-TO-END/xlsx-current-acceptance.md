@@ -1,5 +1,18 @@
 # Current XLSX Acceptance Evidence
 
+| Requirement | Authoritative check | Current evidence |
+| --- | --- | --- |
+| Current Office build and publication | Native descriptor emitter, prototype WASM guest, registered descriptor, source and manifest receipt, transpile receipt, and complete final browser byte roster | Installed core `b7f82b15ca1a` lacks the final browser byte receipt and current source coverage. The managed descriptor prerequisite is live on earlier cut `f92ce0c9edcf`. A successful publication on that cut can only support captured diagnostics. [Build and provenance](xlsx-current-descriptor-candidate.md) |
+| Strict and Transitional editing | Chromium opens, edits, saves, and reopens exact current Office bytes. Saved XML and values are validated independently. | All 39 input selections passed ECMA validation. Saved-package controls passed for cut/paste and named-range cache changes. The browser receipt, startup, and recovery controls pass. Actual current Chromium output remains pending. [Browser byte receipt](xlsx-browser-byte-receipt.md) |
+| Calculation and structural history | Registered calculation and mutation laws, cache assertions, and mounted editor save/reopen | The current focused Rust modules passed the defined-range and Unicode cycle fixtures, 18 sheet-span, qualifier, and whole-axis calculations, and eight sheet-move assertions. LibreOffice independently confirmed the named-range expectations. Full Cargo and mounted acceptance are pending. [Unicode defined names](xlsx-unicode-defined-names.md) |
+| Arrays, text, and clipboard | Registered native laws plus browser edit, refusal, history, and saved workbook checks | Earlier narrow array and text results provide regression evidence. The 39-case current matrix includes Strict and Transitional input validation for these cases. No current browser verdict exists. [Cut and paste acceptance](xlsx-cut-browser-acceptance.md) |
+| Retained SetCell and handback | Actual paid classification and receipt recovery through registered Store preparation, all wrong-source and cancellation controls, and mounted history | Shaped classifier and selection laws pass. The independent retained classifier and bounded handback Cargo targets are active. Ordinary SetCell still selects the cold route. The native selection driver is being integrated, and mounted history must prove the retained route. [Shared-cell retained work](xlsx-shared-cell-retained.md) |
+| Authenticated Hub and supported platforms | Release Hub XLSX matrix with real native identity and catalog, plus current native and WASM results on supported hosts | Prior release profile and matrix tests cover routing. Current authenticated runtime and cross-platform completion remain open. |
+ 
+## Earlier runs
+
+These observations were recorded before the current gates above. They refer to their own source cuts and installed artifacts.
+
 | Requirement | Authoritative check | Latest result |
 | --- | --- | --- |
 | Source-bound Office publication | Managed `components iterate stdio-office`, registered app surfaces, source receipt, component-to-core transpile receipt | The final guest Rust compiler is active. The wrapper has yet to reach publication verification. |

@@ -664,7 +664,7 @@ fn push_design_selection_check(doc: &En1997Snapshot, report: &mut CheckReport, p
             check = check.remedy(Remedy::one_of(subject, vec!["da1str".into(), "da1geo".into(), "da2".into(), "da2star".into(), "da3".into(), "geo3".into()], loc("Select a known design approach.", "Ein bekanntes Nachweisverfahren wählen.")));
         }
         if !situation_ok {
-            check = check.remedy(Remedy::one_of(subject_entity("", "designSituation", "Design situation", "Bemessungssituation"), vec!["bsP".into(), "bsT".into(), "bsA".into()], loc("Select BS-P, BS-T or BS-A.", "BS-P, BS-T oder BS-A wählen.")));
+            check = check.remedy(Remedy::one_of(subject_entity("", "designSituation", "Design situation", "Bemessungssituation"), vec!["persistent".into(), "transient".into(), "accidental".into()], loc("Select BS-P, BS-T or BS-A.", "BS-P, BS-T oder BS-A wählen.")));
         }
     }
     report.push(check.build());

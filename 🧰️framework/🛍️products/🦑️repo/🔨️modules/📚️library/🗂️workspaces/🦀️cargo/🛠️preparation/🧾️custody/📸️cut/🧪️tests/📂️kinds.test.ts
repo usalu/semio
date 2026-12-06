@@ -1,3 +1,4 @@
+import {tmpdir} from "node:os";
 import {test,expect} from "bun:test";
 import {Database} from "bun:sqlite";
 import {mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
@@ -7,7 +8,7 @@ import {cargoPreparationInputV1,cargoPreparationSourceRootV1} from "../../🟦�
 import {assertCargoPreparationCutBytesV1} from "../🟦️.ts";
 
 test("captured inputs replay exact admitted observations",()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});
+ const base=tmpdir();mkdirSync(base,{recursive:true});
  const db=new Database(":memory:");db.run("create table entries (side text, name text)");
  for(const item of fixture.cases){const box=mkdtempSync(join(base,"kind-")),live=join(box,"l"),cut=join(box,"c");try{
   mkdirSync(live);mkdirSync(cut);for(const root of [live,cut])writeFileSync(join(root,"recipe"),"recipe");
@@ -24,7 +25,7 @@ test("captured inputs replay exact admitted observations",()=>{
 });
 
 test("drift and physical path refusals retain bounded input context",()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});
+ const base=tmpdir();mkdirSync(base,{recursive:true});
  const box=mkdtempSync(join(base,"kind-")),live=join(box,"l"),cut=join(box,"c");try{
   mkdirSync(live);mkdirSync(cut);for(const root of [live,cut]){writeFileSync(join(root,"recipe"),"recipe");writeFileSync(join(root,"data"),root===live?"one":"two");}
   const script=join(live,"recipe"),input=cargoPreparationInputV1(live,join(live,"data"),"file"),row={version:1,root:live,sourceRoot:cargoPreparationSourceRootV1(),script,command:["run"],sources:[cargoPreparationInputV1(live,script,"file")],resolverInputs:[],inputs:[input],outputs:[],resolutions:[]};

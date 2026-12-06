@@ -51,3 +51,29 @@ test("Law: a heavy pass waits for a worker slot instead of declaring a need that
  expect(routes).toEqual(["fleet"]);
  expect(declared).toBe(0);
 });
+
+
+test("a parent rebook changes only the supplementary grant actually needed",async()=>{
+ const [{default:fixture},{default:schema},{default:Ajv},{Database}]=await Promise.all([import("./🔣️rebook.json"),import("./📐️rebook.json"),import("ajv"),import("bun:sqlite")]);
+ expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);
+ const db=new Database(":memory:");
+ try{
+  for(const row of fixture.cases){
+   let parent=row.parentBefore,request=-1,released=0;
+   const oracle=db.query("select max(0, ?1 + ?2 - ?3) as amount").get(row.baseline,row.pass,row.parentAfter) as {amount:number};
+   const memory=new jobs.ParentComponentMemoryV1(parent,row.baseline,{ceilingMegabytes:10000,waitMilliseconds:1000,refresh:()=>parent,declare:()=>{},acquire:async(_extra,_signal,recalculate)=>{parent=row.parentAfter;request=recalculate!();return {release:()=>{released++;},megabytes:request};}});
+   expect(await memory.acquire(row.pass)).toBe(true);
+   expect(request).toBe(oracle.amount);expect(request).toBe(row.supplement);
+   expect(memory.allowanceMegabytes).toBe(row.parentAfter+row.supplement);
+   memory.releaseGrowth();expect(released).toBe(1);
+  }
+ }finally{db.close();}
+});
+
+
+test("an underfunded supplementary answer is retired and refused",async()=>{
+ let retired=0;
+ const memory=new jobs.ParentComponentMemoryV1(768,544,{ceilingMegabytes:10000,waitMilliseconds:1000,refresh:()=>768,declare:()=>{},acquire:async()=>({megabytes:1,release:()=>{retired++;}})});
+ await expect(memory.acquire(3584)).rejects.toThrow("does not cover");
+ expect(retired).toBe(1);expect(memory.allowanceMegabytes).toBe(768);
+});

@@ -24,7 +24,7 @@ export type EditHealthRecordV1=Readonly<{version:1;origin:string;atMs:number;sta
 export type EditHealthReachV1=Readonly<{files:readonly string[];directories:readonly string[]}>;
 /** 🎯️ The proof an exact command hands to the wait: which lanes it covers and what it reads in them; a lane without a row, or no scope at all, always waits.
  * @see ./🧬️schema/🔣️.json */
-export type EditHealthScopeV1=Readonly<{version:1;proof:"named-tests"|"cargo-packages";lanes:Readonly<Partial<Record<EditLaneV1,EditHealthReachV1>>>}>;
+export type EditHealthScopeV1=Readonly<{version:1;proof:"named-tests"|"cargo-packages"|"cargo-workspace-lock";lanes:Readonly<Partial<Record<EditLaneV1,EditHealthReachV1>>>}>;
 export type EditDeferralRowV1=Readonly<{origin:string;agent:string;lane:EditLaneV1;files:readonly string[];sinceMs:number;ageMs:number}>;
 export type EditHealthEventV1=Readonly<{event:"edit-health";reason:"broken"|"recovered";stage:EditLaneV1;path:string;winner:string;origin:string;count:number;message:string}>;
 export type EditHealthPortsV1=Readonly<{
@@ -50,10 +50,18 @@ export function editLaneOfV1(path:string,limits:EditHealthPolicyV1=policy):EditL
  return LANES.find(lane=>{const row=lanePolicyV1(lane,limits);return row.names.includes(name)||row.extensions.some(extension=>name.endsWith(extension));});
 }
 
-/** 🩸 Sorts the paths of one burst into lanes: unique, sorted, at most `maximumPaths` paths looked at, paths of no lane dropped. */
-export function editBatchV1(paths:readonly string[],limits:EditHealthPolicyV1=policy):ReadonlyMap<EditLaneV1,readonly string[]>{
- const lanes=new Map<EditLaneV1,Set<string>>();
- for(const path of paths.slice(0,limits.maximumPaths)){const lane=editLaneOfV1(path,limits);if(lane!==undefined)lanes.set(lane,(lanes.get(lane)??new Set<string>()).add(path));}
+/** 🩸 Groups each lane’s distinct paths in sorted order and reports a lane once when it exceeds its path limit. */
+export function editBatchV1(paths:readonly string[],limits:EditHealthPolicyV1=policy,onOverflow?:(lane:EditLaneV1)=>void):ReadonlyMap<EditLaneV1,readonly string[]>{
+ const lanes=new Map<EditLaneV1,Set<string>>(),full=new Set<EditLaneV1>();
+ for(const path of paths){
+  const lane=editLaneOfV1(path,limits);
+  if(lane===undefined||full.has(lane))continue;
+  const files=lanes.get(lane)??new Set<string>();
+  if(files.size>=limits.maximumPaths&&!files.has(path)){
+   full.add(lane);onOverflow?.(lane);
+   if(full.size===LANES.length)break;
+  }else{files.add(path);lanes.set(lane,files);}
+ }
  return new Map([...lanes].map(([lane,files])=>[lane,[...files].sort()]as const));
 }
 
@@ -184,11 +192,6 @@ export function createEditHealthCheckerV1(input:Readonly<{origin:string;ports:Ed
   else return;
   cancel=ports.after(delay,()=>{cancel=undefined;start();});
  };
- const attempt=async(lane:EditLaneV1,files:readonly string[]):Promise<EditOutcomeV1|undefined>=>{
-  const signal=controller.signal,run=(environment?:NodeJS.ProcessEnv):Promise<EditOutcomeV1>=>ports.check(lane,files,signal,environment);
-  try{return await(ports.grant===undefined?run():ports.grant(`edit-health ${lane}`,run,signal));}
-  catch(error){return signal.aborted?undefined:{status:"unchecked",files:[],reason:messageOf(error).slice(0,limits.maximumMessageCharacters)};}
- };
  const announce=(before:EditLaneHealthV1|undefined,after:EditLaneHealthV1):void=>{
   if(after.status==="broken"&&(before?.status!=="broken"||before.files.join("\n")!==after.files.join("\n"))){
    const first=after.diagnostics[0];
@@ -201,11 +204,30 @@ export function createEditHealthCheckerV1(input:Readonly<{origin:string;ports:Ed
  const cycle=async():Promise<void>=>{
   for(const lane of LANES){
    if(closed||!wanted(lane)||gapLeft(lane)>0)continue;
-   const fresh=[...(pending.get(lane)??[])].sort(),burstHit=burst.delete(lane),before=record?.lanes.find(row=>row.lane===lane);
+   const fresh=pending.get(lane)??new Set<string>(),before=record?.lanes.find(row=>row.lane===lane);
+   const overflow:EditOutcomeV1={status:"unchecked",files:[],reason:"burst"};
+   const burstHit=burst.delete(lane);
    pending.delete(lane);recheck.delete(lane);
-   const files=[...new Set([...fresh,...before?.status==="broken"?before.files:[]])].sort(),named=fresh.length>0?editorsOf(fresh):"",agent=named!==""?named:before?.agent??"unknown";
-   const outcome:EditOutcomeV1|undefined=burstHit?{status:"unchecked",files:[],reason:"burst"}:await attempt(lane,files);
-   if(outcome===undefined)return;
+   const editor=()=>(fresh.size>0?editorsOf([...fresh].sort()):"")||before?.agent||"unknown";
+   let agent=before?.agent??"unknown";
+   const run=async(environment?:NodeJS.ProcessEnv):Promise<EditOutcomeV1>=>{
+    for(const file of pending.get(lane)??[])fresh.add(file);
+    pending.delete(lane);
+    agent=editor();
+    if(burst.delete(lane)||fresh.size>limits.maximumPaths)return overflow;
+    const files=[...new Set([...fresh,...before?.status==="broken"?before.files:[]])].sort();
+    return ports.check(lane,files,controller.signal,environment);
+   };
+   let outcome:EditOutcomeV1;
+   try{
+    if(burstHit){agent=editor();outcome=overflow;}
+    else outcome=ports.grant===undefined?await run():await ports.grant(`edit-health ${lane}`,run,controller.signal);
+   }catch(error){
+    if(controller.signal.aborted)return;
+    agent=editor();
+    outcome={status:"unchecked",files:[],reason:messageOf(error).slice(0,limits.maximumMessageCharacters)};
+   }
+   if(controller.signal.aborted)return;
    lastRun.set(lane,ports.now());
    record=foldEditHealthV1(record,input.origin,lane,outcome,agent,ports.now(),limits);
    announce(before,record.lanes.find(row=>row.lane===lane)!);
@@ -221,7 +243,7 @@ export function createEditHealthCheckerV1(input:Readonly<{origin:string;ports:Ed
   note(paths:readonly string[]):number{
    if(closed||paths.length===0)return 0;
    let total=0;
-   for(const [lane,files] of editBatchV1(paths,limits)){
+   for(const [lane,files] of editBatchV1(paths,limits,lane=>burst.add(lane))){
     const set=pending.get(lane)??new Set<string>();
     pending.set(lane,set);
     for(const file of files){set.add(file);total++;}

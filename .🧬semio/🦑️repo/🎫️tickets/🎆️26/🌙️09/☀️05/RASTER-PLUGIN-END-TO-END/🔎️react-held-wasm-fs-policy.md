@@ -1,0 +1,9 @@
+# React Held Wasm Filesystem Policy
+
+The held Raster server `127.0.0.1:6085` resolves `framework_surface.js`, but its relative Wasm fetch returns 403. The Vite log names the requested held source-cut package under `.cache/b/p/m/c/745f35d753d0…/browser/prototype/wasm-packages/c31d3002bfa916304f57c297` as outside the serving allow list.
+
+`createFrameworkOsDevConfig` computes engine deliveries from the authenticated source-cut products root and resolves managed package imports there. Its `server.fs.allow` includes the overlay `repoRoot`, instance modules and extensions, and the renderer directory, but omits those engine delivery roots. The managed JS is transformed as a module; the subsequent wasm-bindgen relative URL is an `/@fs/` asset request subject to the filesystem allow list. `watch:null` means the running config will not update itself.
+
+A narrow correction is to include only the selected, non-lazy `engineDeliveries` roots in `server.fs.allow`, using the same filtered roster already supplied to the managed WASM package plugin. This retains the authenticated product roots and avoids admitting the whole cache or cut. A real Vite middleware regression should verify the declared package Wasm returns 200 with correct MIME and bytes while an undeclared sibling remains 403. Restart the same authenticated source-cut serve after config recapture and repeat the direct Wasm request and real Raster canvas check. No code was changed by this audit.
+
+The existing ticket mixed React host is pinned to the older `095744…` module root and derives engines from live/global products. It cannot verify the held `745f…` engine request or its authenticated cut channel. The existing checked serve-only audit found no public route to issue that held channel independently. No port 6162 host was started; the canonical 6086 launch remains the applicable integration test.

@@ -10,7 +10,7 @@
       "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
     },
     "ComponentSourcePath": {
-      "description": "Repository-relative, forward-slashed path of one file the build read.",
+      "description": "Repository-relative, forward-slashed path of one file or absent probe the build observed.",
       "type": "string",
       "minLength": 1,
       "maxLength": 256,
@@ -22,7 +22,7 @@
       "maxItems": 2,
       "items": [
         { "$ref": "#/$defs/ComponentSourcePath" },
-        { "$ref": "#/$defs/ComponentSha256" }
+        { "oneOf": [{ "$ref": "#/$defs/ComponentSha256" }, { "type": "null" }] }
       ]
     },
     "ComponentSourcesV1": {
@@ -33,7 +33,7 @@
         "schema": { "const": "semio.plugin.component-sources/v1" },
         "sourceTreeDigest": { "$ref": "#/$defs/ComponentSha256" },
         "rows": {
-          "description": "Every source row, ordered by the UTF-8 bytes of path NUL sha256, exactly the order sourceTreeDigest hashes.",
+          "description": "Every source row, with null for an absent probe, ordered by UTF-8 bytes of path NUL digest and hashed as JSON by sourceTreeDigest.",
           "type": "array",
           "minItems": 1,
           "maxItems": 262144,
@@ -47,7 +47,7 @@
       "required": ["path", "recorded", "live"],
       "properties": {
         "path": { "$ref": "#/$defs/ComponentSourcePath" },
-        "recorded": { "$ref": "#/$defs/ComponentSha256" },
+        "recorded": { "oneOf": [{ "$ref": "#/$defs/ComponentSha256" }, { "type": "null" }] },
         "live": { "oneOf": [{ "$ref": "#/$defs/ComponentSha256" }, { "type": "null" }] }
       }
     },

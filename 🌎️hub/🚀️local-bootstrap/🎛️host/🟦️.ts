@@ -7,6 +7,9 @@ const policy=Object.freeze({...schema.definitions.Policy.const});
 export type LocalHubStartDataV1=Readonly<{port?:number;capture?:boolean;credentialSignIn?:boolean;traceLevel?:"off"|"error"|"warn"|"info"|"debug"|"trace";adminSubjects?:readonly string[];isolatedSecuritySmoke?:boolean;adminToken?:string;inferenceCheckpointControl?:boolean}>;
 export type LocalHubHostEventV1="run-start"|"run-close"|"accept"|"settle"|"stop"|"close";
 export type LocalHubHostStateV1=Readonly<{phase:"open"|"closing"|"closed";runs:number;pending:number;births:number}>;
+export type LocalHubRetainedSourceV1=Readonly<{root:string;digest:string}>;
+/** 🧾️ Captures source identity DATA without issuing Host or snapshot authority. */
+export function captureLocalHubRetainedSourceV1(value:unknown):LocalHubRetainedSourceV1{if(validateJsonSchemaSubset(schema.definitions.RetainedSource,value,schema).length)throw Error("Finite retained Hub source identity required");const source=value as LocalHubRetainedSourceV1;return Object.freeze({root:source.root,digest:source.digest});}
 /** 📏️ Returns finite immutable lifecycle policy DATA without issuing a Host. */
 export function localHubHostPolicyV1():Readonly<typeof policy>{return policy;}
 /** 🧾️ Captures only closed own-data bootstrap values before any asynchronous work. */

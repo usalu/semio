@@ -1,6 +1,5 @@
-//! 🦀️ Rust subject for the `mcp` verb handshake: the recorded conversation is served in process by
-//! the server the verb builds. Gated behind the `sut` feature like every subject, so the oracle role
-//! never links the crate under test.
+//! 🦀️ Rust subject for the in-process repository MCP conversation. The compiled-executable contract
+//! is covered by 🧪️tests/🚪️public-process/🟦️.ts. The `sut` feature gates the subject.
 
 #[cfg(feature = "sut")]
 mod subject {
@@ -25,8 +24,7 @@ mod subject {
             .collect()
     }
 
-    /// ▶️ Serves the stated conversation with the server the `mcp` verb builds and returns its
-    /// response lines.
+    /// ▶️ Serves the stated conversation with the in-process repository server and returns its response lines.
     fn run_conversation(document: &Json) -> Result<Vec<Json>, String> {
         let mut responses = Vec::new();
         for line in repo_cli::mcp_conversation(&document.str("profile"), &strings(document, "requests"))? {
@@ -50,7 +48,7 @@ mod subject {
     //#endregion 🔖️Helpers
 
     //#region 🔖️Scenarios
-    /// 🤝️ The verb answers initialize, tools/list and resources/list.
+    /// 🤝️ The repository server answers initialize, tools/list and resources/list.
     pub fn the_verb_completes_the_handshake(ctx: &Context) -> Result<Outcome, String> {
         let document = conversation(ctx)?;
         let expect = document.get("expect").cloned().ok_or("the conversation states no expectation")?;
@@ -105,7 +103,7 @@ mod subject {
         Ok(Outcome::projection(Json::Object(vec![("lenient".to_string(), Json::Bool(true))])))
     }
 
-    /// 🏜️ `--dry-run` initializes the verb and exits without serving.
+    /// 🏜️ The in-process `--dry-run` entry point returns successfully.
     pub fn the_dry_run_starts_no_server(_ctx: &Context) -> Result<Outcome, String> {
         let code = repo_cli::run(&["mcp".to_string(), "--dry-run".to_string()]);
         if code != 0 {

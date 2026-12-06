@@ -8,10 +8,18 @@ import { verifySemanticDescriptorPairBytesV1 } from "../../../../../../../🧰�
 
 import { builtPluginModulesRootIn, developmentRuntimeRoot, readActivationReceipt } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts";
 
-import { activationComponentDigestV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔖️identity/🟦️.ts";
+import { activationComponentDigestV1, activationFilesDigest } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔖️identity/🟦️.ts";
 import { canonicalReactInput, canonicalReactLease, canonicalReactOrigin, canonicalInstalledBytes } from "./🔍️canonical-react-lease.mjs";
 import { validateReactInstall } from "./🔍️watch-evidence.mjs";
+import { requireCanonicalComponentActivation } from "./🔍️canonical-wgpu-identity.mjs";
 import { verifyGeneration3dSourceCoverage, generation3dCatalogEvidence } from "./generation3d-source-proof.mjs";
+import { artifactFiles } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
+import { PREVIEW2_VENDOR_RELATIVE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
+import { MODULE_SHARD_DIRECTORY } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+import { FONT_ASSET } from "../../../../../../../🧰️framework/🔨️modules/🖼️canvas/🔤️fonts/🟦️.ts";
+import { sourceCutProductsRootV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🟦️.ts";
+import { repositoryCachePartitionRootDataV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
+import { frameworkOsViteArtifactPathsV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts";
 import { MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
 
 
@@ -22,9 +30,12 @@ if (activationOptions.length > 1 || (renderer !== undefined && renderer !== "rea
   throw Error("Expected one canonical activation mode: --activated=react or --activated=wgpu");
 }
 const strict = renderer !== undefined || args.includes("--require-current");
+const cutOptions = args.filter(arg => arg.startsWith("--wgpu-cut="));
+if (cutOptions.length > 1 || (cutOptions.length && (renderer !== "wgpu" || !/^[a-f0-9]{64}$/u.test(cutOptions[0].slice(11))))) throw Error("Exact WGPU source cut required");
+const wgpuCut = cutOptions.length ? cutOptions[0].slice(11) : undefined;
 const markerOptions = args.filter(arg => arg.startsWith("--react-marker="));
 if ((renderer === "react" && markerOptions.length !== 1) || (renderer !== "react" && markerOptions.length)) throw Error("Canonical React requires one explicit run marker");
-const origins = args.filter(arg => arg !== "--require-current" && !arg.startsWith("--activated=") && !arg.startsWith("--react-marker="));
+const origins = args.filter(arg => arg !== "--require-current" && !arg.startsWith("--activated=") && !arg.startsWith("--react-marker=") && !arg.startsWith("--wgpu-cut="));
 if (!origins.length) origins.push("http://127.0.0.1:6119");
 let packages = [
   { route: "/🔌️plugin-modules/🌊️flow/", core: "semio_hub_flow_component.core.wasm", owner: "flow", root: process.env.SEMIO_PROBE_FLOW_MODULE_DIR },
@@ -44,17 +55,27 @@ if (renderer) {
     reactSelected = canonicalReactLease(workspace, reactMarker.input, reactMarker.selected);
     if (!reactSelected || origins.length !== 1 || origins[0] !== canonicalReactOrigin(reactSelected.lease)) throw Error("Canonical React origin differs from the leased instance");
   }
-  const sourceCut = reactMarker && reactMarker.input.cut !== "live" ? { version: 1, sourceDigest: reactMarker.input.cut } : undefined;
+  const digest = wgpuCut ?? (reactMarker && reactMarker.input.cut !== "live" ? reactMarker.input.cut : undefined);
+  const sourceCut = digest ? { version: 1, sourceDigest: digest } : undefined;
   const runtime = developmentRuntimeRoot(workspace, "generation3d", "prototype", renderer, sourceCut);
   const instance = renderer === "react" ? { moduleRoot: reactSelected.layout.modules, activationRoot: reactSelected.layout.activation, extensionsRoot: reactSelected.layout.extensions } : undefined;
-  const modules = instance?.moduleRoot ?? builtPluginModulesRootIn(workspace, "prototype");
+  const modules = instance?.moduleRoot ?? builtPluginModulesRootIn(workspace, "prototype", sourceCut);
   const extensions = instance?.extensionsRoot ?? join(runtime, "extensions");
   const receipt = readActivationReceipt(instance?.activationRoot ?? join(runtime, "activation"));
   const sharedReceipt = renderer === "react" ? readActivationReceipt(join(runtime, "activation")) : receipt;
   if (receipt.variant !== "generation3d" || receipt.profile !== "prototype") throw Error("Unexpected canonical activation");
-  catalogEvidence=await generation3dCatalogEvidence(workspace,reactMarker?.input.cut ?? "live");
+  catalogEvidence=await generation3dCatalogEvidence(workspace,digest ?? "live");
   const deployment = verifyGeneration3dSourceCoverage(catalogEvidence.sourceRoot, modules, receipt.plugins, catalogEvidence.projection);
   const activatedById = new Map(receipt.plugins.map(row => [row.pluginId, row]));
+  let supportDigest;
+  if (renderer === "wgpu") {
+    const support = new Map();
+    for (const directory of [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY]) for (const [name, path] of artifactFiles(join(modules, directory))) support.set(join(directory, name), path);
+    const currentProducts = repositoryCachePartitionRootDataV1(workspace, "products");
+    const products = sourceCut ? sourceCutProductsRootV1(currentProducts, sourceCut) : currentProducts;
+    support.set(FONT_ASSET, join(frameworkOsViteArtifactPathsV1(products, "prototype").fonts, FONT_ASSET));
+    supportDigest = await activationFilesDigest(support);
+  }
   packages = [];
   for (const { pluginId: owner, directoryName, role } of deployment) {
     const activated = activatedById.get(owner);
@@ -65,9 +86,8 @@ if (renderer) {
     const cores = readdirSync(module).filter(name => name.endsWith(".core.wasm"));
     if (cores.length !== 1) throw Error(`Expected one primary browser core for ${owner}`);
     const rawModule = module;
-    if (renderer === "react" && await activationComponentDigestV1(rawModule) !== activated.artifactSha256) {
-      throw Error(`Private activation digest differs: ${owner}`);
-    }
+    const componentDigest = await activationComponentDigestV1(rawModule);
+    requireCanonicalComponentActivation(renderer, owner, activated.artifactSha256, componentDigest, supportDigest);
     if (isExtension) {
       const install = JSON.parse(readFileSync(join(root, "📥️install.json"), "utf8"));
       const shared = sharedReceipt.plugins.find(plugin => plugin.pluginId === owner);

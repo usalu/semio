@@ -73,9 +73,6 @@ pub mod na_de {
 #[path = "../🧱️horizontal/🦀️.rs"]
 pub mod horizontal;
 
-#[path = "📇️catalogue/🦀️.rs"]
-pub mod case_catalogue;
-
 #[path = "🧱️retrofit/🦀️.rs"]
 pub mod retrofit;
 

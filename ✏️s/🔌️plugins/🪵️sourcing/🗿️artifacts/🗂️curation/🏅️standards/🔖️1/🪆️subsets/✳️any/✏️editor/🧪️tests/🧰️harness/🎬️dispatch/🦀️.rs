@@ -86,5 +86,5 @@ pub async fn load_archive(app: &mut SourcingTestApp, operation: u64, archive: pr
 /// ↩️ Dispatches the framework undo action and settles its reserved job.
 pub async fn undo(app: &mut SourcingTestApp) {
     let admitted = dispatch_fixture_action(&mut app.0, "undo", None, &meta("local"), &mut fixture_identity(), app.1.cx(), MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("undo");
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo settles its reserved job");
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo settles its reserved job");
 }

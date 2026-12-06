@@ -12,7 +12,7 @@ const RASTER_PREPARATION_CHILDREN: semio_framework_value::retained_clone::Retain
 
 /// 🧊️ Installs the shared cold issuer as both publication and replay authority, so history-bearing documents replay through the framework-default initializer.
 pub fn raster_document_store_owners_admission(grant: RetainedCloneGrant) -> RasterOwnersAdmission {
-    RasterDocumentStoreOwners::admit_source_constructor_with_shared_semantic_preparation(grant, RASTER_PREPARATION_CHILDREN, 0, || (RasterSnapshotRetirementFactory, RasterSnapshotRetirementFactory, RasterMutationRetirementFactory, store::ArtifactStoreCursorDisposer::<RasterSnapshot, RasterMutation>::new(), RasterColdIssuer::default()))
+    RasterDocumentStoreOwners::admit_source_constructor_with_shared_semantic_preparation(grant, RASTER_PREPARATION_CHILDREN, 0, || (RasterSnapshotRetirementFactory, RasterSnapshotRetirementFactory, RasterMutationRetirementFactory, store::ArtifactStoreCursorDisposer::<RasterSnapshot, RasterMutation>::new(), RasterColdIssuer::default())).map(|(mut owners, progress)| { owners.operation_wire = <RasterMutation as store::ArtifactPersistedOperation>::install_persisted_receiving(owners.operation_wire); (owners, progress) })
 }
 
 /// 📏️ Quotes the source Arcs, disposer and shared cold issuer the Raster owner catalog admits before any factory ticket is born.

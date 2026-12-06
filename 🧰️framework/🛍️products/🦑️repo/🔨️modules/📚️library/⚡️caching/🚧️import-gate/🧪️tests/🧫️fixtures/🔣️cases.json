@@ -1,0 +1,39 @@
+[
+  {
+    "name": "complete closure: relative module, directory index, JSON, import type, type import()",
+    "entries": ["main.ts"],
+    "files": {
+      "main.ts": "import {a} from \"./a.ts\";\nimport data from \"./data.json\" with {type:\"json\"};\nexport const x:import(\"./types.ts\").T=a+data.n;\nexport * from \"./dir\";\n",
+      "a.ts": "export const a=1;\n",
+      "data.json": "{\"n\":1}\n",
+      "types.ts": "export type T=number;\n",
+      "dir/index.ts": "export const d=1;\n"
+    },
+    "expect": {"state": "passed"}
+  },
+  {
+    "name": "missing relative import two modules deep",
+    "entries": ["main.ts"],
+    "files": {
+      "main.ts": "import {a} from \"./a/b.ts\";\nexport const x=a;\n",
+      "a/b.ts": "import {e} from \"../error/index.ts\";\nexport const a=e;\n"
+    },
+    "expect": {"state": "failed", "importer": "a/b.ts", "missing": "error/index.ts"}
+  },
+  {
+    "name": "missing module named only by a type import()",
+    "entries": ["main.ts"],
+    "files": {
+      "main.ts": "export type T=import(\"./gone.ts\").T;\n"
+    },
+    "expect": {"state": "failed", "importer": "main.ts", "missing": "gone.ts"}
+  },
+  {
+    "name": "missing JSON import",
+    "entries": ["main.ts"],
+    "files": {
+      "main.ts": "import data from \"./absent.json\" with {type:\"json\"};\nexport default data;\n"
+    },
+    "expect": {"state": "failed", "importer": "main.ts", "missing": "absent.json"}
+  }
+]

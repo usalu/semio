@@ -1,6 +1,7 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -19,7 +20,8 @@ const root = findWorkspaceRoot(import.meta.dir);
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const parse = (path: string) => ts.createSourceFile(path, read(path), ts.ScriptTarget.Latest, true);
 const require = createRequire(import.meta.url);
-const artifacts = join(root, ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️11/CLEAN-ARCHITECTURE-LAYERING-ENFORCEMENT/🗑️generated/goal-strict-boundary/ui-router-node");
+const artifacts = mkdtempSync(join(tmpdir(), "ui-router-node-"));
+afterAll(() => rmSync(artifacts, { recursive: true, force: true }));
 
 function routes(source: ts.SourceFile): string[] {
   const result: string[] = [];
@@ -124,7 +126,7 @@ test("the original Storybook handlers preserve root commands, caller arguments a
 }));
 
 test("independent esbuild and native Node load the generic router while refusing every product area", async () => {
-  mkdirSync(artifacts, { recursive: true });
+  symlinkSync(join(root, "node_modules"), join(artifacts, "node_modules"), process.platform === "win32" ? "junction" : "dir");
   const output = await build({ absWorkingDir: root, entryPoints: [corpus.generalScript], bundle: true, write: false, packages: "external", platform: "node", format: "esm", metafile: true, plugins: [productsRefused(), nativeModuleProvenance()], logLevel: "silent" });
   expect(Object.keys(output.metafile!.inputs).some(path => corpus.productRoots.some(area => path.startsWith(area + "/")))).toBe(false);
   const entry = join(artifacts, "📜️script.mjs");

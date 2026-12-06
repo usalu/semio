@@ -1,0 +1,66 @@
+{
+ "initial": {
+  "🧰️framework/b/keep.ts": "export const k=1;\n",
+  "🧰️framework/b/with space/Ünï.ts": "u1\n"
+ },
+ "edit": {
+  "put": {
+   "🧰️framework/a/x.ts": "export const x=3;\n",
+   "🧰️framework/b/new.ts": "fresh\n",
+   "🧰️framework/b/keep.ts": "export const k=2;\n"
+  },
+  "delete": [
+   "🧰️framework/a/y.ts"
+  ]
+ },
+ "phases": [
+  {
+   "phase": "intent",
+   "nth": 1
+  },
+  {
+   "phase": "backup",
+   "nth": 1
+  },
+  {
+   "phase": "updating",
+   "nth": 1
+  },
+  {
+   "phase": "stub",
+   "nth": 1
+  },
+  {
+   "phase": "mutated",
+   "nth": 1
+  },
+  {
+   "phase": "mutated",
+   "nth": 3
+  },
+  {
+   "phase": "hashed",
+   "nth": 1
+  },
+  {
+   "phase": "manifest",
+   "nth": 1
+  },
+  {
+   "phase": "changelog",
+   "nth": 1
+  },
+  {
+   "phase": "state",
+   "nth": 1
+  }
+ ],
+ "expected": {
+  "package.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "✏️s/Cargo.toml": "434e102c861f994d2aace9114d392dbc162190e00be8fe357d472150ca439614",
+  "🧰️framework/a/x.ts": "0c01fdaa5758f96bb396cfe469decf572dae82d3e1efc099d504650727a9ceda",
+  "🧰️framework/b/keep.ts": "f4fc07cd2e6247d90962c725d85c861cae9d422d851995a23866e2faf12bc64b",
+  "🧰️framework/b/new.ts": "02db0d2659c9d48bc15f81a388594fc0e3cf4c780fdc27ea21e0671afc37de19",
+  "🧰️framework/b/with space/Ünï.ts": "2cb5099ffe96f39d30715e945adc2cf2dc5d38f7effda571518d0cd1ab9af276"
+ }
+}

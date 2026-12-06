@@ -150,10 +150,11 @@ export function sliceReadActiveV1(now=performance.now()){return now-sliceReadMov
 
 /** 💓️ Tells `emit({phase:"taken",done,total})` every `milliseconds` while the owners source counts more owners decided (taken from the store or the fleet, or inferred) than the last time told, and also while the owners stay but the records the pass verified move (inventory names found present, `presence.verified.remembered`, and records seeded from the fleet, `fleet.seeded`): the phase then leads with that count (`takeVerified`, both languages) and still ends in `taken`, so a stall rule that compares lines sees the verification of a pass whose owners wait for one batch, and never a look or a poll that found nothing. Later passes carry their own progress identity: a worker that takes thousands of owners shows work to whoever watches its output, which a worker that says nothing for ten minutes never does. Returns the function that stops it; the timer never keeps the process alive.
  * @see ./🧬️schema/🔣️.json */
-export function startSliceProgressV1({emit,read=readSliceReportSourceV1,final=readFinalSliceReportSourceV1,milliseconds=P.progressMilliseconds}){
+export function startSliceProgressV1({emit,onInference,read=readSliceReportSourceV1,final=readFinalSliceReportSourceV1,milliseconds=P.progressMilliseconds}){
  let told,toldPass,toldVerified=0,finished;
  const timer=setInterval(()=>{
   const step=describeSliceReadStepV1(),live=read("owners"),sample=live??final("owners"),ledger=sample?.ledger,done=Number(ledger?.done),total=Number(ledger?.total);
+  try{onInference?.(live?.inference??null);}catch{}
   const pass=Number.isSafeInteger(sample?.pass)&&sample.pass>1?sample.pass:1,verified=(Number(sample?.presence?.verified?.remembered)||0)+(Number(sample?.fleet?.seeded)||0);
   const valid=Number.isSafeInteger(done)&&Number.isSafeInteger(total)&&total>0,fresh=valid&&(live===undefined?finished!==ledger:done!==told||pass!==toldPass||verified!==toldVerified);
   if(step!==undefined&&!(step.id==="owners-round"&&fresh)){

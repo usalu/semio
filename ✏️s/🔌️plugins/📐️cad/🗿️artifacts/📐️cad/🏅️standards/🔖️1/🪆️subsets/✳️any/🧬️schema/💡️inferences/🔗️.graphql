@@ -4,6 +4,13 @@ type CadInference {
   objectCount: Int! @derived
   vertexCount: Int! @derived
   bounds: CadBounds @derived
+  primitiveHashes: [CadPrimitiveHash!]! @derived
+}
+
+type CadPrimitiveHash {
+  kind: String!
+  id: String!
+  hash: String!
 }
 
 type CadBounds {

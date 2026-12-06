@@ -1,0 +1,70 @@
+{
+ "version": 1,
+ "packages": {
+  "semio-draw-scene": ["scene_laws"],
+  "semio-kernel": [],
+  "semio-plugin-tests-16": ["typed-operations"]
+ },
+ "selections": [
+  {"path": "semio_draw_scene::batch::tests::splits_at_limit", "expected": {"path": "semio_draw_scene::batch::tests::splits_at_limit", "package": "semio-draw-scene", "binary": "semio_draw_scene", "target": {"kind": "lib"}, "filter": "batch::tests::splits_at_limit"}},
+  {"path": "semio-draw-scene::scene_laws::revision_is_monotonic", "expected": {"path": "semio-draw-scene::scene_laws::revision_is_monotonic", "package": "semio-draw-scene", "binary": "scene_laws", "target": {"kind": "test", "name": "scene_laws"}, "filter": "revision_is_monotonic"}},
+  {"path": "semio_draw_scene::scene_laws", "expected": {"path": "semio_draw_scene::scene_laws", "package": "semio-draw-scene", "binary": "semio_draw_scene", "target": {"kind": "lib"}, "filter": "scene_laws"}},
+  {"path": "semio_plugin_tests_16::typed_operations::batching::acknowledges_once", "expected": {"path": "semio_plugin_tests_16::typed_operations::batching::acknowledges_once", "package": "semio-plugin-tests-16", "binary": "typed_operations", "target": {"kind": "test", "name": "typed-operations"}, "filter": "batching::acknowledges_once"}},
+  {"path": "semio_kernel::pump::budget", "expected": {"path": "semio_kernel::pump::budget", "package": "semio-kernel", "binary": "semio_kernel", "target": {"kind": "lib"}, "filter": "pump::budget"}},
+  {"path": "semio_unknown::a::b", "error": "unknownCrate"},
+  {"path": "semio_kernel", "error": "noFilter"},
+  {"path": "semio_kernel::pump::", "error": "noFilter"}
+ ],
+ "arguments": [
+  {"id": "one-lib-test", "target": {"kind": "lib"}, "parts": [{"package": "semio-kernel", "binary": "semio_kernel", "filters": ["pump::budget"]}],
+   "expected": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "semio-kernel", "--lib", "--no-fail-fast", "--", "pump::budget", "--exact"]},
+  {"id": "merged-two-crates", "target": {"kind": "lib"}, "parts": [{"package": "semio-kernel", "binary": "semio_kernel", "filters": ["pump::budget"]}, {"package": "semio-draw-scene", "binary": "semio_draw_scene", "filters": ["batch::tests::splits_at_limit", "pump::budget"]}],
+   "expected": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "semio-kernel", "-p", "semio-draw-scene", "--lib", "--no-fail-fast", "--", "pump::budget", "batch::tests::splits_at_limit", "--exact"]},
+  {"id": "merged-same-crate-integration", "target": {"kind": "test", "name": "scene_laws"}, "parts": [{"package": "semio-draw-scene", "binary": "scene_laws", "filters": ["a"]}, {"package": "semio-draw-scene", "binary": "scene_laws", "filters": ["b"]}],
+   "expected": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "semio-draw-scene", "--test", "scene_laws", "--no-fail-fast", "--", "a", "b", "--exact"]}
+ ],
+ "verdicts": [
+  {"id": "merged-pass-fail-missing", "output": [
+    "   Compiling semio-kernel v0.1.0",
+    "    Finished `prototype` profile [unoptimized + debuginfo] target(s) in 41.02s",
+    "     Running unittests src/📦️lib.rs (target/prototype/deps/semio_kernel-1f2e3d4c5b6a7980)",
+    "",
+    "running 1 test",
+    "test pump::budget ... ok",
+    "",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.01s",
+    "",
+    "     Running unittests src/📦️lib.rs (target/prototype/deps/semio_draw_scene-0a0b0c0d0e0f1011)",
+    "",
+    "running 1 test",
+    "test batch::tests::splits_at_limit ... FAILED",
+    "",
+    "failures:",
+    "",
+    "---- batch::tests::splits_at_limit stdout ----",
+    "thread 'batch::tests::splits_at_limit' panicked at src/batch.rs:10:5",
+    "",
+    "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 90 filtered out; finished in 0.00s",
+    "",
+    "   Doc-tests semio_kernel",
+    "test pump::budget ... FAILED"
+   ],
+   "parts": [{"package": "semio-kernel", "binary": "semio_kernel", "filters": ["pump::budget"]}, {"package": "semio-draw-scene", "binary": "semio_draw_scene", "filters": ["batch::tests::splits_at_limit"]}, {"package": "semio-draw-scene", "binary": "semio_draw_scene", "filters": ["batch::tests::absent"]}],
+   "expected": ["ok", "failed", "split"]},
+  {"id": "neighbour-did-not-compile", "output": [
+    "error[E0432]: unresolved import `crate::missing`",
+    "error: could not compile `semio-draw-scene` (lib test) due to 1 previous error",
+    "     Running unittests src/📦️lib.rs (target/prototype/deps/semio_kernel-1f2e3d4c5b6a7980)",
+    "test pump::budget ... ignored, slow",
+    "error: 1 target failed:"
+   ],
+   "parts": [{"package": "semio-kernel", "binary": "semio_kernel", "filters": ["pump::budget"]}, {"package": "semio-draw-scene", "binary": "semio_draw_scene", "filters": ["batch::tests::splits_at_limit"]}],
+   "expected": ["ok", "split"]},
+  {"id": "integration-binary-windows", "output": [
+    "     Running tests\\scene_laws.rs (target\\prototype\\deps\\scene_laws-99aa88bb77cc66dd.exe)",
+    "test revision_is_monotonic ... ok"
+   ],
+   "parts": [{"package": "semio-draw-scene", "binary": "scene_laws", "filters": ["revision_is_monotonic"]}],
+   "expected": ["ok"]}
+ ]
+}

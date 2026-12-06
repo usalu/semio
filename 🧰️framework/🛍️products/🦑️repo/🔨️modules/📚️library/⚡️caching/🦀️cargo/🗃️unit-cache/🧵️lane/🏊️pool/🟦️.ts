@@ -1,14 +1,14 @@
 import {randomBytes} from "node:crypto";
-import {existsSync,mkdirSync,statfsSync} from "node:fs";
+import {existsSync,mkdirSync,statfsSync,statSync} from "node:fs";
 import {join} from "node:path";
 import {claimHeldV1,claimHolderV1,sleepV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {retainRemovedLaneV1} from "../📤️retention/🟦️.ts";
-import {nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardKeyV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+import {nativeImageShardCommittedBytesV1,nativeImageShardFoldV1,nativeImageShardKeyV1,nativeImageShardLayoutV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import {nativeImageCommitmentRequestCostBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
 import {ensureLaneImageV1,laneImagePathV1,laneImagePortsV1,reclaimLeakedLaneImagesV1,repairLaneImagesV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1,type LaneImagePortsV1,type LaneImageWorldV1} from "./🧩️image/🟦️.ts";
 import {pruneLaneUnitsV1} from "../../🧹️gc/🪦️lane-units/🟦️.ts";
-import {crateKeyV1,enterLaneV1,laneAffinityV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,readLaneSizeV1,readLaneV1,removeLaneV1,workspaceKeyV1,type LaneOwnerV1} from "../🟦️.ts";
+import {crateKeyV1,enterLaneV1,laneRecoveryClaimNameV1,laneAffinityV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,readLaneSizeV1,readLaneV1,removeLaneV1,workspaceKeyV1,type LaneOwnerV1} from "../🟦️.ts";
 
 const rules=UNIT_CACHE_POLICY_V1.pool,layout=UNIT_CACHE_POLICY_V1.layout;
 /** 🏊️ One lane as the pool sees it: whether a live process holds it, when it was last used, the crate set it was last built for (`""` when unknown), who it belongs to (`owner`, session and agent, absent when unattributed) and its recorded size without its Cargo incremental sessions (`null` until the collector measured it): the sessions are bounded by the collector's own incremental share, so a lane that keeps a crate's incremental state warm is not evicted for holding it. */
@@ -152,7 +152,32 @@ export async function pruneLaneUnitsBeforeBuildV1(root:string,id:string,signal?:
 }
 
 /** 🎒️ A lane taken from the pool: its directories, how it was chosen and the release that frees it. */
-export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"warm"|"lru"|"new";release():void}>;
+type RecoveryObservationV1=Readonly<{identity:string;capacity:number;free:number}>;
+type RecoveryPortV1=Readonly<{observe():RecoveryObservationV1|undefined;grow(minimumFreeBytes:number):Promise<boolean>}>;
+/** 📈️ Accepts only a measured larger copy of the exact same lane image with the requested free space. */
+export function laneRecoveryGrowthV1(before:RecoveryObservationV1,after:RecoveryObservationV1|undefined,minimumFreeBytes:number,grown:boolean):boolean{
+ return grown&&after!==undefined&&after.identity===before.identity&&after.capacity>before.capacity&&after.free>=minimumFreeBytes;
+}
+/** 🔄️ Runs one quiescent transition while its caller retains the original lane and external recovery claims. */
+export async function runLaneRecoveryTransitionV1(ports:Readonly<{before:RecoveryObservationV1;minimumFreeBytes:number;leave():void;grow():Promise<boolean>;observe():RecoveryObservationV1|undefined;restore():void;close():void;check():void;releaseRequested():boolean}>):Promise<boolean>{
+ let left=false;
+ try{
+  left=true;ports.leave();
+  const grown=await ports.grow();
+  ports.check();
+  return laneRecoveryGrowthV1(ports.before,ports.observe(),ports.minimumFreeBytes,grown)&&!ports.releaseRequested();
+ }finally{
+  if(left){
+   try{
+    const mounted=ports.observe();
+    if(mounted===undefined||mounted.identity!==ports.before.identity)throw Error("The original compiler lane was not remounted after recovery");
+    ports.restore();
+   }catch(error){ports.close();throw error;}
+  }
+ }
+}
+/** 🛠️ Recovers only after the caller has settled every child and writer of this acquired lane. */
+export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"warm"|"lru"|"new";recoverStorage(minimumFreeBytes:number):Promise<boolean>;release():void}>;
 
 /** 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes ever share a build directory and Cargo's own unit locks can never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; afterwards the idle lanes are trimmed to the pool bounds. Without a free lane and below the live maximum the pool grows, at the live maximum it waits by polling, holding nothing.
  * A reused lane with insufficient writable space is excluded for this acquisition. Its image still counts against the pool bounds.
@@ -212,7 +237,35 @@ export async function acquirePooledLaneV1(root:string,request:Readonly<{workspac
   }
   if(choice.kind==="new"&&lanes.filter(lane=>lane.held!==true).length>=bounds.maximumLanes)options.report?.("overflow",{busy:lanes.filter(lane=>lane.claimed).length,total:lanes.filter(lane=>lane.held!==true).length,lane:id});
   try{const trimmed=trimPoolV1(root,bounds,now(),options.report,{requested:[id],...request.flavour===undefined?{}:{flavour:request.flavour},...options.volume===undefined?{}:{volume:options.volume}});if(trimmed.removed>0)options.report?.("trimmed",{count:readPoolV1(root,now()).length,quotaMib:Math.round(bounds.quotaBytes/1048576),removed:trimmed.removed});}catch{}
-  return Object.freeze({paths:entered.paths,choice:choice.kind,release(){try{entered.release();}finally{claim.release();}}});
+  let closed=false,recovering=false,releaseRequested=false;
+  const close=()=>{if(closed)return;closed=true;try{entered.release();}finally{claim.release();}};
+  const recovery:RecoveryPortV1={
+   observe(){
+    if(lanePorts===undefined)return undefined;
+    const record=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(lanePorts.directory)).values()].find(row=>row.key===id&&row.path===laneImagePathV1(id));
+    if(record===undefined)return undefined;
+    try{
+     const image=nativeImageShardLayoutV1(lanePorts.directory,record),backing=statSync(image.image),mount=statfsSync(entered.paths.base);
+     if(image.mountPoint!==entered.paths.base||statSync(image.mountPoint).dev===statSync(join(image.mountPoint,"..")).dev)return undefined;
+     return {identity:JSON.stringify([record.id,record.key,record.root,record.path,backing.dev,backing.ino]),capacity:Number(mount.blocks)*mount.bsize,free:Number(mount.bavail)*mount.bsize};
+    }catch{return undefined;}
+   },
+   async grow(minimumFreeBytes){const image=await ensureLaneImageV1(root,id,lanePorts,undefined,minimumFreeBytes);return image.kind==="grown"&&image.id===id;},
+  };
+  return Object.freeze({paths:entered.paths,choice:choice.kind,
+   async recoverStorage(minimumFreeBytes:number):Promise<boolean>{
+    if(closed||recovering)throw Error("An open idle lane is required for recovery");
+    if(!Number.isSafeInteger(minimumFreeBytes)||minimumFreeBytes<=0)throw Error("Positive bounded recovery headroom required");
+    options.signal?.throwIfAborted();
+    const before=recovery.observe();if(before===undefined)return false;
+    const hold=tryClaimV1(locks,laneRecoveryClaimNameV1(id));if(!hold)return false;
+    recovering=true;
+    try{
+     return await runLaneRecoveryTransitionV1({before,minimumFreeBytes,leave:()=>entered.release(),grow:()=>recovery.grow(minimumFreeBytes),observe:()=>recovery.observe(),restore:()=>{entered=enter(root,id,request.owner,request.crates,request.flavour,request.workspace);},close,check:()=>options.signal?.throwIfAborted(),releaseRequested:()=>releaseRequested});
+    }finally{hold.release();recovering=false;if(releaseRequested)close();}
+   },
+   release(){if(recovering){releaseRequested=true;return;}close();}
+  });
   })();}finally{catalog.release();}
   if(acquired)return acquired;
   await sleepV1(poll,options.signal);poll=Math.min(rules.pollMaximumMilliseconds,Math.ceil(poll*rules.pollBackoffBasisPoints/10000));

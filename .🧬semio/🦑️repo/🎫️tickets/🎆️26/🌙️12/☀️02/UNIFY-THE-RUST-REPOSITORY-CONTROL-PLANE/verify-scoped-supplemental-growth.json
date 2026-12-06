@@ -1,0 +1,4 @@
+[
+  {"case":"retained","marked":false,"starts":true,"growthMiB":128,"afterRelease":1,"afterOwner":0},
+  {"case":"native","marked":true,"starts":true,"growthMiB":128,"afterRelease":1,"afterOwner":0}
+]

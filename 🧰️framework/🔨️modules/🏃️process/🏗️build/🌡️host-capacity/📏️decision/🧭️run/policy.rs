@@ -1,0 +1,272 @@
+//! 📋️ Projects the authored capacity policy and its closed gate wire.
+
+use super::{cargo, number, Error};
+use semio_framework_capacity_schema::{Definition,DOCUMENT as SCHEMA};
+use serde_json::{json, Value};
+use std::ffi::OsStr;
+
+fn unsigned(value: &Value, name: &str) -> u64 { value[name].as_u64().expect("validated capacity policy integer") }
+
+/// 🚦 The local classes accepted from the original invocation environment.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Priority { Batch, Interactive }
+
+impl Priority {
+    pub(super) fn from_environment(value: Option<&OsStr>) -> Option<Self> {
+        match value.and_then(OsStr::to_str) {
+            Some("batch") => Some(Self::Batch),
+            Some("interactive") => Some(Self::Interactive),
+            _ => None,
+        }
+    }
+    fn text(self) -> &'static str { match self { Self::Batch => "batch", Self::Interactive => "interactive" } }
+}
+
+/// 📥️ A checked host policy drawn from the actual repository build declaration.
+pub struct Policy(Value);
+
+impl Policy {
+    pub fn from_build_policy(source: &[u8]) -> Result<Self, Error> {
+        let mut build: Value = serde_json::from_slice(source).map_err(|error| Error::InvalidPolicy(error.to_string()))?;
+        let policy = build.as_object_mut().and_then(|object| object.remove("hostCapacity"))
+            .ok_or_else(|| Error::InvalidPolicy("hostCapacity missing".into()))?;
+        Self::from_document(policy)
+    }
+
+    pub fn from_host_policy(source: &[u8]) -> Result<Self, Error> {
+        Self::from_document(serde_json::from_slice(source).map_err(|error| Error::InvalidPolicy(error.to_string()))?)
+    }
+
+    /// 📖 Returns the exact validated policy used by the planner and its gate.
+    pub fn document(&self) -> &Value { &self.0 }
+
+    /// 🔍 Validates an already decoded document without parsing it a second time.
+    pub fn from_document(value: Value) -> Result<Self, Error> {
+        Definition::Policy.validator().validate_json(&value.to_string()).map_err(|error| Error::InvalidPolicy(error.to_string()))?;
+        Ok(Self(value))
+    }
+
+    /// 🧰 Selects registered tool classes with a fixed host-policy booking.
+    pub fn accepts_fixed_tool(&self,operation:&str,kind:&str)->bool{
+        self.0["kinds"].get(kind).is_some() && self.0["operations"].as_array().expect("validated operations")
+            .iter().any(|row|row["name"]==operation && row["shape"]=="fixed")
+    }
+
+    /// 📥 Sizes a fixed tool without introducing a scheduler submission or compiler estimates.
+    pub fn fixed_tool(&self,id:&str,operation:&str,kind:&str,priority:Option<&OsStr>,total_megabytes:u64)->Result<Request,Error>{
+        if !self.accepts_fixed_tool(operation,kind){return Err(Error::Deferred);}
+        let mut request=self.request(id,operation,Priority::from_environment(priority),1)?;
+        let available=total_megabytes-self.floor(total_megabytes);
+        let share=u128::from(unsigned(&self.0["estimates"],"maximumShareBasisPoints"));
+        let reach=(u128::from(available)*share/10_000).min(u128::from(u64::MAX)) as u64;
+        request.fixed_megabytes=request.fixed_megabytes.min(reach.max(request.minimum_megabytes.unwrap_or(0)));
+        request.verify()?;
+        Ok(request)
+    }
+
+    /// 🧮 Prices an ordinary Cargo invocation against its host and learned class while retaining its nominal child plan.
+    pub fn size_cargo(&self, id:&str, priority:Option<&OsStr>, total:u64, jobs:u64,
+        ratio_basis_points:u64, ramp_milliseconds:u64, measured:bool) -> Result<SizedCargo,Error> {
+        let rules=&self.0["estimates"];
+        if !(unsigned(rules,"minimumRatioBasisPoints")..=unsigned(rules,"maximumRatioBasisPoints")).contains(&ratio_basis_points) {
+            return Err(Error::InvalidRequest("Cargo forecast ratio outside authored limits".into()));
+        }
+        let available=total-self.floor(total);
+        let ceiling=(u128::from(available)*u128::from(unsigned(rules,"maximumShareBasisPoints"))/10_000) as u64;
+        let mut base=self.request(id,"cargo",Priority::from_environment(priority),jobs)?;
+        let declared=base.per_job_megabytes;
+        if declared==0 {return Err(Error::Deferred);}
+        base.fixed_megabytes=base.fixed_megabytes.min(ceiling);
+        let minimum=unsigned(rules,"minimumMegabytes");
+        base.per_job_megabytes=declared.min(minimum.max(ceiling.saturating_sub(base.fixed_megabytes)));
+        base.envelope_per_job_megabytes=(base.per_job_megabytes<declared).then_some(declared);
+        base.verify()?;
+
+        let scale=|amount:u64| ((u128::from(amount)*u128::from(ratio_basis_points)+5000)/10_000) as u64;
+        let mut request=base.clone();
+        let variable=scale(base.per_job_megabytes);
+        let fixed=scale(base.fixed_megabytes).max(minimum.saturating_sub(variable));
+        let need=fixed.checked_add(variable).ok_or_else(||Error::InvalidRequest("Cargo booking overflow".into()))?;
+        let shrink=|amount:u64| if need>ceiling {(u128::from(amount)*u128::from(ceiling)/u128::from(need)) as u64} else {amount};
+        let fixed=shrink(fixed);
+        let variable=shrink(variable);
+        request.ramp=Some(Ramp {
+            milliseconds:ramp_milliseconds,
+            slot:!measured && (fixed<base.fixed_megabytes || variable<base.per_job_megabytes),
+            curve:measured.then_some((fixed+variable).max(1)),
+        });
+        request.fixed_megabytes=fixed;
+        request.per_job_megabytes=variable.max(cargo::typical_megabytes());
+        request.envelope_per_job_megabytes=Some(base.per_job_megabytes);
+        request.preferred_jobs=request.preferred_jobs.min(cargo::units_fitting(ceiling.saturating_sub(fixed))).max(request.minimum_jobs);
+        request.verify()?;
+        Ok(SizedCargo {base,request})
+    }
+
+    /// 🪢 Uses the enclosing booking for a nested Cargo process with grant-directed parallelism.
+    pub fn borrowed_cargo(&self,id:&str,priority:Option<&OsStr>)->Result<Request,Error>{
+        let request=self.request(id,"cargo",Priority::from_environment(priority),1)?;
+        if request.per_job_megabytes==0 { return Err(Error::Deferred); }
+        request.verify()?;
+        Ok(request)
+    }
+
+    pub fn priority_environment() -> &'static str {
+        SCHEMA["definitions"]["Protocol"]["const"]["priorityEnvironment"].as_str().expect("capacity priority environment")
+    }
+
+    pub(super) fn request(&self, id: &str, operation: &str, override_: Option<Priority>, jobs: u64) -> Result<Request, Error> {
+        let row = self.0["operations"].as_array().expect("validated capacity operations").iter()
+            .find(|row| row["name"] == operation).ok_or_else(|| Error::UnknownOperation(operation.into()))?;
+        let priority = if override_ == Some(Priority::Interactive) || row["priority"] == "interactive" { Priority::Interactive } else { Priority::Batch };
+        let fixed_jobs = number("fixedJobs");
+        let mut request = Request { id: id.into(), operation: operation.into(), priority, minimum_jobs: fixed_jobs,
+            preferred_jobs: fixed_jobs, fixed_megabytes: unsigned(row, "fixedMegabytes"), per_job_megabytes: 0,
+            cpu_per_job: unsigned(row, "cpu"), minimum_megabytes: row["minimumMegabytes"].as_u64(),
+            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None };
+        if row["shape"] == "fixed" { return Ok(request); }
+        let base = &self.0["kinds"]["build"];
+        let kind = row["kind"].as_str().map_or(base, |kind| &self.0["kinds"][kind]);
+        let maximum = unsigned(&SCHEMA["definitions"]["Protocol"]["const"], "maximumJobs");
+        request.preferred_jobs = jobs.clamp(fixed_jobs, maximum);
+        request.per_job_megabytes = unsigned(base, "megabytes").max(unsigned(kind, "megabytes"));
+        request.cpu_per_job = unsigned(base, "cpu").max(unsigned(kind, "cpu"));
+        request.minimum_megabytes = None;
+        request.prerequisite = false;
+        Ok(request)
+    }
+
+    fn floor(&self, total: u64) -> u64 {
+        let memory = &self.0["memory"];
+        let share = ((total as u128 * unsigned(memory, "floorBasisPoints") as u128) / 10_000) as u64;
+        total.min(unsigned(memory, "floorMinimumMegabytes").max(unsigned(memory, "floorMaximumMegabytes").min(share)))
+    }
+}
+
+/// 🧮 The declared request used for learning and the forecasted request used for admission.
+pub struct SizedCargo { pub base: Request, pub request: Request }
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct Ramp { milliseconds:u64, slot:bool, curve:Option<u64> }
+
+/// 📃️ The typed request given to the existing scheduler and physical gate.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Request {
+    pub id: String,
+    pub operation: String,
+    pub priority: Priority,
+    pub minimum_jobs: u64,
+    pub preferred_jobs: u64,
+    pub fixed_megabytes: u64,
+    pub per_job_megabytes: u64,
+    pub cpu_per_job: u64,
+    pub minimum_megabytes: Option<u64>,
+    pub prerequisite: bool,
+    pub retain_reservation: bool,
+    envelope_per_job_megabytes:Option<u64>,
+    ramp:Option<Ramp>,
+    supplemental:Option<(String, Option<u64>)>,
+    queued_since:Option<u64>,
+}
+
+impl Request {
+    /// 🌱 Books the additional memory of one compiler, optionally associated with its verified parent.
+    pub fn supplemental(id: &str, parent: Option<&str>, extra: u64, floor: u64) -> Result<Self, Error> {
+        if extra == 0 || floor > extra || parent.is_some_and(|parent|
+            parent == id || !(8..=32).contains(&parent.len()) || !parent.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))) {
+            return Err(Error::InvalidRequest("invalid supplemental booking".into()));
+        }
+        let floor = (floor > 0 && floor < extra).then_some(floor);
+        let label = parent.map_or_else(|| "unit-growth".into(), |id| format!("unit-growth:{id}"));
+        let request = Self { id:id.into(), operation:"cargo-growth".into(), priority:Priority::Batch,
+            minimum_jobs:1, preferred_jobs:1, fixed_megabytes:extra, per_job_megabytes:0, cpu_per_job:1,
+            minimum_megabytes:floor.map(|_| extra), prerequisite:false, retain_reservation:false,
+            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None };
+        request.verify()?;
+        Ok(request)
+    }
+
+    /// 🕰️ Carries the time the command first queued, so a run submitted again after a preemption keeps its place in the line.
+    pub(super) fn queued_since(mut self, milliseconds: Option<u64>) -> Self { self.queued_since = milliseconds; self }
+
+    pub(super) fn exact(id: &str, operation: &str, priority: Priority, memory: u64, cpu: u64) -> Self {
+        let jobs = number("fixedJobs");
+        Self { id: id.into(), operation: operation.into(), priority, minimum_jobs: jobs, preferred_jobs: jobs,
+            fixed_megabytes: 0, per_job_megabytes: memory, cpu_per_job: cpu, minimum_megabytes: Some(memory),
+            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None }
+    }
+
+    fn document(&self) -> Value {
+        let mut wire = json!({"id":self.id,"operation":self.operation,"priority":self.priority.text(),"minimumJobs":self.minimum_jobs,
+            "preferredJobs":self.preferred_jobs,"fixedMegabytes":self.fixed_megabytes,"perJobMegabytes":self.per_job_megabytes,"cpuPerJob":self.cpu_per_job});
+        if let Some((label, floor)) = &self.supplemental {
+            wire["label"] = label.as_str().into();
+            if let Some(floor) = floor { wire["floorMegabytes"] = (*floor).into(); }
+        }
+        if let Some(envelope)=self.envelope_per_job_megabytes {wire["envelopePerJobMegabytes"]=envelope.into();}
+        if let Some(ramp)=&self.ramp {
+            wire["rampMilliseconds"]=ramp.milliseconds.into();
+            wire["rampSlot"]=ramp.slot.into();
+            if let Some(curve)=ramp.curve {wire["curveMegabytes"]=curve.into();}
+        }
+        if let Some(minimum) = self.minimum_megabytes { wire["minimumMegabytes"] = minimum.into(); }
+        if self.prerequisite { wire["prerequisite"] = true.into(); }
+        if self.retain_reservation { wire["retainReservation"] = true.into(); }
+        if let Some(since) = self.queued_since { wire["queuedSinceMs"] = since.into(); }
+        wire
+    }
+
+    pub(super) fn verify(&self) -> Result<(), Error> {
+        self.wire().map(|_| ())
+    }
+
+    pub fn wire(&self) -> Result<String, Error> {
+        let wire = self.document().to_string();
+        Definition::Request.validator().validate_json(&wire).map_err(|error| Error::InvalidRequest(error.to_string()))?;
+        Ok(wire)
+    }
+
+    /// 🧮️ Returns the least memory this request permits the scheduler to book.
+    pub fn minimum_booking(&self) -> Result<u64, Error> {
+        if let Some((_, Some(floor))) = &self.supplemental { return Ok(*floor); }
+        self.minimum_megabytes.map_or_else(|| self.booking(self.minimum_jobs), Ok)
+    }
+
+    /// 🧱️ Returns the full booking for a selected job count.
+    pub fn booking(&self, jobs: u64) -> Result<u64, Error> {
+        self.per_job_megabytes.checked_mul(jobs).and_then(|part| self.fixed_megabytes.checked_add(part))
+            .ok_or_else(|| Error::InvalidPlan("capacity booking exceeded the integer range".into()))
+    }
+
+    /// 🎁️ Projects the grant's selected jobs into the shared tool-neutral plan.
+    pub fn plan(&self, total_megabytes: u64, jobs: u64, policy: &Policy) -> Result<Plan, Error> {
+        if jobs < self.minimum_jobs || jobs > self.preferred_jobs {
+            return Err(Error::InvalidPlan("grant jobs outside the requested range".into()));
+        }
+        let multiply = |value: u64| value.checked_mul(jobs).ok_or_else(|| Error::InvalidPlan("capacity plan arithmetic exceeded the integer range".into()));
+        let plan = Plan { id: self.id.clone(), jobs, cpu: multiply(self.cpu_per_job)?, memory_megabytes: multiply(self.envelope_per_job_megabytes.unwrap_or(self.per_job_megabytes))?,
+            fixed_megabytes: self.fixed_megabytes, floor_megabytes: policy.floor(total_megabytes) };
+        plan.wire()?;
+        Ok(plan)
+    }
+}
+
+/// 📦️ A tool plan derived from a gate decision's known job count.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Plan {
+    pub id: String,
+    pub jobs: u64,
+    pub cpu: u64,
+    pub memory_megabytes: u64,
+    pub fixed_megabytes: u64,
+    pub floor_megabytes: u64,
+}
+
+impl Plan {
+    pub fn wire(&self) -> Result<String, Error> {
+        let wire = json!({"version":1,"id":self.id,"jobs":self.jobs,"cpu":self.cpu,"memoryMegabytes":self.memory_megabytes,
+            "fixedMegabytes":self.fixed_megabytes,"floorMegabytes":self.floor_megabytes}).to_string();
+        Definition::Plan.validator().validate_json(&wire).map_err(|error| Error::InvalidPlan(error.to_string()))?;
+        Ok(wire)
+    }
+}

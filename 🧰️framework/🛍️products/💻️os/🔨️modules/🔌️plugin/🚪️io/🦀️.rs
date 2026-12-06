@@ -1,18 +1,15 @@
 //! 🚪️ Artifact io capabilities: serializers, deserializers, composers, builders, decomposers, analyzers and derived artifacts.
 #![allow(async_fn_in_trait)]
-extern crate semio_os_kernel as protocol;
-extern crate semio_os_kernel as store;
-extern crate semio_os_kernel as pack;
-use semio_os_kernel::io;
+use semio_os_io as io;
 #[cfg(all(target_arch = "wasm32", target_env = "p2"))]
-use semio_framework::Fault;
+use semio_framework_diagnostic::Fault;
 use std::collections::HashMap;
 use pack::snapshot::ArtifactPack;
-use store::{Mutation, MutationDiff};
+use protocol::{Mutation, MutationDiff};
 /// 🏅️🪆️🎯️ Standards/subsets dialect vocabulary (ticket 26/08/10/STDIO-ARTIFACTS-AND-IO phase
 /// 2). Defined in `semio_framework` so plugins and the OS product
 /// share one definition without an inverted dependency; re-exported here verbatim.
-use {semio_os_kernel::io::{Analysis, AnalyzeSource, ComposeError, ComposeFuture, ComposeSource, ComposedArtifact, ComposerEntry, Composition, ErasedComposeSource, IoPayload}, semio_framework_artifact_reference::{ArtifactDialect, Dialect, StandardId, SubsetId}};
+use {semio_os_io::{Analysis, AnalyzeSource, ComposeError, ComposeFuture, ComposeSource, ComposedArtifact, ComposerEntry, Composition, ErasedComposeSource, IoPayload}, semio_framework_artifact_reference::{ArtifactDialect, Dialect, StandardId, SubsetId}};
 
 
 
@@ -38,7 +35,7 @@ pub trait ArtifactSerializer {
     /// 🌊️ O1/S4 (sdk-dedyn): plain AFIT, NOT `-> impl Future<..> + Send` — the latter is exactly
     /// the double-future shape R1 bans (a future whose OWN output is a second future); every
     /// real leaf already implements the corrected single-future signature below.
-    async fn serialize(from: &Self::From) -> Result<Self::Into, store::PackError>;
+    async fn serialize(from: &Self::From) -> Result<Self::Into, pack::PackError>;
 }
 
 /// 🧩️ Directed snapshot conversion from a foreign dialect into this dialect. One unit struct
@@ -51,7 +48,7 @@ pub trait ArtifactDeserializer {
     /// 🌀️ `io-async-signatures`: async signature, behaviourally unchanged body — see
     /// `ArtifactSerializer::serialize`'s doc comment for the ready-future guarantee.
     /// 🌊️ O1/S4 (sdk-dedyn): plain AFIT — see `ArtifactSerializer::serialize`'s doc for why.
-    async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError>;
+    async fn deserialize(from: &Self::From) -> Result<Self::Into, pack::PackError>;
 }
 
 /// 🎹️ Subset-level composer: analyze foreign/native sources, build one snapshot in `WRITES`.
@@ -79,14 +76,14 @@ pub trait ArtifactComposer: Sized {
 /// returning the already-boxed future.
 pub fn composer_entry_of<C: ArtifactComposer>() -> ComposerEntry
 where
-    C::Snapshot: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot,
+    C::Snapshot: ArtifactPack + ::semio_os_store_text_io::ArtifactStoreSnapshot,
 {
     /// 🌉️ bridged via `resolve_ready` — see `composer_entry_of`'s doc: no real
     /// suspension exists in a codec body, and this fn-pointer thunk feeds the
     /// Send-bounded `ComposeFuture` erasure table (R1), which plain AFIT can't satisfy.
     fn erased_compose<C: ArtifactComposer>(sources: &[ErasedComposeSource]) -> ComposeFuture<'_>
     where
-        C::Snapshot: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot,
+        C::Snapshot: ArtifactPack + ::semio_os_store_text_io::ArtifactStoreSnapshot,
     {
         Box::pin(async move {
             let typed_sources: Vec<ComposeSource<'_>> = sources
@@ -119,16 +116,16 @@ where
 /// 🚫️async: E4 fn-pointer slot — see `composer_entry_of`'s inner `erased_compose` doc.
 pub fn deserializer_entry_of<D: ArtifactDeserializer>() -> ComposerEntry
 where
-    D::From: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + Send,
-    D::Into: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot,
+    D::From: ArtifactPack + ::semio_os_store_text_io::ArtifactStoreSnapshot + Send,
+    D::Into: ArtifactPack + ::semio_os_store_text_io::ArtifactStoreSnapshot,
 {
     /// 🌉️ bridged via `resolve_ready` — see `composer_entry_of`'s doc: no real
     /// suspension exists in a codec body, and this fn-pointer thunk feeds the
     /// Send-bounded `ComposeFuture` erasure table (R1), which plain AFIT can't satisfy.
     fn erased_compose<D: ArtifactDeserializer>(sources: &[ErasedComposeSource]) -> ComposeFuture<'_>
     where
-        D::From: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + Send,
-        D::Into: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot,
+        D::From: ArtifactPack + ::semio_os_store_text_io::ArtifactStoreSnapshot + Send,
+        D::Into: ArtifactPack + ::semio_os_store_text_io::ArtifactStoreSnapshot,
     {
         Box::pin(async move {
             let source = match sources {
@@ -160,16 +157,16 @@ where
 /// 🚫️async: E4 fn-pointer slot — see `composer_entry_of`'s inner `erased_compose` doc.
 pub fn serializer_entry_of<S: ArtifactSerializer>() -> ComposerEntry
 where
-    S::From: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + Send,
-    S::Into: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot,
+    S::From: ArtifactPack + ::semio_os_store_text_io::ArtifactStoreSnapshot + Send,
+    S::Into: ArtifactPack + ::semio_os_store_text_io::ArtifactStoreSnapshot,
 {
     /// 🌉️ bridged via `resolve_ready` — see `composer_entry_of`'s doc: no real
     /// suspension exists in a codec body, and this fn-pointer thunk feeds the
     /// Send-bounded `ComposeFuture` erasure table (R1), which plain AFIT can't satisfy.
     fn erased_compose<S: ArtifactSerializer>(sources: &[ErasedComposeSource]) -> ComposeFuture<'_>
     where
-        S::From: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + Send,
-        S::Into: ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot,
+        S::From: ArtifactPack + ::semio_os_store_text_io::ArtifactStoreSnapshot + Send,
+        S::Into: ArtifactPack + ::semio_os_store_text_io::ArtifactStoreSnapshot,
     {
         Box::pin(async move {
             let source = match sources {
@@ -201,7 +198,7 @@ pub trait ArtifactBuilder: Sized {
     fn empty() -> Self;
     fn from_snapshot(snapshot: Self::Snapshot) -> Self;
     fn from_text(text: &str) -> Result<Self, semio_framework_diagnostic::TextError>;
-    fn from_binary(bytes: &[u8]) -> Result<Self, store::PackError>;
+    fn from_binary(bytes: &[u8]) -> Result<Self, pack::PackError>;
     fn mutate(self, mutation: Self::Mutation) -> (Self, protocol::MutationOutcome<Self::Diff>);
     fn absorb(self, diff: Self::Diff) -> protocol::MutationApplyResult<Self>;
     fn build(self) -> Result<Self::Snapshot, Vec<semio_framework_diagnostic::Diagnostic>>;
@@ -389,7 +386,7 @@ impl<Spec: DerivedArtifactSpec> ArtifactBuilder for DerivedArtifactBuilder<Spec>
         Ok(Self { construction: Spec::Construction::from_text(text)? })
     }
 
-    fn from_binary(bytes: &[u8]) -> Result<Self, store::PackError> {
+    fn from_binary(bytes: &[u8]) -> Result<Self, pack::PackError> {
         Ok(Self { construction: Spec::Construction::from_binary(bytes)? })
     }
 

@@ -9,7 +9,7 @@ use std::collections::VecDeque;
     fn bridge_turn(step_sequence: u64, preview_sequence: u64) -> JobTurn {
         let mut operation = bridge_operation();
         operation.preview_sequence = preview_sequence;
-        JobTurn { job: 44, operation: JobOperation::from_job(operation), step_sequence }
+        JobTurn { job: 44, operation: JobOperation::from_job(operation), step_sequence, crossings: 0 }
     }
 
     fn declared_bridge_grant(field: &str) -> semio_framework_job::RetainedCloneGrant {
@@ -20,357 +20,33 @@ use std::collections::VecDeque;
 
     fn original_bridge_grant() -> semio_framework_job::RetainedCloneGrant { declared_bridge_grant("originalGrant") }
 
-    fn close_original_publication(publication: JobPublication) {
-        let original = declared_bridge_grant("destinationCloseGrant");
-        let mut receipt = semio_framework_job::RetainedCloneProgress::default();
-        let mut owner = JobPublicationOwner::try_new(publication).expect("fixture original publication shape");
-        while !owner.terminal_is_empty() {
-            let release = match (&owner.publication.outcome, owner.phase) {
-                (JobStepOutcome::PreviewReady { preview }, 0) => preview.capacity(),
-                (JobStepOutcome::CheckpointReady { checkpoint }, 0) => checkpoint.state.capacity(),
-                (JobStepOutcome::Complete { candidate }, 0) => candidate.state.capacity(),
-                (JobStepOutcome::Complete { candidate }, 1) => candidate.output.capacity(),
-                (JobStepOutcome::Fault { detail }, 0) => detail.capacity(),
-                _ => 0,
-            };
-            assert!(receipt.copied_items < original.maximum_items);
-            assert!(release <= original.maximum_release_bytes - receipt.released_bytes);
-            assert!(original.maximum_depth > 0);
-            let (_, items, released_bytes) = owner.close_one();
-            assert_eq!(release, released_bytes);
-            receipt = receipt.checked_add(semio_framework_job::RetainedCloneProgress { copied_items: items, released_bytes, ..Default::default() }).unwrap();
-        }
-        assert!(receipt.fits(original));
-    }
-
-    fn close_original_bridge_and_script(bridge: &mut JobTurnBridge, job: &mut ScriptJob) {
-        use semio_framework_job::InteractiveJob;
-        let original = declared_bridge_grant("producerCloseGrant");
-        let mut receipt = semio_framework_job::RetainedCloneProgress::default();
-        while !bridge.terminal_is_empty() {
-            let remaining = semio_framework_job::RetainedCloneGrant { maximum_items: original.maximum_items - receipt.copied_items, maximum_copy_bytes: original.maximum_copy_bytes - receipt.copied_bytes, maximum_capacity_bytes: original.maximum_capacity_bytes - receipt.retained_capacity_bytes, maximum_release_bytes: original.maximum_release_bytes - receipt.released_bytes, ..original };
-            let step = bridge.close_step(remaining).unwrap();
-            assert!(step.progress().fits(remaining));
-            receipt = receipt.checked_add(step.progress()).unwrap();
-        }
-        job.begin_close();
-        let source=semio_framework_job::RetainedCloneGrant{maximum_items:original.maximum_items-receipt.copied_items,maximum_copy_bytes:original.maximum_copy_bytes-receipt.copied_bytes,maximum_capacity_bytes:original.maximum_capacity_bytes-receipt.retained_capacity_bytes,maximum_release_bytes:original.maximum_release_bytes-receipt.released_bytes,..original};
-        let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(bridge.operation.operation,bridge.operation.generation,source,BRIDGE_NOW_US,1000000,1000000);
-        while !job.terminal_is_empty() {
-            let remaining = semio_framework_job::RetainedCloneGrant { maximum_items: original.maximum_items - receipt.copied_items, maximum_copy_bytes: original.maximum_copy_bytes - receipt.copied_bytes, maximum_capacity_bytes: original.maximum_capacity_bytes - receipt.retained_capacity_bytes, maximum_release_bytes: original.maximum_release_bytes - receipt.released_bytes, ..original };
-            let step = caller.turn(remaining,|cx|job.close_step(cx)).unwrap();
-            assert!(!matches!(step, semio_framework_job::InteractiveJobCloseStep::Blocked));
-            assert!(step.progress().fits(remaining));
-            receipt = receipt.checked_add(step.progress()).unwrap();
-        }
-        assert!(receipt.fits(original));
-        caller.retire(source);
-    }
-
     const BRIDGE_NOW_US: fn() -> Option<u64> = || Some(10);
 
-    #[derive(Default)]
-    struct ScriptJob {
+    /// 🎬️ Deterministic stand-in for a live producer: each step publishes the next scripted outcome under the incoming turn, a preview advancing the preview cursor exactly once, like the shard does.
+    struct ScriptedPublisher {
         outcomes: VecDeque<JobStepOutcome>,
-        calls: usize,
-        pending_state: Option<semio_framework_job_payload::RetainedJobPayload>,
-        pending_complete: Option<JobCommitCandidate>,
-        pending_output: Option<semio_framework_job_payload::RetainedJobPayload>,
-        original_current: Option<JobStepOutcome>,
-        current_copied: bool,
-        published_kind: Option<semio_framework_job::JobOutcomeKind>,
-        closing: bool,
     }
 
-    impl semio_framework_job::InteractiveJob for ScriptJob {
-        fn step<'a>(&'a mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> {
-            self.calls += 1;
-            if self.published_kind.is_some() {
-                for payload in [&mut self.pending_state, &mut self.pending_output] {
-                    if let Some(original) = payload.as_mut() {
-                        let step = original.close_step(cx.retained_grant())?;
-                        cx.consume_retained(step.progress())?;
-                        if !original.terminal_is_empty() { return Ok(None); }
-                        *payload = None;
-                    }
-                }
-                self.published_kind = None;
-            }
-            if let Some(original) = self.original_current.as_mut().filter(|_| self.current_copied) {
-                if let Some(bytes) = script_original_bytes(original) {
-                    let release = bytes.capacity();
-                    let grant = cx.retained_grant();
-                    if grant.maximum_items == 0 || grant.maximum_release_bytes < release || grant.maximum_depth == 0 { return Ok(None); }
-                    drop(std::mem::take(bytes));
-                    cx.consume_retained(semio_framework_job::RetainedCloneProgress { copied_items: 1, released_bytes: release, ..Default::default() })?;
-                    return Ok(None);
-                }
-                self.original_current = None;
-            }
-            if self.pending_complete.is_some() && self.pending_state.is_none() {
-                let candidate = self.pending_complete.as_mut().unwrap();
-                let bytes = if candidate.state.capacity() != 0 { &mut candidate.state } else { &mut candidate.output };
-                let release = bytes.capacity();
-                let grant = cx.retained_grant();
-                if grant.maximum_items == 0 || grant.maximum_release_bytes < release || grant.maximum_depth == 0 { return Ok(None); }
-                drop(std::mem::take(bytes));
-                cx.consume_retained(semio_framework_job::RetainedCloneProgress { copied_items: 1, released_bytes: release, ..Default::default() })?;
-                if candidate.state.capacity() == 0 && candidate.output.capacity() == 0 { self.pending_complete = None; }
-                return Ok(None);
-            }
-            if let Some(candidate) = self.pending_complete.as_ref() {
-                let bytes = &candidate.output;
-                let grant = cx.retained_grant();
-                if grant.maximum_items < 2 || grant.maximum_copy_bytes < bytes.len() || grant.maximum_capacity_bytes < semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES || grant.maximum_depth == 0 { return Ok(None); }
-                self.pending_output = Some(cx.payload_from_bytes(semio_framework_job_payload::JobPayloadStream::CommitOutput, bytes).expect("fixture original page admission"));
-                cx.consume_retained(semio_framework_job::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes.len(), retained_capacity_bytes: semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES, ..Default::default() })?;
-                self.published_kind = Some(semio_framework_job::JobOutcomeKind::Complete);
-                return semio_framework_job::JobOutcomeBorrow::admit_complete(cx, self.pending_state.as_ref(), self.pending_output.as_ref()).map_err(Into::into);
-            }
-            if self.original_current.is_none() { self.original_current = self.outcomes.pop_front(); self.current_copied = false; }
-            let original = self.original_current.as_ref().expect("scripted original bridge outcome");
-            let (kind, stream, bytes) = match original {
-                JobStepOutcome::Yield => { let outcome = semio_framework_job::JobOutcomeBorrow::admit_yield(cx)?; self.current_copied = outcome.is_some(); return Ok(outcome); },
-                JobStepOutcome::Cancelled => { let outcome = semio_framework_job::JobOutcomeBorrow::admit_cancelled(cx)?; self.current_copied = outcome.is_some(); return Ok(outcome); },
-                JobStepOutcome::PreviewReady { preview } => (semio_framework_job::JobOutcomeKind::PreviewReady, semio_framework_job_payload::JobPayloadStream::Preview, preview.as_slice()),
-                JobStepOutcome::CheckpointReady { checkpoint } => (semio_framework_job::JobOutcomeKind::CheckpointReady { applied_progress: checkpoint.applied_progress }, semio_framework_job_payload::JobPayloadStream::CheckpointState, checkpoint.state.as_slice()),
-                JobStepOutcome::Complete { candidate } => (semio_framework_job::JobOutcomeKind::Complete, semio_framework_job_payload::JobPayloadStream::CommitState, candidate.state.as_slice()),
-                JobStepOutcome::Fault { detail } => (semio_framework_job::JobOutcomeKind::Fault, semio_framework_job_payload::JobPayloadStream::Fault, detail.as_slice()),
-            };
-            let grant = cx.retained_grant();
-            if grant.maximum_items < 2 || grant.maximum_copy_bytes < bytes.len() || grant.maximum_capacity_bytes < semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES || grant.maximum_depth == 0 { return Ok(None); }
-            self.pending_state = Some(cx.payload_from_bytes(stream, bytes).expect("fixture original page admission"));
-            cx.consume_retained(semio_framework_job::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes.len(), retained_capacity_bytes: semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES, ..Default::default() })?;
-            self.current_copied = true;
-            if kind == semio_framework_job::JobOutcomeKind::Complete {
-                let Some(JobStepOutcome::Complete { candidate }) = self.original_current.take() else { unreachable!() };
-                self.pending_complete = Some(candidate);
-                return semio_framework_job::JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
-            }
-            self.published_kind = Some(kind);
-            match kind {
-                semio_framework_job::JobOutcomeKind::PreviewReady => {
-                    cx.next_preview_sequence().expect("fixture original preview sequence");
-                    semio_framework_job::JobOutcomeBorrow::admit_preview(cx, self.pending_state.as_ref().unwrap())
-                }
-                semio_framework_job::JobOutcomeKind::CheckpointReady { applied_progress } => semio_framework_job::JobOutcomeBorrow::admit_checkpoint(cx, self.pending_state.as_ref().unwrap(), applied_progress),
-                semio_framework_job::JobOutcomeKind::Fault => semio_framework_job::JobOutcomeBorrow::admit_fault(cx, self.pending_state.as_ref().unwrap()),
-                _ => unreachable!(),
-            }.map_err(Into::into)
-        }
-
-        fn borrow_outcome<'a>(&'a self, descriptor: &'a semio_framework_job::JobOutcomeDescriptor) -> Result<semio_framework_job::JobOutcomeView<'a>, semio_framework_value::ValueError> {
-            match descriptor.kind() {
-                semio_framework_job::JobOutcomeKind::Yield => descriptor.yielded(),
-                semio_framework_job::JobOutcomeKind::Cancelled => descriptor.cancelled(),
-                semio_framework_job::JobOutcomeKind::PreviewReady => descriptor.preview(self.pending_state.as_ref().expect("original preview")),
-                semio_framework_job::JobOutcomeKind::CheckpointReady { .. } => descriptor.checkpoint(self.pending_state.as_ref().expect("original checkpoint")),
-                semio_framework_job::JobOutcomeKind::Complete => descriptor.complete(self.pending_state.as_ref(), self.pending_output.as_ref()),
-                semio_framework_job::JobOutcomeKind::Fault => descriptor.fault(self.pending_state.as_ref().expect("original fault")),
+    impl ScriptedPublisher {
+        fn replay_script() -> Self {
+            Self {
+                outcomes: VecDeque::from([
+                    JobStepOutcome::Yield,
+                    JobStepOutcome::PreviewReady { preview: vec![9, 8] },
+                    JobStepOutcome::CheckpointReady { checkpoint: JobCheckpoint { state: vec![7, 6], applied_progress: 5 } },
+                    JobStepOutcome::Complete { candidate: JobCommitCandidate { state: vec![3], output: vec![2, 1] } },
+                ]),
             }
         }
 
-        fn begin_close(&mut self) {
-            self.closing = true;
+        fn step(&mut self, turn: JobTurn) -> JobPublication {
+            let outcome = self.outcomes.pop_front().expect("scripted outcome remains");
+            let mut operation = turn.operation;
+            if matches!(outcome, JobStepOutcome::PreviewReady { .. }) {
+                operation.preview_sequence += 1;
+            }
+            JobPublication { turn: JobTurn { operation, ..turn }, outcome }
         }
-
-        fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{
-            self.begin_close();if self.terminal_is_empty(){return Ok(semio_framework_job::InteractiveJobCloseStep::Complete{progress:Default::default()})}
-            let demand=semio_framework_value::RetirementDemand{copy_bytes:self.next_close_copy_byte_demand()?,capacity_bytes:self.next_close_capacity_byte_demand(cx.retained_grant().maximum_copy_bytes)?,release_bytes:self.next_close_release_byte_demand()?,depth:self.next_close_depth_demand()?};
-            semio_framework_job::close_original_retained_step(cx,demand,|grant|{
-                if let Some(state)=self.pending_state.as_mut(){let step=state.close_step(semio_framework_job::RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant})?;if state.terminal_is_empty(){self.pending_state=None;}return Ok(step)}
-                if let Some(output)=self.pending_output.as_mut(){let step=output.close_step(semio_framework_job::RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant})?;if output.terminal_is_empty(){self.pending_output=None;}return Ok(step)}
-                if let Some(original)=self.original_current.as_mut(){if let Some(bytes)=script_original_bytes(original){drop(std::mem::take(bytes));}else{self.original_current=None;}}
-                else if let Some(candidate)=self.pending_complete.as_mut(){if candidate.state.capacity()!=0{drop(std::mem::take(&mut candidate.state));}else if candidate.output.capacity()!=0{drop(std::mem::take(&mut candidate.output));}else{self.pending_complete=None;}}
-                else if let Some(outcome)=self.outcomes.front_mut(){if let Some(bytes)=script_original_bytes(outcome){drop(std::mem::take(bytes));}else{self.outcomes.pop_front();}}
-                else{drop(std::mem::take(&mut self.outcomes));}
-                let progress=semio_framework_job::RetainedCloneProgress{copied_items:1,released_bytes:demand.release_bytes,..Default::default()};Ok(if self.terminal_is_empty(){semio_framework_value::RetainedCloneStep::Complete(progress)}else{semio_framework_value::RetainedCloneStep::Progress(progress)})
-            })
-        }
-
-        fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.pending_state.as_ref().or(self.pending_output.as_ref()).map(|owner| owner.retirement_demands()).transpose()?.map_or(0, |demand| demand.copy_bytes)) }
-        fn next_close_capacity_byte_demand(&self, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(self.pending_state.as_ref().or(self.pending_output.as_ref()).map(|owner| owner.retirement_demands()).transpose()?.map_or(0, |demand| demand.capacity_bytes)) }
-        fn next_close_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
-            if let Some(state) = self.pending_state.as_ref() { return Ok(state.retirement_demands()?.release_bytes); }
-            if let Some(output) = self.pending_output.as_ref() { return Ok(output.retirement_demands()?.release_bytes); }
-            if let Some(original) = self.original_current.as_ref() { return Ok(script_original_capacity(original)); }
-            if let Some(candidate) = self.pending_complete.as_ref() { return Ok(if candidate.state.capacity() != 0 { candidate.state.capacity() } else { candidate.output.capacity() }); }
-            if let Some(outcome) = self.outcomes.front() { return Ok(script_original_capacity(outcome)); }
-            self.outcomes.capacity().checked_mul(std::mem::size_of::<JobStepOutcome>()).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "original script queue extent overflow"))
-        }
-        fn next_close_depth_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(if let Some(state) = self.pending_state.as_ref().or(self.pending_output.as_ref()) { state.retirement_demands()?.depth + 1 } else { usize::from(!self.terminal_is_empty()) }) }
-
-        fn terminal_is_empty(&self) -> bool {
-            self.closing && self.outcomes.capacity() == 0 && self.pending_state.is_none() && self.pending_output.is_none() && self.original_current.is_none() && self.pending_complete.is_none()
-        }
-    }
-
-    fn script_original_bytes(outcome: &mut JobStepOutcome) -> Option<&mut Vec<u8>> {
-        match outcome {
-            JobStepOutcome::PreviewReady { preview } if preview.capacity() != 0 => Some(preview),
-            JobStepOutcome::CheckpointReady { checkpoint } if checkpoint.state.capacity() != 0 => Some(&mut checkpoint.state),
-            JobStepOutcome::Complete { candidate } => if candidate.state.capacity() != 0 { Some(&mut candidate.state) } else if candidate.output.capacity() != 0 { Some(&mut candidate.output) } else { None },
-            JobStepOutcome::Fault { detail } if detail.capacity() != 0 => Some(detail),
-            _ => None,
-        }
-    }
-
-    fn script_original_capacity(outcome: &JobStepOutcome) -> usize {
-        match outcome {
-            JobStepOutcome::PreviewReady { preview } => preview.capacity(),
-            JobStepOutcome::CheckpointReady { checkpoint } => checkpoint.state.capacity(),
-            JobStepOutcome::Complete { candidate } => if candidate.state.capacity() != 0 { candidate.state.capacity() } else { candidate.output.capacity() },
-            JobStepOutcome::Fault { detail } => detail.capacity(),
-            _ => 0,
-        }
-    }
-
-    struct UnsequencedPreviewJob { original: semio_framework_job_payload::RetainedJobPayload }
-
-    impl semio_framework_job::InteractiveJob for UnsequencedPreviewJob {
-        fn step<'a>(&'a mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>, semio_framework_job::OriginalTurnFailure> { semio_framework_job::JobOutcomeBorrow::admit_preview(cx, &self.original).map_err(Into::into) }
-        fn borrow_outcome<'a>(&'a self, descriptor: &'a semio_framework_job::JobOutcomeDescriptor) -> Result<semio_framework_job::JobOutcomeView<'a>, semio_framework_value::ValueError> { descriptor.preview(&self.original) }
-
-        fn begin_close(&mut self) {}
-
-        fn close_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{let demand=self.original.retirement_demands()?;semio_framework_job::close_original_retained_step(cx,demand,|grant|self.original.close_step(grant))}
-        fn next_close_copy_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{Ok(self.original.retirement_demands()?.copy_bytes)}
-        fn next_close_capacity_byte_demand(&self,_:usize)->Result<usize,semio_framework_value::ValueError>{Ok(self.original.retirement_demands()?.capacity_bytes)}
-        fn next_close_release_byte_demand(&self)->Result<usize,semio_framework_value::ValueError>{Ok(self.original.retirement_demands()?.release_bytes)}
-        fn next_close_depth_demand(&self)->Result<usize,semio_framework_value::ValueError>{Ok(self.original.retirement_demands()?.depth)}
-        fn terminal_is_empty(&self)->bool{self.original.terminal_is_empty()}
-    }
-    //#endregion 🔖️Helpers
-
-    //#region 🪪️JobBridge
-    #[test]
-    fn job_bridge_invokes_exactly_one_step_per_turn() {
-        let operation = bridge_operation();
-        let mut bridge = JobTurnBridge::new(operation, original_bridge_grant()).unwrap();
-        let mut job = ScriptJob { outcomes: VecDeque::from([JobStepOutcome::Yield, JobStepOutcome::Yield]), calls: 0, ..Default::default() };
-        let publication = bridge
-            .step(&mut job, bridge_turn(0, 0), operation.operation, operation.base_revision, operation.generation, "actor.job.one-step", semio_framework_job::InteractiveStage::InteractiveStep, semio_framework_job::StepBudget::new(100, 20, original_bridge_grant()), semio_framework_job::root_cancel_token(), BRIDGE_NOW_US)
-            .expect("first job turn");
-        assert_eq!(job.calls, 1);
-        assert!(matches!(publication.outcome, JobStepOutcome::Yield));
-        close_original_bridge_and_script(&mut bridge, &mut job);
-    }
-
-    #[test]
-    fn original_actor_bridge_preserves_checkpoint_state_and_applied_progress() {
-        let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🧪️tests/📄️checkpoint/🔣️.json")).unwrap();
-        let operation = bridge_operation();
-        let mut bridge = JobTurnBridge::new(operation, original_bridge_grant()).unwrap();
-        let checkpoint = JobCheckpoint { state: serde_json::from_value(fixture["state"].clone()).unwrap(), applied_progress: fixture["appliedProgress"].as_u64().unwrap() };
-        let mut job = ScriptJob { outcomes: VecDeque::from([JobStepOutcome::CheckpointReady { checkpoint: checkpoint.clone() }]), calls: 0, ..Default::default() };
-        let mut publication=None;
-        for (sequence,expected) in fixture["publications"].as_array().unwrap().iter().enumerate(){
-            let current=bridge.step(&mut job,bridge_turn(sequence as u64,0),operation.operation,operation.base_revision,operation.generation,"actor.job.checkpoint",semio_framework_job::InteractiveStage::BackgroundStep,semio_framework_job::StepBudget::new(100, 20, original_bridge_grant()),semio_framework_job::root_cancel_token(),BRIDGE_NOW_US).expect("checkpoint projection publication");
-            assert_eq!(job.calls,fixture["jobCalls"].as_u64().unwrap()as usize);
-            if expected=="yield"{assert_eq!(current.outcome,JobStepOutcome::Yield);}else{assert_eq!(current.outcome,JobStepOutcome::CheckpointReady{checkpoint:checkpoint.clone()});}
-            publication=Some(current);
-        }
-        let publication = publication.unwrap();
-        assert!(matches!(&publication.outcome, JobStepOutcome::CheckpointReady { checkpoint: returned } if returned == &checkpoint));
-        let allocation: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/📄️checkpoint/allocation.json")).unwrap();
-        if let JobStepOutcome::CheckpointReady { checkpoint } = &publication.outcome { assert_eq!(checkpoint.state.capacity(), allocation["declaredCapacityBytes"].as_u64().unwrap() as usize); }
-        close_original_publication(publication);
-        close_original_bridge_and_script(&mut bridge, &mut job);
-    }
-
-    #[semio_framework_async_macros::async_test]
-    async fn job_bridge_cancellation_is_terminal_and_skips_the_job() {
-        let operation = bridge_operation();
-        let mut bridge = JobTurnBridge::new(operation, original_bridge_grant()).unwrap();
-        let cancel = semio_framework_job::root_cancel_token();
-        cancel.cancel().await;
-        let mut job = ScriptJob { outcomes: VecDeque::from([JobStepOutcome::Yield]), calls: 0, ..Default::default() };
-        let publication = bridge
-            .step(&mut job, bridge_turn(0, 0), operation.operation, operation.base_revision, operation.generation, "actor.job.cancel", semio_framework_job::InteractiveStage::InteractiveStep, semio_framework_job::StepBudget::new(100, 20, original_bridge_grant()), cancel, BRIDGE_NOW_US)
-            .expect("cancel publication");
-        assert_eq!(job.calls, 0);
-        assert!(matches!(publication.outcome, JobStepOutcome::Cancelled));
-        assert!(matches!(
-            bridge.step(
-                &mut job,
-                bridge_turn(1, 0),
-                operation.operation,
-                operation.base_revision,
-                operation.generation,
-                "actor.job.cancel",
-                semio_framework_job::InteractiveStage::InteractiveStep,
-                semio_framework_job::StepBudget::new(100, 20, original_bridge_grant()),
-                semio_framework_job::root_cancel_token(),
-                BRIDGE_NOW_US
-            ),
-            Err(JobPublicationError::Terminal)
-        ));
-        close_original_bridge_and_script(&mut bridge, &mut job);
-    }
-
-    #[test]
-    fn job_bridge_rejects_stale_commit_before_work_or_publication() {
-        let operation = bridge_operation();
-        let mut bridge = JobTurnBridge::new(operation, original_bridge_grant()).unwrap();
-        let mut job = ScriptJob { outcomes: VecDeque::from([JobStepOutcome::Complete { candidate: JobCommitCandidate { state: vec![1], output: vec![2] } }]), calls: 0, ..Default::default() };
-        let result =
-            bridge.step(&mut job, bridge_turn(0, 0), operation.operation, semio_framework_job::RevisionId(8), operation.generation, "actor.job.stale", semio_framework_job::InteractiveStage::InteractiveStep, semio_framework_job::StepBudget::new(100, 20, original_bridge_grant()), semio_framework_job::root_cancel_token(), BRIDGE_NOW_US);
-        assert!(matches!(result, Err(JobPublicationError::Stale { live_revision: 8, live_generation: 3 })));
-        assert_eq!(job.calls, 0);
-        close_original_bridge_and_script(&mut bridge, &mut job);
-    }
-
-    #[test]
-    fn job_bridge_rejects_replayed_preview_identity_before_work() {
-        let operation = bridge_operation();
-        let mut bridge = JobTurnBridge::new(operation, original_bridge_grant()).unwrap();
-        let mut job = ScriptJob { outcomes: VecDeque::from([JobStepOutcome::Yield]), calls: 0, ..Default::default() };
-        assert!(matches!(
-            bridge.step(
-                &mut job,
-                bridge_turn(0, 1),
-                operation.operation,
-                operation.base_revision,
-                operation.generation,
-                "actor.job.replayed-preview",
-                semio_framework_job::InteractiveStage::InteractiveStep,
-                semio_framework_job::StepBudget::new(100, 20, original_bridge_grant()),
-                semio_framework_job::root_cancel_token(),
-                BRIDGE_NOW_US,
-            ),
-            Err(JobPublicationError::Stale { .. })
-        ));
-        assert_eq!(job.calls, 0);
-        close_original_bridge_and_script(&mut bridge, &mut job);
-    }
-
-    #[test]
-    fn job_bridge_rejects_a_preview_without_exactly_one_sequence_advance() {
-        let operation = bridge_operation();
-        let mut bridge = JobTurnBridge::new(operation, original_bridge_grant()).unwrap();
-        assert!(matches!(
-            bridge.step(
-                &mut UnsequencedPreviewJob { original: semio_framework_job_payload::RetainedJobPayload::empty(semio_framework_job_payload::JobPayloadStream::Preview) },
-                bridge_turn(0, 0),
-                operation.operation,
-                operation.base_revision,
-                operation.generation,
-                "actor.job.preview-order",
-                semio_framework_job::InteractiveStage::InteractiveStep,
-                semio_framework_job::StepBudget::new(100, 20, original_bridge_grant()),
-                semio_framework_job::root_cancel_token(),
-                BRIDGE_NOW_US,
-            ),
-            Err(JobPublicationError::PreviewSequence { before: 0, after: 0 })
-        ));
-        let original = declared_bridge_grant("producerCloseGrant");
-        let mut receipt = semio_framework_job::RetainedCloneProgress::default();
-        while !bridge.terminal_is_empty() {
-            let remaining = semio_framework_job::RetainedCloneGrant { maximum_items: original.maximum_items - receipt.copied_items, maximum_copy_bytes: original.maximum_copy_bytes - receipt.copied_bytes, maximum_capacity_bytes: original.maximum_capacity_bytes - receipt.retained_capacity_bytes, maximum_release_bytes: original.maximum_release_bytes - receipt.released_bytes, ..original };
-            let step = bridge.close_step(remaining).unwrap();
-            receipt = receipt.checked_add(step.progress()).unwrap();
-        }
-
     }
 
     #[test]
@@ -378,24 +54,12 @@ use std::collections::VecDeque;
         fn run(worker_count: u16, worker_slot: u16) -> [u64; 4] {
             let mut original_recipient = semio_framework_job::RetainedCloneProgress::default();
             let operation = bridge_operation();
-            let mut bridge = JobTurnBridge::new(operation, original_bridge_grant()).unwrap();
-            let mut job = ScriptJob {
-                outcomes: VecDeque::from([
-                    JobStepOutcome::Yield,
-                    JobStepOutcome::PreviewReady { preview: vec![9, 8] },
-                    JobStepOutcome::CheckpointReady { checkpoint: JobCheckpoint { state: vec![7, 6], applied_progress: 5 } },
-                    JobStepOutcome::Complete { candidate: JobCommitCandidate { state: vec![3], output: vec![2, 1] } },
-                ]),
-                calls: 0,
-                ..Default::default()
-            };
+            let mut job = ScriptedPublisher::replay_script();
             let route = JobReplayRoute { plugin: [1; 32], package: [2; 32], controller: [3; 32], tool: [4; 32], window: 5, artifact: [6; 32], request_schema: [7; 32], request_version: 1, request_digest: [8; 32] };
             let mut log = JobReplayLog::new(route, operation.generation.0).expect("fixed replay authority");
             let mut turn = bridge_turn(0, 0);
             loop {
-                let publication = bridge
-                    .step(&mut job, turn, operation.operation, operation.base_revision, operation.generation, "actor.job.replay", semio_framework_job::InteractiveStage::InteractiveStep, semio_framework_job::StepBudget::new(100, 20, original_bridge_grant()), semio_framework_job::root_cancel_token(), BRIDGE_NOW_US)
-                    .expect("replay publication");
+                let publication = job.step(turn);
                 let terminal = matches!(&publication.outcome, JobStepOutcome::Complete { .. });
                 turn = JobTurn { step_sequence: publication.turn.step_sequence + 1, ..publication.turn };
                 let payload_identity = match &publication.outcome {
@@ -439,35 +103,11 @@ use std::collections::VecDeque;
                     break;
                 }
             }
-            close_original_bridge_and_script(&mut bridge, &mut job);
             log.begin_replay(operation.generation.0).expect("sealed generation replay");
-            let mut replay_bridge = JobTurnBridge::new(operation, original_bridge_grant()).unwrap();
-            let mut replay_job = ScriptJob {
-                outcomes: VecDeque::from([
-                    JobStepOutcome::Yield,
-                    JobStepOutcome::PreviewReady { preview: vec![9, 8] },
-                    JobStepOutcome::CheckpointReady { checkpoint: JobCheckpoint { state: vec![7, 6], applied_progress: 5 } },
-                    JobStepOutcome::Complete { candidate: JobCommitCandidate { state: vec![3], output: vec![2, 1] } },
-                ]),
-                calls: 0,
-                ..Default::default()
-            };
+            let mut replay_job = ScriptedPublisher::replay_script();
             let mut replay_turn = bridge_turn(0, 0);
             loop {
-                let publication = replay_bridge
-                    .step(
-                        &mut replay_job,
-                        replay_turn,
-                        operation.operation,
-                        operation.base_revision,
-                        operation.generation,
-                        "actor.job.replay-live",
-                        semio_framework_job::InteractiveStage::InteractiveStep,
-                        semio_framework_job::StepBudget::new(100, 20, original_bridge_grant()),
-                        semio_framework_job::root_cancel_token(),
-                        BRIDGE_NOW_US,
-                    )
-                    .expect("replayed live publication");
+                let publication = replay_job.step(replay_turn);
                 assert_eq!(log.expected_turn(), Some(publication.turn));
                 let terminal = matches!(&publication.outcome, JobStepOutcome::Complete { .. });
                 replay_turn = JobTurn { step_sequence: publication.turn.step_sequence + 1, ..publication.turn };
@@ -496,7 +136,6 @@ use std::collections::VecDeque;
                     break;
                 }
             }
-            close_original_bridge_and_script(&mut replay_bridge, &mut replay_job);
             assert!(log.expected_turn().is_none());
             let digests = std::array::from_fn(|index| log.record_header(index).expect("sealed record").prefix_digest);
             log.begin_close();
@@ -643,6 +282,37 @@ use std::collections::VecDeque;
             let _ = log.close_step(&mut context);
         }
     }
+    fn crossing_header(crossings: u32) -> JobReplayRecordHeader {
+        let turn = JobTurn { crossings, ..bridge_turn(3, 1) };
+        JobReplayRecordHeader { actor: ActorId(9), turn, ordinal: 3, granted_fuel: 1, deadline_class_ms: 4, worker_count: 1, worker_slot: 0, cancellation_observed: false, kind: JobReplayPublicationKind::Yield, policy: JobReplayPublicationPolicy::Accepted, applied_progress: 0, payload_items: 0, payload_bytes: 0, payload_digest: 0, prefix_digest: 0 }
+    }
+
+    #[test]
+    fn the_replay_digest_and_record_match_include_the_recorded_crossing_count() {
+        use super::replay_log::{replay_header_digest, replay_record_matches};
+        use super::replay_records_and_capture::JobReplayRecord;
+        let route = JobReplayRoute { plugin: [1; 32], package: [2; 32], controller: [3; 32], tool: [4; 32], window: 5, artifact: [6; 32], request_schema: [7; 32], request_version: 1, request_digest: [8; 32] };
+        let seed = 0xcbf2_9ce4_8422_2325;
+        assert_eq!(replay_header_digest(seed, &route, &crossing_header(3)), replay_header_digest(seed, &route, &crossing_header(3)), "the digest is deterministic");
+        assert_ne!(replay_header_digest(seed, &route, &crossing_header(3)), replay_header_digest(seed, &route, &crossing_header(2)), "a different crossing count changes the digest");
+        assert!(replay_record_matches(&JobReplayRecord::new(crossing_header(3)), &JobReplayRecord::new(crossing_header(3))));
+        assert!(!replay_record_matches(&JobReplayRecord::new(crossing_header(3)), &JobReplayRecord::new(crossing_header(2))), "a replayed record with another crossing count is refused");
+    }
+
+    #[test]
+    fn a_publication_turn_codec_round_trips_its_crossing_count() {
+        let turn = JobTurn { crossings: 7, ..bridge_turn(2, 1) };
+        let bytes = semio_framework_async::block_on(async {
+            let mut bytes = Vec::new();
+            turn.pack_encode(&mut bytes).await;
+            bytes
+        });
+        let mut position = 0;
+        let decoded = semio_framework_async::block_on(JobTurn::pack_decode(&bytes, &mut position)).expect("decode turn");
+        assert_eq!((decoded, position), (turn, bytes.len()));
+        assert_eq!(turn.live().crossings, 0);
+    }
+
     //#endregion 🪪️JobBridge
 
     //#region 🔖️JobProgressOverlay
@@ -656,7 +326,7 @@ use std::collections::VecDeque;
     }
 
     fn progress_publication(job: u64, operation: u64, base_revision: u64, generation: u64, step_sequence: u64, preview_sequence: u64, outcome: JobStepOutcome) -> JobPublication {
-        JobPublication { turn: JobTurn { job, operation: JobOperation { operation, base_revision, generation, preview_sequence, seed: 13 }, step_sequence }, outcome }
+        JobPublication { turn: JobTurn { job, operation: JobOperation { operation, base_revision, generation, preview_sequence, seed: 13 }, step_sequence, crossings: 0 }, outcome }
     }
 
     fn admit_progress(store: &mut JobProgressOverlayStore, actor: ActorId, publication: JobPublication) -> JobProgressReceipt {

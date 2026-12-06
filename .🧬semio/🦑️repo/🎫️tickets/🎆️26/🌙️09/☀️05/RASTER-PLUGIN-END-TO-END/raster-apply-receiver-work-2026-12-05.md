@@ -1,0 +1,5 @@
+# Raster Apply Receiver Work Admission
+
+The targeted run identifies `RasterStorePreparation` apply-work admission, not canonical sealing. Its last halved budget is one; `NativeDecodeControl::with_effect_reported` widens this by the original reply-handoff unit, and asks the original Work recipient to admit two units. No action runs or is charged if that quote is refused. The true next retained demand is 32,768 copy bytes, zero capacity and depth one; the full fresh body grant fits it.
+
+The native recipient also checks the actual source turn’s yield/cancellation state and observed plus additional work against that source’s fuel. The outer typed-operation fuel does not alone identify which condition refused this nested Work action. A bounded diagnostic now records the receiver’s own available-work hint, pending action and quote, reserved and actual work at that exact refusal. A fresh targeted result is needed before choosing an admission or scheduling repair; raising the grant or adding retries would be unsupported. No heavy build was run.

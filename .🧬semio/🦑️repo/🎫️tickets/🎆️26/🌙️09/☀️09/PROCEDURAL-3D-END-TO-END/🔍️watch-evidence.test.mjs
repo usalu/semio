@@ -8,7 +8,7 @@ import { deadlineMs, reactEvidence, reactJourneyEvidence, runId, wgpuEvidence, v
 test("complete journeys reject browser exceptions and renderer faults",()=>{
  const gpu=["boot:edit-editor","edit:box-shell-bidirectional-hover","world3d:hover","world3d:selection-click","world3d:wheel-orbit","generate:enter","generate:layout","generate:add-generation","viewer:enter","viewer:layout",...Object.keys(ORACLES).flatMap(id=>[`edit:${id}`,`view:${id}`])].map(label=>({label,verdict:"pass"}));
  gpu.push({label:"world3d:cancel",verdict:"not-observed"});
- const react=["boot","generate-mode","generate-added","back-to-edit","viewer-role","edit:No example","view:No example","edit:Column","view:Column"].map(label=>({label,converged:true}));
+ const react=["boot","generate-mode","generate-added","back-to-edit","viewer-role","edit:No example","view:No example","edit:Column","view:Column"].map(label=>({label,converged:true,draws:[{surfaceId:label.startsWith("view:")?"window:procedural-view-preview":"window:procedural-preview",surfaceRevision:"r",drawRevision:"r",vertices:3}]}));
  for(const row of failureCases.cases){const failures=journeyFailureLines(row.lines);assert.equal(wgpuEvidence({booted:true},gpu,"",failures),row.accepted,row.id);assert.equal(reactJourneyEvidence(react,["Column"],null,failures),row.accepted,row.id);}
  assert.equal(wgpuEvidence({booted:true},gpu,""),false);assert.equal(reactJourneyEvidence(react,["Column"],null),false);
 });
@@ -53,9 +53,11 @@ test("React journey requires every authored example to settle in both roles", ()
   const examples = ["Column", "Sphere"];
   const labels = ["boot", "generate-mode", "generate-added", "back-to-edit", "viewer-role",
     "edit:No example", "view:No example", "edit:Column", "view:Column", "edit:Sphere", "view:Sphere"];
-  const rows = labels.map(label => ({ label, converged: true }));
+  const rows = labels.map(label => ({ label, converged: true, draws: [{ surfaceId: label.startsWith("view:") ? "window:procedural-view-preview" : "window:procedural-preview", surfaceRevision: "r", drawRevision: "r", vertices: 3 }] }));
   assert.equal(reactJourneyEvidence(rows, examples, null, []), true);
   assert.equal(reactJourneyEvidence(rows.slice(0, -1), examples, null, []), false);
+  assert.equal(reactJourneyEvidence(rows.map(row => row.label === "view:Sphere" ? { ...row, draws: [{ ...row.draws[0], drawRevision: "old" }] } : row), examples, null, []), false);
+  assert.equal(reactJourneyEvidence(rows.map(row => row.label === "edit:Column" ? { ...row, draws: [] } : row), examples, null, []), false);
   assert.equal(reactJourneyEvidence(rows.map(row => row.label === "edit:Sphere" ? { ...row, converged: false } : row), examples, null, []), false);
   assert.equal(reactJourneyEvidence(rows, examples, "generation controls timed out", []), false);
 });

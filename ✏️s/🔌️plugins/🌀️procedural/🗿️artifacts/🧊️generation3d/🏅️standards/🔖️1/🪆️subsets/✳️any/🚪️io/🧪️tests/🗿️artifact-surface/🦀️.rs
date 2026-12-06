@@ -119,6 +119,18 @@ fn export_roster_is_exactly_this_artifacts_export_claim() {
     assert_eq!(offered, claimed, "the picker and `export_stdio_kinds` must name the same formats");
 }
 
+/// ⚖️ LAW: the per-format `geometry:<id>` OUT ports are generated from the one export table — exactly the fixture's textual geometry rows, in table order — and the generic `geometry:out` names no format row.
+#[test]
+fn geometry_ports_are_generated_from_the_export_table() {
+    let expected: Vec<String> = rows(&fixture(), "exportFormats").into_iter().filter(|row| row["geometry"].as_bool().unwrap_or(false) && !row["binary"].as_bool().unwrap_or(false)).map(|row| format!("geometry:{}", text(&row, "id"))).collect();
+    let declared: Vec<String> = document_io::geometry_port_rows().into_iter().map(document_io::geometry_port_id).collect();
+    assert_eq!(declared, expected, "the geometry ports drifted from the fixture");
+    assert!(document_io::geometry_row_of_port("geometry:out").is_none());
+    for port in &declared {
+        assert_eq!(document_io::geometry_row_of_port(port).map(document_io::geometry_port_id).as_deref(), Some(port.as_str()));
+    }
+}
+
 /// ⚖️ LAW: every row resolves its OWNING artifact's own descriptor, and the download it builds takes
 /// its filename, MIME and encoding from there — never from a table restated in this artifact.
 #[test]

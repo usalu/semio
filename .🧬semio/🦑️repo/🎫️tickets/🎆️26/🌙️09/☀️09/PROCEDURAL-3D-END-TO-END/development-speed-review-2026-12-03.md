@@ -9,7 +9,7 @@
 
 ## Latest status
 
-The December 4 update tracks two verified Flow publications and the remaining browser acceptance. The new native attempt finished Flow in 71.6 minutes on a held compiler lane, compared with about 143 minutes on the preceding cut. These runs differ in source and host conditions. Compare held-lane and cold runs on the same cut to isolate the benefit of resumption. Both serving times still depend on physical admission and the remaining component work. [Current status](procedural-3d-status-2026-12-04.md)
+The December 4 update tracks two verified Flow publications and the remaining browser acceptance. The new native attempt finished Flow in 71.6 minutes on a held compiler lane, compared with about 143 minutes on the preceding cut. These runs differ in source and host conditions. Compare held-lane and cold runs on the same cut to isolate the benefit of resumption. On December 5 a new React Flow publication completed in 7,253 seconds across the actual driver stages and produced independently checked receipts. Playbook subsequently reused the same held compiler lane with an independently verified compiler-cache restore. The remaining closure and both real browser journeys still govern completion. [Current status](procedural-3d-status-2026-12-04.md)
 
 ## Initial December 3 measurement
 
@@ -159,3 +159,91 @@ A fixture changed an actual build-script environment input on the same source cu
 Ordinary live React is an equivalent current Generation3D app route for the declared 13-component boot and full selection. It shares the live module publications with WGPU and publishes its own private serving lease and activation. This avoids separate cut-qualified module products if the held route cannot settle. The live wire proof must still verify the complete current closure and the served bytes because successful activation can check only the host. A concrete acceptance gap was found: the mounted launcher deliberately clears inherited catalog variables, but its component wire helper read the catalog from the environment. The helper is being changed to use the declared live catalog or the verified held catalog, according to the actual mount. No duplicate build was started.
 
 For deterministic development against continuous replica edits, prepare an owned writable derivative of a verified initial snapshot, then seal its outputs under a lineage that connects the original bytes, declared preparation writes and derived digest. The current snapshot is read-only and the existing leased React overlay authenticates an unchanged copy. A standalone snapshot of mutable scratch would declare scratch as origin, so a new producer-issued derived authority and exact revalidation at the component gate are needed.
+
+## Split format registrations from the Procedural runtime
+
+The active `-p semio-hub-procedural-component --target wasm32-wasip2` Cargo pass is compiling DWG, PDF and PNG implementation crates alongside Procedural math. A manifest audit established a normal dependency chain from the Hub Procedural component to `semio-hub-procedural`. The latter unconditionally includes generation2d PDF export and generation3d. The generation3d package unconditionally depends on DWG core, read, write, geometry and snapshot packages, along with mesh export. These are production dependencies in this target, so test selection alone does not remove them.
+
+Separate the procedural model and execution runtime from per-format registrations. Select format components through each composition's authored activation contract. Start with an inventory of actual descriptor and operation registrations consumed by the 3D browser path, including the verified export and reimport interaction. Preserve that inventory in the composition contract and use it to test the split. Compare clean and incremental Cargo graph size, link time and staged browser bytes. This path can reduce clean compilation and invalidation from unrelated codec edits. The audit does not establish that DWG or PDF can be removed from every Procedural composition.
+
+## Deduplicate source observations within one boot verification
+
+A read-only sample of the four physical prototype component source lists found 44,884 source rows over 32,638 unique paths. The current component-by-component verifier can perform up to 12,246 repeated path reads in that sweep. Among 5,480 paths shared across lists, 696 have different recorded digests or absence. The sample covers four published lists and does not measure overlap across the full 13-component boot set.
+
+Authenticate each source list against its own receipt. Observe the union of paths once under one issued source-root scope, with bounded I/O, progress and cancellation. Compare those observations independently against each receipt. Close the sweep with a physical recheck, or prove that the held source is immutable for its whole duration. Drop the observations when the sweep ends. Measure source reads, bytes and time against the current per-component verifier while retaining distinct stale verdicts.
+
+
+## Reduce repeated Cargo preparation and source capture work
+
+A real frozen Generation3D launch revisits the shared schema generation recipe for multiple distinct Cargo selections under one exclusive preparation lease. The generator logged the same digest, and its two output files kept their November 14 modification time. The repeated logging does not establish writes. Cache an owner-scoped recipe result inside the same managed batch only when exact observed inputs, executable identity and selected outputs agree at each use. Keep lockfile resolution and validation for each selected manifest/package identity. This preserves preparation authority and can reduce time holding the shared lease used by normal WGPU dev.
+
+The same launch held a snapshot of 177,000 files, 324 links and 1,971,822,391 bytes. Its first capture retried when a workspace build-command Rust file changed. The capture selection currently includes live repository root entries beyond the actual app, such as root test-output and scratch names. Move to a source selection derived from the app's complete managed Cargo, preparation, Vite and dev-tool input contracts. Use physically checked closure receipts for required generated assets and separately held dependency roots. Test live edits inside and outside the selection, generated file additions, symlinks, and fallback for an unresolved input. Measure selected file count, capture time, lease hold time and retries. The current snapshot is deliberately broad, so individual names cannot be removed safely without proving the remaining closure.
+
+
+## Size native dev admission for the build phase
+
+The original normal WGPU dev run had a retained 768 MiB root grant while its artifact broker measured about 1.2 GiB of noncompiler overhead. The resulting zero compiler budget allowed occasional exclusive progress, roughly five artifact records per minute. This is different from a dead process. An independently admitted 3,584 MiB, one-CPU reservation allowed a single replacement to start under the normal command. Its compiler throughput still needs measurement.
+
+The root currently retains one lifetime grant and the artifact broker requests supplemental growth as units demand it. Introduce explicit dev phase transitions with a small serving reservation and a compile-only reservation that includes measured orchestration overhead. Scope both capacity environment and process accounting to joined children. Apply standard fairness and cancellation to the phase acquisition. Release the compile grant only after its accepted workers have drained and the retained server has valid serving custody. Measure time in zero-budget rescue versus useful work, peak observed memory, grant time and post-serve capacity. Test with existing unrelated grants to catch double accounting and memory regrowth while demand builds arrive on a live server.
+
+
+A later frozen Flow run confirms a second capacity mismatch. The host retained 5,632 MiB for React. The build allocator granted three compiler slots, then the jobserver applied the explicit one-job cap. The current broker computes a physical-memory share from compiler tokens before intersecting it with the retained grant, so one of ten CPU slots leaves about 1.2 GiB after its separate reserve. Compiler orchestration can consume that entire share. The telemetry can then say frozen while individual units still advance with available host memory. Queue and host results show why a single snapshot of this flag is insufficient to identify a stalled process.
+
+Separate CPU-token bounds from the independently retained memory reservation. Issue scoped memory slices to actual compiler consumers within an invocation and charge them against the same parent memory ledger. Enforce the physical host floor and keep supplementary growth bounded. Test one CPU with a larger memory reservation, simultaneous child brokers that must not double-count it, grant retirement while a worker is still alive, and strict final links under physical pressure. Check budget units, ready-to-running latency, and measured end-to-end time under the same known input graph.
+
+## Measured Generation3D closure reuse and compiler-image sizing
+
+The observed WGPU prototype build plans contain 9,987 Cargo unit appearances across eleven passes and 2,444 distinct topological identities. Six regular passes reuse 849 of 851 candidate identities from earlier passes. The first regular pass and the initial LTO-off pass have no complete matching identities under their recorded profiles. Omitting only the LTO attribute in an equality control produced 150 more matches. That control bounds the effect of this profile field on the existing graph identity comparison. See `wgpu-component-unit-graph-audit.md`.
+
+Expose one dev command that resolves a current, support-qualified component closure and then builds the requested renderer and bundle. Key the closure by live or held source identity, target, toolchain, Cargo options, lockfile, component roster, emitter provenance, support and activation dependencies. Revalidate it when switching to the other renderer. This preserves current ordinary dev behavior while making the shared 13-component publication explicit and measurable. The React bundle and activation and the WGPU renderer each still need their own receipts and checks.
+
+Reserve the compiler image for the actual native build's forecast and its link peak before compilation begins. Attribute late pressure to the exact writer and volume. The earlier React Flow build reached 752 compiled units before its writer found 2,047 MiB available against a 2,048 MiB reserve, despite host-wide headroom. Once its owner exited, about 12 GiB of used blocks disappeared from the 16 GiB lane, and the inspected target dependencies were gone. Keep exact-lane custody across any detached resize and verify real capacity gain before retry. The implemented one-shot path handles compiler-only work that has settled before side effects. Extending recovery to mixed jobs or already-published work requires an explicit replay contract with per-attempt custody and publication idempotence.
+
+
+## Prepared boot reuse under small memory grants
+
+The current Generation3D prepared route keeps one source cut and emitter pin. Under the one-job local fallback it deliberately projects the boot closure into 13 independently verified single-component driver calls. The serial compiler growth contract requires one pass, one token, no independent jobs and a verified parent. The full boot plan has multiple passes, and its normal per-profile dispatcher can overlap work. Passing the full plan to the one-pass contract would violate dispatch admission.
+
+A durable improvement would use a global serial dispatcher across profiles, preserve a common compiler lane across the verified projections, and publish each supported component’s completion receipt once the dependencies needed for that receipt have settled. The lane needs a single owner and bounded per-pass headroom. It must keep its backing through in-flight disk growth and retire children and writers on cancellation. Crate-set affinity alone cannot guarantee reuse. The tests should prove multi-profile serialization, lookup on the exact held input and compiler recipe, completion per declared component, restart validation after a partial release, and disk-pressure recovery with no active lane collection. This would avoid repeatedly setting up separate native generations while retaining the current proof boundaries.
+
+
+## Development closure granularity
+
+The current React Flow Cargo unit graph contains 1,080 reachable units for one Wasm component. Four are published library units whose source directories sit under `🧪️tests`. One path is `semio_hub_flow_component → semio_hub_flow → semio_s_artifact_stdio_txt → semio_s_artifact_stdio_txt_tests`. The latter consumed more than 73 CPU seconds in the observed compile. The production TXT artifact reexports declarations, codecs, the registry and editor/viewer modules from that library. Its test directory name is therefore insufficient evidence that it can be removed.
+
+Measure the runtime slice of those bound libraries before splitting it. Keep declarations, codecs and actual editor/viewer code in production-owned crates with small features. Move only fixture and oracle code behind test-only dependencies, and compare the emitted artifact declaration and plugin catalog under the same snapshots. The faster build must preserve registry and fixture behavior in the normal app.
+
+
+## Cargo preparation across component passes
+
+The live WGPU owner repeatedly prepares the exact package selections for its component passes after an owner restart. Existing durable preparation witnesses deliberately decline reuse when the selection has recipes. An ordinary recipe such as schema generation can therefore run for several selections even when its generated bytes agree. The current prepared batch improves coherence by using one lease and rechecking all selected tokens, but it still visits each selection and recipe separately.
+
+Deduplicate identical recipes within an owner-issued union of the exact selected package graphs. The recipe identity must bind the tool, source observations, environment, order dependencies and generated output paths. Record verified output bytes and independently recheck each selection against the resulting receipt. Verify owner retirement, mutation during work, and two recipes that share a name but legitimately produce different output. These constraints preserve locked Cargo preparation and prevent a restart from repeating the same proven work when its inputs are unchanged.
+
+
+## Concurrent build reuse telemetry
+
+The native driver currently reads reuse events appended to the shared compiler cache lane `g` after that driver's tally starts. The events include the short-lived wrapper process ID but no owner generation. Concurrent drivers can therefore count each other's local and fleet restores. The tally only feeds progress output. Admission, receipts and compiler provenance do not consume it.
+
+An owner-issued correlation identifier should accompany cache events outside the compiler environment and outside compile-key and recipe inputs. The wrapper must attach it to both ordinary compiler and build-script events. A deterministic test should interleave events from two drivers that use the same physical cache lane and show each tally only counts its own events. Preserve the authenticated receipt and cache identity while changing the progress attribution.
+
+
+## Browser artifact verification cost
+
+The Flow publisher's build log recorded 492 progress events for reads of the browser core after probe fallback. The inspector emits one per 4 MiB chunk, and the 345,131,660-byte core takes 82 chunks, so this is consistent with six full passes and about 2.07 GB of repeated reads. The events do not label each verification call. The grouped artifact reader performs an initial inspection, explicit custody rechecks and a final inspection; separate byte-receipt comparison can hash the same file again.
+
+Use the authenticated file digests already captured by the grouped inspection for byte-receipt comparison while preserving initial and final custody checks. Verify exact roster, byte lengths and hashes, and test mutation and replacement during the callback. That would remove a redundant full read without treating a mutable path or an old receipt as current.
+
+## Keep exact final-link measurements available for retries
+
+The current WGPU List WASI final waited on a 6,144 MiB forecast. After the genuine link, its exact native unit key recorded peak RSS of about 2,608 MiB over 446.6 seconds. That disparity illustrates why fresh, authenticated measurements for the same target, profile, and code generation shape can shorten later admission. Keep the forecast and actual observations visible together. Revalidate exact keys and recipe context for learned fits, and preserve a separate conservative path for unmeasured link units. This one observation does not establish a safe bound for a different extension.
+
+
+## Let hard disk reclamation run when its memory fits
+
+Under hard disk pressure the warden collector's fixed 512 MiB request waited behind larger graph-plan and active-parent Cargo growth requests, despite 824 MiB of managed headroom in one queue sample. Later negative headroom correctly precluded admission. Verify collector birth, request identity, volume and the enforcing warden's current hard-watermark decision in the process layer. Use that result in the common gate and status evaluation, apply the normal memory floor and fit checks, and give the exception a bounded lifetime. Test stale PIDs, lookalike maintenance requests and insufficient memory. The existing relief mailbox identifies a warden and volume, and the reclaim lease records a collector PID without birth or request binding. A collector can survive a warden handover. Either transfer custody explicitly or restrict the exception to the issuing warden's lifetime. The audit found no existing contract that supports a safe admission change.
+
+
+## Bound the cost of readiness polling
+
+The WGPU mounted wait previously decoded the whole build log each second. At the observed 24 MB size this represents about 81 GiB of logical reads per hour if that size and rate hold. The next launch reads appended bytes for its readiness marker and keeps the existing listener ownership checks. See [WGPU readiness log polling](mounted-readiness-log.md) for test evidence.

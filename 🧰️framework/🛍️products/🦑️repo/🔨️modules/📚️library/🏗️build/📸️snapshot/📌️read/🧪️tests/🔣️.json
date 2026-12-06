@@ -35,6 +35,18 @@
    "expect": "none"
   },
   {
+   "id": "an inconsistent root-mode cut is still the held lane: it binds the read and stays immutable",
+   "candidate": "lane",
+   "receipt": {
+    "mode": "root",
+    "consistent": false,
+    "live": "live",
+    "marker": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+   },
+   "expect": "bound",
+   "workspace": "live"
+  },
+  {
    "id": "a root-mode receipt from the original directory does not bind the read",
    "receipt": {
     "mode": "root",

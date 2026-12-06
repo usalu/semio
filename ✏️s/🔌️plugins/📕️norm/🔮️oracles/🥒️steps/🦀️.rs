@@ -189,6 +189,39 @@ pub fn numbers_of(value: Option<&Json>) -> Vec<(String, f64)> {
     }
 }
 
+/// 🗂️ The row `<section>/<id>` of a committed vector document, or the whole object `<section>`: the member of the array `section` whose `id` (else whose position) is `id`; the twin of `section_row` in `🐍️.py`.
+pub fn section_row<'a>(document: &'a Json, vector: &str) -> Result<&'a Json, String> {
+    let Some((section, key)) = vector.split_once('/') else { return document.get(vector).ok_or_else(|| format!("the vectors hold no section {vector}")) };
+    let Some(Json::Array(rows)) = document.get(section) else { return Err(format!("the vectors hold no section {section}")) };
+    let mut hits = rows.iter().enumerate().filter(|(index, row)| match row.get("id") {
+        Some(Json::String(id)) => id == key,
+        _ => index.to_string() == key,
+    }).map(|(_, row)| row);
+    match (hits.next(), hits.next()) {
+        (Some(row), None) => Ok(row),
+        _ => Err(format!("vector {vector} does not name exactly one row")),
+    }
+}
+
+/// ⛏️ The number at the dotted path `quantity` of a vector row, else below its `reference` member; a boolean is 1 or 0; the twin of `dig` in `🐍️.py`.
+pub fn dig(row: &Json, quantity: &str) -> Result<f64, String> {
+    for prefix in ["", "reference."] {
+        let mut node = Some(row);
+        for part in format!("{prefix}{quantity}").split('.') {
+            node = match node {
+                Some(Json::Array(items)) => part.parse::<usize>().ok().and_then(|index| items.get(index)),
+                other => other.and_then(|value| value.get(part)),
+            };
+        }
+        match node {
+            Some(Json::Number(value)) => return Ok(*value),
+            Some(Json::Bool(value)) => return Ok(if *value { 1.0 } else { 0.0 }),
+            _ => {}
+        }
+    }
+    Err(format!("the vector holds no quantity {quantity}"))
+}
+
 impl Binding {
     /// 🧱️ A binding that serves no family; artifacts replace the functions they implement.
     pub fn none() -> Binding {

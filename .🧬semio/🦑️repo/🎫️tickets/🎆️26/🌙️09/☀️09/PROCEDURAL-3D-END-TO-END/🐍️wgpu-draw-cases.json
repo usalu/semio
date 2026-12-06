@@ -1,0 +1,9 @@
+[
+ {"surface":"procedural-preview","windows":["procedural-preview"],"instances":1,"draws":0,"sceneDraws":0,"accepted":false},
+ {"surface":"procedural-preview","windows":["procedural-preview"],"instances":1,"draws":0,"sceneDraws":1,"accepted":false},
+ {"surface":"procedural-preview","windows":["procedural-preview"],"instances":1,"draws":1,"sceneDraws":0,"accepted":false},
+ {"surface":"procedural-preview","windows":["procedural-preview"],"instances":1,"draws":1,"sceneDraws":1,"accepted":true},
+ {"surface":"old-preview","windows":["procedural-preview"],"instances":1,"draws":1,"sceneDraws":1,"accepted":false},
+ {"surface":"procedural-preview","windows":["procedural-preview"],"instances":0,"draws":0,"lines":1,"allowLines":true,"sceneDraws":1,"accepted":true},
+ {"surface":"procedural-preview","windows":["procedural-preview"],"instances":0,"draws":0,"lines":1,"allowLines":false,"sceneDraws":1,"accepted":false}
+]

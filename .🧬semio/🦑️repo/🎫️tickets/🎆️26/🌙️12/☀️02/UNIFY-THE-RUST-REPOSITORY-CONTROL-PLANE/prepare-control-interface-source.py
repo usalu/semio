@@ -35,6 +35,7 @@ graph_roster = build / "🕸️graph/🔐️authority/📋️sources/🔣️.jso
 materials = json.loads((source / graph_roster).read_bytes())
 queue.extend(build.parent / path for field in ("graphSelf", "graphAdditional") for path in materials[field])
 queue.extend(build / "🧬️schema" / name for name in ("📣️publication.json", "🚪️admission.json", "📋️owners.json", "🚪️selection.json"))
+queue.append(modules / "🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json")
 queue.append(launcher.parent.parent / "📦️workspaces/🧬️schema/🔣️.json")
 queue.extend(Path(name) / "package.json" for name in json.loads((source / "package.json").read_bytes())["workspaces"])
 pattern = re.compile(r"""(?:\bfrom\s*|\bimport\s*(?:\(\s*(?:/\*[^*]*\*/\s*)*)?|\brequire\(\s*|\bnew URL\(\s*)["'](\.{1,2}/[^"'\r\n]+)["']""")
@@ -61,19 +62,24 @@ while queue:
         candidate = origin.parent / match[1]
         if candidate.is_file():
             queue.append(candidate.resolve().relative_to(source))
-with (source / ".snapshot.rows").open(encoding="utf-8") as rows:
+roster_digest = sha256()
+with (source / ".snapshot.rows").open("rb") as rows:
     matched = 0
-    for row in rows:
-        kind, path, digest = row.rstrip("\n").split("\t", 3)[:3]
+    for raw in rows:
+        roster_digest.update(raw)
+        kind, path, digest = raw.decode("utf-8").rstrip("\n").split("\t", 3)[:3]
         relative = Path(path)
         if relative in observed:
             if kind != "f" or observed[relative] != digest:
                 raise ValueError(f"Interface Source differs from registered material: {path}")
             matched += 1
-if matched != len(observed) or (source / ".snapshot.json").read_bytes() != receipt:
+if roster_digest.hexdigest() != subject["digest"] or matched != len(observed) or (source / ".snapshot.json").read_bytes() != receipt:
     raise ValueError("Interface Source was not completely verified against the retained cut")
 lock_bytes = (Path(subject["origin"]) / "bun.lock").read_bytes()
 lock = json.loads(lock_bytes)["packages"]
+package_pins = json.loads((packages.parent / "receipt.json").read_bytes())
+if any(pin != lock.get(name, [None])[-1] for name, pin in package_pins.items()):
+    raise ValueError("Physical test clients differ from the selected test dependency lock")
 node_modules = stage / "node_modules"
 node_modules.mkdir(exist_ok=True)
 for package in packages.iterdir():

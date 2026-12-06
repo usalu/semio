@@ -1288,7 +1288,7 @@ pub mod part_4 {
     /// ⏬ Upper characteristic discharge wall friction p_we = C_w p_wf,max (Pa).
     pub fn discharge_wall_friction_max_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { discharge_c_w() * wall_friction_max_pa(bulk_n_m3, a_m, mu, k, depth_m) }
     /// ⚖️ Mass held (t) by a cylinder of diameter `dc_m` and height `hc_m` filled with bulk solid of unit weight `bulk_n_m3`.
-    pub fn silo_mass_t(bulk_n_m3: f64, dc_m: f64, hc_m: f64) -> f64 { std::f64::consts::PI / 4.0 * dc_m * dc_m * hc_m * bulk_n_m3 / 9.81 / 1000.0 }
+    pub fn silo_mass_t(bulk_n_m3: f64, dc_m: f64, hc_m: f64) -> f64 { std::f64::consts::PI / 4.0 * dc_m * dc_m * hc_m * bulk_n_m3 / 9.80665 / 1000.0 }
     /// 📏 Slenderness class of EN 1991-4 §2.2 by h_c/d_c: retaining (≤ 0.4), squat (≤ 1.0), intermediate (< 2.0), slender.
     pub fn slenderness_class(ratio: f64) -> &'static str { if ratio <= 0.4 { "retaining" } else if ratio <= 1.0 { "squat" } else if ratio < 2.0 { "intermediate" } else { "slender" } }
     /// 🛢️ Tank hydrostatic pressure γ z (Pa).

@@ -4,10 +4,12 @@ import {dirname,join} from "node:path";
 import {canonicalKeyV1} from "../../🕸️graph/🕰️generations/🧮️fact-codec/🟨️.mjs";
 import {compareUtf8V1 as bytes} from "../../🧂️text-bytes/🟨️.mjs";
 import {snapshotLinkFingerprintV1} from "../🧮️digest/📁️files/🔗️link/🟦️.ts";
+import {packedDocumentV1} from "../🗜️packed-table/🟦️.ts";
 import policy from "./🔣️.json" with {type:"json"};
 
 const rules=policy;
-const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
+const sha256=(data:string|Uint8Array):string=>createHash("sha256").update(data).digest("hex");
+const sha=sha256;
 const place=(root:string,path:string):string=>join(root,...path.split("/"));
 function hashOf(root:string,path:string):string|null{
  const file=place(root,path);
@@ -44,17 +46,20 @@ export function manifestCaptureV1(request:Readonly<{sources:string;cut:ReadonlyM
 
 /** ⚖️ Whether a manifest still applies: every file it names (and every lock file) has the same hash on the live tree now; `changed` lists the paths that moved. A path the build itself wrote back (adopted) counts as unchanged while live holds that content. */
 export function manifestAppliesV1(manifest:InputManifestV1,live:(path:string)=>string|null,adopted:ReadonlyMap<string,string>=new Map()):ManifestPublishV1{
- return evaluate(manifest,live,adopted,manifestKeyV1(manifest));
+ return evaluate(viewOf(manifest),live,adopted,manifestKeyV1(manifest));
 }
 
-function evaluate(manifest:InputManifestV1,live:(path:string)=>string|null,adopted:ReadonlyMap<string,string>,key:string,selection?:ManifestSelectionV1,check:()=>void=()=>{},membership?:ManifestMembershipV1):ManifestPublishV1{
+type ManifestViewV1=Readonly<{sources:string;files:ReadonlyMap<string,string|null>;lockfiles:ReadonlyMap<string,string|null>}>;
+const viewOf=(manifest:InputManifestV1):ManifestViewV1=>({sources:manifest.sources,files:new Map(Object.entries(manifest.files)),lockfiles:new Map(Object.entries(manifest.lockfiles))});
+
+function evaluate(manifest:ManifestViewV1,live:(path:string)=>string|null,adopted:ReadonlyMap<string,string>,key:string,selection?:ManifestSelectionV1,check:()=>void=()=>{},membership?:ManifestMembershipV1):ManifestPublishV1{
  const changed:string[]=[];
  const same=(path:string,hash:string|null)=>{check();const now=live(path);return now===hash||adopted.get(path)===now&&now!==null;};
- for(const [path,hash] of Object.entries(manifest.files))if((selection===undefined||selection(path)||Object.hasOwn(manifest.lockfiles,path))&&!same(path,hash))changed.push(path);
- for(const [path,hash] of Object.entries(manifest.lockfiles))if(!Object.hasOwn(manifest.files,path)&&!same(path,hash))changed.push(path);
+ for(const [path,hash] of manifest.files)if((selection===undefined||selection(path)||manifest.lockfiles.has(path))&&!same(path,hash))changed.push(path);
+ for(const [path,hash] of manifest.lockfiles)if(!manifest.files.has(path)&&!same(path,hash))changed.push(path);
  if(membership){
   if(membership.source!==manifest.sources)throw Error("Original input manifest membership required");
-  for(const path of membership.paths){check();if((selection===undefined||selection(path))&&!Object.hasOwn(manifest.files,path)&&!Object.hasOwn(manifest.lockfiles,path))changed.push(path);}
+  for(const path of membership.paths){check();if((selection===undefined||selection(path))&&!manifest.files.has(path)&&!manifest.lockfiles.has(path))changed.push(path);}
  }
  check();
  changed.sort(bytes);
@@ -90,15 +95,27 @@ export function retainManifestGateV1(environment:Readonly<Record<string,string|u
  const file=environment[limits.environment.file],root=environment[limits.environment.liveRoot];
  const expected=environment[limits.environment.key];
  if(file===undefined&&expected===undefined)return undefined;
- const manifest=file===undefined?undefined:manifestReadV1(file);
- if(!manifest||!expected||manifestKeyV1(manifest)!==expected)throw Error("Input manifest does not match the admitted key / Eingabemanifest stimmt nicht mit dem zugelassenen Schlüssel überein");
+ const manifest=file===undefined||!expected?undefined:packedManifestV1(file,expected);
+ if(!expected||!manifest)throw Error("Input manifest does not match the admitted key / Eingabemanifest stimmt nicht mit dem zugelassenen Schlüssel überein");
  const read=live??(root===undefined?undefined:(path:string)=>hashOf(root,path));
  if(!read)throw Error("Live root required to verify input manifest / Arbeitsverzeichnis zur Prüfung des Eingabemanifests erforderlich");
  return (selection,check,membership)=>{
-  const linked=selection&&(Object.values(manifest.lockfiles).some(hash=>hash?.startsWith("link:"))||Object.entries(manifest.files).some(([path,hash])=>hash?.startsWith("link:")&&selection(path)));
+  const linked=selection&&(anyLink(manifest.lockfiles.values())||anyLink(function*(){for(const [path,hash] of manifest.files)if(selection(path))yield hash;}()));
   const scope=linked?undefined:selection;
   return evaluate(manifest,read,new Map(),expected,scope,check,membership);
  };
+}
+
+const anyLink=(hashes:Iterable<string|null>):boolean=>{for(const hash of hashes)if(hash?.startsWith("link:"))return true;return false;};
+
+/** 🗜️ Reads an admitted manifest file as packed bytes: the file is its own storage, so a manifest of hundreds of thousands of files costs its size plus a few bytes of index per file, and its key is the SHA-256 of those exact bytes (the writers store canonical text); nothing when the bytes are not the admitted manifest. */
+function packedManifestV1(file:string,expected:string):ManifestViewV1|undefined{
+ try{
+  const bytes=readFileSync(file);
+  if(sha256(bytes)!==expected)return undefined;
+  const {scalars,tables}=packedDocumentV1(bytes,{files:"value",lockfiles:"value"}),sources=scalars.get("sources");
+  return scalars.get("version")===1&&typeof sources==="string"?{sources,files:tables.files.column(0),lockfiles:tables.lockfiles.column(0)}:undefined;
+ }catch{return undefined;}
 }
 
 /** 🗄️ Keeps a result that must not become current under its manifest key: `<base>/manifests/<key>/<name>`; the oldest keys beyond the declared count are dropped. Returns the directory. */

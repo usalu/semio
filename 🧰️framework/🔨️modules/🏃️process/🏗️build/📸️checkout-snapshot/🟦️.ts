@@ -3,14 +3,17 @@ import {constants,createReadStream,type BigIntStats} from "node:fs";
 import {chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,realpath,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
 import {lstatSync,readFileSync,statfsSync} from "node:fs";
 import {basename,dirname,join,relative,resolve,sep} from "node:path";
-import {churnLanguagesV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {churnLanguagesV1,concurrentEditV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {inspectStableTreePairV1,observeStableTreeV1,type StableTreeEntryV1,type StableTreeOptionsV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/📸️snapshot/🟦️.ts";
 import {machinePathV1} from "../🏠️machine-state/🟦️.ts";
+import {checkoutSnapshotShortBaseV1} from "./🏠️short-base/🟦️.ts";
 import {ownProcessIdentityV1,processIdentityOfV1,processPidExistsV1,type ProcessIdentityV1} from "../../🔖️identity/🟦️.ts";
 import {acquireResourceLease,ResourceLeaseTimeoutErrorV1} from "../../🔒️leases/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {settleSnapshotCargoLocksV1,type CheckoutSettlerV1} from "./🔒️lock-settle/🟦️.ts";
+export type {CheckoutSettlerV1} from "./🔒️lock-settle/🟦️.ts";
 
-const protocol=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Protocol.const)) as Readonly<{version:1;directory:string;idCharacters:number;maximumRootCharacters:number;maximumFiles:number;retained:number;minimumFreeBytes:number;holdersName:string;stepPrefix:string;closureRootEntries:readonly string[];maximumTotalBytes:number;receiptName:string;rowsName:string;progressEvery:number;hashInMemoryBytes:number;generatedOutputLinkDirectories:readonly string[];environment:Readonly<{root:string;state:string;digest:string;origin:string}>;excludeRootEntries:readonly string[];excludeEverywhere:readonly string[];linkEverywhere:readonly string[];texts:Readonly<Record<string,Readonly<Record<"created"|"reused"|"progress"|"pruned"|"tooLong"|"notSnapshot",string>>>>}>);
+const protocol=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Protocol.const)) as Readonly<{version:1;stateDirectory:string;directory:string;retiredDirectories:readonly string[];idCharacters:number;maximumRootCharacters:number;maximumFiles:number;retained:number;minimumFreeBytes:number;holdersName:string;scopedHolderTokenBytes:number;stepPrefix:string;closureRootEntries:readonly string[];maximumTotalBytes:number;receiptName:string;rowsName:string;progressEvery:number;hashInMemoryBytes:number;generatedOutputLinkDirectories:readonly string[];environment:Readonly<{root:string;state:string;digest:string;origin:string}>;excludeRootEntries:readonly string[];excludeEverywhere:readonly string[];linkEverywhere:readonly string[];texts:Readonly<Record<string,Readonly<Record<"created"|"reused"|"progress"|"pruned"|"tooLong"|"notSnapshot",string>>>>}>);
 
 /** 📸️ The closed numbers, names and EN/DE texts of the checkout snapshot, exactly as the schema declares them.
  * @see ./🧬️schema/🔣️.json */
@@ -26,7 +29,7 @@ export type CheckoutProgressV1=Readonly<{phase:"copy"|"seal"|"reuse";files:numbe
 /** 🧹️ The retention a capture applies before and after it; every field defaults to the protocol. */
 export type CheckoutRetentionV1=Readonly<{retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;free?:(path:string)=>number}>;
 /** 🎛️ The ports of one capture (see above); `retention` overrides the pruning numbers, `step` names the queue step whose attempts share one snapshot and `fresh` demands a new capture for it. */
-export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputLinks?:boolean;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1}>;
+export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputLinks?:boolean;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1}>;
 
 type SelectionV1=Readonly<{entries:readonly string[];omitGeneratedOutputLinks:boolean}>;
 type ReceiptV1=Readonly<{version:1;origin:string;digest:string;files:number;links:number;bytes:number;selection?:SelectionV1}>;
@@ -93,7 +96,7 @@ export const checkoutRowsDigestV1=(rows:readonly CheckoutRowV1[]):string=>sha256
 export const checkoutSnapshotIdV1=(digest:string):string=>digest.slice(0,protocol.idCharacters);
 
 /** 🗂️ The directory below which snapshots of `workspace` live: `<machine state>/s`, so a short root that the replica never copies. */
-export function checkoutSnapshotBaseV1(workspace:string,state?:string):string{return join(state??machinePathV1(resolve(workspace),".cache"),protocol.directory);}
+export const checkoutSnapshotBaseV1=(workspace:string,environment:Readonly<Record<string,string|undefined>>=process.env):string=>checkoutSnapshotShortBaseV1(workspace,environment);
 
 async function hashFileV1(path:string,bytes:number,signal?:AbortSignal):Promise<string>{
  signal?.throwIfAborted();
@@ -186,10 +189,10 @@ async function reusedCheckoutV1(receipt:ReceiptV1,root:string,state:string,id:st
  return Object.freeze({version:1,origin,state,root,id,digest,files,links,bytes,reused:true,attempts:0,rows:Object.freeze(rows)});
 }
 
-type ReuseV1=Readonly<{base:string;origin:string;state:string;selection:SelectionV1;selected:(path:string)=>boolean;link:(path:string)=>boolean;signal:AbortSignal;clock:()=>number;environment:Readonly<Record<string,string|undefined>>;request:CheckoutSnapshotRequestV1;observer:(root:string)=>CheckoutSnapshotFileObserverV1}>;
+type ReuseV1=Readonly<{base:string;origin:string;state:string;selection:SelectionV1;selected:(path:string)=>boolean;link:(path:string)=>boolean;signal:AbortSignal;clock:()=>number;environment:Readonly<Record<string,string|undefined>>;request:CheckoutSnapshotRequestV1;holder:string;registered:(id:string)=>void;observer:(root:string)=>CheckoutSnapshotFileObserverV1}>;
 
 async function reuseCheckoutV1(input:ReuseV1):Promise<CheckoutSnapshotV1|undefined>{
- const {base,origin,state,selection,selected,link,signal,clock,environment,request,observer}=input;
+ const {base,origin,state,selection,selected,link,signal,clock,environment,request,holder,registered,observer}=input;
  const ids=(await readdir(base,{withFileTypes:true})).filter(entry=>entry.isDirectory()&&snapshotIdPattern.test(entry.name)).map(entry=>entry.name);
  if(ids.length===0||ids.length>reusePolicy.candidateLimit)return;
  const candidates=await Promise.all(ids.map(async id=>({id,used:(await lstat(join(base,id,protocol.receiptName)).catch(()=>undefined))?.mtimeMs??0})));
@@ -231,7 +234,7 @@ async function reuseCheckoutV1(input:ReuseV1):Promise<CheckoutSnapshotV1|undefin
    const rows=sortCheckoutRows(live);
    if(sha256Of(encodeCheckoutRows(rows))!==receipt.digest)return;
    signal.throwIfAborted();
-   await recordHolderV1(base,id,process.pid);
+   await recordHolderV1(base,id,holder);registered(id);
    return reusedCheckoutV1(receipt,root,state,id,rows,clock,environment,request.onEvent);
   });
  }catch{signal.throwIfAborted();return;}
@@ -274,11 +277,13 @@ async function attestCheckoutRoster(root:string,entries:ReadonlyMap<string,Stabl
 /** 📸️ Captures the live `workspace` as ONE stable generation into `<state>/s/<id>` and returns it. Every file is cloned (copy-on-write where the filesystem offers it, a plain copy elsewhere) and hashed from the copy exactly once; two listings of the live tree must agree to the byte of every stamp and an entry edited within the settle window is waited out, otherwise the churn policy of the `snapshot` layer repeats only what changed. The directory is named after the digest of its rows, so an unchanged tree reuses the earlier snapshot; files are made read-only; `node_modules` links are kept as links (their target stays the live installed packages) and `.git`, build outputs and the machine state are left out. Concurrent captures of one digest race by atomic rename and the loser reuses the winner's directory.
  * @see https://nodejs.org/api/fs.html#fscopyfilesrc-dest-mode
  * @see ../../../📁️filesystem/🧾️observation/🔁️churn/📸️snapshot/🟦️.ts */
-export async function captureCheckoutSnapshotV1(request:CheckoutSnapshotRequestV1):Promise<CheckoutSnapshotV1>{
+export function captureCheckoutSnapshotV1(request:CheckoutSnapshotRequestV1):Promise<CheckoutSnapshotV1>{return captureCheckoutSnapshotOwnedV1(request,String(process.pid),()=>{});}
+
+async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,holder:string,registered:(id:string)=>void):Promise<CheckoutSnapshotV1>{
  request.signal?.throwIfAborted();
- const origin=resolve(request.workspace),state=request.state?resolve(request.state):machinePathV1(origin,".cache"),base=join(state,protocol.directory),environment=request.environment??process.env,clock=request.now??Date.now,started=clock();
+ const origin=resolve(request.workspace),state=request.state?resolve(request.state):machinePathV1(origin,protocol.stateDirectory),environment=request.environment??process.env,base=checkoutSnapshotBaseV1(origin,environment),clock=request.now??Date.now,started=clock();
  const signal=request.signal??idleSignal;
- const allow=new Set(request.entries??protocol.closureRootEntries),linked=new Set<string>(),stage=join(base,".t"+process.pid+"-"+randomBytes(4).toString("hex"));
+ const allow=new Set(request.entries??protocol.closureRootEntries),stage=join(base,".t"+process.pid+"-"+randomBytes(4).toString("hex"));
  const selection:SelectionV1={entries:[...allow].sort(),omitGeneratedOutputLinks:request.omitGeneratedOutputLinks===true};
  const longest=join(base,"0".repeat(protocol.idCharacters));
  if(longest.length>protocol.maximumRootCharacters)throw Error(say("tooLong",{root:longest,length:longest.length,maximum:protocol.maximumRootCharacters},environment));
@@ -291,12 +296,6 @@ export async function captureCheckoutSnapshotV1(request:CheckoutSnapshotRequestV
   if(protocol.excludeEverywhere.includes(name))return false;
   if(dirname(path)===origin&&(protocol.excludeRootEntries.includes(name)||!allow.has(name)))return false;
   return true;
- };
- const include=(path:string):boolean=>{
-  if(!selected(path))return false;
-  if(!link(path))return true;
-  linked.add(path);
-  return false;
  };
  await mkdir(base,{recursive:true});
  const step=request.step,owner=request.owner;
@@ -311,14 +310,15 @@ export async function captureCheckoutSnapshotV1(request:CheckoutSnapshotRequestV
    const root=join(base,id),snapshot=await withGenerationV1(base,id,"shared",signal,async()=>{
     const receipt=await readWarmReceipt(root,origin,id,signal);
     if(!receipt)return;
-    await recordHolderV1(base,id,process.pid);
+    await recordHolderV1(base,id,holder);registered(id);
     return reusedCheckoutV1(receipt,root,state,id,[],clock,environment,request.onEvent);
    });
    if(snapshot)return snapshot;
   }
  }
- if(request.fileObserver&&request.fresh!==true&&!request.afterCopy&&request.readOnly!==false){
-  const previous=await reuseCheckoutV1({base,origin,state,selection,selected,link,signal,clock,environment,request,observer:request.fileObserver});
+ const settler=request.settle===false?undefined:request.settle??settleSnapshotCargoLocksV1;
+ if(request.fileObserver&&request.fresh!==true&&!request.afterCopy&&!settler&&request.readOnly!==false){
+  const previous=await reuseCheckoutV1({base,origin,state,selection,selected,link,signal,clock,environment,request,holder,registered,observer:request.fileObserver});
   if(previous)return previous;
  }
  await pruneCheckoutSnapshotsV1({...request.retention,workspace:origin,state,environment,...request.onEvent?{onEvent:request.onEvent}:{}}).catch(()=>[]);
@@ -329,15 +329,18 @@ export async function captureCheckoutSnapshotV1(request:CheckoutSnapshotRequestV
   request.onProgress?.(Object.freeze({phase,files,bytes,text}));
  };
  try{
-  const roots=(await readdir(origin)).sort().map(name=>join(origin,name)).filter(include);
+  const roots=async()=>(await readdir(origin)).sort().map(name=>join(origin,name)).filter(selected);
+  const stagedLeaves=new Set<string>(),stagedDirectories=new Set<string>();
   const consume=async(path:string):Promise<ConsumedV1>=>{
    request.signal?.throwIfAborted();
    const destination=join(stage,relative(origin,path)),row=await lstat(path);
+   stagedLeaves.add(path);
+   for(let parent=dirname(path);parent!==origin&&!stagedDirectories.has(parent);parent=dirname(parent))stagedDirectories.add(parent);
    await mkdir(dirname(destination),{recursive:true});
    await rm(destination,{force:true});
    let value:ConsumedV1;
-   if(row.isSymbolicLink()){
-    const target=await readlink(path);
+   if(row.isSymbolicLink()||link(path)){
+    const target=row.isSymbolicLink()?await readlink(path):path;
     await symlink(target,destination,await linkTypeV1(target,destination));
     value={kind:"link",target};
    }else{
@@ -350,29 +353,36 @@ export async function captureCheckoutSnapshotV1(request:CheckoutSnapshotRequestV
    await request.afterCopy?.(path);
    return value;
   };
-  const seen=await observeStableTreeV1(roots,consume,{...request.observation,...request.signal?{signal:request.signal}:{},environment,include});
+  const seen=await observeStableTreeV1(roots,consume,{...request.observation,signal,environment,include:selected,leaf:link,
+   prepareRetry:async roster=>{
+    const obsolete:string[]=[],discard:Array<readonly [Set<string>,string]>=[];
+    for(const [staged,current] of [[stagedDirectories,roster.directories],[stagedLeaves,roster.entries]] as const){
+     for(const path of staged){
+      if(current.has(path))continue;
+      discard.push([staged,path]);
+      if(dirname(path)===origin||roster.directories.has(dirname(path)))obsolete.push(path);
+     }
+    }
+    await pool(obsolete,64,async path=>{
+     signal.throwIfAborted();
+     await rm(join(stage,relative(origin,path)),{recursive:true,force:true});
+    });
+    for(const [staged,path] of discard)staged.delete(path);
+   },
+  });
   if(seen.files.size>protocol.maximumFiles)throw Error("Bounded checkout snapshot file count required");
   const capturedRows:CheckoutRowV1[]=[...seen.files].map(([path,value])=>({...value,path:posix(relative(origin,path))}) as CheckoutRowV1);
+  if(settler){
+   const rewritten=new Set(await settler({stage,files:capturedRows.filter(row=>row.kind==="file").map(row=>row.path),signal,...request.onEvent?{onEvent:request.onEvent}:{}}));
+   for(const [index,row] of capturedRows.entries()){
+    if(!rewritten.delete(row.path))continue;
+    if(row.kind!=="file")throw Error("Settled checkout snapshot entry must be a file: "+row.path);
+    const staged=join(stage,...row.path.split("/")),size=(await lstat(staged)).size;
+    capturedRows[index]={...row,sha256:await hashFileV1(staged,size,signal),bytes:size};
+   }
+   if(rewritten.size)throw Error("Settled checkout snapshot entry is not a captured file: "+[...rewritten].sort().join(", "));
+  }
   for(const directory of seen.directories)await mkdir(join(stage,relative(origin,directory)),{recursive:true});
-  for(const path of [...linked].sort()){
-   const info=await lstat(path).catch(()=>undefined);
-   if(!info)continue;
-   const target=info.isSymbolicLink()?await readlink(path):path,destination=join(stage,relative(origin,path));
-   await mkdir(dirname(destination),{recursive:true});
-   await rm(destination,{force:true});
-   await symlink(target,destination,await linkTypeV1(target,destination));
-   capturedRows.push({kind:"link",path:posix(relative(origin,path)),target});
-  }
-  if(seen.attempts>1||files>seen.files.size){
-   const known=new Set(capturedRows.map(row=>row.path)),sweep=async(directory:string):Promise<void>=>{
-    for(const entry of await readdir(directory,{withFileTypes:true})){
-     const path=join(directory,entry.name);
-     if(entry.isDirectory())await sweep(path);
-     else if(!known.has(posix(relative(stage,path))))await rm(path,{force:true});
-    }
-   };
-   await sweep(stage);
-  }
   const rows=sortCheckoutRows(capturedRows);
   progress("seal");
   request.signal?.throwIfAborted();
@@ -380,7 +390,16 @@ export async function captureCheckoutSnapshotV1(request:CheckoutSnapshotRequestV
   const fileRows=rows.filter(row=>row.kind==="file") as Extract<CheckoutRowV1,{kind:"file"}>[],total=fileRows.reduce((sum,row)=>sum+row.bytes,0);
   const receipt:ReceiptV1={version:1,origin,digest,files:fileRows.length,links:rows.length-fileRows.length,bytes:total,selection};
   let displaced:string|undefined;
-  const reused=await withGenerationV1(base,id,"exclusive",signal,async()=>{
+  const reusable=holder.includes("-")&&await withGenerationV1(base,id,"shared",signal,async()=>{
+   const retained=await readWarmReceipt(root,origin,id,signal);
+   if(!retained||retained.digest!==digest||!sameSelection(retained.selection,selection))return false;
+   const verified=await verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true,signal,...request.fileObserver?{fileObserver:request.fileObserver(root)}:{}}).catch(()=>{signal.throwIfAborted();return;});
+   const directories=new Set(seen.directories.map(path=>posix(relative(origin,path))));
+   if(!verified?.ok||verified.extra.length!==0||verified.digest!==digest||!await matchesCheckoutDirectories(root,directories,signal))return false;
+   await recordHolderV1(base,id,holder);registered(id);
+   return true;
+  });
+  const reused=reusable||await withGenerationV1(base,id,"exclusive",signal,async()=>{
    const current=await lstat(root).catch(error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;});
    let valid=current?.isDirectory()===true&&await validReceiptV1(root,digest);
    if(valid){
@@ -392,7 +411,7 @@ export async function captureCheckoutSnapshotV1(request:CheckoutSnapshotRequestV
      if(valid&&!sameSelection(retained?.selection,selection))await writeCheckoutRecordV1(join(root,protocol.receiptName),receipt);
     }
     if(valid){
-     await recordHolderV1(base,id,process.pid);
+     await recordHolderV1(base,id,holder);registered(id);
      return true;
     }
    }
@@ -414,11 +433,11 @@ export async function captureCheckoutSnapshotV1(request:CheckoutSnapshotRequestV
     catch(error){await rename(retired,root);throw error;}
     displaced=retired;
    }else await rename(stage,root);
-   await recordHolderV1(base,id,process.pid);
+   await recordHolderV1(base,id,holder);registered(id);
    return false;
   });
   if(displaced)await removeTreeV1(displaced);
-  if(reused){const now=new Date(clock());await utimes(join(root,protocol.receiptName),now,now).catch(()=>{});}
+  if(reused&&!reusable){const now=new Date(clock());await utimes(join(root,protocol.receiptName),now,now).catch(()=>{});}
   if(record!==undefined)await writeCheckoutRecordV1(record.file,{id,owner:record.identity.pid,ownerStartMs:record.identity.startMs});
   const snapshot:CheckoutSnapshotV1=Object.freeze({version:1,origin,state,root,id,digest,files:fileRows.length,links:rows.length-fileRows.length,bytes:total,reused,attempts:seen.attempts,rows:Object.freeze(rows)});
   request.onEvent?.(say(reused?"reused":"created",{id,files:snapshot.files,mebibytes:Math.round(total/1048576),seconds:Math.round((clock()-started)/1000),attempts:seen.attempts,root},environment));
@@ -604,34 +623,95 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
 }
 
 /** 🔒️ Registers the calling process as a holder of snapshot `id`: `<base>/.holders/<id>/<pid>`. A snapshot with a live holder is never removed; a holder is live while its process exists. */
-export async function holdCheckoutSnapshotV1(workspace:string,id:string,state?:string,pid:number=process.pid):Promise<void>{
- const base=checkoutSnapshotBaseV1(workspace,state);
+export async function holdCheckoutSnapshotV1(workspace:string,id:string,environment:Readonly<Record<string,string|undefined>>=process.env,pid:number=process.pid):Promise<void>{
+ const base=checkoutSnapshotBaseV1(workspace,environment);
  if(!snapshotIdPattern.test(id))throw Error("Exact checkout generation required");
  await withGenerationV1(base,id,"shared",idleSignal,async()=>{
   if(!(await lstat(join(base,id))).isDirectory())throw Error("Exact checkout generation required");
-  await recordHolderV1(base,id,pid);
+  await recordHolderV1(base,id,String(pid));
  });
 }
 
-async function recordHolderV1(base:string,id:string,pid:number):Promise<void>{
+async function recordHolderV1(base:string,id:string,holder:string):Promise<void>{
  const directory=join(base,protocol.holdersName,id);
  await mkdir(directory,{recursive:true});
- await writeFile(join(directory,String(pid)),"");
+ await writeFile(join(directory,holder),"");
 }
 
+/** 🧷️ Holds each captured generation for exactly the body lifetime, independently of other users in this process. */
+export async function withCheckoutSnapshotV1<T>(request:CheckoutSnapshotRequestV1,body:(snapshot:CheckoutSnapshotV1)=>Promise<T>):Promise<T>{
+ const holder=String(process.pid)+"-"+randomBytes(protocol.scopedHolderTokenBytes).toString("hex"),ids=new Map<string,Readonly<{dev:bigint;ino:bigint}>>(),base=checkoutSnapshotBaseV1(request.workspace,request.environment);
+ let lease:Awaited<ReturnType<typeof acquireResourceLease>>|undefined,held:string|undefined;
+ try{
+  const snapshot=await captureCheckoutSnapshotOwnedV1(request,holder,id=>{ids.set(id,{dev:0n,ino:0n});const facts=lstatSync(join(base,id),{bigint:true});ids.set(id,{dev:facts.dev,ino:facts.ino});});
+  lease=await acquireResourceLease({directory:join(base,reusePolicy.lockDirectory),resource:"checkout-snapshot:"+snapshot.id,mode:"shared",signal:request.signal??idleSignal,timeoutMs:reusePolicy.lockWaitMilliseconds});held=snapshot.id;
+  request.signal?.throwIfAborted();
+  const expected=ids.get(snapshot.id);
+  let exact=false;
+  try{const actual=lstatSync(snapshot.root,{bigint:true});exact=!!expected&&actual.isDirectory()&&!actual.isSymbolicLink()&&actual.dev===expected.dev&&actual.ino===expected.ino&&(await requireCheckoutSnapshotRootV1(snapshot.root,snapshot.origin)).digest===snapshot.digest;}catch{}
+  request.signal?.throwIfAborted();
+  if(!exact)throw concurrentEditV1("generation",snapshot.root,"Scoped checkout generation changed before custody","build");
+  return await body(snapshot);
+ }finally{
+  try{for(const id of ids.keys()){const remove=()=>rm(join(base,protocol.holdersName,id,holder),{force:true});if(id===held)await remove();else await withGenerationV1(base,id,"shared",idleSignal,remove);}}
+  finally{lease?.release();}
+ }
+}
+
+
+/** 🧷️ Retains an existing managed generation for the exact body lifetime. */
+export async function withExistingCheckoutSnapshotV1<T>(workspace:string,sourceRoot:string,signal:AbortSignal,body:(snapshot:Readonly<{root:string;origin:string;id:string;digest:string;files:number;bytes:number}>)=>Promise<T>):Promise<T>{
+ const origin=resolve(workspace),base=checkoutSnapshotBaseV1(origin),root=resolve(sourceRoot),id=basename(root);
+ if(!snapshotIdPattern.test(id)||dirname(root)!==base||typeof body!=="function")throw Error("Exact managed checkout generation required");
+ return withGenerationV1(base,id,"shared",signal,async()=>{
+  const facts=await lstat(root,{bigint:true});
+  if(!facts.isDirectory()||facts.isSymbolicLink()||await realpath(root)!==join(await realpath(base),id))throw Error("Physical checkout generation required");
+  const receipt=await readWarmReceipt(root,origin,id,signal),rows=await readCheckoutMetadata(join(root,protocol.rowsName),reusePolicy.maximumRowsBytes,signal);
+  if(!receipt||!rows||sha256Of(rows.bytes)!==receipt.digest)throw Error("Exact checkout generation receipt required");
+  const holder=String(process.pid)+"-"+randomBytes(protocol.scopedHolderTokenBytes).toString("hex");
+  await recordHolderV1(base,id,holder);
+  try{signal.throwIfAborted();return await body(Object.freeze({root,origin,id,digest:receipt.digest,files:receipt.files,bytes:receipt.bytes}));}
+  finally{await rm(join(base,protocol.holdersName,id,holder),{force:true});}
+ });
+}
 
 async function liveHoldersV1(base:string,id:string):Promise<number>{
  const directory=join(base,protocol.holdersName,id);let live=0;
  for(const name of await readdir(directory).catch(()=>[])){
-  const pid=Number(name);
+  const match=new RegExp("^([1-9][0-9]*)(?:-[a-f0-9]{"+(protocol.scopedHolderTokenBytes*2)+"})?$","u").exec(name),pid=match?Number(match[1]):0;
   if(Number.isSafeInteger(pid)&&pid>0&&alive(pid))live++;else await rm(join(directory,name),{force:true});
  }
  return live;
 }
 
+/** 🧹️ Retires one unheld checkout generation under its exclusive lease. */
+export async function retireCheckoutSnapshotV1(request:Readonly<{workspace:string;environment?:Readonly<Record<string,string|undefined>>;id:string}>):Promise<boolean>{
+ return retireCheckoutSnapshotInV1(checkoutSnapshotBaseV1(request.workspace,request.environment),request.id);
+}
+
+async function retireCheckoutSnapshotInV1(base:string,id:string):Promise<boolean>{
+ if(!snapshotIdPattern.test(id))throw Error("Valid checkout generation required");
+ const retiring=join(base,".t"+process.pid+"-"+randomBytes(4).toString("hex"));
+ const moved=await withGenerationV1(base,id,"exclusive",idleSignal,async()=>{
+  if(await liveHoldersV1(base,id)>0)return false;
+  try{await rename(join(base,id),retiring);}
+  catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return false;throw error;}
+  await rm(join(base,protocol.holdersName,id),{recursive:true,force:true});
+  return true;
+ },0).catch(error=>{if(error instanceof ResourceLeaseTimeoutErrorV1)return false;throw error;});
+ if(moved)await removeTreeV1(retiring);
+ return moved;
+}
+
 /** 🧹️ Removes snapshots, oldest use first, while there are more than `retained`, their recorded bytes exceed `maximumTotalBytes` or the free space of the volume is below `minimumFreeBytes`. Only a snapshot a live process holds (see {@link holdCheckoutSnapshotV1}) or one named in `keep` is protected: age protects nothing. Abandoned stage directories of dead captures are removed too. Returns the ids removed. */
 export async function pruneCheckoutSnapshotsV1(request:Readonly<{workspace:string;state?:string;keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void;environment?:Readonly<Record<string,string|undefined>>}>):Promise<readonly string[]>{
- const base=checkoutSnapshotBaseV1(request.workspace,request.state),environment=request.environment??process.env,kept=new Set(request.keep??[]),rows:{id:string;used:number;bytes:number;held:boolean}[]=[];
+ const environment=request.environment??process.env,state=request.state?resolve(request.state):machinePathV1(resolve(request.workspace),protocol.stateDirectory),removed=[...await pruneCheckoutBaseV1(checkoutSnapshotBaseV1(request.workspace,environment),request,environment)];
+ for(const name of protocol.retiredDirectories)removed.push(...await pruneCheckoutBaseV1(join(state,name),{...request,retained:0,keep:[]},environment));
+ return Object.freeze(removed);
+}
+
+async function pruneCheckoutBaseV1(base:string,request:Readonly<{keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void}>,environment:Readonly<Record<string,string|undefined>>):Promise<readonly string[]>{
+ const kept=new Set(request.keep??[]),rows:{id:string;used:number;bytes:number;held:boolean}[]=[];
  const free=request.free??((path:string):number=>{const row=statfsSync(path);return Number(row.bavail)*Number(row.bsize);});
  for(const entry of await readdir(base,{withFileTypes:true}).catch(()=>[])){
   if(entry.isFile()&&entry.name.startsWith(protocol.stepPrefix)){
@@ -656,16 +736,7 @@ export async function pruneCheckoutSnapshotsV1(request:Readonly<{workspace:strin
  for(const row of rows){
   if(row.held)continue;
   if(!(count>retained||total>budget||measure()<floor))break;
-  const retiring=join(base,".t"+process.pid+"-"+randomBytes(4).toString("hex"));
-  const moved=await withGenerationV1(base,row.id,"exclusive",idleSignal,async()=>{
-   if(await liveHoldersV1(base,row.id)>0)return false;
-   try{await rename(join(base,row.id),retiring);}
-   catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return false;throw error;}
-   await rm(join(base,protocol.holdersName,row.id),{recursive:true,force:true});
-   return true;
-  },0).catch(error=>{if(error instanceof ResourceLeaseTimeoutErrorV1)return false;throw error;});
-  if(!moved)continue;
-  await removeTreeV1(retiring);
+  if(!await retireCheckoutSnapshotInV1(base,row.id))continue;
   count--;total-=row.bytes;removed.push(row.id);
   request.onEvent?.(say("pruned",{id:row.id},environment));
  }
@@ -695,15 +766,15 @@ export function checkoutSnapshotOriginPathV1(snapshot:Pick<CheckoutSnapshotV1,"r
 }
 
 
-/** 🪪️ Whether `root` is a checkout snapshot directory of the live workspace `origin` (`<state>/s/<id>`), judged by its location alone, so a receipt written from a snapshot that was pruned since still names a genuine generation of that workspace. */
-export function checkoutSnapshotOfV1(root:string,origin:string,state?:string):boolean{
+/** 🪪️ Whether `root` is a checkout snapshot directory of the live workspace `origin` (`<short base>/c/<id>`), judged by its location alone, so a receipt written from a snapshot that was pruned since still names a genuine generation of that workspace. */
+export function checkoutSnapshotOfV1(root:string,origin:string,environment:Readonly<Record<string,string|undefined>>=process.env):boolean{
  const directory=resolve(root);
- return dirname(directory)===checkoutSnapshotBaseV1(origin,state)&&new RegExp("^[0-9a-f]{"+protocol.idCharacters+"}$","u").test(basename(directory));
+ return dirname(directory)===checkoutSnapshotBaseV1(origin,environment)&&new RegExp("^[0-9a-f]{"+protocol.idCharacters+"}$","u").test(basename(directory));
 }
 
 /** 🔚️ Forgets the snapshot a named step reuses, so the next capture of that step reads the live tree again. */
-export async function forgetCheckoutSnapshotStepV1(workspace:string,step:string,state?:string):Promise<void>{
- await rm(join(checkoutSnapshotBaseV1(workspace,state),protocol.stepPrefix+step.replace(/[^A-Za-z0-9._-]/gu,"_")),{force:true});
+export async function forgetCheckoutSnapshotStepV1(workspace:string,step:string,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<void>{
+ await rm(join(checkoutSnapshotBaseV1(workspace,environment),protocol.stepPrefix+step.replace(/[^A-Za-z0-9._-]/gu,"_")),{force:true});
 }
 
 export {checkoutSnapshotRelativeV1,checkoutSnapshotRootOfV1} from "./🧭️place/🟦️.ts";

@@ -10,5 +10,7 @@
   {"args":["--repo=","mcp"],"error":"requires a directory"},
   {"args":["--repo","--help"],"error":"requires a directory"},
   {"args":["--repo=-foo"],"error":"requires a directory"},
-  {"args":["--repo","a","--repo=b","run","a:build"],"error":"specified twice"}
+  {"args":["--repo","a","--repo=b","run","a:build"],"error":"specified twice"},
+  {"args": ["--lang", "de", "--repo=a", "mcp"], "root": "a", "remaining": ["--lang", "de", "mcp"]},
+  {"args": ["--lang=en", "--repo", "b", "dashboard", "--help"], "root": "b", "remaining": ["--lang=en", "dashboard", "--help"]}
 ]

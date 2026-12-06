@@ -85,6 +85,7 @@ mod shard_loop_construction_and_replay_drive;
 
 #[path = "🌀️shard-loop-registry-and-pump/🦀️.rs"]
 mod shard_loop_registry_and_pump;
+pub use shard_loop_registry_and_pump::{JOB_STEP_ATTEMPT_WALL_US, JOB_STEP_MAXIMUM_CROSSINGS, job_step_attempt_admits_crossing, step_job_crossings};
 
 #[path = "🎬️shard-loop-frame-turns-and-job-control/🦀️.rs"]
 mod shard_loop_frame_turns_and_job_control;

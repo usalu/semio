@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "retries": 3,
+  "rows": [
+    {
+      "path": "ordinary.txt",
+      "kind": "regular",
+      "content": "first",
+      "mode": 420,
+      "result": "copied"
+    },
+    {
+      "path": "empty.txt",
+      "kind": "regular",
+      "content": "",
+      "mode": 420,
+      "result": "copied"
+    },
+    {
+      "path": "multi-block.txt",
+      "kind": "regular",
+      "content": "Grüße\n",
+      "repeat": 32768,
+      "mode": 493,
+      "result": "copied"
+    },
+    {
+      "path": "nested/ü.txt",
+      "kind": "regular",
+      "content": "Grüße\n",
+      "mode": 420,
+      "result": "copied"
+    },
+    {
+      "path": "execute.sh",
+      "kind": "regular",
+      "content": "#!/bin/sh\nexit 0\n",
+      "mode": 493,
+      "result": "copied"
+    },
+    {
+      "path": "replaced.txt",
+      "kind": "regular",
+      "content": "new value",
+      "mode": 416,
+      "previous": "old value",
+      "result": "copied"
+    },
+    {
+      "path": "inode-swap.txt",
+      "kind": "replaced",
+      "content": "new inode",
+      "mode": 420,
+      "result": "copied"
+    },
+    {
+      "path": "target-link.txt",
+      "kind": "target-leaf-link",
+      "content": "safe replacement",
+      "mode": 420,
+      "result": "copied"
+    },
+    {
+      "path": "missing.txt",
+      "kind": "missing",
+      "previous": "keep missing",
+      "result": "missing"
+    },
+    {
+      "path": "directory-leaf",
+      "kind": "directory",
+      "previous": "keep directory",
+      "result": "unsupported"
+    },
+    {
+      "path": "leaf-link",
+      "kind": "link",
+      "previous": "keep link",
+      "result": "unsupported"
+    },
+    {
+      "path": "source-escape/file",
+      "kind": "source-parent-link",
+      "result": "unsupported"
+    },
+    {
+      "path": "target-escape/file",
+      "kind": "target-parent-link",
+      "content": "inside source",
+      "mode": 420,
+      "result": "unsupported"
+    }
+  ],
+  "invalidRequests": [
+    {
+      "id": "duplicate",
+      "paths": [
+        "ordinary.txt",
+        "ordinary.txt"
+      ]
+    },
+    {
+      "id": "ancestor-overlap",
+      "paths": [
+        "nested",
+        "nested/ü.txt"
+      ]
+    }
+  ],
+  "invalidTargets": [
+    "missing-root",
+    "target-root-link",
+    "source",
+    "source/nested"
+  ],
+  "invalidSources": [
+    "missing-source",
+    "source-root-link"
+  ]
+}

@@ -17,7 +17,7 @@ const activeCell = page.locator('[role="grid"][aria-label="Data"] input[aria-lab
 const cellIs = (expected: string, timeout = 60_000) => waitFor(timeout, async () => await activeCell.inputValue({timeout: 1_000}).catch(() => null) === expected);
 try {
   await s.boot();
-  const original = await s.openViaPicker(budgetWorkbook(), "Original.xlsx");
+  const original = await s.openViaPicker(budgetWorkbook(true), "Original.xlsx");
   assert(original.opened.length > 0 && await cellIs(initialValue), "The original workbook must show its initial value.");
   const sheetPart = await partIndex("xl/worksheets/sheet1.xml");
   assert(sheetPart >= 0, "The worksheet must be available in Details.");

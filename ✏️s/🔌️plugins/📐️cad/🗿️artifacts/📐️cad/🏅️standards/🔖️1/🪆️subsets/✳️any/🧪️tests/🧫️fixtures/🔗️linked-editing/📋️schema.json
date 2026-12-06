@@ -284,18 +284,31 @@
      "additionalProperties": false,
      "required": [
       "kind",
-      "primitiveId",
-      "delta"
+      "moves"
      ],
      "properties": {
       "kind": {
-       "const": "translatePrimitive"
+       "const": "translatePrimitives"
       },
-      "primitiveId": {
-       "type": "string"
-      },
-      "delta": {
-       "$ref": "#/$defs/Vec3"
+      "moves": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "primitiveId",
+         "delta"
+        ],
+        "properties": {
+         "primitiveId": {
+          "type": "string"
+         },
+         "delta": {
+          "$ref": "#/$defs/Vec3"
+         }
+        }
+       }
       }
      }
     },
@@ -307,7 +320,9 @@
       "positions",
       "changedWalls",
       "unchangedWalls",
-      "warnings"
+      "warnings",
+      "leaves",
+      "notices"
      ],
      "properties": {
       "edited": {
@@ -365,6 +380,76 @@
           "type": "array",
           "items": {
            "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "leaves": {
+       "type": "object",
+       "description": "Persisted brep leaves per model: absolute move-vertex points, replace-curve edges and replace-surface faces.",
+       "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "moveVertex",
+         "replaceCurve",
+         "replaceSurface"
+        ],
+        "properties": {
+         "moveVertex": {
+          "type": "object",
+          "additionalProperties": {
+           "$ref": "#/$defs/Vec3"
+          }
+         },
+         "replaceCurve": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "replaceSurface": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "notices": {
+       "type": "array",
+       "description": "The cad.notice events a commit carries besides success; the code resolves to its en+de text.",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "code",
+         "severity",
+         "params"
+        ],
+        "properties": {
+         "code": {
+          "const": "cad.link.models-unlinked"
+         },
+         "severity": {
+          "const": "warning"
+         },
+         "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "origin",
+           "model"
+          ],
+          "properties": {
+           "origin": {
+            "type": "string"
+           },
+           "model": {
+            "type": "string"
+           }
           }
          }
         }

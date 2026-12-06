@@ -6,7 +6,7 @@ import {advanceScriptInvocation,readIssuedScriptProcessEnvelopeV1,withRequestedI
 import {checkResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {readBuildMode} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import {repositoryCachePartitionRootV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
-import {withRepositoryCacheStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+import {withExistingRepositoryCacheStoreV1,withRepositoryCacheStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import budgetPolicy from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
 import ledgerPolicy from "../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json" with {type:"json"};
 import type {BackendContextV1,BackendExecutionContextV1,BuildBackendV1} from "../../../🔌️backends/🟦️.ts";
@@ -22,6 +22,7 @@ import {SemioStoreV1} from "../🗄️store/🟦️.ts";
 import {semioHttpRemoteV1,type SemioRemoteV1} from "../🌐️remote/🟦️.ts";
 import {semioLocalExecutorV1,semioRuntimeOutputV1,type SemioEnvironmentScopeV1} from "../🚀️exec/🟦️.ts";
 import {nativeSemioCacheInputsV1} from "../📥️cache-inputs/🟦️.ts";
+import {withNativeSemioCacheSelectionsV1,type SemioCacheSelectionPortV1} from "../📥️cache-inputs/🔍️selection/🟦️.ts";
 import {withNativeSemioActionKeysV1,type SemioActionKeyPortV1} from "../🔑️action-key/🟦️.ts";
 import {runPlannedSemioTasksV1,semioInventoryV1} from "../🏁️scheduler/🟦️.ts";
 import {SEMIO_POLICY_V1 as policy} from "../🟦️.ts";
@@ -40,19 +41,27 @@ export function semioBudgetBytesV1():number{
  return Math.floor((budgetPolicy as {partitions:{products:{maximumLogicalBytes:number}}}).partitions.products.maximumLogicalBytes*share/10000);
 }
 
-async function openStore<T>(context:BackendContextV1,body:(store:SemioStoreV1,products:Awaited<Parameters<Parameters<typeof withRepositoryCacheStoreV1>[4]>[0]>,actual:Parameters<Parameters<typeof withRepositoryCacheStoreV1>[4]>[1])=>Promise<T>):Promise<T>{
- return withRepositoryCacheStoreV1(context.root,"products",context.invocation,context.phase,async(products,actual)=>{
+type StoreBodyV1<T>=(store:SemioStoreV1,products:Awaited<Parameters<Parameters<typeof withRepositoryCacheStoreV1>[4]>[0]>,actual:Parameters<Parameters<typeof withRepositoryCacheStoreV1>[4]>[1])=>Promise<T>;
+function productsBodyV1<T>(context:BackendContextV1,body:StoreBodyV1<T>):Parameters<typeof withRepositoryCacheStoreV1<T>>[4]{
+ return async(products,actual)=>{
   await products.recheck();
   if(products.root!==repositoryCachePartitionRootV1(context.root,"products"))throw Error(both("The original declared products partition is required","Die ursprünglich deklarierte Produkt-Partition ist erforderlich"));
   return body(new SemioStoreV1(semioStoreDirectoryV1(products.root)),products,actual);
- });
+ };
+}
+async function openStore<T>(context:BackendContextV1,body:StoreBodyV1<T>):Promise<T>{
+ return withRepositoryCacheStoreV1(context.root,"products",context.invocation,context.phase,productsBodyV1(context,body));
+}
+/** 🫥️ Reads or collects the products store only when its image is born (`undefined` otherwise, nothing created), for status and gc. */
+async function openExistingStore<T>(context:BackendContextV1,body:StoreBodyV1<T>):Promise<T|undefined>{
+ return withExistingRepositoryCacheStoreV1(context.root,"products",context.invocation,context.phase,productsBodyV1(context,body));
 }
 
 const cache:BuildCacheToolV1=Object.freeze({
  tool:"semio",
  async status(context:BuildCacheContextV1){
   await context.progress("measuring");
-  return openStore({root:context.root,invocation:context.invocation,phase:context.phaseControl,args:[],tool:"semio"},async store=>{const usage=await store.status();return Object.freeze({version:1 as const,tool:"semio",available:true,directory:store.directory,entries:usage.entries,bytes:usage.bytes});});
+  return await openExistingStore({root:context.root,invocation:context.invocation,phase:context.phaseControl,args:[],tool:"semio"},async store=>{const usage=await store.status();return Object.freeze({version:1 as const,tool:"semio",available:true,directory:store.directory,entries:usage.entries,bytes:usage.bytes});})??Object.freeze({version:1 as const,tool:"semio",available:false,directory:null,entries:0,bytes:0});
  },
  async clear(context:BuildCacheContextV1){const {resetSemioProductsV1}=await import("../🗄️store/🗑️reset/🟦️.ts");await resetSemioProductsV1(context.root,context.invocation,context.phaseControl);}
 });
@@ -80,6 +89,27 @@ export function semioCargoDirectoriesV1(root:string,task:BuildTaskV1):Record<str
  return Object.fromEntries(CARGO_DIRECTORIES.flatMap(key=>{const value=task.definition.execution.env?.[key];return typeof value==="string"?[[key,resolve(root,value)]]:[];}));
 }
 
+async function semioDelegatedTaskPlanV1(root:string,graph:BackendExecutionContextV1["graph"],request:BuildTaskRequestV1,invocation:BackendExecutionContextV1["invocation"],phase:BackendExecutionContextV1["phase"]):Promise<BuildTaskPlanV1>{
+ const {nativeTaskPlanV1}=await import("../../../🕸️graph/🔍️projection/📡️worker/🟦️.ts");
+ const native=await nativeTaskPlanV1(root,graph,request,invocation,phase);
+ if(native)repoProfileV1().mark("orchestration.native-reachability");
+ checkResourceLeaseControl(phase);
+ return native??planBuildTasksV1(graph,request);
+}
+
+/** 🧭️ Independently resolves the issued Semio selection against its admitted graph before a task may delegate. */
+export async function semioOriginalReachableTasksV1(root:string,graph:BackendExecutionContextV1["graph"],invocation:BackendExecutionContextV1["invocation"],phase:BackendExecutionContextV1["phase"]):Promise<ReadonlySet<string>>{
+ const original=readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {tool?:string;selection?:string[];buildMode?:string};
+ if(original.tool!=="semio"||original.selection?.[0]!=="repo")throw Error(both("Original orchestration selection required","Ursprüngliche Orchestrierungsauswahl erforderlich"));
+ const {resolveBuildInvocationV1,parseBuildInvocationV1}=await import("../../../🧭️invocation/🟦️.ts");
+ const environment={...process.env,SEMIO_BUILD_MODE:original.buildMode};
+ const selected=parseBuildInvocationV1(original.selection.slice(1),{...environment,SEMIO_BUILD_TOOL:original.tool});
+ const resolved=resolveBuildInvocationV1(root,selected.args,environment);
+ const request=semioAuthorizedRequestV1(await selectBuildTasksV1(root,graph,resolved.args,invocation,undefined,undefined,phase),original.buildMode);
+ const plan=await semioDelegatedTaskPlanV1(root,graph,request,invocation,phase);
+ return new Set(Object.keys(plan.tasks));
+}
+
 async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,watch?:string,prepared?:BuildTaskPlanV1):Promise<void>{
  const {root,invocation,graph,phase}=context,caller=await import("../../../📥️caller/🟦️.ts"),orchestration=await import("../../../📥️caller/📤️orchestration/🟨️.mjs") as {buildOrchestrationContextV1(projects:unknown,selection:unknown):unknown;buildOrchestrationDelegatesV1(execution:unknown):boolean};
  await refreshFleetCacheFactsV1({root});
@@ -98,34 +128,28 @@ async function run(context:BackendExecutionContextV1,request:BuildTaskRequestV1,
   if((task.configuration==="prototype"||task.configuration==="release")&&task.configuration!==result.SEMIO_BUILD_MODE)throw Error(both(`Conflicting build modes: task ${task.id} is ${task.configuration}, the original caller is ${result.SEMIO_BUILD_MODE}`,`Widersprüchliche Build-Modi: Task ${task.id} ist ${task.configuration}, der ursprüngliche Aufrufer ist ${result.SEMIO_BUILD_MODE}`));
   return result;
  };
- let reachable:Set<string>|undefined;
+ let reachable:Promise<ReadonlySet<string>>|undefined;
  const authorize=async(task:BuildTaskV1)=>{
-  if(!reachable){
-   const original=readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {tool?:string;selection?:string[];buildMode?:string};
-   const {resolveBuildInvocationV1,parseBuildInvocationV1}=await import("../../../🧭️invocation/🟦️.ts");
-   if(original.tool!=="semio"||original.selection?.[0]!=="repo")throw Error(both("Original orchestration selection required","Ursprüngliche Orchestrierungsauswahl erforderlich"));
-   const selected=parseBuildInvocationV1(original.selection.slice(1),{...process.env,SEMIO_BUILD_TOOL:original.tool,SEMIO_BUILD_MODE:original.buildMode}),resolved=resolveBuildInvocationV1(root,selected.args,{...process.env,SEMIO_BUILD_MODE:original.buildMode});
-   reachable=new Set(Object.keys(planBuildTasksV1(graph,semioAuthorizedRequestV1(await selectBuildTasksV1(root,graph,resolved.args,invocation,undefined,undefined,phase),original.buildMode)).tasks));
-  }
-  if(!reachable.has(task.id))throw Error(both("Original orchestration task is unreachable","Ursprüngliche Orchestrierungs-Task ist nicht erreichbar"));
+  reachable??=semioOriginalReachableTasksV1(root,graph,invocation,phase);
+  if(!(await reachable).has(task.id))throw Error(both("Original orchestration task is unreachable","Ursprüngliche Orchestrierungs-Task ist nicht erreichbar"));
  };
  const scope:SemioEnvironmentScopeV1=async(task,body)=>{
   const delegation=(task.definition.metadata as {semio?:{execution?:{kind?:string;children?:unknown}}}|undefined)?.semio?.execution;
   if(orchestration.buildOrchestrationDelegatesV1(delegation)){
    const context=orchestration.buildOrchestrationContextV1(graph.projects,{project:task.project,target:task.target,...(task.configuration?{configuration:task.configuration}:{})}) as object;
    await authorize(task);
-   return withBuildOrchestrationTaskEnvironmentV1(root,invocation,phase,task.definition.execution,task.args,base(task),context,(planned,asked)=>planBuildTasksV1(planned,semioAuthorizedRequestV1(asked,(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode)),(environment,actual)=>body({...environment,...semioCargoDirectoriesV1(root,task)},actual.signal));
+   return withBuildOrchestrationTaskEnvironmentV1(root,invocation,phase,task.definition.execution,task.args,base(task),context,(planned,asked,actual)=>semioDelegatedTaskPlanV1(root,planned,semioAuthorizedRequestV1(asked,(readIssuedScriptProcessEnvelopeV1(invocation).capabilities as {buildMode?:string}).buildMode),invocation,actual),(environment,actual)=>body({...environment,...semioCargoDirectoriesV1(root,task)},actual.signal));
   }
   return body(issued(task));
  };
  const execute=async(store:SemioStoreV1,controller:AbortController,startWatch?:()=>void)=>{
   const cacheInputs=authorized.skipCache?undefined:await nativeSemioCacheInputsV1(root,invocation,phase);
-  const schedule=(actionKey?:SemioActionKeyPortV1)=>runPlannedSemioTasksV1(graph,authorized,plan,{actionKey,cacheInputs,workspace:root,store,...(remoteClient?{remote:remoteClient}:{}),inventory:signal=>semioInventoryV1(root,signal),execute:semioLocalExecutorV1(root,task=>issued(task),process.execPath,scope),environment:process.env,now:Date.now,write:chunk=>{process.stdout.write(chunk);},runtime:semioRuntimeOutputV1(root,process.env)},{signal:AbortSignal.any([phase.signal,invocation.control.signal,controller.signal]),onEvent:async event=>{
+  const schedule=(actionKey?:SemioActionKeyPortV1,cacheSelection?:SemioCacheSelectionPortV1)=>runPlannedSemioTasksV1(graph,authorized,plan,{actionKey,cacheInputs,cacheSelection,workspace:root,store,...(remoteClient?{remote:remoteClient}:{}),inventory:signal=>semioInventoryV1(root,signal),execute:semioLocalExecutorV1(root,task=>issued(task),process.execPath,scope),environment:process.env,now:Date.now,write:chunk=>{process.stdout.write(chunk);},runtime:semioRuntimeOutputV1(root,process.env)},{signal:AbortSignal.any([phase.signal,invocation.control.signal,controller.signal]),onEvent:async event=>{
    checkResourceLeaseControl(phase);
    await advanceScriptInvocation(invocation,`build:semio:${event.kind}`,"running");
    if(event.kind==="end")console.log(`[semio] ${event.status} ${event.task} (${event.done}/${event.total})`);
   },...(startWatch?{onSettled:startWatch}:{})});
-  const record=authorized.skipCache?await schedule():await withNativeSemioActionKeysV1(root,invocation,phase,schedule);
+  const record=authorized.skipCache?await schedule():await withNativeSemioCacheSelectionsV1(root,invocation,phase,selection=>withNativeSemioActionKeysV1(root,invocation,phase,key=>schedule(key,selection)));
   const yielded=record.exitCode===0?undefined:record.tasks.find(task=>task.status==="failed"&&task.exitCode===formatStampProtocolV1().exitCode);
   if(yielded)throw staleImplementationV1(both(`Task ${yielded.id} yielded: its process needs a fresh start (exit ${yielded.exitCode})`,`Task ${yielded.id} gab ab: ihr Prozess braucht einen frischen Start (Exit ${yielded.exitCode})`));
   if(record.exitCode!==0){for(const detail of semioFailureDetailsV1(record))console.error(detail);throw Error(both(`Build invocation failed (${record.exitCode}): ${record.tasks.filter(task=>task.status==="failed").map(task=>task.id).join(", ")||"cancelled"}`,`Build-Aufruf fehlgeschlagen (${record.exitCode}): ${record.tasks.filter(task=>task.status==="failed").map(task=>task.id).join(", ")||"abgebrochen"}`));}
@@ -160,10 +184,10 @@ export const backend:BuildBackendV1=Object.freeze({
  async prepareStorage(context:BackendContextV1){await openStore(context,async()=>undefined);},
  async cache(){return cache;},
  async remoteCache(){return remote;},
- async collectCache(context:Readonly<{root:string;invocation:BackendContextV1["invocation"];phase:BackendContextV1["phase"];dryRun:boolean;signal:AbortSignal}>){return openStore({root:context.root,invocation:context.invocation,phase:context.phase,args:[],tool:"semio"},async store=>{
+ async collectCache(context:Readonly<{root:string;invocation:BackendContextV1["invocation"];phase:BackendContextV1["phase"];dryRun:boolean;signal:AbortSignal}>){return await openExistingStore({root:context.root,invocation:context.invocation,phase:context.phase,args:[],tool:"semio"},async store=>{
   const result=await store.collect({maximumBytes:semioBudgetBytesV1(),dryRun:context.dryRun});
   return `${result.removedEntries} entries, ${result.removedBlobs} blobs, ${result.freedBytes} bytes${context.dryRun?" (dry run)":""}; ${result.remainingBytes} bytes remain of ${semioBudgetBytesV1()}${result.unreadable?`; ${result.unreadable} unreadable and not counted / nicht lesbar und nicht gezählt`:""}`;
- });},
+ })??`0 entries, 0 blobs, 0 bytes${context.dryRun?" (dry run)":""}; the products image is not born, nothing created / Produkt-Image nicht angelegt, nichts angelegt`;},
  affectedProjects:affectedSelection,
  async execute(context:BackendExecutionContextV1){
   const {root,invocation,graph}=context,args=[...context.args],command=args[0]!;

@@ -20,8 +20,8 @@ function readVec3Array(v: unknown): readonly Vec3[] {
   return v.filter((p): p is Vec3 => Array.isArray(p) && p.length === 3 && p.every((x) => typeof x === "number"));
 }
 
-/** 📐️ Center and axis-aligned scale for a unit box from footprint corners and height. */
-export function computeBoxPreviewLayout(cornerA: Vec3, cornerB: Vec3, height: number): { readonly position: Vec3; readonly scale: Vec3 } {
+/** 📐️ Center, local scale and yaw for a unit box from footprint corners and height; `yaw` rotates the box about Z around its minimum corner. */
+export function computeBoxPreviewLayout(cornerA: Vec3, cornerB: Vec3, height: number, yaw = 0): { readonly position: Vec3; readonly scale: Vec3; readonly yaw: number } {
   const ax = Math.min(cornerA[0], cornerB[0]);
   const ay = Math.min(cornerA[1], cornerB[1]);
   const bx = Math.max(cornerA[0], cornerB[0]);
@@ -33,9 +33,11 @@ export function computeBoxPreviewLayout(cornerA: Vec3, cornerB: Vec3, height: nu
   const cx = (ax + bx) / 2;
   const cy = (ay + by) / 2;
   const ez = 1e-9;
+  const [dx, dy] = [cx - ax, cy - ay];
   return {
-    position: [cx, cy, minZ + h / 2],
+    position: [ax + dx * Math.cos(yaw) - dy * Math.sin(yaw), ay + dx * Math.sin(yaw) + dy * Math.cos(yaw), minZ + h / 2],
     scale: [Math.max(w, ez), Math.max(d, ez), Math.max(h, ez)],
+    yaw,
   };
 }
 

@@ -23,7 +23,7 @@ fn display(value:&Value)->String {
 }
 fn present(value:&Value,otherwise:&str)->Value { if value.is_null(){json!(otherwise)}else{value.clone()} }
 
-fn fill(template:&Value,values:&Value)->String {
+pub(super) fn fill(template:&Value,values:&Value)->String {
     let mut parts=text(template).split('{');
     let mut output=parts.next().unwrap_or_default().to_owned();
     for part in parts {

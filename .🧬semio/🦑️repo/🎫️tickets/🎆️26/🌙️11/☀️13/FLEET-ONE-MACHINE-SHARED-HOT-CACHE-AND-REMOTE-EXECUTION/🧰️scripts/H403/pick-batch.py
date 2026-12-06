@@ -1,5 +1,7 @@
 import hashlib,json,os,re,subprocess,sys,time
-"""🧺️ Picks the queue lines that may land together: every `after` id has a `DONE|END id rc=0` line, the stage files are disjoint from every running land and from each other; lines in solo.txt go alone. usage: pick-batch.py LOG QUEUE MAX [SOLO]; prints `id stage after` lines."""
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","precheck"))
+import refined_merge
+"""🧺️ Picks the queue lines that may land together: every `after` id has a `DONE|END id rc=0` line, the stage files are disjoint from every running land and from each other; lines in solo.txt go alone and are tried first, so a ready solo line never starves behind ordinary ones. usage: pick-batch.py LOG QUEUE MAX [SOLO]; prints `id stage after` lines."""
 def files(stage):
     out=set();t=os.path.join(stage,"tree")
     for r,_,fs in os.walk(t):
@@ -54,7 +56,7 @@ def conflicts(stage,chain,before=frozenset()):
         if lh is None or not os.path.exists(tree):continue
         base=os.path.join(stage,"base",h)
         if not os.path.exists(base):bad.append("no-base "+p);continue
-        if subprocess.run(["git","merge-file","-p","-q",tree,base,live],capture_output=True).returncode!=0:bad.append("conflict "+p)
+        if refined_merge.merge_files(tree,base,live) is None:bad.append("conflict "+p)
     return bad
 def pick(log,queue,maximum,solo=()):
     running,landed=state(log)
@@ -64,7 +66,9 @@ def pick(log,queue,maximum,solo=()):
     lines=[l.split() for l in open(queue) if len(l.split())>=2]
     chain=trees(set(running)|{p[1] for p in lines});before=ancestors(lines,running)
     skipped=[]
-    for line in open(queue):
+    ordered=[l for l in open(queue) if len(l.split())>=2]
+    ordered=[l for l in ordered if l.split()[0] in solo]+[l for l in ordered if l.split()[0] not in solo]
+    for line in ordered:
         p=line.split()
         if len(p)<2:continue
         i,s=p[0],p[1];a=p[2] if len(p)>2 else ""
@@ -85,5 +89,6 @@ def pick(log,queue,maximum,solo=()):
     return chosen
 if __name__=="__main__":
     log,queue,maximum=sys.argv[1],sys.argv[2],int(sys.argv[3])
+    refined_merge.LAND_REFINED=refined_merge.land_refines(log)
     solo=set(open(sys.argv[4]).read().split()) if len(sys.argv)>4 and os.path.exists(sys.argv[4]) else set()
     for i,s,a in pick(log,queue,maximum,solo):print(i,s,a)

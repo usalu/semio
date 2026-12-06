@@ -111,8 +111,12 @@ mod subject {
     pub fn renders_text_and_markdown(ctx: &Context) -> Result<Outcome, String> {
         let built = tree::build_monorepo_tree(&records(ctx)?, tree::TreeBuildOptions::default());
         let document = expected(ctx)?;
-        let text = lines(&tree::render_monorepo_tree(&built, &Stub));
-        let markdown = lines(&tree::render_monorepo_tree_markdown(&built, &Stub));
+        let mut text = Vec::new();
+        tree::write_monorepo_tree(&mut text, &built, &Stub).map_err(|error| error.to_string())?;
+        let text = lines(std::str::from_utf8(&text).map_err(|error| error.to_string())?);
+        let mut markdown = Vec::new();
+        tree::write_monorepo_tree_markdown(&mut markdown, &built, &Stub).map_err(|error| error.to_string())?;
+        let markdown = lines(std::str::from_utf8(&markdown).map_err(|error| error.to_string())?);
         require("text", &text, &strings(&document, "text"))?;
         require("markdown", &markdown, &strings(&document, "markdown"))?;
         Ok(Outcome::projection(Json::Object(vec![("text".to_string(), rows(&text)), ("markdown".to_string(), rows(&markdown))])))

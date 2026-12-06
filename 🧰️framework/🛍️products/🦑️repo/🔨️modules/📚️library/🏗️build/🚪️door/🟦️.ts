@@ -45,6 +45,7 @@ export const buildDoorLightLoadersV1:Readonly<Record<string,()=>Promise<Readonly
  fleet:()=>import("../🚢️fleet-status/⌨️command/🟦️.ts"),
  scheduler:()=>import("../🗓️scheduler/⌨️command/🟦️.ts"),
  "test-file":()=>import("../🔬️test-file/⌨️command/🟦️.ts"),
+ "test-rust":()=>import("../🦀️test-rust/⌨️command/🟦️.ts"),
  typecheck:()=>import("../🔬️typecheck/⌨️command/🟦️.ts"),
  land:()=>import("../🚉️land/🧊️image/🟦️.ts"),
  stage:()=>import("../🚉️land/🎭️stage-run/⌨️command/🟦️.ts"),

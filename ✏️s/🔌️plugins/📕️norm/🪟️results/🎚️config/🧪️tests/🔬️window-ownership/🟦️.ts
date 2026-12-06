@@ -42,10 +42,10 @@ const target = (instances: readonly WindowInstance[], row: Pick<MutationRow, "wi
 };
 
 const patch = (base: NormResultsWindowConfig, mutation: NormResultsWindowConfigMutation): NormResultsWindowConfig => {
-  const index = mutation.ChangeSelectedCheckIndex.index;
-  const operations: Operation[] = index === null || index === undefined
-    ? (base.selectedCheckIndex === undefined ? [] : [{ op: "remove", path: "/selectedCheckIndex" }])
-    : [{ op: base.selectedCheckIndex === undefined ? "add" : "replace", path: "/selectedCheckIndex", value: index }];
+  const id = mutation.ChangeSelectedCheckId.id;
+  const operations: Operation[] = id === null || id === undefined
+    ? (base.selectedCheckId === undefined ? [] : [{ op: "remove", path: "/selectedCheckId" }])
+    : [{ op: base.selectedCheckId === undefined ? "add" : "replace", path: "/selectedCheckId", value: id }];
   return applyPatch(structuredClone(base), operations, false, false).newDocument;
 };
 

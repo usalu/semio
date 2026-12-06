@@ -1,0 +1,15 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🗄️store/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🗄️store/🔒️ownership/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🗄️store/🔒️ownership/🧬️schema/🔣️.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧪️tests/🧫️fixtures/🗄️store-ownership.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/📦️packages/🐹️go/🗄️store/🐹️.go
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/📦️packages/🐹️go/🗄️store/🐚️unix-host/🐹️.go
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/📦️packages/🐹️go/🗄️store/🪟️windows-host/🐹️.go
+🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️export/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🏠️codebase-handle/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚫️ignore-rules/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🦀️.rs
+Cargo.lock
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️export/🧬️schema/🔣️.json

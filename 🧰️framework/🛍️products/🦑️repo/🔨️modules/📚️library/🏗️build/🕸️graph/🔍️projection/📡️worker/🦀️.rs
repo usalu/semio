@@ -13,6 +13,9 @@ use std::sync::LazyLock;
 #[path = "../../../🔧️tools/🐙️semio/🔑️action-key/🦀️.rs"]
 mod action_key;
 
+#[path = "../../../🔧️tools/🐙️semio/📥️cache-inputs/🔍️selection/🦀️.rs"]
+mod cache_selection;
+
 #[path = "../../📥️inference/🪪️authored/🦀️.rs"]
 mod authored;
 
@@ -50,6 +53,7 @@ pub fn configure(command: &mut std::process::Command) {
     command.env(catalogue["environment"].as_str().unwrap(), "1")
         .env(catalogue["presentationEnvironment"].as_str().unwrap(), "1");
     action_key::configure(command);
+    cache_selection::configure(command);
     authored::configure(command);
 }
 
@@ -92,6 +96,7 @@ pub fn try_run(args: &[std::ffi::OsString], cancelled: &dyn Fn() -> bool) -> Opt
     if let Some(status) = current::try_run(&args[0], cancelled) { return Some(status); }
     if let Some(status) = pinned::try_run(&args[0], cancelled) { return Some(status); }
     if let Some(status) = action_key::try_run(&args[0], cancelled) { return Some(status); }
+    if let Some(status) = cache_selection::try_run(&args[0], cancelled) { return Some(status); }
     if let Some(status) = authored::try_run(&args[0], cancelled) { return Some(status); }
     let assembly = &super::projection::assembly::CONTRACT["definitions"]["Policy"]["const"];
     let scoped = args[0] == assembly["projectArgument"].as_str().unwrap();

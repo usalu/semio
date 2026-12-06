@@ -1,4 +1,5 @@
 [
+  {"args":["metadata","--frozen"],"frozen":true,"lock":false},
   {"args":["metadata","--locked","--offline"],"frozen":true,"lock":false},
   {"args":["+stable","metadata","--frozen","--format-version","1"],"frozen":true,"lock":false},
   {"args":["metadata","--locked"],"frozen":false,"lock":false},

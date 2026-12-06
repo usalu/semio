@@ -32,7 +32,7 @@ pub(super) async fn select_ast(app: &mut VcsArtifactApp<EditorApp<TrinityJackPla
     let targets: Vec<semio_framework_pack_json::Value> = ids.iter().map(|id| semio_framework_pack_json::json!({ "granularity": "node", "id": id })).collect();
     let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "domainId": "ast", "targets": semio_framework_pack_json::to_json_string(&targets) }));
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(app,"interactionSelect",Some(args),&meta("local"),&mut semio_plugin::artifact_app_laws::fixture_identity(),cx,jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy().close).await.expect("interactionSelect");
-    semio_plugin::app::settle_framework_reserved_admission(app, admitted, cx).await.expect("interactionSelect reserved-job commit");
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(app, admitted, cx).await.expect("interactionSelect reserved-job commit");
     artifact_app_laws::settle_registered_typed_operation(app, JACK_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(),cx).await.expect("interactionSelect publication");
 }
 
@@ -218,7 +218,7 @@ async fn a_typing_run_longer_than_the_edit_ledger_keeps_saving_and_undoes_as_one
     assert!(transactions.last().cloned().flatten().is_some_and(|transaction| transaction.tool.ends_with("#textEdit")), "the edit carries the run's TransactionRef: {transactions:?}");
     for (verb, expected) in [("undo", &before), ("redo", &run.expected)] {
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.app,verb,None,&meta_of(),&mut semio_plugin::artifact_app_laws::fixture_identity(),cx,jack::standards::v1::subsets::any::schema::content::trinity_mounted_owner_policy().close).await.unwrap_or_else(|fault| panic!("{verb} admission: {fault:?}"));
-        semio_plugin::app::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap_or_else(|fault| panic!("{verb} settles: {fault:?}"));
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.app, admitted, cx).await.unwrap_or_else(|fault| panic!("{verb} settles: {fault:?}"));
         drive_query_ownership_operations(&mut app,cx).await.unwrap_or_else(|error| panic!("{verb} publishes: {error}"));
         assert_eq!(&jack_query(&mut app, &editor, cx).await, expected, "one {verb} moves the whole run");
     }

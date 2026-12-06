@@ -171,5 +171,6 @@
       "accepted": false
     }
   ],
-  "retainedPublication": {"sourceBase64": "AGFzbQ0AAQBnZW5lcmF0aW9uLXN0YWdl", "sourceHex": "0061736D0D00010067656E65726174696F6E2D7374616765", "owner": "fixture/Cargo.toml", "file": "component.wasm", "leaseStates": [false, false, false, false, true, true]}
+  "retainedPublication": {"sourceBase64": "AGFzbQ0AAQBnZW5lcmF0aW9uLXN0YWdl", "sourceHex": "0061736D0D00010067656E65726174696F6E2D7374616765", "owner": "fixture/Cargo.toml", "file": "component.wasm", "leaseStates": [false, false, false, false, true, true]},
+  "captureReadback": {"files": [{"name": "index.js", "base64": "Y29uc29sZS5sb2coMSk7Cg=="}, {"name": "nested/data.bin", "base64": "AAECA/8="}]}
 }

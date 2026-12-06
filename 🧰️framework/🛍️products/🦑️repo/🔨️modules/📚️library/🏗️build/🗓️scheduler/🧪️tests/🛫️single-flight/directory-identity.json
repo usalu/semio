@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "name": "alpha.txt",
+      "text": "A",
+      "mtimeNs": 1700000000123456789
+    },
+    {
+      "name": "nested/β.txt",
+      "text": "é",
+      "mtimeNs": 1700000000999123456
+    },
+    {
+      "name": "𐀀.txt",
+      "text": "supplementary",
+      "mtimeNs": 1700000000123456789
+    },
+    {
+      "name": ".txt",
+      "text": "bmp",
+      "mtimeNs": 1700000000123456789
+    },
+    {
+      "name": "sparse.bin",
+      "sparseBytes": 1048577,
+      "mtimeNs": 1700000000123456789
+    }
+  ],
+  "skipDirectories": [
+    "node_modules",
+    "target-private",
+    ".git",
+    "🗑️generated"
+  ],
+  "args": [
+    "capacity",
+    "run",
+    "--lang=de",
+    "--memory=64",
+    "--",
+    "echo",
+    "",
+    "Grüße",
+    "--lang=en"
+  ],
+  "preEpochMtimeNs": -123456789,
+  "smallLimit": 2,
+  "argumentCases": [
+    [
+      "capacity",
+      "run",
+      "--agent",
+      "alice",
+      "--json",
+      "--memory",
+      "64",
+      "--",
+      "echo",
+      "--agent",
+      "",
+      "🌍"
+    ],
+    [
+      "capacity",
+      "run",
+      "--file=ignored",
+      "--lang",
+      "en",
+      "--",
+      "repo",
+      "--version"
+    ],
+    [
+      "capacity",
+      "run",
+      "--quiet",
+      "--",
+      ""
+    ]
+  ]
+}

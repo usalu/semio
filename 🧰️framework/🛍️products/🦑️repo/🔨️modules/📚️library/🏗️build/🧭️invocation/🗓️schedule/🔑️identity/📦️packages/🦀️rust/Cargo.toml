@@ -1,0 +1,21 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-scheduler-identity"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Identity of a repository command submitted to the work scheduler"
+
+[package.metadata.semio]
+role = "framework"
+id = "repo-scheduler-identity"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash.workspace = true
+serde_json.workspace = true

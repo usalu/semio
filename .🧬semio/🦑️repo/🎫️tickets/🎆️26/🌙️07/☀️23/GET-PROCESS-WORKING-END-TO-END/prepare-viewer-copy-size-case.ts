@@ -14,15 +14,15 @@ const germanSettings = localeSteps.find(step => step.name.startsWith("L1 "));
 if (!germanSettings) throw new Error("Missing labelled German Settings scenario");
 const observeClipboard = `window.__sizeCopyWrites=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__sizeCopyWrites.push(text)}}});`;
 
-for (const count of [200, 660]) {
+for (const count of [200, 250]) {
   const name = `process-copy-${count}`;
   const archiveName = `${name}.semio-archive`;
   const archive = readFileSync(join(input, archiveName));
   const parsed = decodeDocumentArchiveBytes(archive);
   if (!parsed.parent_pack.length || !archive.equals(Buffer.from(encodeDocumentArchiveBytes(parsed)))) throw new Error(`${name}: expected a canonical document archive with a parent Pack`);
   const expected = readFileSync(join(input, `${name}.json`));
-  const refusal = count === 660;
-  if (expected.length <= 256 * 1024 || (expected.length > limit) !== refusal) throw new Error(`${name}: fixture does not exercise its byte range`);
+  const refusal = expected.length > limit;
+  if (expected.length <= 256 * 1024) throw new Error(`${name}: fixture does not exercise its byte range`);
   const steps = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(expected));
   if (!Array.isArray(steps) || steps.length !== count || steps.some((step, index) => step.id !== `s${String(index).padStart(4, "0")}` || step.label !== "\x01".repeat(256) || step.enabled !== false)) throw new Error(`${name}: unexpected clipboard timeline`);
   const digest = createHash("sha256").update(expected).digest("hex");

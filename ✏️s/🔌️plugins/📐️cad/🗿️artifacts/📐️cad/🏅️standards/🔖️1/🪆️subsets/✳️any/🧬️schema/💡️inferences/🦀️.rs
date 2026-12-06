@@ -22,6 +22,12 @@ pub mod primitive_hash {
     pub use component::*;
 }
 #[path = "."]
+pub mod notice {
+    #[path = "📣️notice/🦀️.rs"]
+    mod component;
+    pub use component::*;
+}
+#[path = "."]
 pub mod linked_edit {
     #[path = "🔗️linked-edit/🦀️.rs"]
     mod component;
@@ -77,19 +83,21 @@ pub struct CadInference {
     pub vertex_count: usize,
     #[derived]
     pub bounds: Option<CadBounds>,
+    #[derived]
+    pub primitive_hashes: Vec<CadPrimitiveHash>,
 }
 
 impl CadInference {
     /// 💡️ Infers over resolved pane content: the real object count, vertex count and bounding box.
     pub fn from_content(panes: &[crate::bounds::CadPaneContent<'_>]) -> Self {
-        Self { object_count: crate::bounds::content_object_count(panes), vertex_count: crate::bounds::content_vertex_count(panes), bounds: crate::bounds::content_bounds(panes) }
+        Self { object_count: crate::bounds::content_object_count(panes), vertex_count: crate::bounds::content_vertex_count(panes), bounds: crate::bounds::content_bounds(panes), primitive_hashes: crate::primitive_hash::content_primitive_hashes(&panes.iter().filter_map(|pane| pane.geometry).collect::<Vec<_>>()) }
     }
 }
 
 impl protocol::Inference<CadSnapshot> for CadInference {
     fn infer(snapshot: &CadSnapshot) -> Result<Self, semio_framework_value::ValueError> {
         Ok({
-        Self { object_count: object_count(snapshot), vertex_count: vertex_count(snapshot), bounds: scene_bounds(snapshot) }
+        Self { object_count: object_count(snapshot), vertex_count: vertex_count(snapshot), bounds: scene_bounds(snapshot), primitive_hashes: Vec::new() }
 
         })
     }
@@ -107,6 +115,7 @@ impl protocol::InferenceSpec<CadSnapshot> for CadInference {
             protocol::InferenceFieldSpec { id: "s.cad.cad.inference.objectCount", reads: &["shapeModel", "buildingModel", "energyModel", "structureClassicModel"] },
             protocol::InferenceFieldSpec { id: "s.cad.cad.inference.vertexCount", reads: &["shapeModel", "buildingModel", "energyModel", "structureClassicModel"] },
             protocol::InferenceFieldSpec { id: "s.cad.cad.inference.bounds", reads: &["shapeModel", "buildingModel", "energyModel", "structureClassicModel"] },
+            protocol::InferenceFieldSpec { id: "s.cad.cad.inference.primitiveHashes", reads: &["shapeModel", "buildingModel", "energyModel", "structureClassicModel"] },
         ]
     }
 }
@@ -163,4 +172,5 @@ pub use scene_compute::*;
 //#region 🔁️Re-exports
 /// 🔁️ Entities this module's schema exports and its crate declares elsewhere.
 pub use crate::bounds::CadBounds;
+pub use crate::primitive_hash::CadPrimitiveHash;
 //#endregion 🔁️Re-exports

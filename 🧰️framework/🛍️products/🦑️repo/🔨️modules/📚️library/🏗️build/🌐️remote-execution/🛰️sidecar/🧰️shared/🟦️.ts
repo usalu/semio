@@ -1,8 +1,8 @@
 import {readRemoteExecutionPolicyV1} from "../../🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
-/** 🎭️ The two roles the replica daemon supervises: the agent (build worker and load reporter) and the graph server of every machine and, on the group server, the scheduler and the cache. */
-export type RemoteExecutionSidecarRoleV1="agent"|"scheduler"|"cache"|"graph"|"pool"|"ready"|"spool";
+/** 🎭️ The roles the replica daemon supervises: the agent (build worker and load reporter, with its graph, pool, ready and spool children) and the compile health schedule (`health`) of every machine and, on the group server, the scheduler and the cache. */
+export type RemoteExecutionSidecarRoleV1="agent"|"scheduler"|"cache"|"graph"|"pool"|"ready"|"spool"|"health";
 
 /** 🧰️ What a sidecar needs: the worktree, the environment the replica daemon hands over (`SEMIO_FLEET_ORIGIN`, `SEMIO_FLEET_GROUP`, `SEMIO_FLEET_STORE_ROOT`), cancellation and a log sink. */
 export type RemoteExecutionSidecarContextV1=Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;signal:AbortSignal;drain?:AbortSignal;write:(line:string)=>void;work?:SidecarWorkV1}>;

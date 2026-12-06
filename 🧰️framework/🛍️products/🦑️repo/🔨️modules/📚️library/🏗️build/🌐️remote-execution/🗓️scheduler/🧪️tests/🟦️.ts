@@ -1,4 +1,6 @@
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
+import {Database} from "bun:sqlite";
+import mixedHeadroom from "./🔣️mixed-headroom.json" with {type:"json"};
 import {expect,setDefaultTimeout,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../📡️wire/📦️protobuf/🟦️.ts";
@@ -175,6 +177,21 @@ test("the idle answer the build door asks for is the answer the scheduler gives 
   answers[label]={idle:scheduler.idleFor("requester").candidates,declined,event:events.find(line=>line.startsWith("declined"))??""};
   run.abort.abort();await run.done.catch(()=>undefined);
  }
+ const {memory,scheduler}=harness();
+ scheduler.acceptLoad(report("requester",T,true));
+ for(const worker of mixedHeadroom.workers){
+  scheduler.acceptLoad(report(worker.origin,T,worker.headroom));
+  scheduler.register({...profile(worker.name,[...properties(T),{name:"semio-pin",value:worker.origin}],2),origin:worker.origin} as RemoteExecutionWorkerRegistrationV1);
+ }
+ const pinned=submit(scheduler,memory.action([...control,{name:"semio-pin",value:mixedHeadroom.pin}],"pinned-disjoint"));
+ const db=new Database(":memory:");
+ try{
+  const row=db.query("select count(*) as eligible from json_each(?) where json_extract(value,'$.origin')=? and json_extract(value,'$.headroom')=1").get(JSON.stringify(mixedHeadroom.workers),mixedHeadroom.pin);
+  expect(row).toEqual({eligible:mixedHeadroom.candidates});
+  await Bun.sleep(30);
+  const status=pinned.rows.at(-1)?.outcome?.status;
+  expect(status?.code).toBe(8);expect(status?.message).toContain(mixedHeadroom.summary);expect(status?.message).toContain("No compatible worker can accept this action");
+ }finally{db.close();pinned.abort.abort();await pinned.done.catch(()=>undefined);}
  expect(answers.ready).toMatchObject({idle:1,declined:false});
  expect(answers["no headroom"]).toMatchObject({idle:0,declined:true});expect(answers["other toolchain"]).toMatchObject({idle:0,declined:true});
  expect(answers["no headroom"]!.event).toContain("1 workers, 1 compatible, 0 with headroom");expect(answers["other toolchain"]!.event).toContain("1 workers, 0 compatible, 1 with headroom");

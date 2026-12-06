@@ -32,3 +32,6 @@ export function waitMessagesV1(key:"moved"|"ceiling"|"live"|"silence"|"candidate
 export function planKeyActionV1(error: unknown, waited: number, restarted: boolean): "wait"|"restart"|"fail";
 /** 🩺 What a quiet plan connection says about the service process: it answered, is starved or is dead. */
 export function probeServiceV1(options:{runtime:HostEndpointsV1;implementation:string;agent:string;workspace:string;servicePid?:number;milliseconds?:number}):Promise<"answered"|"starved"|"dead">;
+
+/** 🧯 The explanation and log pointer of a lost-service message, the explanation cut to the startup diagnostic limit. */
+export function lostCauseV1(message: string): string;

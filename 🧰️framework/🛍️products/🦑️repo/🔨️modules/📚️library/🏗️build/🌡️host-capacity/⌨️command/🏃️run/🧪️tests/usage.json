@@ -1,0 +1,77 @@
+[
+  {
+    "name": "empty invocation",
+    "flags": [],
+    "tail": "absent",
+    "fault": "command"
+  },
+  {
+    "name": "empty delimiter",
+    "flags": [
+      "--cpu=1"
+    ],
+    "tail": "empty",
+    "fault": "command"
+  },
+  {
+    "name": "invalid unit",
+    "flags": [
+      "--unit=a|t|other"
+    ],
+    "tail": "child",
+    "fault": "unit"
+  },
+  {
+    "name": "unit before numeric options",
+    "flags": [
+      "--unit=wrong",
+      "--memory=bad"
+    ],
+    "tail": "child",
+    "fault": "unit"
+  },
+  {
+    "name": "invalid memory",
+    "flags": [
+      "--memory=bad"
+    ],
+    "tail": "child",
+    "fault": "positive",
+    "value": "--memory"
+  },
+  {
+    "name": "invalid cpu",
+    "flags": [
+      "--cpu=0"
+    ],
+    "tail": "child",
+    "fault": "positive",
+    "value": "--cpu"
+  },
+  {
+    "name": "invalid jobs",
+    "flags": [
+      "--jobs=0"
+    ],
+    "tail": "child",
+    "fault": "positive",
+    "value": "--jobs"
+  },
+  {
+    "name": "interactive memory",
+    "flags": [
+      "--operation=interactive-service"
+    ],
+    "tail": "child",
+    "fault": "interactive"
+  },
+  {
+    "name": "unknown operation",
+    "flags": [
+      "--operation=nonexistent"
+    ],
+    "tail": "child",
+    "fault": "operation",
+    "value": "nonexistent"
+  }
+]

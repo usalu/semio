@@ -313,5 +313,5 @@ pub async fn select_id_unsettled(app: &mut Puzzle3dApp, granularity: &str, id: &
 
 pub async fn settle_reserved(app: &mut Puzzle3dApp, admitted: InvocationResult) -> Result<InvocationResult, Fault> {
     let (raw, cx) = app.parts();
-    semio_plugin::app::settle_framework_reserved_admission(raw, admitted, cx).await.map_err(fault_of)
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(raw, admitted, cx).await.map_err(fault_of)
 }

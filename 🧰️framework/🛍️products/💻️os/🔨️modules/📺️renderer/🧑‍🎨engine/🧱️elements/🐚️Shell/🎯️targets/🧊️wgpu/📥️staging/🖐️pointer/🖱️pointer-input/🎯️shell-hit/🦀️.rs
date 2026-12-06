@@ -135,6 +135,12 @@ impl<'ctx> PointerCtx<'ctx> {
                 }
                 return Ok(true);
             }
+            id if id.starts_with("framework.utility.toggle.") && hit.kind == HitKind::Toggle => {
+                if let Some(action) = hit.event.clone() {
+                    self.as_actions().dispatch_action(action).await?;
+                }
+                return Ok(true);
+            }
             id if id.starts_with("framework.utility.collection.") => {
                 let collection_id = id.trim_start_matches("framework.utility.collection.");
                 let expanded = self.windows.utility_collection_expanded.get(collection_id).copied().unwrap_or(false);

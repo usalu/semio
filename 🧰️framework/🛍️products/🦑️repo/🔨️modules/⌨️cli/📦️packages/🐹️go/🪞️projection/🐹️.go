@@ -423,8 +423,8 @@ func GraphQLRoundtrip(recordsJSON string, query string, variablesJSON string) (s
 	return string(encoded), nil
 }
 
-// 🤝️McpVerbConversation serves the recorded stdio conversation with the server the `mcp` verb
-// builds, and returns the response lines the client would have read.
+// 🤝️McpVerbConversation serves a recorded conversation through the in-process repository server.
+// The compiled-executable contract is covered by 🧪️tests/🚪️public-process/🟦️.ts.
 func McpVerbConversation(rootDir, profile string, requests []string) ([]string, error) {
 	kind := providers.McpClientGeneric
 	if profile != "" {

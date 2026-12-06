@@ -4,7 +4,9 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {acquireResourceLease} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {tryLockSessionV1,type IncrementalLockPortV1} from "../🌱️incremental/🟦️.ts";
 import {buildHolderLiveV1} from "../🫀️holder/🟦️.ts";
-import {claimLaneCollectionV1,laneLiveV1,lanePathsV1,laneRestartHeldV1} from "../../🧵️lane/🟦️.ts";
+import {claimLaneCollectionV1,laneRecoveryClaimNameV1,laneLiveV1,lanePathsV1,laneRestartHeldV1} from "../../🧵️lane/🟦️.ts";
+import {claimHeldV1} from "../../🔒️lock/🟦️.ts";
+import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {allocatedCargoBytesV1,removeCargoGcTreeV1,type CargoGcControlV1} from "../📏️tree/🟦️.ts";
 
 const policy=schema.definitions.Policy.const,messages=schema.definitions.Messages.const;
@@ -108,7 +110,7 @@ export function profileLivePortV1(store:string,nowMs:number=Date.now()):ProfileL
  const root=join(store,"u");
  return profile=>{
   const id=profileLaneIdV1(root,profile);
-  return id!==undefined&&laneLiveV1(lanePathsV1(root,id),nowMs);
+  return id!==undefined&&(claimHeldV1(join(root,UNIT_CACHE_POLICY_V1.layout.locks),laneRecoveryClaimNameV1(id))||laneLiveV1(lanePathsV1(root,id),nowMs));
  };
 }
 

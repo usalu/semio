@@ -129,7 +129,3 @@ fn sqlite_snapshot_codec() -> Option<store::os_store::serialization::ArtifactSql
 //#endregion 🔖️SnapshotDslPackCodec
 
 // #endregion 🔖️OpText
-
-#[cfg(test)]
-#[path = "🧪️tests/🧭️ownership/🦀️.rs"]
-mod ownership_tests;

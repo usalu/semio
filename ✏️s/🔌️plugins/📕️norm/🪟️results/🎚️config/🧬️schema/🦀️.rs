@@ -7,5 +7,5 @@
 #[artifact(id = "norm.results-window.config", extension = "normresultscfg")]
 #[dsl(layout = "lines")]
 pub struct NormResultsWindowConfig {
-    pub selected_check_index: Option<u32>,
+    pub selected_check_id: Option<String>,
 }

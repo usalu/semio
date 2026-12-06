@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "budgetMilliseconds": 300,
+  "toleranceMilliseconds": 120,
+  "cases": [
+    {"id": "long-ticket-queue-then-short-run", "queue": "ticket", "queueMilliseconds": 700, "executionMilliseconds": 60},
+    {"id": "long-lock-queue-then-short-run", "queue": "lock", "queueMilliseconds": 700, "executionMilliseconds": 60},
+    {"id": "long-ticket-queue-then-long-run", "queue": "ticket", "queueMilliseconds": 500, "executionMilliseconds": 600},
+    {"id": "no-queue-long-run", "queue": "none", "queueMilliseconds": 0, "executionMilliseconds": 600}
+  ]
+}

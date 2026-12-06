@@ -53,6 +53,6 @@ test("the 5d React owner exposes its browser lifecycle scenario", () => {
   expect(target.cache).toBe(false);
   expect(target.metadata.semio.cache.class).toBe("live");
   expect(target.options.cwd).toBe("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript");
-  expect(target.options.command).toBe("repo ./📜️script.ts verify time-travel --scenario ✏️s/🔌️plugins/🧩️puzzle/🧪️tests/🖐️5d-lifecycle/🟦️.ts --renderer react --locales en,de");
+  expect(target.options.command).toBe("repo ./📜️script.ts verify time-travel --activated --scenario ✏️s/🔌️plugins/🧩️puzzle/🧪️tests/🖐️5d-lifecycle/🟦️.ts --renderer react --locales en,de");
   expect(target.options.forwardAllArgs).toBe(true);
 });

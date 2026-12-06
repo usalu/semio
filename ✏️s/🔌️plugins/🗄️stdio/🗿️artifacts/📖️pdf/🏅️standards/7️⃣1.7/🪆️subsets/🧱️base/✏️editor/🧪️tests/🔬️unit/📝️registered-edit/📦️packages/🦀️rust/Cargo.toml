@@ -15,6 +15,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dev-dependencies]
+semio-plugin-reactor-jobs = { path = "../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/💼️jobs/📦️packages/🦀️rust" }
 semio-framework-job = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust" }
 semio-framework-async-macros = { workspace = true }
 semio-ui-contract-validation = { workspace = true }

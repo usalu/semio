@@ -1,0 +1,8 @@
+[
+  {"name":"same booking for both","boundary":null,"fault":null,"stages":2,"settled":"completed"},
+  {"name":"preempt before probe","boundary":0,"fault":"preempt","stages":0,"settled":"preempt"},
+  {"name":"preempt between stages","boundary":2,"fault":"preempt","stages":1,"settled":"preempt"},
+  {"name":"stop after command","boundary":3,"fault":"interrupt","stages":2,"settled":"interrupt"},
+  {"name":"owner lost between stages","boundary":2,"fault":"custody","stages":1,"settled":"custody"},
+  {"name":"owner lost after command","boundary":3,"fault":"custody","stages":2,"settled":"custody"}
+]

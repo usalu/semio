@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "cargo": {
+  "prefix": ["cargo", "--store=shared", "--configuration=prototype", "--"],
+  "verb": "test",
+  "always": ["--no-fail-fast"],
+  "exact": "--exact"
+ },
+ "manifest": "Cargo.toml",
+ "testsDirectory": "tests",
+ "estimate": { "class": "test-rust", "floorMegabytes": 1024, "limitMegabytes": 1536 },
+ "merged": { "directory": "test-rust", "retainMinutes": 120 },
+ "patterns": {
+  "running": "^\\s*Running (?:unittests |tests/)?\\S+ \\((?:.*[/\\\\])?([A-Za-z0-9_]+)-[0-9a-f]+(?:\\.exe)?\\)\\s*$",
+  "test": "^test (\\S+) \\.\\.\\. (ok|FAILED|ignored)(?:, .*)?\\s*$"
+ },
+ "texts": {
+  "usage": {
+   "en": "usage: repo test-rust [--no-merge] [--json] <crate>::<module>::<test>...",
+   "de": "Aufruf: repo test-rust [--no-merge] [--json] <Crate>::<Modul>::<Test>..."
+  },
+  "unknownCrate": {
+   "en": "No workspace crate is named {crate} (a crate name with _ or the package name with -)",
+   "de": "Keine Workspace-Crate heißt {crate} (Crate-Name mit _ oder Paketname mit -)"
+  },
+  "noFilter": {
+   "en": "{path} names a crate but no test; give <crate>::<module>::<test>",
+   "de": "{path} nennt eine Crate, aber keinen Test; <Crate>::<Modul>::<Test> angeben"
+  },
+  "mixed": {
+   "en": "All paths of one call must select the same target kind ({first} and {second})",
+   "de": "Alle Pfade eines Aufrufs müssen dieselbe Zielart wählen ({first} und {second})"
+  },
+  "start": {
+   "en": "test-rust: {count} test(s) in {packages} with {target}",
+   "de": "test-rust: {count} Test(s) in {packages} mit {target}"
+  },
+  "verdict": {
+   "en": "test-rust: {path} {verdict}",
+   "de": "test-rust: {path} {verdict}"
+  },
+  "notRun": {
+   "en": "The test did not run (no test of this exact name, or the crate did not compile)",
+   "de": "Der Test lief nicht (kein Test mit genau diesem Namen, oder die Crate kompilierte nicht)"
+  },
+  "sharedOutput": {
+   "en": "Output of the merged run (job {job}) for this request:",
+   "de": "Ausgabe des zusammengelegten Laufs (Auftrag {job}) für diese Anfrage:"
+  }
+ }
+}

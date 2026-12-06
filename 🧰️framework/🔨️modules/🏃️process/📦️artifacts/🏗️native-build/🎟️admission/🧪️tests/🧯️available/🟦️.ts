@@ -1,4 +1,4 @@
-/** 🧯️ Contract: a unit starts only when it fits the measured available memory (less the margin and the unrealized remainder of the running units), never while the host warden is at guard or danger, and a machine that never has the room still makes progress after the wait bound. The verdict of every corpus case equals an independent Python oracle that reads the policy from the schema file. */
+/** 🧯️ Compiler availability applies measured spare memory, Warden state and active swap alongside the reservation already held by the build. An independent Python oracle reads the same policy and checks every verdict. */
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {expect,test} from "bun:test";
@@ -53,7 +53,7 @@ test("only linked primary native bins require strict room",()=>{
  expect(strictNativeLinkV1({...base,crateTypes:["rlib"]})).toBe(false);
 });
 
-test("primary Wasm and native finals never bypass insufficient physical room",()=>{
+test("primary Wasm and native finals with no sole grant cannot bypass measured room",()=>{
  const base={primary:true,crate:"app",crateTypes:["bin"],emitsLink:true,target:"host"};
  expect(strictNativeLinkV1(base)).toBe(true);expect(strictWasmLinkV1({...base,crateTypes:["cdylib"],target:"wasm32-wasip2"})).toBe(true);
  expect(availableAdmissionV1({predictedBytes:6000,availableBytes:1000,totalBytes:10000,runningUnrealizedBytes:0,runningUnits:0,waitedMilliseconds:policy.waitMilliseconds*10,strictPhysicalRoom:true,requirePhysicalRoom:true,forced:true,granted:true,wardenLevel:"calm",policy})).toEqual({admit:false,reason:"available"});

@@ -54,27 +54,25 @@ export class ProcessIdentityRecordErrorV1 extends Error {
   }
 }
 
-/** 🧾️ The identity a persisted holder record names (no `startMs` reads as 0: pid-only). */
+/** 🧾️ A schema-valid holder identity has a positive creation time. */
 export function requireProcessIdentityV1(value, where) {
-  if (value === null || typeof value !== "object" || !Number.isSafeInteger(value.pid) || value.pid < 1 || (value.startMs !== undefined && (!Number.isSafeInteger(value.startMs) || value.startMs < 0))) throw new ProcessIdentityRecordErrorV1(where);
-  return {pid: value.pid, startMs: value.startMs === undefined ? 0 : value.startMs};
+  if (value === null || typeof value !== "object" || !Number.isSafeInteger(value.pid) || value.pid < 1 || (!Number.isSafeInteger(value.startMs) || value.startMs < 1)) throw new ProcessIdentityRecordErrorV1(where);
+  return {pid: value.pid, startMs: value.startMs};
 }
 
 /** 🧾️ The identity a transient record names, `undefined` when it names none. */
 export function parseProcessIdentityV1(value) {
-  try {
-    return requireProcessIdentityV1(value, "parseProcessIdentityV1");
-  } catch {
-    return undefined;
-  }
+  if (value === null || typeof value !== "object" || !Number.isSafeInteger(value.pid) || value.pid < 1 || (value.startMs !== undefined && (!Number.isSafeInteger(value.startMs) || value.startMs < 0))) return undefined;
+  return {pid: value.pid, startMs: value.startMs ?? 0};
 }
 
 /** ⚖️ The pure verdict of a recorded identity against one read of its pid. */
 export function processIdentityVerdictV1(recorded, seen, toleranceMs = PROCESS_IDENTITY_POLICY_V1.toleranceMilliseconds) {
-  const identity = requireProcessIdentityV1(recorded, "processIdentityVerdictV1");
+  const identity = parseProcessIdentityV1(recorded);
+  if (identity === undefined) throw new ProcessIdentityRecordErrorV1("processIdentityVerdictV1");
+  if (identity.startMs === 0) return "unknown";
   if (seen === "gone") return "gone";
   if (seen === "unknown") return "unknown";
-  if (identity.startMs === 0) return "same";
   return Math.abs(seen - identity.startMs) <= toleranceMs ? "same" : "reused";
 }
 
@@ -106,10 +104,11 @@ const ALIVE_MEMO_MILLISECONDS = 2000;
 
 /** 🫀️ Whether the holder named by a persisted record still lives (twin of `processHolderAliveV1`). */
 export function processHolderAliveV1(holder, read = readProcessStartV1, platform = process.platform) {
-  const identity = requireProcessIdentityV1(holder, "processHolderAliveV1");
+  const identity = parseProcessIdentityV1(holder);
+  if (identity === undefined) throw new ProcessIdentityRecordErrorV1("processHolderAliveV1");
+  if (identity.startMs === 0) return true;
   if (read === readProcessStartV1) {
     if (!processPidExistsV1(identity.pid)) return false;
-    if (identity.startMs === 0) return true;
     const key = `${identity.pid}:${identity.startMs}`, now = Date.now(), hit = aliveMemo.get(key);
     if (hit !== undefined && now - hit < ALIVE_MEMO_MILLISECONDS) return true;
     const alive = !processIdentityDeadV1(identity, read, platform);

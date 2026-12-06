@@ -13,4 +13,7 @@ def js_round(x):return math.floor(x+0.5)
 def wait(attempt,breaker,unit):
     b=p["backoffMilliseconds"];base=b[min(attempt,len(b)-1)]
     return max(js_round(base*(1+unit*p["backoffJitterPercent"]/100)),min(max(0,breaker),p["breakerWaitMaximumMilliseconds"]))
-print(json.dumps({"prefix":[prefix(c["sizes"],c["budget"]) for c in fixture["prefix"]],"wait":[wait(c["attempt"],c["breaker"],c["unit"]) for c in fixture["wait"]]}))
+owners=fixture["lookupOutage"]["owners"]
+assert owners == fixture["lookupOutage"]["localNodes"]
+local_graph={"nodes":{f"owner-{index}":{"name":f"owner-{index}","text":f"owner-{index}"} for index in range(owners)}}
+print(json.dumps({"localGraph":local_graph,"prefix":[prefix(c["sizes"],c["budget"]) for c in fixture["prefix"]],"wait":[wait(c["attempt"],c["breaker"],c["unit"]) for c in fixture["wait"]]}))

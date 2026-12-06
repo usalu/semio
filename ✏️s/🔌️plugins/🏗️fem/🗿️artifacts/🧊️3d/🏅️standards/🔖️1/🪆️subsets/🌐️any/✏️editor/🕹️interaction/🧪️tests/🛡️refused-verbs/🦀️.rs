@@ -12,7 +12,7 @@ fn args(pairs: &[(&str, &str)]) -> Option<DslValue> {
 
 async fn verb(app: &mut Fem3dApp, action: &str, args: Option<DslValue>) -> Result<(), String> {
     let admitted = dispatch_fixture_action(&mut app.0, action, args, &meta("local"), &mut fixture_identity(), app.1.cx(), fixture_mounted_policy().close).await.map_err(|fault| format!("{fault:?}"))?;
-    semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.map_err(|fault| format!("{fault:?}"))?;
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.map_err(|fault| format!("{fault:?}"))?;
     settle_registered_typed_operation(&mut app.0, 1, fixture_mounted_policy(), &mut fixture_identity(), app.1.cx()).await.map_err(|fault| format!("{fault:?}"))?;
     Ok(())
 }

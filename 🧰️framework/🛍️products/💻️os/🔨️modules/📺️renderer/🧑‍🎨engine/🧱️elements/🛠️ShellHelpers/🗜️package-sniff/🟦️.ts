@@ -110,6 +110,38 @@ const attribute = (tag: string, name: string): string | null => {
   return found === null ? null : (found[1] ?? found[2] ?? null);
 };
 
+const XML_ENTITIES = { amp: "&", apos: "'", gt: ">", lt: "<", quot: '"' } as const;
+
+/** 🏷️ Resolves the namespace of the root element from a bounded XML prefix. */
+function rootNamespace(head: string): string | undefined {
+  let tag = head.trimStart();
+  while (tag.startsWith("<?") || tag.startsWith("<!--")) {
+    const delimiter = tag.startsWith("<?") ? "?>" : "-->";
+    const closing = tag.indexOf(delimiter, delimiter === "?>" ? 2 : 4);
+    if (closing < 0) return undefined;
+    tag = tag.slice(closing + delimiter.length).trimStart();
+  }
+  const root = /^<([^\s/:<>!?="']+)(?::([^\s/:<>!?="']+))?(?=[\s/>])/u.exec(tag);
+  if (!root) return undefined;
+  const binding = root[2] ? `xmlns:${root[1]}` : "xmlns";
+  const attributes = /\s+([^\s=<>/"']+)\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/uy;
+  let end = root[0].length;
+  attributes.lastIndex = end;
+  let namespace: string | undefined;
+  for (let attr = attributes.exec(tag); attr !== null; attr = attributes.exec(tag)) {
+    end = attributes.lastIndex;
+    if (attr[1] !== binding) continue;
+    if (namespace !== undefined) return undefined;
+    namespace = attr[2] ?? attr[3];
+  }
+  if (!/^\s*\/?>/u.test(tag.slice(end))) return undefined;
+  return namespace?.replace(/&(amp|apos|gt|lt|quot|#[0-9]+|#x[0-9a-fA-F]+);/gu, (encoded, entity: string) => {
+    if (!entity.startsWith("#")) return XML_ENTITIES[entity as keyof typeof XML_ENTITIES];
+    const code = entity.startsWith("#x") ? Number.parseInt(entity.slice(2), 16) : Number.parseInt(entity.slice(1), 10);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : encoded;
+  });
+}
+
 /** 🧮️ Checks one picked package against the claim of its format; unreadable, truncated, oversized or foreign content is a `mismatch`, never a guess. */
 export async function inspectPackageV1(source: PackageSourceV1, claim: PackageClaimV1, signal: AbortSignal): Promise<PackageVerdictV1> {
   const mismatch: PackageVerdictV1 = { kind: "mismatch" };
@@ -139,6 +171,6 @@ export async function inspectPackageV1(source: PackageSourceV1, claim: PackageCl
   if (mainEntry === undefined) return mismatch;
   const root = await readEntry(source, mainEntry, PACKAGE_SNIFF_LIMITS_V1.rootBytes, signal);
   if (root === null) return mismatch;
-  const head = new TextDecoder("utf-8").decode(root.bytes);
-  return { kind: "match", artifactRef: claim.dialects.find((dialect) => head.includes(dialect.namespace))?.artifactRef ?? null };
+  const namespace = rootNamespace(new TextDecoder("utf-8").decode(root.bytes));
+  return { kind: "match", artifactRef: claim.dialects.find((dialect) => namespace === dialect.namespace)?.artifactRef ?? null };
 }

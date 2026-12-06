@@ -1,7 +1,7 @@
 import {test,expect} from "bun:test";
 import {Database} from "bun:sqlite";
 import cases from "./🧫️fixtures/lock-command.json";
-import {CARGO_GRANT_POLICY_V1,cargoLockCommandV1,cargoFrozenLockCommandV1} from "../../🦀️cargo-grant/🟦️.ts";
+import {CARGO_GRANT_POLICY_V1,cargoLockCommandV1,cargoOfflineLockCommandV1} from "../../🦀️cargo-grant/🟦️.ts";
 
 test("offline lock-only classification matches independent SQLite token selection",()=>{
  const db=new Database(":memory:");
@@ -10,7 +10,7 @@ test("offline lock-only classification matches independent SQLite token selectio
   for(const row of cases){
    const oracle=query.get(JSON.stringify(row.args),JSON.stringify(CARGO_GRANT_POLICY_V1.globalValueFlags))!;
    expect(cargoLockCommandV1(row.args)).toBe(row.lock);
-   expect(cargoFrozenLockCommandV1(row.args)).toBe(row.frozen);
+   expect(cargoOfflineLockCommandV1(row.args)).toBe(row.frozen);
    expect(Boolean(oracle.locked)).toBe(row.lock);
    expect(Boolean(oracle.frozen)).toBe(row.frozen);
   }

@@ -45,6 +45,8 @@ fn the_unmounted_route_commits_one_relative_leaf_and_refuses_a_stream() {
     let [Fem2dMutation::MoveSelection(leaf)] = emit.artifact_mutations.as_slice() else { panic!("one relative leaf: {:?}", emit.artifact_mutations) };
     assert_eq!((leaf.node_ids.clone(), leaf.dx, leaf.dy), (vec!["n1".to_string()], 0.5, -0.25));
     assert!(handle(&TranslateSelection { ids: vec!["scope:1:4:node2:n1".into()], dx: 0.5, dy: 0.0, dz: 0.0, phase: Some("stream".into()), reason: None }, &view, &cfg).is_err());
+    let Err(refused) = handle(&TranslateSelection { ids: Vec::new(), dx: 0.5, dy: 0.0, dz: 0.0, phase: None, reason: None }, &view, &cfg) else { panic!("a transform that names no node moves nothing and says so") };
+    assert_eq!(refused.code.0, "fem.gumball.empty-selection");
 }
 
 /// 🛠️ LAW: one gumball drag is one edit and one history row keyed by its tool transaction, labelled from the leaf.

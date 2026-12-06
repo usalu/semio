@@ -500,6 +500,14 @@ pub async fn store_compiled_component(component: &Component, path: &Path) -> std
     write_compiled_cache_entry(&component.serialize().map_err(|error| std::io::Error::other(error.to_string()))?, path)
 }
 
+/// 🧊️ Compiles `bytes` to serialized code with [`Engine::precompile_component`] and stores it at `path`, then returns the cache entry memory-mapped. The code is held once (the compiler output, freed after the write) instead of three times (resident [`Component`], its `serialize` copy, the compiler's own buffers), so a cold compile peaks at the compiler's working set plus one code copy and the loaded component is file-backed pages the OS may drop.
+pub async fn precompile_to_cache(engine: &Engine, bytes: &[u8], path: &Path) -> Result<Option<Component>, PluginHostError> {
+    let compiled = engine.precompile_component(bytes).map_err(|error| PluginHostError::Wasmtime(error.to_string()))?;
+    write_compiled_cache_entry(&compiled, path).map_err(|error| PluginHostError::Plugin(format!("storing {}: {error}", path.display())))?;
+    drop(compiled);
+    Ok(load_compiled_component(engine, path).await)
+}
+
 /// 💾️ The one atomic write every `.cwasm` takes: scratch name of this process, then rename into place.
 fn write_compiled_cache_entry(bytes: &[u8], path: &Path) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
@@ -596,6 +604,10 @@ pub fn minimal_component_without_actor_world() -> &'static [u8] {
     b"\0asm\x0d\0\x01\0"
 }
 //#endregion 🔧️SharedWasmtimeEngine
+
+#[cfg(test)]
+#[path = "🧪️tests/🧊️precompile/🦀️.rs"]
+mod precompile_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/🏊️capacity/🦀️.rs"]

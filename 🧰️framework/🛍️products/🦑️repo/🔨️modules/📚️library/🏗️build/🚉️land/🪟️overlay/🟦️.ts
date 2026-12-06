@@ -9,7 +9,7 @@ import {refuseLandV1} from "../📖️texts/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🔌️ The dependencies of overlay creation and cleanup. */
-export type LandOverlayPortsV1=Readonly<{update?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;clone?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;remove?:(path:string)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal}>;
+export type LandOverlayPortsV1=Readonly<{update?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;synced?:(name:string)=>void;clone?:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;remove?:(path:string)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal}>;
 
 /** 🏃️ Waits for a child process and collects its output. */
 export const landSpawnWaitV1=(command:string,args:readonly string[],options:Readonly<{cwd?:string;signal?:AbortSignal;environment?:NodeJS.ProcessEnv}>):Promise<Readonly<{status:number|null;output:string}>>=>new Promise((finish,fail)=>{
@@ -76,21 +76,23 @@ export async function landRemoveOverlayV1(overlay:string,ports:LandOverlayPortsV
  return last;
 }
 
-/** 🏷️ The marker of an overlay that holds a finished clone of its roots: it is written when a build ends and removed when the next build starts, so a build that died halfway is never mistaken for a tree that can be brought up to date. */
+/** 🏷️ The marker of an overlay that holds a finished clone of its roots: it is written when a cold build ends and stays through every warm build, which only updates in place and is safe to repeat after it died; a cold build that died leaves none, so a half clone is never mistaken for a tree that can be brought up to date. */
 export const landOverlayMarkerV1=".land-overlay";
 
-/** ♻️ Brings the clone `target` of the folder `source` up to date in place: a file whose size and modification time equal the live file's stays untouched, a changed or missing file is cloned again (and gets the live modification time), a link is re-pointed when it differs, and anything the live folder no longer holds is removed. Reads write no file system event, so a run whose tree barely changed writes a handful of events where a clone and a removal write one per file.
+/** ♻️ Brings the clone `target` of the folder `source` up to date in place: a file whose size and modification time equal the live file's stays untouched, a changed or missing file is cloned again (and gets the live modification time), a link is re-pointed when it differs, and anything the live folder no longer holds is removed. `visit` is told every folder it enters and a cancellation is honoured before every entry. Reads write no file system event, so a run whose tree barely changed writes a handful of events where a clone and a removal write one per file.
  * @see ../🔣️.json `overlay.retain` */
-export async function landUpdateTreeV1(source:string,target:string,signal?:AbortSignal):Promise<void>{
+export async function landUpdateTreeV1(source:string,target:string,signal?:AbortSignal,visit?:(directory:string)=>void):Promise<void>{
  const live=lstatSync(source);
  if(!live.isDirectory()||!existsSync(target)||!lstatSync(target).isDirectory()){rmSync(target,{recursive:true,force:true});await landCloneTreeV1(source,target,signal);return;}
  if(signal?.aborted)throw new Error("cancelled");
+ visit?.(source);
  const names=new Set(readdirSync(source));
  for(const name of readdirSync(target))if(!names.has(name))rmSync(join(target,name),{recursive:true,force:true});
  for(const name of names){
+  if(signal?.aborted)throw new Error("cancelled");
   const from=join(source,name),to=join(target,name),entry=lstatSync(from);
   const held=(()=>{try{return lstatSync(to);}catch{return undefined;}})();
-  if(entry.isDirectory()){await landUpdateTreeV1(from,to,signal);continue;}
+  if(entry.isDirectory()){await landUpdateTreeV1(from,to,signal,visit);continue;}
   if(entry.isSymbolicLink()){
    if(held?.isSymbolicLink()&&readlinkSync(to)===readlinkSync(from))continue;
    rmSync(to,{recursive:true,force:true});landSymlinkV1(readlinkSync(from),to);continue;
@@ -215,8 +217,7 @@ export async function landBuildOverlayV1(root:string,overlay:string,changeset:La
  const marker=join(overlay,landOverlayMarkerV1),kept=new Set([...top].filter(name=>!(limits.overlay.links.includes(name)&&!staged.has(name))&&existsSync(join(root,name))&&statSync(join(root,name)).isDirectory()));
  const warm=limits.overlay.retain&&existsSync(marker);
  if(warm){
-  rmSync(marker,{force:true});
-  for(const name of readdirSync(overlay))if(!kept.has(name)&&!limits.overlay.rustRoots.includes(name))rmSync(join(overlay,name),{recursive:true,force:true});
+  for(const name of readdirSync(overlay))if(name!==landOverlayMarkerV1&&!kept.has(name)&&!limits.overlay.rustRoots.includes(name))rmSync(join(overlay,name),{recursive:true,force:true});
  }else{
   const stuck=await landRemoveOverlayV1(overlay,ports,limits);
   if(stuck!==undefined)throw refuseLandV1("refused","overlay.stuck",{directory:overlay,code:stuck});
@@ -230,6 +231,7 @@ export async function landBuildOverlayV1(root:string,overlay:string,changeset:La
   const source=join(root,name);
   if(existsSync(source)&&statSync(source).isDirectory())await(warm?update:clone)(source,join(overlay,name),ports.signal);
   else if(existsSync(source))copyFileSync(source,join(overlay,name));
+  ports.synced?.(name);
  }
  await landLinkWorkspaceV1(root,overlay,clone,ports.signal,limits,new Set(warm?limits.overlay.rustRoots.filter(name=>!staged.has(name)):[]));
  for(const entry of changeset.entries){

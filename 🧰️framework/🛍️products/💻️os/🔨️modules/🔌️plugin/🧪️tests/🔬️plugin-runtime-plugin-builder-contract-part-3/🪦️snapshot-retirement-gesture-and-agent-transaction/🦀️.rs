@@ -2,23 +2,36 @@
 
     use semio_plugin_tests_05_4::plugin_runtime_plugin_builder_contract_support_1::TestMembers;
 struct TestSnapshotRetirement {
-        pub owner: Option<Box<dyn store::ErasedSnapshotRetirement>>,
+        pub owner: Option<semio_framework_value::retirement::controlled::ControlledRetirement<TestSnapshot>>,
         lie_about_terminal: bool,
     }
 
     impl store::ErasedSnapshotRetirement for TestSnapshotRetirement {
- fn next_demand(&self,maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{self.demands(maximum_body_bytes)}
+        fn next_demand(&self,maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{self.demands(maximum_body_bytes)}
 
-        fn close_step(&mut self, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<semio_framework_value::retained_clone::RetainedCloneStep, semio_framework_value::ValueError> {
+        fn close_step(&mut self, body: usize, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll {
             use semio_framework_value::retained_clone::{RetainedCloneProgress, RetainedCloneStep};
-            if grant.maximum_items == 0 { return Ok(RetainedCloneStep::Progress(RetainedCloneProgress::default())); }
+            let done = |result: Result<RetainedCloneStep, semio_framework_value::OriginalRetirementFailure>, work: u128| semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result, work });
+            let idle = || done(Ok(RetainedCloneStep::Progress(RetainedCloneProgress::default())), 0);
+            if effect.grant().maximum_items == 0 { return idle(); }
             if self.lie_about_terminal {
+                match effect.performed(1) { Ok(true) => {}, Ok(false) => return idle(), Err(error) => return done(Err(error.into()), 0) }
                 self.lie_about_terminal = false;
-                return Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, ..Default::default() }));
+                return done(Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, ..Default::default() })), 1);
             }
-            store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.owner, grant)
+            let Some(owner) = self.owner.as_mut() else { return done(Ok(RetainedCloneStep::Complete(RetainedCloneProgress::default())), 0) };
+            if owner.terminal_is_empty() {
+                match effect.performed(1) { Ok(true) => {}, Ok(false) => return idle(), Err(error) => return done(Err(error.into()), 0) }
+                drop(self.owner.take());
+                return done(Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, ..Default::default() })), 1);
+            }
+            owner.step(body, effect)
         }
 
+        fn next_computational_work(&self, body: usize) -> Result<u64, semio_framework_value::ValueError> {
+            if self.lie_about_terminal { return Ok(1); }
+            self.owner.as_ref().map_or(Ok(0), |owner| if owner.terminal_is_empty() { Ok(1) } else { owner.next_computational_work(body) })
+        }
         fn terminal_is_empty(&self) -> bool { self.owner.is_none() }
         fn next_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.demands(0)?.copy_bytes) }
         fn next_capacity_byte_demand(&self, body: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(self.demands(body)?.capacity_bytes) }
@@ -29,7 +42,7 @@ struct TestSnapshotRetirement {
     impl TestSnapshotRetirement {
         pub fn demands(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
             if self.lie_about_terminal { return Ok(semio_framework_value::RetirementDemand { depth: 1, ..Default::default() }); }
-            self.owner.as_ref().map_or(Ok(Default::default()), |owner| store::os_store::snapshot_read::artifact_retirement_box_demands(owner, body))
+            self.owner.as_ref().map_or(Ok(Default::default()), |owner| owner.selected_demand(body))
         }
     }
 
@@ -40,21 +53,19 @@ struct TestSnapshotRetirement {
         lie_about_terminal: std::sync::atomic::AtomicBool,
     }
 
-    impl store::ArtifactOwnedValueRetirementFactory<TestSnapshot> for TestLyingOwnedValueRetirementFactory {fn retire_owned_work_demand(&self,_:&TestSnapshot)->Result<u64,semio_framework_value::ValueError>{Ok(2)}
-        fn retirement_birth_bytes(&self, _: &TestSnapshot) -> usize {
-            std::mem::size_of::<TestSnapshotRetirement>() + semio_framework_value::retirement::owned_retirement_birth_bytes::<TestSnapshot>()
+    impl store::ArtifactOwnedValueRetirementFactory<TestSnapshot> for TestLyingOwnedValueRetirementFactory {
+        fn retire_owned_work_demand(&self, _: &TestSnapshot) -> Result<u64, semio_framework_value::ValueError> { Ok(1) }
+        fn retirement_birth_bytes(&self, _: &TestSnapshot) -> usize { std::mem::size_of::<TestSnapshotRetirement>() }
+        fn retire_owned_demands(&self, _: &TestSnapshot) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+            Ok(semio_framework_value::RetirementDemand { capacity_bytes: std::mem::size_of::<TestSnapshotRetirement>(), depth: 1, ..Default::default() })
         }
-
-        fn retire_owned(&self, value: TestSnapshot, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<(Box<dyn store::ErasedSnapshotRetirement>, semio_framework_value::retained_clone::RetainedCloneProgress), (semio_framework_value::OriginalRetirementFailure, TestSnapshot)> {
-            use semio_framework_value::retained_clone::RetainedCloneBirthDemand;
-            let frame = std::mem::size_of::<TestSnapshotRetirement>();
-            let demand = RetainedCloneBirthDemand { capacity_bytes: self.retirement_birth_bytes(&value), depth: 3 };
-            if let Err(error) = demand.admit(grant) { return semio_framework_value::RetainedWorkOutcome{result:Err((error.into(), value)),work:0}; }
-            let child = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_capacity_bytes: grant.maximum_capacity_bytes - frame, maximum_depth: grant.maximum_depth - 1, ..grant };
-            let turn=semio_framework_value::retirement::admit_owned_retirement(value, child);let (owner, mut progress)=match turn.result{Ok(value)=>value,Err((error,value))=>return semio_framework_value::RetainedWorkOutcome{result:Err((error.into(),value)),work:turn.work}};
-            progress.retained_capacity_bytes += frame;
-            semio_framework_value::RetainedWorkOutcome{result:Ok((Box::new(TestSnapshotRetirement { owner: Some(owner), lie_about_terminal: self.lie_about_terminal.swap(false, std::sync::atomic::Ordering::AcqRel) }), progress)),work:turn.work+1}
+        fn retire_owned<'reply>(&self, value: &mut Option<TestSnapshot>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn store::ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> {
+            semio_framework_value::factory_retire_framed(value, effect, reply, |snapshot| TestSnapshotRetirement {
+                owner: Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(snapshot).unwrap_or_else(|_| panic!("the test snapshot supports controlled retirement"))),
+                lie_about_terminal: self.lie_about_terminal.swap(false, std::sync::atomic::Ordering::AcqRel),
+            })
         }
+        fn recover_retire_owned<'reply>(&self, _: &mut Option<TestSnapshot>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn store::ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { reply.pending() }
     }
 
     /// 🎭️ Installs the member owner catalog whose OWNED-VALUE factory carries the lie —

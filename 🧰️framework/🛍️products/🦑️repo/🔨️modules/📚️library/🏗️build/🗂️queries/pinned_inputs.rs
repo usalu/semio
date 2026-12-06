@@ -51,6 +51,109 @@ pub(crate) fn serve(root: &Path, args: &[String], registry: &Value, env: version
     Some(code)
 }
 
+/// 🗂️ Answers the registered pinned Graph query before resolving a script runtime.
+pub(crate) fn serve_catalogue(root:&Path,args:&[String],registry:&Value,env:version::Environment<'_>,run:&mut Option<Run>,
+    (path,digest,query):(std::path::PathBuf,String,public_catalogue::PinnedQuery<'_>)) -> Option<i32> {
+    use public_catalogue::{PinnedQuery,Subject};
+    use semio_framework_repo_library_build_graph::{pinned_catalogue::{self,Document,View},projection::{catalogue_names,write_project}};
+    const GRAPH:&str="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📡️worker/🔣️.json";
+    const ADMISSION:&str="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/🚪️admission.json";
+    const STORE:&str="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph";
+    run.as_ref()?;
+    let stop=observe_cancellation()?;
+    let report=query.file();
+    let (phase,resources,served)=if report.is_some() {
+        ("graph.native-pinned-report.ingress","graph.native-pinned-report.resource","graph.native-pinned-report.ingress-served")
+    } else { match query {
+        PinnedQuery::Project {..} => ("graph.native-pinned-project.ingress","graph.native-pinned-project.resource","graph.native-pinned-project.ingress-served"),
+        PinnedQuery::Graph(_) => ("graph.native-pinned.ingress","graph.native-pinned.resource","graph.native-pinned.ingress-served"),
+        PinnedQuery::Catalogue(_) => ("graph.native-pinned-catalogue.ingress","graph.native-pinned-catalogue.resource","graph.native-pinned-catalogue.ingress-served"),
+    }};
+    let changed=std::cell::Cell::new(false);
+    let response=(|| {
+        let same=|path:&Path,source:&str| bounded_file(path,source.len() as u64).is_some_and(|bytes|bytes==source.as_bytes());
+        let contracts=|| same(&root.join(GRAPH),public_catalogue::CONTRACT)
+            && same(&root.join(CONTRACT),pinned_snapshot::INGRESS)
+            && same(&root.join(STORE).join("🔣️policy.json"),pinned_catalogue::RECORD_POLICY)
+            && same(&root.join(STORE).join("📇️records/🧬️schema/🔣️manifest.json"),pinned_catalogue::MANIFEST_SCHEMA)
+            && (!matches!(query,PinnedQuery::Project {..}) || same(&root.join(ADMISSION),public_catalogue::ADMISSION));
+        if stop() || !contracts() { return None; }
+        let protocol=version::language_protocol(root,registry).ok()?;
+        let language=version::language(&protocol,registry["languages"].as_array()?,args,env,version::system_languages).ok()?;
+        let backend=public_catalogue::storage_backend(root,env,&stop)?;
+        let budget=machine_state::path(root,[".cache/b"],env);
+        let whole=matches!(query,PinnedQuery::Graph(_));
+        let maximum=if whole { public_catalogue::Query::maximum_output_bytes() } else { TaskInputSelection::maximum_output_bytes() };
+        let maximum_input=if whole { maximum.saturating_mul(2) } else { TaskInputSelection::maximum_bytes() };
+        let (view,owner,json)=match &query {
+            PinnedQuery::Catalogue(query) => {
+                let view=match query.subject { Subject::Targets=>View::Targets, Subject::Projects=>View::Projects };
+                (view,None,query.json)
+            }
+            PinnedQuery::Project {name,..} => (View::Project(name),Some(public_catalogue::project_owner(root,name,&stop)?),true),
+            PinnedQuery::Graph(_) => (View::Graph(maximum as usize),None,true),
+        };
+        let selection=query.selection();
+        let progress=|detail:&str| semio_framework_repo_profile::mark(resources,Some(detail));
+        let deadline=Instant::now()+public_catalogue::Query::duration();
+        let recheck=|| contracts() && public_catalogue::storage_backend(root,env,&stop)==Some(backend)
+            && owner.as_ref().is_none_or(|registry|registry.recheck(&stop).is_ok());
+        semio_framework_repo_profile::phase(phase,None,||
+            pinned_snapshot::read(&budget,backend,&path,&digest,maximum_input,deadline,&stop,&progress,
+                |read,cancelled| {
+                    let answer=pinned_catalogue::project(&digest,&selection,view,read,cancelled)?;
+                    let (notices,output)=(|| {
+                        let mut output=match answer.document {
+                            Document::Names(names) => {
+                                let sorted=catalogue_names(names.iter().map(String::as_str),cancelled)?;
+                                if json { serde_json::to_string_pretty(&sorted).ok()? } else { sorted.join("\n") }
+                            }
+                            Document::Json(bytes) => {
+                                let raw:&serde_json::value::RawValue=serde_json::from_slice(&bytes).ok()?;
+                                write_project(raw,maximum as usize-1,cancelled).ok()?
+                            }
+                        };
+                        let mut notices=public_catalogue::withheld_notices(&answer.unavailable,language)?.join("\n");
+                        if !notices.is_empty() { notices.push('\n'); }
+                        output.push('\n');
+                        ((output.len().saturating_add(notices.len()) as u64)<maximum && !cancelled() && recheck()).then_some((notices,output))
+                    })().ok_or(75)?;
+                    #[cfg(not(unix))]
+                    if report.is_some() { return Err(75); }
+                    #[cfg(unix)]
+                    let output=if let Some(name)=report {
+                        use semio_framework_repo_library_build_graph::projection::current;
+                        let manifest=format!("snapshots/{digest}.json");
+                        let authorized=|| recheck() && read(&manifest,maximum_input).is_ok_and(|bytes|
+                            semio_framework_hash::sha256_hex(&bytes)==digest);
+                        let publication=|detail:&str| {
+                            progress(detail);
+                            if let Some(message)=current::report_wait_notice(detail,language) {
+                                let _=WorkerOutput::stderr(cancelled).and_then(|mut output|writeln!(output,"{message}"));
+                            }
+                        };
+                        let published=current::publish_existing_report_guarded(root,&budget,backend,name,output.as_bytes(),deadline,cancelled,&publication,&authorized)
+                            .map_err(|error| {
+                                changed.set(error.changed);
+                                if error.changed { 1 } else { 75 }
+                            })?;
+                        changed.set(true);
+                        format!("{}\n",published.to_str().ok_or(1)?)
+                    } else { output };
+                    Ok((notices,output))
+                })).ok()
+    })();
+    let code=if stop() { 130 } else if response.is_none() && changed.get() { 1 } else {
+        let (notices,output)=response?;
+        let written=(notices.is_empty()||emit(notices.as_bytes(),true,run,&stop).is_ok())
+            && emit(output.as_bytes(),false,run,&stop).is_ok();
+        if stop() { 130 } else if written { 0 } else { 1 }
+    };
+    if code==0 { semio_framework_repo_profile::mark(served,None); }
+    if let Some(record)=run.take() { record.finish(code); }
+    Some(code)
+}
+
 fn emit(text:&[u8], refused:bool, run:&mut Option<Run>, stop:&dyn Fn()->bool) -> io::Result<()> {
     let mut stream = if refused { WorkerOutput::stderr(stop)? } else { WorkerOutput::stdout(stop)? };
     for chunk in text.chunks(32 * 1024) {

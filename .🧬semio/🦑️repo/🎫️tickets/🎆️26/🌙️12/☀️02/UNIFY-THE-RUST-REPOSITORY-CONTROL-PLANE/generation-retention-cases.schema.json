@@ -1,0 +1,163 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "snapshot",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "snapshot": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "roots",
+              "leases",
+              "generations",
+              "rollbackFloor",
+              "retireBefore"
+            ],
+            "properties": {
+              "roots": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "current",
+                  "dispatch",
+                  "nativeDispatch",
+                  "pendingDispatch"
+                ],
+                "properties": {
+                  "current": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "dispatch": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "nativeDispatch": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "pendingDispatch": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "leases": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "generation",
+                    "state"
+                  ],
+                  "properties": {
+                    "generation": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "enum": [
+                        "live",
+                        "expired",
+                        "unknown"
+                      ]
+                    }
+                  }
+                }
+              },
+              "generations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "sealedAt",
+                    "metadata"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "sealedAt": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "metadata": {
+                      "enum": [
+                        "valid",
+                        "unknown"
+                      ]
+                    }
+                  }
+                }
+              },
+              "rollbackFloor": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retireBefore": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "retire"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "ok",
+                  "refuse"
+                ]
+              },
+              "retire": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

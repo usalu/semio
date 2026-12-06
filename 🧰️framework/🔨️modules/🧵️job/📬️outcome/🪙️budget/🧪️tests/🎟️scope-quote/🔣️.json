@@ -1,0 +1,15 @@
+{
+  "heldWork": 5,
+  "controlWork": 4,
+  "quotedWork": 5000,
+  "childWork": 1,
+  "handoffWork": 1,
+  "nonExactWork": 1,
+  "exactWork": 5000,
+  "limitedFreshWork": 100,
+  "physicalQuote": 2048,
+  "heldCapacity": 2000,
+  "heldRelease": 1900,
+  "expectedCapacity": 2000,
+  "expectedRelease": 1900
+}

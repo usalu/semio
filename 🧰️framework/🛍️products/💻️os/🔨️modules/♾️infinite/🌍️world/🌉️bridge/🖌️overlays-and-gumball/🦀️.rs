@@ -120,7 +120,16 @@ pub fn append_component_vertex_spheres() -> Vec<Instance3d> {
 
 /// 📐️ Axis-aligned box wireframe as 12 line segments between `min` and `max`.
 fn append_box_wireframe_lines(lines: &mut Vec<LineVertex3d>, min: Vec3, max: Vec3, color: [f32; 4]) {
-    let corner = |ix: usize, iy: usize, iz: usize| Vec3::new(if ix == 0 { min.x } else { max.x }, if iy == 0 { min.y } else { max.y }, if iz == 0 { min.z } else { max.z });
+    append_oriented_box_wireframe_lines(lines, min, max, 0.0, color);
+}
+
+/// 🧭️ The box wireframe between `min` and `max`, rotated `yaw` radians about Z around its minimum corner.
+fn append_oriented_box_wireframe_lines(lines: &mut Vec<LineVertex3d>, min: Vec3, max: Vec3, yaw: f64, color: [f32; 4]) {
+    let (sin, cos) = (yaw.sin() as f32, yaw.cos() as f32);
+    let corner = |ix: usize, iy: usize, iz: usize| {
+        let (x, y) = (if ix == 0 { min.x } else { max.x } - min.x, if iy == 0 { min.y } else { max.y } - min.y);
+        Vec3::new(min.x + x * cos - y * sin, min.y + x * sin + y * cos, if iz == 0 { min.z } else { max.z })
+    };
     const EDGES: [((usize, usize, usize), (usize, usize, usize)); 12] = [
         ((0, 0, 0), (1, 0, 0)),
         ((1, 0, 0), (1, 1, 0)),
@@ -281,7 +290,7 @@ pub fn append_engagement_preview_lines(scene_state: &WorldSceneState, lines: &mu
                 let center_y = (corner_a[1] + corner_b[1]) * 0.5;
                 let min = Vec3::new((center_x - half_width) as f32, (center_y - half_depth) as f32, corner_a[2] as f32);
                 let max = Vec3::new((center_x + half_width) as f32, (center_y + half_depth) as f32, (corner_a[2] + height) as f32);
-                append_box_wireframe_lines(lines, min, max, color);
+                append_oriented_box_wireframe_lines(lines, min, max, item.yaw.unwrap_or(0.0), color);
             }
             "linear-handle" => {
                 let (Some(axis), Some(origin)) = (item.axis, item.origin) else { continue };

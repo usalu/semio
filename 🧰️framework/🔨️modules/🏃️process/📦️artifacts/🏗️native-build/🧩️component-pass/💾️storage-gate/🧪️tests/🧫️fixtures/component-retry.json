@@ -1,0 +1,30 @@
+[
+  {
+    "name": "attributed lane",
+    "kind": "lane",
+    "recover": false,
+    "reopen": true,
+    "backings": 0
+  },
+  {
+    "name": "unattributed recovered",
+    "kind": "backing",
+    "recover": true,
+    "reopen": true,
+    "backings": 1
+  },
+  {
+    "name": "unattributed refused",
+    "kind": "backing",
+    "recover": false,
+    "reopen": false,
+    "backings": 1
+  },
+  {
+    "name": "unrelated error",
+    "kind": "other",
+    "recover": true,
+    "reopen": false,
+    "backings": 0
+  }
+]

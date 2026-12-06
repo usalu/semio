@@ -1,3 +1,4 @@
+import {tmpdir} from "node:os";
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {createRequire} from "node:module";
@@ -19,12 +20,12 @@ import stateFixture from "./🔣️state.json" with {type:"json"};
 
 test("workspace package bindings stay in the captured overlay",()=>{
  expect(new Ajv().validate(schema,fixture)).toBe(true);const independent=createRequire(import.meta.url)("resolve") as {sync:(name:string,options:{basedir:string})=>string};
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});
+ const base=tmpdir();mkdirSync(base,{recursive:true});
  for(const row of fixture.cases){const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),overlay=join(directory,"overlay");try{mkdirSync(join(live,"packages","one"),{recursive:true});mkdirSync(join(live,"node_modules","@fixture"),{recursive:true});mkdirSync(overlay,{recursive:true});writeFileSync(join(live,"packages","one","package.json"),'{"name":"@fixture/one","main":"index.js"}');writeFileSync(join(live,"packages","one","index.js"),"module.exports='live'");symlinkSync(join(live,"packages","one"),join(live,"node_modules","@fixture","one"),"junction");if(row.captured){mkdirSync(join(overlay,"packages","one"),{recursive:true});writeFileSync(join(overlay,"packages","one","package.json"),'{"name":"@fixture/one","main":"index.js"}');writeFileSync(join(overlay,"packages","one","index.js"),"module.exports='cut'");}if(row.bind)landBindDependenciesV1(live,overlay);else symlinkSync(join(live,"node_modules"),join(overlay,"node_modules"),"junction");let accepted=true;try{requirePinnedWorkspaceBindingsV1(live,overlay);}catch{accepted=false;}expect(accepted,row.name).toBe(row.accepted);const resolved=independent.sync("@fixture/one",{basedir:overlay});expect(readFileSync(resolved,"utf8")).toBe(row.accepted?"module.exports='cut'":"module.exports='live'");}finally{rmSync(directory,{recursive:true,force:true});}}
 });
 
 test("binding refuses overlong paths before creating any package link",()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"l"),overlay=join(directory,"x".repeat(245-directory.length-1));
+ const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"l"),overlay=join(directory,"x".repeat(245-directory.length-1));
  try{mkdirSync(join(live,"node_modules","@fixture","one"),{recursive:true});mkdirSync(overlay);expect(overlay.length).toBeLessThanOrEqual(256);expect(()=>requireBoundedWorkspaceBindingPathsV1(live,overlay)).toThrow("256");expect(existsSync(join(overlay,"node_modules"))).toBe(false);}finally{rmSync(directory,{recursive:true,force:true});}
 });
 
@@ -33,12 +34,12 @@ test("overlay production retains the land workspace while its body runs",()=>{
 });
 
 test("copied source overlay resolves a captured package and cleans up",async()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),overlay=join(directory,"overlay"),argv=["dev","playground","s","react","prototype"];
+ const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),overlay=join(directory,"overlay"),argv=["dev","playground","s","react","prototype"];
  try{mkdirSync(join(live,"packages","one"),{recursive:true});mkdirSync(join(live,"node_modules","@fixture"),{recursive:true});writeFileSync(join(live,"packages","one","package.json"),'{"name":"@fixture/one","main":"index.js"}');writeFileSync(join(live,"packages","one","index.js"),"module.exports='captured'");symlinkSync(join(live,"packages","one"),join(live,"node_modules","@fixture","one"),"junction");const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:cut-copy",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>withOwnedPlaygroundSourceCutV1(live,original,argv,async(cut,control)=>{writeFileSync(join(live,"packages","one","index.js"),"module.exports='live'");await materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,overlay,control);const independent=createRequire(import.meta.url)("resolve") as {sync:(name:string,options:{basedir:string})=>string};expect(readFileSync(independent.sync("@fixture/one",{basedir:overlay}),"utf8")).toBe("module.exports='captured'");const stop=new AbortController(),cancelled=createRequestedIssuedResourceControlV1(control,0,stop.signal),reason=Error("overlay cancelled"),second=join(directory,"cancelled");stop.abort(reason);await expect(materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,second,cancelled)).rejects.toBe(reason);expect(existsSync(second)).toBe(false);}));}finally{rmSync(directory,{recursive:true,force:true});}expect(existsSync(overlay)).toBe(false);
 });
 
 test("captured cut excludes encoded administrative junk and reports actual overlong destination",async()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype"];
+ const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype"];
  try{
   mkdirSync(join(live,".%F0%9F%A7%ACsemio"),{recursive:true});writeFileSync(join(live,".%F0%9F%A7%ACsemio","junk"),"junk");mkdirSync(join(live,"src"));mkdirSync(join(live,"abcdefghijklmnop"));writeFileSync(join(live,"src","eligible"),"source");mkdirSync(join(live,"pkg","📤️dist"),{recursive:true});mkdirSync(join(directory,"published"));symlinkSync(join(directory,"published"),join(live,"pkg","dist"),"junction");symlinkSync(join(directory,"published"),join(live,"pkg","📤️dist","prototype"),"junction");
   const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});
@@ -54,7 +55,7 @@ test("captured cut excludes encoded administrative junk and reports actual overl
 });
 
 test("preflight rejects a captured non-package link escaping the overlay",async()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype"];
+ const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype"];
  try{
   mkdirSync(join(live,"src"),{recursive:true});writeFileSync(join(directory,"outside"),"outside");symlinkSync("../../outside",join(live,"src","external"));
   const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});
@@ -65,7 +66,7 @@ test("preflight rejects a captured non-package link escaping the overlay",async(
 });
 
 test("overlay excludes only checkout-owned mutable root state and still rejects other extras",async()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype"];
+ const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype"];
  try{
   mkdirSync(join(live,"src"),{recursive:true});mkdirSync(join(live,"node_modules"));writeFileSync(join(live,"src","eligible"),"captured");
   const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});

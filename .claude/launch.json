@@ -77,18 +77,28 @@
       "port": 6260
     },
     {
-      "name": "generation3d-react-native",
-      "runtimeExecutable": "sh",
+      "name": "generation3d-react",
+      "runtimeExecutable": "repo",
       "runtimeArgs": [
-        ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️09/PROCEDURAL-3D-END-TO-END/serve-generation3d-native.sh"
+        "./📜️script.ts",
+        "dev",
+        "playground",
+        "generation3d",
+        "react",
+        "prototype"
       ],
       "port": 6018
     },
     {
-      "name": "generation3d-wgpu-native",
-      "runtimeExecutable": "zsh",
+      "name": "generation3d-wgpu",
+      "runtimeExecutable": "repo",
       "runtimeArgs": [
-        ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️09/PROCEDURAL-3D-END-TO-END/serve-generation3d-wgpu-native.sh"
+        "./📜️script.ts",
+        "dev",
+        "playground",
+        "generation3d",
+        "wgpu",
+        "prototype"
       ],
       "port": 6118
     },

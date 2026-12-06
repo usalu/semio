@@ -34,6 +34,15 @@ struct Run {points:Vec<Vec2>,closed:bool,cap_start:bool,cap_end:bool,painted:boo
 enum Primitive{Polygon{points:[Vec2;4],length:usize},Round{center:Vec2,a:f64,b:f64}}
 #[derive(Clone,Copy)]
 struct ArcNode {a:f64,b:f64,depth:u8}
+#[derive(Clone,Copy)]
+struct Sweep{center:Vec2,start:f64,sweep:f64,steps:u32}
+#[derive(Clone,Copy)]
+struct Plan{points:[Vec2;4],length:usize,arc:Option<Sweep>,tail:Option<Vec2>,kind:u8}
+impl Plan{
+ fn new(points:&[Vec2],kind:u8)->Self{let mut values=[[0.0;2];4];values[..points.len()].copy_from_slice(points);Self{points:values,length:points.len(),arc:None,tail:None,kind}}
+}
+#[derive(Clone,Copy)]
+struct Corner{p:Vec2,ti:Vec2,tj:Vec2,li:f64,lj:f64,cross:f64,dot:f64}
 #[derive(semio_framework_value::RetireOwned)]
 struct PrimitiveQueue{values:[Option<Primitive>;2],head:usize,length:usize}
 impl PrimitiveQueue{
@@ -69,6 +78,7 @@ pub struct StrokeOutlineJob {
  input:StrokeOutlineInput,sources:Vec<StrokeContour>,prepared:Vec<Vec2>,runs:Vec<Run>,seams:Vec<[Vec2;3]>,polygons:Vec<Vec<Vec2>>,queue:PrimitiveQueue,round:Option<Round>,new_run_points:Vec<Vec2>,new_polygon:Vec<Vec2>,pending:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_prepared:bool,
  stage:Stage,contour:usize,point:usize,source:usize,edge:usize,position:f64,pattern:Vec<f64>,pattern_total:f64,pattern_has_gap:bool,dash:usize,remaining:f64,offset:f64,active:Option<usize>,first:Option<usize>,last:Option<usize>,
  run:usize,geom_edge:usize,cap:u8,seam:usize,count:usize,run_points:usize,work:u64,cancelled:bool,failed:Option<StrokeOutlineError>,radius:f64,round_bound:f64,
+ reference:bool,ring:u8,slot:usize,sub:usize,plan:Option<Plan>,ring_area:f64,ring_origin:Vec2,ring_prev:Vec2,direct:usize,spikes:usize,
 }
 impl StrokeOutlineJob {
  fn validate(input:&StrokeOutlineInput)->Result<(),StrokeOutlineError>{
@@ -80,8 +90,14 @@ impl StrokeOutlineJob {
  pub fn new(input:StrokeOutlineInput)->Self{let failed=Self::validate(&input).err();let s=&input.style;
   let pattern=Vec::new();let pattern_total=0.0;
   let radius=s.width/2.0;let m=input.transform;let round_bound=radius*(m[0].hypot(m[1])+m[2].hypot(m[3]));
-  Self {input,sources:Vec::new(),prepared:Vec::new(),runs:Vec::new(),seams:Vec::new(),polygons:Vec::new(),queue:PrimitiveQueue::new(),round:None,new_run_points:Vec::new(),new_polygon:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_prepared:false,stage:Stage::Pattern,contour:0,point:0,source:0,edge:0,position:0.0,pattern,pattern_total,pattern_has_gap:false,dash:0,remaining:0.0,offset:0.0,active:None,first:None,last:None,run:0,geom_edge:0,cap:0,seam:0,count:0,run_points:0,work:0,cancelled:false,failed,radius,round_bound}
+  Self {input,sources:Vec::new(),prepared:Vec::new(),runs:Vec::new(),seams:Vec::new(),polygons:Vec::new(),queue:PrimitiveQueue::new(),round:None,new_run_points:Vec::new(),new_polygon:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_prepared:false,stage:Stage::Pattern,contour:0,point:0,source:0,edge:0,position:0.0,pattern,pattern_total,pattern_has_gap:false,dash:0,remaining:0.0,offset:0.0,active:None,first:None,last:None,run:0,geom_edge:0,cap:0,seam:0,count:0,run_points:0,work:0,cancelled:false,failed,radius,round_bound,reference:false,ring:0,slot:0,sub:0,plan:None,ring_area:0.0,ring_origin:[0.0;2],ring_prev:[0.0;2],direct:0,spikes:0}
  }
+ /// 🧪️ Oracle mode emits today's positive primitives (a quad per edge plus a join wedge or cap) whose Nonzero union defines the exact stroke region.
+ pub fn reference(input:StrokeOutlineInput)->Self{let mut job=Self::new(input);job.reference=true;job}
+ /// 🧿️ Vertices whose inner offsets were joined directly at their intersection.
+ pub fn direct_vertices(&self)->usize{self.direct}
+ /// 🛟️ Vertices whose inner side kept the exact primitive decomposition through the path vertex.
+ pub fn fallback_vertices(&self)->usize{self.spikes}
  fn check(&self,p:Vec2)->Result<(),StrokeOutlineError> {
   let m=self.input.transform;if !p.into_iter().all(valid)||!valid(m[0]*p[0]+m[2]*p[1]+m[4])||!valid(m[1]*p[0]+m[3]*p[1]+m[5]) {return Err(StrokeOutlineError::Invalid("Invalid stroke geometry point"));}Ok(())
  }
@@ -93,7 +109,7 @@ impl StrokeOutlineJob {
   let target=values.len()+points.len();if !Self::reserve(values,target,MAX_POINTS,work,effect)?||!work.copy_bytes(std::mem::size_of_val(points)){return Ok(false);}values.extend_from_slice(points);Ok(true)
  }
  fn run_point(&mut self,at:usize,p:Vec2,work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,StrokeOutlineError>{
-  if self.run_points>=MAX_POINTS{return Err(StrokeOutlineError::Invalid("Stroke dashing exceeds point budget"));}if !Self::append(&mut self.runs[at].points,&[p],work,effect)?{return Ok(false);}self.run_points+=1;Ok(true)
+  if self.runs[at].points.last()==Some(&p){return Ok(true);}if self.run_points>=MAX_POINTS{return Err(StrokeOutlineError::Invalid("Stroke dashing exceeds point budget"));}if !Self::append(&mut self.runs[at].points,&[p],work,effect)?{return Ok(false);}self.run_points+=1;Ok(true)
  }
  fn create_run(&mut self,a:Vec2,b:Vec2,positive:bool,work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,StrokeOutlineError>{
   if self.run_points.checked_add(2).is_none_or(|n|n>MAX_POINTS){return Err(StrokeOutlineError::Invalid("Stroke dashing exceeds point budget"));}
@@ -121,6 +137,94 @@ impl StrokeOutlineJob {
  fn endpoint(&self,p:Vec2,t:Vec2,start:bool)->Option<Primitive>{
   if self.input.style.cap==StrokeGeometryCap::Butt{return None;}let n=normal(t);let a=shifted(p,n,self.radius);let b=shifted(p,n,-self.radius);Some(if self.input.style.cap==StrokeGeometryCap::Square{let extension=shifted([0.0,0.0],t,(if start{-1.0}else{1.0})*self.radius);Primitive::Polygon{points:[a,b,[b[0]+extension[0],b[1]+extension[1]],[a[0]+extension[0],a[1]+extension[1]]],length:4}}else{let theta=if start{n[1].atan2(n[0])}else{(-n[1]).atan2(-n[0])};Primitive::Round{center:p,a:theta,b:theta+std::f64::consts::PI}})
  }
+ fn corner(run:&Run,v:usize)->Corner{
+  let n=run.points.len();let a=run.points[(v+n-1)%n];let p=run.points[v];let b=run.points[(v+1)%n];let ti=unit(a,p);let tj=unit(p,b);
+  Corner{p,ti,tj,li:(p[0]-a[0]).hypot(p[1]-a[1]),lj:(b[0]-p[0]).hypot(b[1]-p[1]),cross:ti[0]*tj[1]-ti[1]*tj[0],dot:(ti[0]*tj[0]+ti[1]*tj[1]).clamp(-1.0,1.0)}
+ }
+ /// 🪝️ Along-segment reach of the inner kite at a vertex: r*max(sin(turn),tan(turn/2)), infinite for reversals and zero where no inner side exists.
+ fn reach(&self,run:&Run,v:usize)->f64{
+  if !run.closed&&(v==0||v+1==run.points.len()){return 0.0;}let c=Self::corner(run,v);
+  if c.cross==0.0{return if c.dot>0.0{0.0}else{f64::INFINITY};}let d=1.0+c.dot;if d<=0.0{return f64::INFINITY;}self.radius*c.cross.abs()*(1.0f64).max(1.0/d)
+ }
+ /// 💠️ Direct inner joins need both adjacent segments to hold this kite plus the neighbouring kite, so kites of adjacent vertices never overlap.
+ fn direct_at(&self,run:&Run,v:usize,c:&Corner)->bool{
+  if c.cross==0.0||1.0+c.dot<=0.0{return false;}let n=run.points.len();let own=self.reach(run,v);
+  c.li>=own+self.reach(run,(v+n-1)%n)&&c.lj>=own+self.reach(run,(v+1)%n)
+ }
+ fn arc_steps(&self,sweep:f64)->Result<u32,StrokeOutlineError>{
+  for k in 0..=32u32{let span=sweep/(1u64<<k) as f64;if span<=std::f64::consts::PI&&2.0*self.round_bound*(span/4.0).sin().powi(2)<=self.input.tolerance{return u32::try_from(1u64<<k).ok().filter(|steps|(*steps as usize)<=MAX_POINTS).ok_or(StrokeOutlineError::Invalid("Stroke outline exceeds point budget"));}}
+  Err(StrokeOutlineError::Invalid("Stroke outline exceeds subdivision budget"))
+ }
+ fn arc_plan(&self,first:Vec2,center:Vec2,start:f64,sweep:f64,last:Option<Vec2>)->Result<Plan,StrokeOutlineError>{
+  let steps=self.arc_steps(sweep)?;if steps==1{return Ok(match last{Some(last)=>Plan::new(&[first,last],0),None=>Plan::new(&[first],0)});}
+  Ok(Plan{arc:Some(Sweep{center,start,sweep,steps}),tail:last,..Plan::new(&[first],0)})
+ }
+ fn vertex_plan(&self,run:&Run,v:usize,right:bool)->Result<Plan,StrokeOutlineError>{
+  let c=Self::corner(run,v);let r=self.radius;let ni=normal(c.ti);let nj=normal(c.tj);let s=if right{-1.0}else{1.0};let at=|n:Vec2|shifted(c.p,n,s*r);
+  if c.cross==0.0&&c.dot>0.0{return Ok(Plan::new(&[at(if right{ni}else{nj})],0));}
+  let d=1.0+c.dot;let bisector=[c.p[0]+s*r*(ni[0]+nj[0])/d,c.p[1]+s*r*(ni[1]+nj[1])/d];
+  if (c.cross>=0.0)!=right{return Ok(if self.direct_at(run,v,&c){Plan::new(&[bisector],1)}else if right{Plan::new(&[at(ni),c.p,at(nj)],2)}else{Plan::new(&[at(nj),c.p,at(ni)],2)});}
+  let(first,last)=if right{(at(ni),at(nj))}else{(at(nj),at(ni))};let join=self.input.style.join;
+  if join==StrokeGeometryJoin::Round{let start=if right{(-ni[1]).atan2(-ni[0])}else{nj[1].atan2(nj[0])};return self.arc_plan(first,c.p,start,c.cross.abs().atan2(c.dot),Some(last));}
+  let ratio=if d>0.0{(2.0/d).sqrt()}else{f64::INFINITY};
+  Ok(if join==StrokeGeometryJoin::Miter&&ratio<=self.input.style.miter_limit{Plan::new(&[first,bisector,last],0)}else{Plan::new(&[first,last],0)})
+ }
+ fn end_plan(&self,run:&Run)->Result<Plan,StrokeOutlineError>{
+  let n=run.points.len();let p=run.points[n-1];let t=unit(run.points[n-2],p);let q=normal(t);let r=self.radius;let right=shifted(p,q,-r);let left=shifted(p,q,r);
+  match if run.cap_end{self.input.style.cap}else{StrokeGeometryCap::Butt}{
+   StrokeGeometryCap::Butt=>Ok(Plan::new(&[right,left],0)),
+   StrokeGeometryCap::Square=>Ok(Plan::new(&[right,shifted(right,t,r),shifted(left,t,r),left],0)),
+   StrokeGeometryCap::Round=>self.arc_plan(right,p,(-q[1]).atan2(-q[0]),std::f64::consts::PI,Some(left)),
+  }
+ }
+ fn start_plan(&self,run:&Run)->Result<Plan,StrokeOutlineError>{
+  let p=run.points[0];let t=unit(p,run.points[1]);let q=normal(t);let r=self.radius;let left=shifted(p,q,r);let right=shifted(p,q,-r);
+  match if run.cap_start{self.input.style.cap}else{StrokeGeometryCap::Butt}{
+   StrokeGeometryCap::Butt=>Ok(Plan::new(&[left],0)),
+   StrokeGeometryCap::Square=>Ok(Plan::new(&[left,shifted(left,t,-r),shifted(right,t,-r)],0)),
+   StrokeGeometryCap::Round=>self.arc_plan(left,p,q[1].atan2(q[0]),std::f64::consts::PI,None),
+  }
+ }
+ fn plan_at(&self,run:&Run,ring:u8,slot:usize)->Result<Option<Plan>,StrokeOutlineError>{
+  let n=run.points.len();
+  if run.closed{if slot>=n{return Ok(None);}let v=if ring==0{slot}else{n-1-slot};return self.vertex_plan(run,v,ring==0).map(Some);}
+  let m=n-1;
+  Ok(Some(match slot{
+   0=>{let p=run.points[0];Plan::new(&[shifted(p,normal(unit(p,run.points[1])),-self.radius)],0)},
+   s if s<m=>self.vertex_plan(run,s,true)?,
+   s if s==m=>self.end_plan(run)?,
+   s if s<2*m=>self.vertex_plan(run,2*m-s,false)?,
+   s if s==2*m=>self.start_plan(run)?,
+   _=>return Ok(None),
+  }))
+ }
+ fn emit(&mut self,points:&[Vec2],work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,StrokeOutlineError>{
+  for p in points{self.check(*p)?;}if self.count+points.len()>MAX_POINTS{return Err(StrokeOutlineError::Invalid("Stroke outline exceeds point budget"));}
+  let base=self.new_polygon.len();if !Self::append(&mut self.new_polygon,points,work,effect)?{return Ok(false);}
+  for(at,p)in points.iter().enumerate(){if base+at==0{self.ring_origin=*p;self.ring_prev=*p;}else{let o=self.ring_origin;let a=self.ring_prev;self.ring_area+=(a[0]-o[0])*(p[1]-o[1])-(a[1]-o[1])*(p[0]-o[0]);self.ring_prev=*p;}}
+  self.count+=points.len();Ok(true)
+ }
+ fn next_slot(&mut self){self.slot+=1;self.sub=0;self.plan=None;}
+ fn close_ring(&mut self,work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,StrokeOutlineError>{
+  let length=self.new_polygon.len();
+  if length>=3&&self.ring_area!=0.0{let target=self.polygons.len()+1;if !Self::reserve(&mut self.polygons,target,MAX_CONTOURS,work,effect)?||!work.copy_bytes(std::mem::size_of::<Vec<Vec2>>()){return Ok(false);}self.polygons.push(std::mem::take(&mut self.new_polygon));}
+  else{self.count-=length;self.new_polygon.clear();}
+  self.ring_area=0.0;self.slot=0;self.sub=0;self.plan=None;
+  if self.runs[self.run].closed&&self.ring==0{self.ring=1;}else{self.ring=0;self.run+=1;}Ok(true)
+ }
+ /// 🪢️ One signed ring per run side: Nonzero winding of its pieces equals the winding sum of the run primitives minus the inner kites, which stay inside two primitives each.
+ fn ring_step(&mut self,work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,StrokeOutlineError>{
+  let plan=match self.plan{Some(plan)=>plan,None=>match self.plan_at(&self.runs[self.run],self.ring,self.slot)?{Some(plan)=>plan,None=>return self.close_ring(work,effect)}};
+  let steps=plan.arc.map_or(0,|arc|arc.steps as usize);
+  if self.sub==0{
+   if !self.emit(&plan.points[..plan.length],work,effect)?{return Ok(false);}
+   self.direct+=usize::from(plan.kind==1);self.spikes+=usize::from(plan.kind==2);
+   if steps>1{self.plan=Some(plan);self.sub=1;}else{self.next_slot();}return Ok(true);
+  }
+  if self.sub<steps{let arc=plan.arc.ok_or(StrokeOutlineError::Invalid("arc absent"))?;let point=self.circle_point(arc.center,arc.start+arc.sweep*self.sub as f64/steps as f64);if !self.emit(&[point],work,effect)?{return Ok(false);}self.sub+=1;return Ok(true);}
+  if let Some(tail)=plan.tail{if !self.emit(&[tail],work,effect)?{return Ok(false);}}
+  self.next_slot();Ok(true)
+ }
  fn enqueue(&mut self,first:Option<Primitive>,second:Option<Primitive>,work:&mut RetainedWorkLedger,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->bool{
   if !work.can_step(){return false;}if let Some(p)=first{self.queue.push_back(p);}if let Some(p)=second{self.queue.push_back(p);}true
  }
@@ -145,6 +249,7 @@ impl StrokeOutlineJob {
   if n<2||n==2&&run.points[0]==run.points[1]{
    let p=run.points[0];let primitive=if self.input.style.cap==StrokeGeometryCap::Round{Some(Primitive::Round{center:p,a:0.0,b:std::f64::consts::TAU})}else if self.input.style.cap==StrokeGeometryCap::Square{let tangent=run.tangent;let normal=normal(tangent);let a=shifted(p,tangent,-self.radius);let b=shifted(p,tangent,self.radius);Some(Primitive::Polygon{points:[shifted(a,normal,self.radius),shifted(b,normal,self.radius),shifted(b,normal,-self.radius),shifted(a,normal,-self.radius)],length:4})}else{None};let completed=self.enqueue(primitive,None,work,effect);if completed{self.run+=1;}return Ok(completed);
   }
+  if !self.reference{return self.ring_step(work,effect);}
   if self.geom_edge<count{
    let at=self.geom_edge;let a=run.points[at];let b=run.points[(at+1)%n];let normal=normal(unit(a,b));let join=(at>0||run.closed).then(||self.join([run.points[(at+n-1)%n],a,b])).flatten();let rectangle=Primitive::Polygon{points:[shifted(a,normal,self.radius),shifted(b,normal,self.radius),shifted(b,normal,-self.radius),shifted(a,normal,-self.radius)],length:4};let completed=self.enqueue(Some(rectangle),join,work,effect);if completed{self.geom_edge+=1;}return Ok(completed);
   }
@@ -209,7 +314,7 @@ impl StrokeOutlineJob {
  pub fn cancel(&mut self) {self.cancelled=true;self.active=None;}
  pub fn result(&self)->Result<&[Vec<Vec2>],StrokeOutlineError> {if self.cancelled {return Err(StrokeOutlineError::Cancelled);}if let Some(error)=&self.failed {return Err(error.clone());}if self.stage!=Stage::Done {return Err(StrokeOutlineError::Incomplete);}Ok(&self.polygons)}
 }
-semio_framework_value::artifact_retire_leaf!(StrokeGeometryCap,StrokeGeometryJoin,StrokeOutlinePhase,ArcNode,Stage);
+semio_framework_value::artifact_retire_leaf!(StrokeGeometryCap,StrokeGeometryJoin,StrokeOutlinePhase,ArcNode,Stage,Sweep,Plan);
 semio_framework_2d_retire::physical_work_retirement!(StrokeOutlineRetirement,StrokeOutlineJob);
 impl StrokeOutlineJob{
  /// 🧹️ Moves complete output unchanged and retains interrupted owners for work-granted cleanup.

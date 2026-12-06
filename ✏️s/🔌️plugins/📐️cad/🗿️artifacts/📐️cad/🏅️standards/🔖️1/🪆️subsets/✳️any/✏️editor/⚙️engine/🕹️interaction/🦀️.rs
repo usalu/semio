@@ -1,5 +1,5 @@
 //! 🎮️ CAD interaction statechart — a generic interpreter over every `spatial.interaction` JSON asset
-//! under `📚️examples/🖼️assets/🏗️modelDefinitions/*/🕹️interactions/` (60 assets across eight model
+//! under `📚️examples/🖼️assets/🏗️modelDefinitions/*/🕹️interactions/` (61 assets across eight model
 //! definitions, all embedded at build time), plus the commit-action runner mapping each spec's
 //! `commit.operation.action` onto the document (`CommitOutcome`). There is no hand-written
 //! statechart any more: the four `aec.building` placements that used to be bespoke are the
@@ -233,6 +233,11 @@ pub fn can_commit(session: &CadEngagementScratch) -> bool {
     }
 }
 
+/// ➕️ `-1` for a negative step, `+1` otherwise — the direction a square footprint grows along an axis.
+fn sign(value: f64) -> f64 {
+    if value < 0.0 { -1.0 } else { 1.0 }
+}
+
 fn context_target_field(target: &ExprPathTarget) -> Option<&str> {
     if target.root != ExprPathRoot::Context {
         return None;
@@ -273,9 +278,11 @@ fn normalize_event_payload(event_kind: &str, payload: Option<&DslValue>) -> Opti
 /// click) derives `context.origin`/`context.corner` — the axis-aligned min/max of `context.diagA`
 /// and `event.point` — which `hasValidBox` and the commit params then read.
 ///
-/// The remaining `box.*` rubber-band helpers and selection-driven actions (used only by box's
-/// advanced cube/3-point/center sub-modes and by selection-based utilities) are a documented
-/// follow-up; they no-operation here rather than error.
+/// `box.snapSquareFootprint`, `box.rubberSquareFromCenter`, `box.rubberCornerFromCenter` and
+/// `box.setCubeHeightFromFootprint` derive box's cube and center sub-mode footprints
+/// (`context.origin`/`context.corner`/`context.height`). `box.tripletRubber`/`box.tripletCommit` derive the
+/// three-point footprint in the frame of the first edge (`context.yaw`, `corner` in that local frame), the vertical helpers the peak and base of a vertical-first box, `box.cornerFromLengthWidth` the
+/// footprint of a typed `{ length, width }`.
 fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Option<&DslValue>, action: &str, params: &HashMap<String, DslValue>) {
     match action {
         "command.addPoint" => {
@@ -371,6 +378,69 @@ fn run_named_action_effect(context: &mut HashMap<String, DslValue>, payload: Opt
             let clear: Vec<String> = params.get("clearKeys").and_then(|value| value.as_array()).map(|keys| keys.iter().filter_map(|key| key.as_str().map(str::to_string)).collect()).unwrap_or_default();
             if let Some(DslValue::Object(object)) = context.get_mut(&field) {
                 object.retain(|(k, _)| !clear.iter().any(|key| key == k));
+            }
+        }
+        "box.snapSquareFootprint" | "box.rubberSquareFromCenter" | "box.rubberCornerFromCenter" => {
+            let anchor = context.get(if action == "box.snapSquareFootprint" { "origin" } else { "rectCenter" }).and_then(parse_vec3);
+            let point = payload.and_then(|value| value.get("point")).and_then(parse_vec3);
+            if let (Some(anchor), Some(point)) = (anchor, point) {
+                let (dx, dy) = (point[0] - anchor[0], point[1] - anchor[1]);
+                let square = dx.abs().max(dy.abs());
+                let (origin, corner) = match action {
+                    "box.snapSquareFootprint" => (anchor, [anchor[0] + square * sign(dx), anchor[1] + square * sign(dy), anchor[2]]),
+                    "box.rubberSquareFromCenter" => ([anchor[0] - square, anchor[1] - square, anchor[2]], [anchor[0] + square, anchor[1] + square, anchor[2]]),
+                    _ => ([anchor[0] - dx.abs(), anchor[1] - dy.abs(), anchor[2]], [anchor[0] + dx.abs(), anchor[1] + dy.abs(), anchor[2]]),
+                };
+                context.insert("origin".into(), vec3_json(origin));
+                context.insert("corner".into(), vec3_json(corner));
+            }
+        }
+        "box.tripletRubber" | "box.tripletCommit" => {
+            let point = payload.and_then(|value| value.get("point")).and_then(parse_vec3);
+            if let (Some(p0), Some(p1), Some(point)) = (context.get("p0").and_then(parse_vec3), context.get("p1").and_then(parse_vec3), point) {
+                let (ex, ey) = (p1[0] - p0[0], p1[1] - p0[1]);
+                let length = ex.hypot(ey);
+                if length > 1e-9 {
+                    let y_axis = [-ey / length, ex / length];
+                    let width = (point[0] - p0[0]) * y_axis[0] + (point[1] - p0[1]) * y_axis[1];
+                    let origin = [p0[0] + width.min(0.0) * y_axis[0], p0[1] + width.min(0.0) * y_axis[1], p0[2]];
+                    let span = width.abs();
+                    context.insert("origin".into(), vec3_json(origin));
+                    context.insert("corner".into(), vec3_json([origin[0] + length, origin[1] + span, origin[2]]));
+                    context.insert("yaw".into(), DslValue::float(ey.atan2(ex)));
+                }
+            }
+        }
+        "box.initPeakAboveOrigin" | "box.peakFromOriginZ" => {
+            if let Some(origin) = context.get("origin").and_then(parse_vec3) {
+                let z = if action == "box.peakFromOriginZ" { payload.and_then(|value| value.get("point")).and_then(parse_vec3).map(|point| point[2]) } else { Some(origin[2] + 0.25) };
+                if let Some(z) = z {
+                    context.insert("peak".into(), vec3_json([origin[0], origin[1], z]));
+                }
+            }
+        }
+        "box.verticalRubberCorner" | "box.verticalFinalizeFootprint" => {
+            if let (Some(origin), Some(point)) = (context.get("origin").and_then(parse_vec3), payload.and_then(|value| value.get("point")).and_then(parse_vec3)) {
+                context.insert("corner".into(), vec3_json([point[0], point[1], origin[2]]));
+                if action == "box.verticalFinalizeFootprint" {
+                    let peak = context.get("peak").and_then(parse_vec3).map_or(origin[2], |peak| peak[2]);
+                    context.insert("origin".into(), vec3_json([origin[0], origin[1], origin[2].min(peak)]));
+                    context.insert("height".into(), DslValue::float((peak - origin[2]).abs().max(0.01)));
+                }
+            }
+        }
+        "box.cornerFromLengthWidth" => {
+            let sides = payload.and_then(|value| value.get("length").and_then(|length| Some((length.as_f64()?, value.get("width")?.as_f64()?))).or_else(|| value.get("value").and_then(|sides| sides.as_array()).and_then(|sides| Some((sides.first()?.as_f64()?, sides.get(1)?.as_f64()?)))));
+            if let (Some(origin), Some((length, width))) = (context.get("origin").and_then(parse_vec3), sides) {
+                context.insert("corner".into(), vec3_json([origin[0] + length, origin[1] + width, origin[2]]));
+            }
+        }
+        "box.setCubeHeightFromFootprint" => {
+            if let (Some(origin), Some(corner)) = (context.get("origin").and_then(parse_vec3), context.get("corner").and_then(parse_vec3)) {
+                let (dx, dy) = (corner[0] - origin[0], corner[1] - origin[1]);
+                let side = dx.abs().max(dy.abs());
+                context.insert("corner".into(), vec3_json([origin[0] + side * sign(dx), origin[1] + side * sign(dy), corner[2]]));
+                context.insert("height".into(), DslValue::float(side));
             }
         }
         "box.aabbFromDiagonalCorners" => {
@@ -653,6 +723,8 @@ fn commit_primitive_box(kernel: &mut Brep, params: &HashMap<String, DslValue>, n
     let corner_a = params.get("cornerA").and_then(parse_vec3)?;
     let corner_b = params.get("cornerB").and_then(parse_vec3)?;
     let height = params.get("height").and_then(|value| value.as_f64()).unwrap_or(1.0);
+    let yaw = params.get("yaw").and_then(|value| value.as_f64()).unwrap_or(0.0);
+    let low = if yaw == 0.0 { [corner_a[0].min(corner_b[0]), corner_a[1].min(corner_b[1]), corner_a[2].min(corner_b[2])] } else { corner_a };
     let width = (corner_b[0] - corner_a[0]).abs().max(0.05);
     let depth = (corner_b[1] - corner_a[1]).abs().max(0.05);
     let solid = kernel.box_prim(width, depth, height.max(0.05)).ok()?;
@@ -662,8 +734,8 @@ fn commit_primitive_box(kernel: &mut Brep, params: &HashMap<String, DslValue>, n
         typology: "spatial.shape.primitive.box".into(),
         visible: true,
         locked: false,
-        origin: corner_a,
-        orientation: Some([0.0, 0.0, 0.0, 1.0]),
+        origin: low,
+        orientation: Some([0.0, 0.0, (yaw * 0.5).sin(), (yaw * 0.5).cos()]),
         scale: None,
         mesh_url: None,
         extent: Some([width, depth, height.max(0.05)]),
@@ -672,7 +744,7 @@ fn commit_primitive_box(kernel: &mut Brep, params: &HashMap<String, DslValue>, n
     })
 }
 
-/// 🌿️ Generic commit for the "2 points + height" family shared by every `aec.building.energy`,
+/// 🌿️ Generic commit for the "2 points + height" family (a wall is a bar centered on its segment, as the TS `constructLinearPrism`) shared by every `aec.building.energy`,
 /// `aec.building.structure.classic`, and `aec.building.structure.fem.*` construction interaction
 /// (`commit.operation.action` ending in `From2PointsAndHeight`/`FromSurface`) — differentiated only
 /// by the `typology` commit param.
@@ -702,25 +774,39 @@ fn commit_from_2_points_and_height(kernel: &mut Brep, params: &HashMap<String, D
     }
 
     let point_b = params.get("pointB").and_then(parse_vec3)?;
-    let span = ((point_b[0] - point_a[0]).powi(2) + (point_b[1] - point_a[1]).powi(2)).sqrt().max(0.5);
-    let (width, depth, solid_height) = if lower.contains("wall") {
-        (span, 0.2, height.max(0.05))
-    } else if lower.contains("windows") {
-        (span, 0.05, height.max(0.05))
+    let span = (point_b[0] - point_a[0]).hypot(point_b[1] - point_a[1]);
+    let plan_side = |delta: f64| if delta == 0.0 { 0.2 } else { delta.abs() };
+    let bar_depth = if lower.contains("window") {
+        Some(0.05)
+    } else if lower.contains("wall") {
+        Some(0.2)
     } else {
-        let w = (point_b[0] - point_a[0]).abs().max(0.5);
-        let d = (point_b[1] - point_a[1]).abs().max(0.5);
-        (w, d, height.max(0.05))
+        None
+    };
+    if bar_depth.is_some() && span == 0.0 {
+        return None;
+    }
+    let (width, depth, solid_height) = match bar_depth {
+        Some(depth) => (span, depth, height.max(0.05)),
+        None => (plan_side(point_b[0] - point_a[0]), plan_side(point_b[1] - point_a[1]), height.max(0.05)),
     };
     let solid = kernel.box_prim(width, depth, solid_height).ok()?;
+    let (origin, orientation) = match bar_depth {
+        Some(depth) => {
+            let (dx, dy) = (point_b[0] - point_a[0], point_b[1] - point_a[1]);
+            let length = dx.hypot(dy).max(f64::EPSILON);
+            ([point_a[0] + dy / length * 0.5 * depth, point_a[1] - dx / length * 0.5 * depth, point_a[2]], quaternion_from_x_to([dx, dy, 0.0]))
+        }
+        None => ([point_a[0].min(point_b[0]), point_a[1].min(point_b[1]), point_a[2]], [0.0, 0.0, 0.0, 1.0]),
+    };
     Some(CadObject {
         id: next_id("object"),
         label: name.clone(),
         typology,
         visible: true,
         locked: false,
-        origin: point_a,
-        orientation: Some([0.0, 0.0, 0.0, 1.0]),
+        origin,
+        orientation: Some(orientation),
         scale: None,
         mesh_url: None,
         extent: Some([width, depth, solid_height]),
@@ -1089,6 +1175,7 @@ pub fn commit_session(kernel: &mut Brep, session: &CadEngagementScratch, scene: 
         "entity.createAnchor" => rejected(measures::create_anchor(&request)),
         "measure.vertexDistance" => rejected(measures::vertex_distance(&request)),
         "measure.faceArea" => rejected(measures::face_area(kernel, &request)),
+        "measure.solidVolume" => rejected(measures::solid_volume(kernel, &request)),
         other => CommitOutcome::Rejected(format!("unknown commit action {other}")),
     })
 }
@@ -1173,14 +1260,18 @@ fn display_item_to_json(item: &DisplayItemSpec, env: &ExprEnv<'_>, vars: &HashMa
             }
             Some(DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("linear-handle".into())), ("role".to_string(), opt_string_value(role)), ("axis".to_string(), vec3_json(*axis)), ("origin".to_string(), origin)]))
         }
-        DisplayItemSpec::BoxPreview { id, role, corner_a, corner_b, height, .. } => {
+        DisplayItemSpec::BoxPreview { id, role, corner_a, corner_b, height, yaw } => {
             let corner_a = evaluate_expr(corner_a, env, vars);
             let corner_b = evaluate_expr(corner_b, env, vars);
             if corner_a.is_null() || corner_b.is_null() {
                 return None;
             }
             let height = evaluate_expr(height, env, vars);
-            Some(DslValue::object([("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("box-preview".into())), ("role".to_string(), opt_string_value(role)), ("cornerA".to_string(), corner_a), ("cornerB".to_string(), corner_b), ("height".to_string(), height)]))
+            let mut fields = vec![("id".to_string(), DslValue::String(id.clone())), ("kind".to_string(), DslValue::String("box-preview".into())), ("role".to_string(), opt_string_value(role)), ("cornerA".to_string(), corner_a), ("cornerB".to_string(), corner_b), ("height".to_string(), height)];
+            if let Some(yaw) = yaw.as_ref().map(|yaw| evaluate_expr(yaw, env, vars)).filter(|yaw| !yaw.is_null()) {
+                fields.push(("yaw".to_string(), yaw));
+            }
+            Some(DslValue::object(fields))
         }
         DisplayItemSpec::EntityHighlight { id, role, geometry_entity_kind, entity_id, .. } => {
             let entity_id = evaluate_expr(entity_id, env, vars);

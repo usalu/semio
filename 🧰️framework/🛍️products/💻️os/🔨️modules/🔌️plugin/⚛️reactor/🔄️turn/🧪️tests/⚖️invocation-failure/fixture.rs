@@ -1,5 +1,5 @@
 //! 🧪️ Test driver for the original ingress custody slots.
-use super::{retire_command_ingress, CommandIngressLoan, CommandIngressOwner, ReactorTurnState, RetainedExtensionInvocation, RETAINED_EXTENSION_INVOCATIONS};
+use crate::{retire_command_ingress, CommandIngressLoan, CommandIngressOwner, ReactorTurnState, RetainedExtensionInvocation, RETAINED_EXTENSION_INVOCATIONS};
 use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_framework_value::RetainedCloneProgress;
 use semio_plugin_reactor_lifecycle::instance_lifetime::NativeCloseKey;

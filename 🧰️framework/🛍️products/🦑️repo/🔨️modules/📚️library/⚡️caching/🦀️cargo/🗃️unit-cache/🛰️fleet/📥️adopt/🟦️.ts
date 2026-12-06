@@ -3,12 +3,12 @@ import {unpackRunV1} from "../../🏗️buildscript/📦️run-wire/🟦️.ts";
 import {casRootV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
 import {putCasObjectSyncV1} from "../../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts";
 import type {FleetClientV1} from "../📡️client/🟦️.ts";
-import {FLEET_POLICY_V1,localTextV1,portableRootsV1,type PlatformV1,type PortableRootV1} from "../🪪️identity/🟦️.ts";
+import {FLEET_POLICY_V1,portableRootsV1,type PlatformV1,type PortableRootV1} from "../🪪️identity/🟦️.ts";
 import {decodeActionResultV1,parseRemoteUnitV1} from "../📦️wire/🟦️.ts";
 import type {SpoolJobV1} from "../📤️uploader/🟦️.ts";
 import {uncoveredOutputsV1} from "../../✅️complete/🟦️.ts";
 
-const fleet=FLEET_POLICY_V1,decoder=new TextDecoder("utf-8",{fatal:true}),encoder=new TextEncoder();
+const fleet=FLEET_POLICY_V1,decoder=new TextDecoder("utf-8",{fatal:true});
 
 /** 📥️ What installing a fleet unit into the local store needs of a unit. */
 export type InstallTargetV1=Readonly<{client:FleetClientV1;root:string;localKey:string;key:string;slot:string;platform:PlatformV1;roots:readonly PortableRootV1[];expected?:readonly string[];run?:boolean}>;
@@ -44,13 +44,13 @@ export async function installFleetUnitV1(unit:InstallTargetV1):Promise<"hit"|"mi
    writeBuildRunV1(unit.root,unpackRunV1({localKey:unit.localKey,roots:unit.roots,manifest,blobs:bytes,put:blob=>putCasObjectSyncV1(casRootV1(),blob)}));
    return "hit";
   }
-  const root=unit.root,cas=casRootV1(),local=(sha:string,text:boolean):Readonly<{sha:string;bytes:number}>=>{
-   const blob=bytes.get(sha)!,stored=text?encoder.encode(localTextV1(decoder.decode(blob),unit.roots)):blob;
+  const root=unit.root,cas=casRootV1(),held=(sha:string,text:boolean):Readonly<{sha:string;bytes:number}>=>{
+   const stored=bytes.get(sha)!;if(text)decoder.decode(stored);
    return {sha:putCasObjectSyncV1(cas,stored),bytes:stored.length};
   };
-  const outputs=manifest.outputs.map(output=>{const stored=local(output.sha256,output.template===true);return {name:output.name,sha256:stored.sha,bytes:stored.bytes,executable:output.executable,...(output.template?{template:true}:{})};});
-  const stream=(sha:string|null):string|null=>sha===null?null:local(sha,true).sha;
-  const entry:UnitEntryV1={version:1,key:unit.localKey,slot:unit.slot,...(manifest.retention===undefined?{}:{retention:manifest.retention}),crate:manifest.crate,dependencies:manifest.dependencies.map(row=>({path:localTextV1(row.path,unit.roots),sha256:row.sha256})),environment:manifest.environment.map(row=>({name:row.name,value:row.value===null?null:localTextV1(row.value,unit.roots)})),outputs,stderr:stream(manifest.stderr),stdout:stream(manifest.stdout),createdMs:Date.now(),provenance:null};
+  const outputs=manifest.outputs.map(output=>{const stored=held(output.sha256,output.template===true);return {name:output.name,sha256:stored.sha,bytes:stored.bytes,executable:output.executable,...(output.template?{template:true}:{})};});
+  const stream=(sha:string|null):string|null=>sha===null?null:held(sha,true).sha;
+  const entry:UnitEntryV1={version:1,key:unit.localKey,slot:unit.slot,...(manifest.retention===undefined?{}:{retention:manifest.retention}),crate:manifest.crate,dependencies:manifest.dependencies.map(row=>({path:row.path,sha256:row.sha256})),environment:manifest.environment.map(row=>({name:row.name,value:row.value})),outputs,stderr:stream(manifest.stderr),stdout:stream(manifest.stdout),createdMs:Date.now(),provenance:null};
   writeEntryV1(root,entry);
   return "hit";
  }catch{return "fault";}

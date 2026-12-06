@@ -115,7 +115,7 @@ it.each(fixture.fallbackCases)("uses Canvas2D after a $stage failure", async ({ 
   }
 });
 
-it.each(fixture.cases)("retries the map after a $stage GPU failure", async ({ stage, locale, unavailable, retry }) => {
+it.each(fixture.cases)("retries the map after a $stage GPU failure", async ({ stage, failure, locale, unavailable, retry }) => {
   vi.useFakeTimers();
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(fixture.viewport.width);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(fixture.viewport.height);
@@ -143,6 +143,7 @@ it.each(fixture.cases)("retries the map after a $stage GPU failure", async ({ st
     await act(async () => { await vi.advanceTimersByTimeAsync(stage === "timeout" ? 1 : 100); });
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     expect(view.getByRole("alert").textContent).toBe(unavailable);
+    expect(view.getByRole("alert").getAttribute("data-map-renderer-failure")).toBe(failure);
     expect(first.free).toHaveBeenCalledTimes(stage === "loader" ? 0 : 1);
     const frames = first.renderFrame.mock.calls.length;
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });

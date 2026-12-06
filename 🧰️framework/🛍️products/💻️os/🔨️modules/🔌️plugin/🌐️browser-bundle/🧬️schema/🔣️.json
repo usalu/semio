@@ -3,6 +3,9 @@
   "$id": "https://json.schemas.assets.semio-tech.com/os/plugin/browser-bundle/component.json",
   "title": "Semio OS Plugin Browser Bundle",
   "$defs": {
+    "BrowserActorToolchain": {
+      "const": {"version":1,"packages":[{"name":"@bytecodealliance/jco","version":"1.39.0"},{"name":"@bytecodealliance/jco-transpile","version":"0.20.0"},{"name":"@bytecodealliance/preview2-shim","version":"0.30.0"},{"name":"typescript","version":"5.9.3"}],"runtime":"bun@1.4.2","policy":"semio.os.browser-jco-1.39.0-jspi.v1"}
+    },
     "GuestLogLine": {
       "type": "object",
       "additionalProperties": false,
@@ -229,7 +232,7 @@
         "version": {
           "type": "string",
           "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
-          "const": "1.34.0"
+          "const": "1.39.0"
         },
         "runtime": {
           "type": "string",
@@ -439,7 +442,7 @@
             "jco": {
               "type": "string",
               "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
-              "const": "1.34.0"
+              "const": "1.39.0"
             },
             "entrypoint": {
               "type": "string",

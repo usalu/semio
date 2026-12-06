@@ -15,18 +15,27 @@ pub enum Subject { Projects, Targets }
 /// 🧭️ A supported public catalogue query with its complete invocation selection.
 pub struct Query<'a> { pub subject: Subject, pub json: bool, pub file: Option<&'a str> }
 
+/// 🏷️ Identifies a complete catalogue or one literal owner in the existing pin.
+pub enum PinnedQuery<'a> { Catalogue(Query<'a>), Project { name:&'a str, file:Option<&'a str> }, Graph(Option<&'a str>) }
+
+/// 🧬️ The authored selector law for the exact workspace owner check.
+pub const ADMISSION: &str = include_str!("../../../🧬️schema/🚪️admission.json");
+static ADMISSION_SCHEMA: std::sync::LazyLock<serde_json::Value> =
+    std::sync::LazyLock::new(|| serde_json::from_str(ADMISSION).expect("owner selection contract"));
+
 /// 🧬️ The exact native current route and worker contract.
 pub const CONTRACT: &str = include_str!("📡️worker/🔣️.json");
 
 impl<'a> Query<'a> {
     /// 📥️ Selects supported current catalogue syntax from the shared finite ingress policy.
     pub fn parse(args:&'a [String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str) -> Option<Self> {
-        let (words, json, file, _) = current_arguments(args, environment, default_backend,cfg!(unix))?;
-        let rules = &super::worker::wire()["definitions"]["Ingress"]["const"];
-        let [operation, subject] = words.as_slice() else { return None; };
-        if *operation != rules["operation"].as_str()? || !rules["subjects"].as_array()?.iter().any(|entry| entry == subject) { return None; }
-        let subject = match *subject { "projects" => Subject::Projects, "targets" => Subject::Targets, _ => return None };
-        Some(Self { subject, json:json || file.is_some(), file })
+        let (words, json, file, _) = current_arguments(args, environment, default_backend,cfg!(unix),None)?;
+        catalogue_query(words,json,file)
+    }
+
+    /// 📏️ Bounds a Graph query's allocated output with the same authored worker policy.
+    pub fn maximum_output_bytes() -> u64 {
+        super::worker::wire()["definitions"]["Policy"]["const"]["maximumOutputBytes"].as_u64().unwrap()
     }
 
     /// ⏱️ The existing maximum admitted catalogue duration.
@@ -36,7 +45,77 @@ impl<'a> Query<'a> {
     }
 }
 
-pub(super) fn current_arguments<'a>(args:&'a [String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str, file_option:bool) -> Option<(Vec<&'a str>,bool,Option<&'a str>,bool)> {
+impl<'a> PinnedQuery<'a> {
+    /// 📌️ Resolves a read-only query held by an existing, exactly scoped Semio pin.
+    pub fn parse(args:&'a [String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str) -> Option<(std::path::PathBuf,String,Self)> {
+        let (path,digest)=super::pinned_snapshot::coordinates(environment)?;
+        let original=|name:&str| match name {
+            "SEMIO_BUILD_REUSE_GRAPH" | "SEMIO_BUILD_GRAPH_PATH" | "SEMIO_BUILD_GRAPH_DIGEST" => None,
+            _ => environment(name),
+        };
+        let rules=&super::worker::wire()["definitions"]["PinnedCatalogue"]["const"];
+        let (words,json,file,_)=current_arguments(args,&original,default_backend,cfg!(unix),Some(rules["backend"].as_str()?))?;
+        let ingress=&super::worker::wire()["definitions"]["Ingress"]["const"];
+        let report=|subject:&str| file.is_none() ||
+            rules["reportSubjects"].as_array().is_some_and(|subjects|subjects.iter().any(|entry|entry==subject));
+        #[cfg(unix)]
+        if file.is_some_and(|name| !semio_framework_repo_cache_store::report_name(name)) { return None; }
+        let query=if let [operation,subject,name]=words.as_slice() {
+            if *operation!=ingress["operation"].as_str()? || *subject!=ingress["projectSubject"].as_str()?
+                || !report(subject) || !literal_project(name,&rules["projectAliasPrefixes"])? { return None; }
+            Self::Project {name,file}
+        } else if let [operation]=words.as_slice() {
+            if *operation!=ingress["graphOperation"].as_str()? || !report(operation) { return None; }
+            Self::Graph(file)
+        } else {
+            if !report(words.get(1)?) { return None; }
+            Self::Catalogue(catalogue_query(words,json,file)?)
+        };
+        Some((path,digest,query))
+    }
+
+    /// 📄️ Returns the Diagnostics destination selected by this pinned query.
+    pub fn file(&self) -> Option<&'a str> {
+        match self { Self::Catalogue(query)=>query.file, Self::Project {file,..}|Self::Graph(file)=>*file }
+    }
+
+    /// 🔑️ Binds the exact query to the selection published by the retained Graph owner.
+    pub fn selection(&self) -> serde_json::Value {
+        let rules=&super::worker::wire()["definitions"]["PinnedCatalogue"]["const"];
+        match self {
+            Self::Catalogue(_) | Self::Graph(_) => rules["admission"].clone(),
+            Self::Project {name,..} => {
+                let mut selection=rules["projectAdmission"].clone();
+                selection["projects"]=serde_json::json!([name]);
+                selection
+            }
+        }
+    }
+}
+
+fn literal_project(name:&str, aliases:&serde_json::Value) -> Option<bool> {
+    let rules=&ADMISSION_SCHEMA["$defs"]["execOwnerSelection"]["const"];
+    Some(!name.is_empty() && name.encode_utf16().count()<=rules["maximumSelectorCharacters"].as_u64()? as usize
+        && !aliases.as_array()?.iter().chain(rules["rosterPrefixes"].as_array()?)
+            .filter_map(serde_json::Value::as_str).any(|prefix|name.starts_with(prefix))
+        && !rules["rosterMetacharacters"].as_array()?.iter().filter_map(serde_json::Value::as_str).any(|part|name.contains(part)))
+}
+
+/// 🪪️ Observes the physical registry and confirms its exact declared project name.
+pub fn project_owner(root:&Path, name:&str, cancelled:&dyn Fn()->bool) -> Option<RegistryAuthority> {
+    let (registry,manifest)=RegistryAuthority::capture_for_owner(root,Some(name),cancelled).ok()?;
+    manifest.map(|_|registry)
+}
+
+fn catalogue_query<'a>(words:Vec<&'a str>,json:bool,file:Option<&'a str>) -> Option<Query<'a>> {
+    let rules = &super::worker::wire()["definitions"]["Ingress"]["const"];
+    let [operation, subject] = words.as_slice() else { return None; };
+    if *operation != rules["operation"].as_str()? || !rules["subjects"].as_array()?.iter().any(|entry| entry == subject) { return None; }
+    let subject = match *subject { "projects" => Subject::Projects, "targets" => Subject::Targets, _ => return None };
+    Some(Query { subject, json:json || file.is_some(), file })
+}
+
+pub(super) fn current_arguments<'a>(args:&'a [String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str, file_option:bool, required_backend:Option<&str>) -> Option<(Vec<&'a str>,bool,Option<&'a str>,bool)> {
     use std::collections::BTreeSet;
     let rules = &super::worker::wire()["definitions"]["Ingress"]["const"];
     let policy = |value:&str| rules["options"]["--graph-policy"].as_array()?.iter().any(|entry| entry == value).then_some(());
@@ -65,7 +144,7 @@ pub(super) fn current_arguments<'a>(args:&'a [String], environment:&dyn Fn(&str)
             _ => return None,
         }
     }
-    if !allows(&rules["backends"], &backend) || policy(graph_policy.as_deref().unwrap_or("current")).is_none() { return None; }
+    if required_backend.is_some_and(|required| required != backend.as_str()) || !allows(&rules["backends"], &backend) || policy(graph_policy.as_deref().unwrap_or("current")).is_none() { return None; }
     Some((words, options.contains("--json"),file,graph_policy.is_some()))
 }
 
@@ -106,20 +185,33 @@ pub struct Catalogue {
     pub unavailable: serde_json::Value,
 }
 
+/// 📤️ Publishes a projected view while its exact current generation and Source remain held.
+pub type ReportConsumer<'a> = Box<dyn FnOnce(Catalogue, &dyn Fn() -> bool) -> Result<Catalogue, HeadError> + 'a>;
+
 /// 📖️ Projects the current local catalogue after source, boot, partition and generation admission.
 pub fn read(workspace:&Path, budget_root:&Path, backend:GraphStoreBackend, subject:Subject, json:bool,
-    deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
-    admitted(workspace, budget_root, backend, deadline, cancelled, progress, |files, registry, implementation, stopped| {
+    deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str), report:Option<ReportConsumer<'_>>) -> Result<Catalogue,HeadError> {
+    admitted(workspace, budget_root, backend, deadline, cancelled, progress, |files, registry, implementation, stopped, source_holds| {
         let head = current_catalogue(files, registry.identity(), implementation, stopped)?;
         let subject = match subject { Subject::Projects => "projects", Subject::Targets => "targets" };
         let presentation = if json { "json" } else { "text" };
         let mut value = catalogue::project(&head.document, subject, Some(presentation), stopped)
             .map_err(|_| if stopped() { HeadError::Cancelled } else { HeadError::Unsupported })?;
-        let limit = super::worker::wire()["definitions"]["Policy"]["const"]["maximumOutputBytes"].as_u64().unwrap() as usize;
+        let limit = Query::maximum_output_bytes() as usize;
         let Some(serde_json::Value::String(document)) = value.get_mut("document").map(serde_json::Value::take) else { return Err(HeadError::Corrupt); };
         if document.len().saturating_add(1) > limit { return Err(HeadError::Unsupported); }
-        from_head(files, &head, document, value["unavailable"].take())
+        let answer=from_head(files, &head, document, value["unavailable"].take())?;
+        finish_read(files,&head,implementation,stopped,source_holds,answer,report)
     })
+}
+
+pub(super) fn finish_read(files:&GraphGenerationFiles<'_>, head:&CatalogueHead, implementation:&str, cancelled:&dyn Fn()->bool,
+    source_holds:&dyn Fn()->bool, answer:Catalogue, report:Option<ReportConsumer<'_>>) -> Result<Catalogue,HeadError> {
+    let Some(report)=report else { return Ok(answer); };
+    let identity=head.document["identity"].as_str().ok_or(HeadError::Corrupt)?;
+    let held=|| source_holds() && super::read_head(identity,implementation,cancelled,&mut super::reserved_visit(files))
+        .is_ok_and(|latest| latest.digest==head.digest);
+    report(answer,&held)
 }
 
 pub(super) fn from_head(files: &GraphGenerationFiles<'_>, head: &CatalogueHead, document: String, unavailable: serde_json::Value) -> Result<Catalogue,HeadError> {
@@ -130,7 +222,7 @@ pub(super) fn from_head(files: &GraphGenerationFiles<'_>, head: &CatalogueHead, 
 
 pub(super) fn admitted<R>(workspace:&Path, budget_root:&Path, backend:GraphStoreBackend, deadline:Instant,
     cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str),
-    body: impl FnOnce(&GraphGenerationFiles<'_>, &RegistryAuthority, &str, &dyn Fn()->bool) -> Result<R,HeadError>) -> Result<R,HeadError> {
+    body: impl FnOnce(&GraphGenerationFiles<'_>, &RegistryAuthority, &str, &dyn Fn()->bool, &dyn Fn()->bool) -> Result<R,HeadError>) -> Result<R,HeadError> {
     let stopped = || cancelled() || Instant::now() >= deadline;
     let failure = || if stopped() { HeadError::Cancelled } else { HeadError::Unsupported };
     let enabled = std::env::var("SEMIO_REPO_PROFILE").is_ok_and(|value| !matches!(value.to_ascii_lowercase().as_str(), "" | "0" | "off" | "false"));
@@ -139,10 +231,12 @@ pub(super) fn admitted<R>(workspace:&Path, budget_root:&Path, backend:GraphStore
     let source = measured!("aggregate-capture", AggregateAuthority::capture(workspace, &stopped)).ok_or_else(failure)?;
     let registry = measured!("registry-capture", RegistryAuthority::capture(workspace, &stopped)).map_err(|_| failure())?;
     let implementation = measured!("implementation-capture", WorkspaceImplementation::capture(workspace, &stopped))?;
+    let source_holds=|| !stopped() && implementation.recheck(&stopped).is_ok()
+        && registry.recheck(&stopped).is_ok() && source.recheck(&stopped);
     let result = measured!("store", read_settled_repository_graph(budget_root, backend, deadline, &stopped, progress, |store| {
         store.with_generations(&stopped, |files| {
             let render = || {
-                let result = measured!("generation-read", body(files, &registry, implementation.digest(), &stopped))?;
+                let result = measured!("generation-read", body(files, &registry, implementation.digest(), &stopped, &source_holds))?;
                 measured!("implementation-recheck", implementation.recheck(&stopped))?;
                 Ok(result)
             };
@@ -172,37 +266,47 @@ fn age_text(millis:u64) -> String {
 impl Catalogue {
     /// 📣️ Renders the authored current and withheld notices in the selected public language.
     pub fn notices(&self, language:&str, now_ms:u64) -> Option<Vec<String>> {
-        let messages = SCHEMA["definitions"]["Messages"]["const"].get(language)?.as_object()?;
-        let render = |key:&str, fields:&[(&str, &str)]| -> Option<String> {
-            let template = messages.get(key)?.as_str()?;
-            let mut result = String::new();
-            let mut remaining = template;
-            while let Some((before, after)) = remaining.split_once('{') {
-                result.push_str(before);
-                let (name, tail) = after.split_once('}')?;
-                result.push_str(fields.iter().find(|(key,_)| *key == name)?.1);
-                remaining = tail;
-            }
-            result.push_str(remaining);
-            Some(result)
-        };
+        let messages = SCHEMA["definitions"]["Messages"]["const"].get(language)?;
+        let render = |key:&str,fields:&[(&str,&str)]| render_message(messages,key,fields);
         let generation = self.generation.to_string();
         let mut notices = vec![render(if self.stale { "stale" } else { "current" }, &[("generation", &generation)])?];
         if let Some(modified) = self.modified_ms {
             let age = age_text(now_ms.saturating_sub(modified));
             notices.push(render("sealedAge", &[("generation",&generation), ("owners",&self.owners.to_string()), ("age",&age)])?);
         }
-        for row in self.unavailable.as_array()? {
-            let project = row["project"].as_str().or_else(||row["root"].as_str())?;
-            let source = row["source"].as_str()?;
-            let sha = row["sha256"].as_str()?.get(..12)?;
-            let reason = collapse_space(row["reason"].as_str().unwrap_or_default());
-            let missing = row.get("missing").map(|list| list.as_array().and_then(|list| list.iter().map(serde_json::Value::as_str).collect::<Option<Vec<_>>>()).map(|items| items.join(", ")));
-            let (key, target) = match missing { Some(Some(value)) => ("withheldDependency", value), Some(None) => return None, None => ("withheldSource", String::new()) };
-            notices.push(render(key, &[("project",project), ("source",source), ("sha",sha), ("target",&target), ("reason",&reason)])?);
-        }
+        notices.extend(withheld_notices(&self.unavailable,language)?);
         Some(notices)
     }
+}
+
+fn render_message(messages:&super::JsonValue,key:&str,fields:&[(&str,&str)]) -> Option<String> {
+    let template = messages.get(key)?.as_str()?;
+    let mut result = String::new();
+    let mut remaining = template;
+    while let Some((before, after)) = remaining.split_once('{') {
+        result.push_str(before);
+        let (name, tail) = after.split_once('}')?;
+        result.push_str(fields.iter().find(|(key,_)| *key == name)?.1);
+        remaining = tail;
+    }
+    result.push_str(remaining);
+    Some(result)
+}
+
+/// 📣️ Formats only the withholding notices attached to the pinned graph, without current-generation notices.
+pub fn withheld_notices(unavailable:&serde_json::Value,language:&str) -> Option<Vec<String>> {
+    let messages = SCHEMA["definitions"]["Messages"]["const"].get(language)?;
+    let mut notices = Vec::new();
+    for row in unavailable.as_array()? {
+        let project = row["project"].as_str().or_else(||row["root"].as_str())?;
+        let source = row["source"].as_str()?;
+        let sha = row["sha256"].as_str()?.get(..12)?;
+        let reason = collapse_space(row["reason"].as_str().unwrap_or_default());
+        let missing = row.get("missing").map(|list| list.as_array().and_then(|list| list.iter().map(serde_json::Value::as_str).collect::<Option<Vec<_>>>()).map(|items| items.join(", ")));
+        let (key, target) = match missing { Some(Some(value)) => ("withheldDependency", value), Some(None) => return None, None => ("withheldSource", String::new()) };
+        notices.push(render_message(messages,key, &[("project",project), ("source",source), ("sha",sha), ("target",&target), ("reason",&reason)])?);
+    }
+    Some(notices)
 }
 
 fn collapse_space(value:&str) -> String {
@@ -236,4 +340,28 @@ mod tests {
             assert_eq!(actual, expected, "{row}");
         }
     }
+
+    #[test]
+    fn pinned_ingress_requires_the_exact_semio_catalogue_or_project() {
+        let corpus: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/pinned-catalogue.json")).unwrap();
+        for row in corpus["cases"].as_array().unwrap() {
+            let args = serde_json::from_value::<Vec<String>>(row["argv"].clone()).unwrap();
+            let environment = |name:&str| row["env"].get(name).unwrap_or(&corpus["base"][name]).as_str().map(|value| {
+                if cfg!(windows) && value.starts_with("/private") { format!("X:{value}") } else { value.to_owned() }
+            });
+            let actual=PinnedQuery::parse(&args,&environment,"nx").map(|(_,_,query)| match query {
+                PinnedQuery::Project {name,file:None} => serde_json::json!(["project",name]),
+                PinnedQuery::Project {name,file:Some(file)} => serde_json::json!(["project",name,file]),
+                PinnedQuery::Graph(None) => serde_json::json!(["graph"]),
+                PinnedQuery::Graph(Some(file)) => serde_json::json!(["graph",file]),
+                PinnedQuery::Catalogue(query) => {
+                    let subject=match query.subject { Subject::Projects=>"projects", Subject::Targets=>"targets" };
+                    query.file.map_or_else(||serde_json::json!([subject,query.json]),|file|serde_json::json!([subject,file]))
+                }
+            });
+            let expected=row.get("result").filter(|value|!value.is_null() && (cfg!(unix)||row["unix"]!=true)).cloned();
+            assert_eq!(actual, expected,"{row}");
+        }
+    }
+
 }

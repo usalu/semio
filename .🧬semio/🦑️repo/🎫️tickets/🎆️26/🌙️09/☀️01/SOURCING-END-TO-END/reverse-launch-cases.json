@@ -1,0 +1,8 @@
+[
+  {"name":"matching launch receipt", "lines":["Barrier ready 101", "{\"dev\":301,\"http\":302,\"browser\":303}"], "markers":{"dev":301,"http":302,"browser":303}, "expected":true},
+  {"name":"no launch receipt", "lines":["Barrier ready 101"], "markers":{"dev":301,"http":302,"browser":303}, "expected":false},
+  {"name":"browser marker differs", "lines":["{\"dev\":301,\"http\":302,\"browser\":303}"], "markers":{"dev":301,"http":302,"browser":304}, "expected":false},
+  {"name":"duplicate launch receipt", "lines":["{\"dev\":301,\"http\":302,\"browser\":303}","{\"dev\":301,\"http\":302,\"browser\":303}"], "markers":{"dev":301,"http":302,"browser":303}, "expected":false},
+  {"name":"missing marker", "lines":["{\"dev\":301,\"http\":302,\"browser\":303}"], "markers":{"dev":301,"http":302}, "expected":false},
+  {"name":"boolean pid is invalid", "lines":["{\"dev\":true,\"http\":302,\"browser\":303}"], "markers":{"dev":1,"http":302,"browser":303}, "expected":false}
+]

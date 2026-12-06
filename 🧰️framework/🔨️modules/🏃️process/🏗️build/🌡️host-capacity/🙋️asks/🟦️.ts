@@ -22,14 +22,14 @@ export const hostAskLiveV1=(ask:HostAskV1,nowMs:number,alive:(pid:number,startMs
 
 const shaped=(value:unknown):value is HostAskV1=>{const row=value as Partial<HostAskV1>|null;return row!==null&&typeof row==="object"&&row.version===1&&Number.isInteger(row.pid)&&row.pid!>0&&typeof row.key==="string"&&row.key.length>0&&Number.isInteger(row.needMegabytes)&&row.needMegabytes!>=0&&typeof row.alone==="boolean"&&Number.isInteger(row.sinceMs)&&Number.isInteger(row.updatedMs)&&Number.isInteger(row.heartbeatMilliseconds)&&row.heartbeatMilliseconds!>0;};
 
-/** 📖️ Reads the live asks of the machine; a missing directory, an unreadable or misshapen file and a stale ask count for nothing (a broken ask must never hold the pool).
+/** 📖️ Reads the live asks of the machine; a missing directory, an unreadable or misshapen file and a stale ask count for nothing (a broken ask must never hold the pool). The file of a well-formed ask whose process is dead or whose heartbeat is older than `missedBeats` is removed on the way (a killed run left asks for weeks, two of them `alone`); a live writer republishes at its next beat, so a wrong verdict heals within one heartbeat.
  * @see ./🧪️tests/🟦️.ts */
 export function readHostAsksV1(gateDirectory:string,nowMs:number=Date.now(),alive:(pid:number,startMs?:number)=>boolean=processAlive):readonly HostAskV1[]{
  const directory=hostAskDirectoryV1(gateDirectory),rows:HostAskV1[]=[];
  let names:string[];try{names=readdirSync(directory);}catch{return rows;}
  for(const name of names){
   if(!name.endsWith(".json"))continue;
-  try{const text=readFileSync(join(directory,name),"utf8");if(text.length>P.maximumFileBytes)continue;const value=JSON.parse(text) as unknown;if(shaped(value)&&hostAskLiveV1(value,nowMs,alive))rows.push(value);}catch{}
+  try{const text=readFileSync(join(directory,name),"utf8");if(text.length>P.maximumFileBytes)continue;const value=JSON.parse(text) as unknown;if(!shaped(value))continue;if(hostAskLiveV1(value,nowMs,alive))rows.push(value);else try{rmSync(join(directory,name),{force:true});}catch{}}catch{}
  }
  return rows;
 }

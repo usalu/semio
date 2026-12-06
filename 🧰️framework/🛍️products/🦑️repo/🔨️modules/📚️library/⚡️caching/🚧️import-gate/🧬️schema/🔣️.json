@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schema://repo.caching/ImportGateV1",
+  "title": "Import closure gate: a fast check that the module closure of the command implementation is complete, run before the project graph is read",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "attempts": 3,
+        "quietMilliseconds": 5000,
+        "maximumMilliseconds": 20000,
+        "heartbeatMilliseconds": 1000,
+        "stateDirectory": ["import-closure-gate"],
+        "texts": {
+          "checking": {
+            "en": "Checking the imports of the command implementation before the project graph is read.",
+            "de": "Die Importe der Befehlsimplementierung werden geprüft, bevor der Projektgraph gelesen wird."
+          },
+          "unchanged": {
+            "en": "Command implementation unchanged since the last complete import check.",
+            "de": "Befehlsimplementierung seit der letzten vollständigen Importprüfung unverändert."
+          },
+          "waiting": {
+            "en": "{importer} imports {missing}, which is not there yet: waiting for a peer to land it ({seconds} s quiet so far).",
+            "de": "{importer} importiert {missing}, das noch fehlt: Warten, bis ein Peer es ablegt ({seconds} s ruhig bisher)."
+          },
+          "passed": {
+            "en": "All imports of the command implementation resolve ({files} files).",
+            "de": "Alle Importe der Befehlsimplementierung lassen sich auflösen ({files} Dateien)."
+          },
+          "failed": {
+            "en": "Import refused: {importer} imports {missing}, which is not there although the replica has settled (waited {waited} s). {importer} was last changed at {at} by {author}; ask them to land {missing}, or fix the import.",
+            "de": "Import abgelehnt: {importer} importiert {missing}, das trotz beruhigtem Replikat fehlt ({waited} s gewartet). {importer} wurde zuletzt um {at} von {author} geändert; bitte {missing} ablegen lassen oder den Import korrigieren."
+          },
+          "failedUnattributed": {
+            "en": "Import refused: {importer} imports {missing}, which is not there although the replica has settled (waited {waited} s). {importer} was last changed at {at} (the author is not known on this machine); land {missing} or fix the import.",
+            "de": "Import abgelehnt: {importer} importiert {missing}, das trotz beruhigtem Replikat fehlt ({waited} s gewartet). {importer} wurde zuletzt um {at} geändert (der Autor ist auf dieser Maschine unbekannt); {missing} ablegen oder den Import korrigieren."
+          }
+        }
+      }
+    },
+    "Stamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "root", "rows"],
+      "properties": {
+        "version": { "const": 1 },
+        "root": { "type": "string", "minLength": 1 },
+        "rows": {
+          "type": "array",
+          "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } }
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "files", "entries", "expect"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "files": { "type": "object", "additionalProperties": { "type": "string" } },
+        "entries": { "type": "array", "items": { "type": "string" } },
+        "expect": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state"],
+          "properties": {
+            "state": { "enum": ["passed", "failed"] },
+            "importer": { "type": "string" },
+            "missing": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

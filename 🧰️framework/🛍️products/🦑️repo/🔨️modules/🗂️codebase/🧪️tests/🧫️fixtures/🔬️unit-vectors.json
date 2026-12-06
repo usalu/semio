@@ -277,7 +277,7 @@
   },
   {
    "path": "dist/x.js",
-   "structural": false,
+   "structural": true,
    "gitignored": false,
    "git": false,
    "generated": true
@@ -445,7 +445,7 @@
   },
   {
    "path": "a/b/dist",
-   "structural": false,
+   "structural": true,
    "gitignored": false,
    "git": false,
    "generated": true
@@ -459,14 +459,14 @@
   },
   {
    "path": "coverage",
-   "structural": false,
+   "structural": true,
    "gitignored": false,
    "git": false,
    "generated": true
   },
   {
    "path": "a/.venv/x.py",
-   "structural": false,
+   "structural": true,
    "gitignored": false,
    "git": false,
    "generated": false

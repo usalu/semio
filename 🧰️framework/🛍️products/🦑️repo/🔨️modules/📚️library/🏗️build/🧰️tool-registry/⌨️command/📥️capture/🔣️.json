@@ -11,8 +11,9 @@
     "stderr": { "type": "string" }
   },
   "definitions": {
+    "ProbeEnvironment": { "const": { "go": "GOMAXPROCS" } },
     "Limits": {
-      "const": { "maximumStreamBytes": 262144, "maximumMultiplexedBytes": 3200000, "executionMilliseconds": 300000, "maximumProbeCharacters": 512 }
+      "const": { "maximumStreamBytes": 262144, "maximumMultiplexedBytes": 3200000, "executionMilliseconds": 300000, "maximumProbeCharacters": 512, "probeMaximumStreamBytes": 4096, "probeMilliseconds": 10000 }
     }
   }
 }

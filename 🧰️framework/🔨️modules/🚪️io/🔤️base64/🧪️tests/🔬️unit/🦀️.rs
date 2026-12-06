@@ -454,3 +454,6 @@ fn retained_decode_refusal_transfers_exact_original_input_and_partial_output() {
     assert_eq!(output, bytes[..3072]);
     match parts.input { Base64Input::OwnedBytes(source) => assert_eq!(source.as_ptr(), source_pointer), _ => unreachable!() }
 }
+
+#[path = "encode_buffer.rs"]
+mod encode_buffer;

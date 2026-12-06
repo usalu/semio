@@ -94,6 +94,28 @@ pub mod document_io {
             .ok_or_else(|| io_error(format!("generation3d io: format `{}` declares representation `{}`, which its owning artifact does not publish", row.id, row.kind_id)))
     }
 
+    /// 📄️ The one row that is the whole document, never geometry: every other export row writes the evaluated mesh.
+    pub const DOCUMENT_FORMAT_ID: &str = "txt";
+
+    /// 🔌️ The prefix of every per-format geometry OUT port (`geometry:obj`), generated from [`EXPORT_FORMATS`] so no second roster exists.
+    pub const GEOMETRY_PORT_PREFIX: &str = "geometry:";
+
+    /// 📤️ The rows a headless client can fetch as text through a `geometry:<id>` port: every geometry row whose owning descriptor is not binary (a binary row would travel as base64 inside a text payload).
+    pub fn geometry_port_rows() -> Vec<&'static Generation3dFormatRow> {
+        EXPORT_FORMATS.iter().filter(|row| row.id != DOCUMENT_FORMAT_ID && descriptor_of(row).is_ok_and(|descriptor| !descriptor.is_binary)).collect()
+    }
+
+    /// 🪪️ The OUT port id one geometry row is exported through.
+    pub fn geometry_port_id(row: &Generation3dFormatRow) -> String {
+        format!("{GEOMETRY_PORT_PREFIX}{}", row.id)
+    }
+
+    /// 🔎️ The geometry row a `geometry:<id>` port names; `None` for any other port, including the generic `geometry:out`.
+    pub fn geometry_row_of_port(port: &str) -> Option<&'static Generation3dFormatRow> {
+        let id = port.strip_prefix(GEOMETRY_PORT_PREFIX)?;
+        geometry_port_rows().into_iter().find(|row| row.id == id)
+    }
+
     fn row_of(rows: &'static [Generation3dFormatRow], id: &str) -> Result<&'static Generation3dFormatRow, semio_framework_diagnostic::TextError> {
         rows.iter()
             .find(|row| row.id == id)

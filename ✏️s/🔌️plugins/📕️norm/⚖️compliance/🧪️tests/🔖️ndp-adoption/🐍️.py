@@ -48,21 +48,54 @@ def schema_violations():
     validator = jsonschema.Draft7Validator({"$ref": "#/definitions/NdpEntry", "definitions": definitions})
     return [(i, error.message[:80]) for i, e in registry().items() for error in validator.iter_errors(e)]
 
-def main():
+def ids_registered(ctx):
     bad = cited_unknown()
     assert not bad, f"ids cited in artifact code but missing in the registry: {sorted(bad)[:20]}"
+
+
+def no_private_lists(ctx):
     left = private_lists()
     assert not left, f"private NDP lists remain: {left[:10]}"
+
+
+def annex_differences(ctx):
     expected = json.loads(EXPECTED.read_text())["differing"]
     assert differing() == expected, f"annex differences changed: +{sorted(set(differing()) - set(expected))} -{sorted(set(expected) - set(differing()))}"
-    unbacked = library_backed()
-    assert not unbacked, f"verified flags without a named library and version: {unbacked[:10]}"
-    violations = schema_violations()
-    assert not violations, f"entries violating the NdpEntry schema (third-party jsonschema): {violations[:5]}"
     reg = registry()
     for family in (f"en199{n}" for n in range(0, 10)):
         assert any(i.startswith(f"ndp.{family}.") for i in reg), family
-    print("ndp adoption ok", len(reg), "entries", len(expected), "annex-sensitive values; schema check", "skipped" if violations is None else "passed")
 
-if __name__ == "__main__":
-    main()
+
+def verified_names_library(ctx):
+    unbacked = library_backed()
+    assert not unbacked, f"verified flags without a named library and version: {unbacked[:10]}"
+
+
+def schema_valid(ctx):
+    violations = schema_violations()
+    assert not violations, f"entries violating the NdpEntry schema (third-party jsonschema): {violations[:5]}"
+
+
+LAWS = {
+    "ndp-adoption-ids-registered": ids_registered,
+    "ndp-adoption-no-private-lists": no_private_lists,
+    "ndp-adoption-annex-differences": annex_differences,
+    "ndp-adoption-verified-names-library": verified_names_library,
+    "ndp-adoption-schema-valid": schema_valid,
+}
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(law):
+        def handle(ctx):
+            law(ctx)
+            return Outcome({"law": ctx.scenario["id"], "violations": 0})
+
+        return handle
+
+    built = Adapter("python")
+    for name, law in LAWS.items():
+        built = built.subject(name, serve(law))
+    return built

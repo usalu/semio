@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "digest",
+      "accepted": false
+    },
+    {
+      "mutation": "forged",
+      "accepted": false
+    },
+    {
+      "mutation": "original",
+      "accepted": false
+    },
+    {
+      "mutation": "control",
+      "accepted": false
+    },
+    {
+      "mutation": "inode",
+      "accepted": false
+    }
+  ]
+}

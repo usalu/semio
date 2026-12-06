@@ -29,6 +29,18 @@ test("scheduler receipt: holds exactly while sources, compiler identity and exec
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+test("the standalone compiler wrapper receipt covers both physical process owners",()=>{
+ const manifest=join(import.meta.dir,"../..","📦️packages","🦀️rust","Cargo.toml");
+ const inputs=schedulerInputsV1(manifest);
+ expect(new Set(inputs).size).toBe(9);
+ const sources=inputs.map(path=>readFileSync(path,"utf8"));
+ for(const witness of ["wait_without_reaping","ChildJob::spawn","pub struct ChildJob","CreateJobObjectW","graceMilliseconds"]){
+  expect(sources.some(source=>source.includes(witness))).toBe(true);
+ }
+ const rows=inputs.map(input=>createHash("sha256").update(readFileSync(input)).digest("hex"));
+ expect(schedulerSourceDigestV1(manifest)).toBe(createHash("sha256").update(JSON.stringify(rows)).digest("hex"));
+});
+
 test("scheduler receipt: round-trips through its file and refuses tampering",()=>{
  const root=mkdtempSync(join(tmpdir(),"scheduler-file-")),manifest=join(root,"Cargo.toml"),binary=join(root,"sched");
  try{

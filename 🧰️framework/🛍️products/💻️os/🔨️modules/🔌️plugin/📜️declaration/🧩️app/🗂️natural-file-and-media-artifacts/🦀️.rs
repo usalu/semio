@@ -384,6 +384,8 @@ pub const DOCUMENT_LOAD_TOO_MANY_MEMBERS_CODE: &str = "plugin.document-load.too-
 
 pub const DOCUMENT_LOAD_TOO_LARGE_CODE: &str = "plugin.document-load.too-large";
 
+pub const DOCUMENT_LOAD_MEMBER_TOO_LARGE_CODE: &str = "plugin.document-load.member-too-large";
+
 pub const DOCUMENT_LOAD_BUSY_CODE: &str = "plugin.document-load.busy";
 
 pub const DOCUMENT_LOAD_INCOMPLETE_CODE: &str = "plugin.document-load.incomplete";

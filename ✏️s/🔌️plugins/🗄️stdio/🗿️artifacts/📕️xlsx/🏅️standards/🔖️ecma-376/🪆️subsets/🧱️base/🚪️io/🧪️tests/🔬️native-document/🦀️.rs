@@ -63,6 +63,23 @@ fn analyzer_stamps_the_subset_the_workbook_part_declares() {
         assert_eq!(XlsxAnalyzer::analyze(&[AnalyzeSource::Binary(&bytes)]).dialect.subset.0, expected, "{name}");
         assert_eq!(sniff_xlsx_subset(&bytes), case["subset"].as_str(), "{name}");
     }
+    for case in fixture["rootCases"].as_array().unwrap() {
+        let mut input = package.clone();
+        input.set_part(part, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml", case["root"].as_str().unwrap().as_bytes().to_vec());
+        let bytes = encode_opc(&input).unwrap();
+        let mut reader = quick_xml::reader::NsReader::from_str(case["root"].as_str().unwrap());
+        let (namespace, event) = reader.read_resolved_event().unwrap();
+        let expected = match (namespace, event) {
+            (quick_xml::name::ResolveResult::Bound(namespace), quick_xml::events::Event::Empty(element)) if element.local_name().as_ref() == b"workbook" => match namespace.as_ref() {
+                b"http://purl.oclc.org/ooxml/spreadsheetml/main" => Some("strict"),
+                b"http://schemas.openxmlformats.org/spreadsheetml/2006/main" => Some("transitional"),
+                _ => None,
+            },
+            _ => None,
+        };
+        assert_eq!(expected, case["subset"].as_str(), "{}", case["name"]);
+        assert_eq!(sniff_xlsx_subset(&bytes), expected, "{}", case["name"]);
+    }
     let reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(WORKBOOK)).unwrap();
     assert!(!reference.sheet_names().is_empty());
     assert_eq!(sniff_xlsx_subset(WORKBOOK), Some("transitional"));

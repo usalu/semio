@@ -72,3 +72,12 @@ test("the history profile of a pass follows the profile policy: the lean composi
  expect(passHistoryProfileV1(root,pass(corpus.finals.package,"semio-hub-other-component"))).toBe("prototype");
  expect(()=>passHistoryProfileV1(root,{...pass(corpus.finals.package),profile:"dev"})).toThrow();
 });
+
+test("a workspace outside the profile owner registry keys its history as isolated instead of throwing, the composition alone decides the key",()=>{
+ const root="/repo",stub=join(root,"stub-workspace","Cargo.toml"),hub=join(root,"🌎️hub","Cargo.toml"),pass=(manifest:string)=>({manifest,target:"wasm32-wasip2",profile:"prototype",packages:[{name:corpus.finals.package,manifest}]});
+ const lean=corpus.profiles.find(item=>item.profile==="prototype"&&item.lto==="off")!.key;
+ expect(passHistoryProfileV1(root,pass(stub))).toBe(lean);
+ expect(passHistoryProfileV1(root,pass(hub))).toBe(lean);
+ expect(passHistoryProfileV1(root,{...pass(stub),packages:[{name:"semio-hub-other-component",manifest:stub}]})).toBe("prototype");
+ expect(()=>passHistoryProfileV1(root,{...pass(stub),profile:"dev"})).toThrow();
+});

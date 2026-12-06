@@ -128,3 +128,26 @@ test("offline fetch diagnostics are applied after recovery only to the same fail
  const {offlineCargoFetchFailureV1}=await import("../../🛡️warden/🟦️.ts"),failure=Error("original fetch"),other=Error("source drift");
  expect(offlineCargoFetchFailureV1(failure,failure,false)).toBe(failure);expect(offlineCargoFetchFailureV1(other,failure,true)).toBe(other);const wrapped=offlineCargoFetchFailureV1(failure,failure,true) as Error;expect(wrapped.cause).toBe(failure);expect(wrapped.message).toContain("Original offline Cargo dependency acquisition refused: original fetch");
 });
+
+test("admitted offline lock resolutions use the existing bounded publication writer", async () => {
+  const cases = (await import("./writer-headroom.json")).default;
+  const schema = (await import("./writer-headroom.schema.json")).default;
+  const {cargoOfflineLockCommandV1} = await import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts");
+  expect(new Ajv().validate(schema, cases)).toBe(true);
+  for (const row of cases) {
+    const trace: string[] = [];
+    const resolution = loadProductFunctionsSyncV1(new URL("../../🟦️.ts", import.meta.url), ["withRepositoryCargoResolutionOwnedV1"], {
+      admitRepositoryCargoInputsV1: async () => ({leaseOptions: {directory: "leases"}}),
+      acquireQueuedResourceLease: async () => ({release: () => { trace.push("registry released"); }}),
+      withCompilerWorkspaceSharedWriteV1: async (_storage: unknown, _directory: string, _control: unknown, run: () => Promise<unknown>, writer = "compiler") => {
+        trace.push(writer);
+        return run();
+      },
+      cargoOfflineLockCommandV1,
+      randomBytes
+    }).withRepositoryCargoResolutionOwnedV1 as (...values: unknown[]) => Promise<unknown>;
+    const selections = row.commands.map(arguments_ => ({arguments: arguments_}));
+    await resolution({storage: {recheck: async () => {}}, control: {}}, {selections}, async () => { trace.push("resolution"); });
+    expect(trace, row.name).toEqual([row.writer, "resolution", "registry released"]);
+  }
+});

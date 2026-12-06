@@ -20,7 +20,7 @@ import {ensureTestFileNeedsV1,type TestFileNeedsPortsV1} from "../🧰️needs/�
 import {readTestFileTablesV1,testFileNeedV1,testFileUnmetTextV1,testFileBunCountsV1,testFileCaseCountsV1,testFileRanNothingV1,testFileOracleArgumentsV1,testFileEnvelopeArgumentsV1,testFileNarrowedSuiteV1,testFileResultV1,testFileTailV1,type TestFilePolicyV1,type TestFileResultV1,type TestFileRouteV1,type TestFileRowV1} from "../🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
 import {createTestFileCargoCountStreamV1} from "../🧭️runner/🟦️.ts";
-import {cargoTestArgumentsV1,cargoTestDeadlineV1} from "./🦀️cargo-phases/🟦️.ts";
+import {CARGO_PREPARATION_CEILING_FACTOR_V1,cargoTestArgumentsV1,cargoTestDeadlineV1} from "./🦀️cargo-phases/🟦️.ts";
 import type {TestFileRemoteOutcomeV1,TestFileRemoteV1} from "../🌐️remote/🟦️.ts";
 import type {TestFileCapacityExpiredV1,TestFileCapacityV1} from "../🛂️capacity/🟦️.ts";
 
@@ -131,9 +131,9 @@ async function runSelectionV1(invocation:Parameters<typeof runProcessTestSuiteV1
  if(request&&!directory)throw Error("Owned Cargo receipt directory required");
  const childEnvironment=request?{...env,[transport!.CARGO_RECEIPT_REQUEST_ENV_V1]:JSON.stringify(request)}:env;
  let progress:Promise<void>=Promise.resolve();
- const deadline=cargoTestDeadlineV1(preparationMs,budgetMs,()=>{onTestStart();progress=advanceScriptInvocation(invocation,"test-file:cargo-test","running");void progress.catch(error=>deadline.abort(error));});
+ const deadline=cargoTestDeadlineV1(preparationMs,budgetMs,()=>{onTestStart();progress=advanceScriptInvocation(invocation,"test-file:cargo-test","running");void progress.catch(error=>deadline.abort(error));},undefined,preparationMs*CARGO_PREPARATION_CEILING_FACTOR_V1);
  try{await withScriptInvocationSignalV1(invocation,AbortSignal.any([invocation.control.signal,deadline.signal]),async child=>{
-  await runRepositoryCommand(child,program,[...cargoTestArgumentsV1(selection.arguments)],checkout,"test-file-"+route.runner,{version:1,maximumElapsedMilliseconds:preparationMs+budgetMs,output:{maximumBytes:134217728,maximumLines:65536,stream:true}},{stdout:"stderr",env:childEnvironment,outputConsumer:(bytes,stream)=>{if(stream==="stdout")deadline.write(bytes);}});
+  await runRepositoryCommand(child,program,[...cargoTestArgumentsV1(selection.arguments)],checkout,"test-file-"+route.runner,{version:1,maximumElapsedMilliseconds:preparationMs*CARGO_PREPARATION_CEILING_FACTOR_V1+budgetMs,output:{maximumBytes:134217728,maximumLines:65536,stream:true}},{stdout:"stderr",env:childEnvironment,outputConsumer:(bytes,stream)=>{if(stream==="stdout")deadline.write(bytes);}});
   deadline.finish();await progress;
   if(request){const reply=await transport!.readCargoReceiptReplyV1(request,directory!,0,child.control.signal),{decodeCargoProvenanceV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts"),receipt=decodeCargoProvenanceV1(JSON.stringify(reply.receipt));if(selection.program!=="repo")throw Error("Owned Cargo selection required");const {cargoSelectedPackagesV1}=await import("../../../🏃️process/🦀️cargo/🧭️package-owner/🟦️.ts"),head=receipt.args.slice(0,receipt.args.indexOf("--")<0?undefined:receipt.args.indexOf("--")),target=selection.kind==="lib"?head.includes("--lib"):head.some((arg,index)=>arg==="--test"&&head[index+1]===selection.target||arg==="--test="+selection.target);if(receipt.command!=="cargo"||receipt.status!==0||receipt.cancelled||resolve(receipt.cwd)!==resolve(checkout)||receipt.units.length===0||head[0]!=="test"||!cargoSelectedPackagesV1(head).includes(selection.crate)||!target)throw Error("Cargo receipt does not match the owned test invocation");receive!(reply);}
  });}finally{deadline.dispose();if(request)await transport!.discardCargoReceiptReplyV1(request,directory!);}
@@ -214,7 +214,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    }
    const need=testFileNeedV1(route.file,rules);
    if(need!==undefined){
-    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env)),ports.capacitySignal??new AbortController().signal,rules))());
+    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env)),ports.capacitySignal??new AbortController().signal,rules,{report:event=>{const key=event.phase==="verify"?(event.state==="started"?"run.needs-verify":"run.needs-verify-waiting"):(event.state==="started"?"run.needs-provision":"run.needs-provision-waiting");laneNotice(testFileTextV1(options.language,key,{file:route.file,tools:event.tools.join(", ")}));}}))());
     const checked=await needed.get(route.file)!;
     if(checked.provisioned.length>0&&!announced.has(route.file)){announced.add(route.file);notice(testFileTextV1(options.language,"run.provisioned",{file:route.file,tools:checked.provisioned.join(", ")}));}
     if(!checked.met){
@@ -231,7 +231,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    issueRepositoryScriptProvidersV1(environment);
    const project=owner?.project??rules.plain.project,envelope=route.caseTarget?["run",route.caseTarget.project+":test","--",...route.caseTarget.arguments.slice(3)]:route.mode==="vitest"?Object.freeze(["run",testFileVitestProjectNameV1(root,route,rules)+":test"]):testFileEnvelopeArgumentsV1(project,row.id),launchers=owner?.launchers?genuineBirthLaunchersV1(resolve(root,rules.launcherScript),checkout):undefined;
    notice(testFileTextV1(options.language,"run.start",{index:index+1,total:routes.length,file:route.file,mode:route.mode,suite:route.suite}));
-   const funded=fundTestFileRouteV1(route.mode,row.budgetMs,rules),preparationMs=route.mode==="cargo"?rules.native.cargo.maximumFundedMs:0,totalMs=(route.mode==="suite"?processTestSuiteRunBudgetV1(row,funded.milliseconds):funded.milliseconds)+preparationMs,clamp=describeClampedBudgetV1(row.budgetMs,funded);
+   const funded=fundTestFileRouteV1(route.mode,row.budgetMs,rules),preparationMs=route.mode==="cargo"||route.mode==="case"?rules.native.cargo.maximumFundedMs:0,totalMs=(route.mode==="suite"?processTestSuiteRunBudgetV1(row,funded.milliseconds):funded.milliseconds)+preparationMs*(route.mode==="cargo"?CARGO_PREPARATION_CEILING_FACTOR_V1:1),clamp=describeClampedBudgetV1(row.budgetMs,funded);
    if(clamp!==undefined)notice(clamp);
    const nestedBuild=testFileSuiteBuildLaunchV1(route.mode,row),nestedArguments=route.mode==="cargo"?route.selection?.arguments:nestedBuild===undefined?undefined:[nestedBuild.command,...nestedBuild.arguments];
    const asked=now(),tee=teeOutputV1(options.json,rules.limits.tailCharacters),bound=ports.capacityWaitMs??rules.capacityWaitMs;teeing=true;
@@ -252,7 +252,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
       const {readyRepoBinaryV1}=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts"),program=readyRepoBinaryV1(homedir(),environment);
       if(!program||!route.caseTarget)throw refuseTestFileV1("failed","run.repo-missing",{file:route.file});
       const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts");
-      await runRepositoryCommand(invocation,program,[...route.caseTarget.arguments],checkout,"test-file-case",{version:1,maximumElapsedMilliseconds:funded.milliseconds,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env:testFileChildEnvironmentV1(environment,rules,"case"),onLine:(line,stream)=>{if(stream==="stdout")caseCounts=testFileCaseCountsV1(line)??caseCounts;}});
+      await runRepositoryCommand(invocation,program,[...route.caseTarget.arguments],checkout,"test-file-case",{version:1,maximumElapsedMilliseconds:funded.milliseconds+preparationMs,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env:testFileChildEnvironmentV1(environment,rules,"case"),onLine:(line,stream)=>{if(stream==="stdout")caseCounts=testFileCaseCountsV1(line)??caseCounts;}});
       return;
      }
      if(route.mode==="oracle"){await runOracleV1(invocation,checkout,route.file,environment,funded.milliseconds,rules);return;}

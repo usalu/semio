@@ -71,6 +71,12 @@ for(const row of cases)test("Cargo lock currency: "+row.name,async()=>{
 
 import{Database}from"bun:sqlite";
 import diagnostics from"./🧫️fixtures/🧾️diagnostic.json";
+import offline from"./🧫️fixtures/offline.json";
+test("offline Cargo refusal names the actual Cargo synchronization target",async()=>{
+ const calls:string[][]=[],port:CargoLockPortV1={run:async args=>{calls.push([...args]);return args[0]==="locate-project"?{status:0,stdout:"/w/Cargo.toml\n",stderr:""}:{status:101,stdout:"",stderr:offline.stderr};},tryHold:async()=>({release(){}}),pause:async()=>{},report:()=>{}};
+ const failure=await ensureCargoLockV1({workspaceRoot:"/w",manifest:"/w/Cargo.toml",receiptDirectory:null,language:"en",offline:true,force:true},port).then(()=>null,error=>error);expect(failure).toBeInstanceOf(CargoLockRefusedV1);expect(failure.crate).toBe(offline.crate);for(const language of ["en","de"] as const){expect(failure.texts[language]).toContain(offline.command);expect(failure.texts[language]).not.toContain(offline.obsolete);}expect(calls.every(args=>args[0]==="locate-project"||args.includes("--offline"))).toBe(true);
+ const db=new Database(":memory:");try{const project=JSON.parse(readFileSync(join(process.cwd(),"📋️project.json"),"utf8")),row=db.query("select json_extract(?1,'$.name') name,json_extract(?1,'$.targets.'||?2||'.options.command') command").get(JSON.stringify(project),offline.target) as {name:string;command:string};expect(row.name).toBe("workspace");expect(row.command).toMatch(/sync cargo$/u);}finally{db.close();}
+});
 test("lock refusal retains bounded original resolver streams and nested causes",async()=>{
  const ajv=new Ajv({strict:true}),validCase=ajv.compile(schema.definitions.DiagnosticCase),validDiagnostic=ajv.compile(schema.definitions.Diagnostic),db=new Database(":memory:"),policy=schema.definitions.Policy.const;
  const oracle=db.query("WITH RECURSIVE ends(n,pos) AS (SELECT 0,0 UNION ALL SELECT n+1,pos+instr(substr(?1,pos+1),char(10)) FROM ends WHERE n<?3 AND instr(substr(?1,pos+1),char(10))>0) SELECT substr(?1,1,min(?2,coalesce((SELECT pos FROM ends WHERE n=?3),length(?1)))) AS value");

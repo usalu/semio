@@ -454,15 +454,20 @@ fn tree_source(root: &Path) -> tree::MemoryTreeSource {
             tree::FileRecord { id: file.id, path: file.path, name, uri: file.uri, kind: "file".to_string(), parent_id: file.folder_id.unwrap_or_default() }
         })
         .collect();
-    let goal_records = goal_seeds(root)
+    let (goals, tickets) = goal_tree_records(root);
+    tree::MemoryTreeSource { technologies, folders, files, goals, tickets, ..Default::default() }
+}
+
+fn goal_tree_records(root: &Path) -> (Vec<tree::GoalRecord>, Vec<tree::TicketRecord>) {
+    let goals = goal_seeds(root)
         .into_iter()
         .map(|seed| tree::GoalRecord { id: seed.id.clone(), title: seed.title, uri: format!("repo://goal/{}", seed.id), status: seed.status, due_date: seed.due_date, created_at: seed.created_at, description: seed.description, ..Default::default() })
         .collect();
-    let ticket_records = ticket_index(root)
+    let tickets = ticket_index(root)
         .into_iter()
         .map(|entry| tree::TicketRecord { id: entry.id.clone(), slug: entry.id.clone(), title: entry.title, uri: format!("repo://ticket/{}", entry.id), goal: entry.goal, status: entry.status, ..Default::default() })
         .collect();
-    tree::MemoryTreeSource { technologies, folders, files, goals: goal_records, tickets: ticket_records, ..Default::default() }
+    (goals, tickets)
 }
 
 /// 🏞️ The monorepo tree as an indented outline.
@@ -474,8 +479,8 @@ pub fn tree_monorepo(root: &Path) -> String {
 
 /// 🌴️ The goal tree of the tree crate's own projection.
 pub fn tree_goal(root: &Path) -> String {
-    let source = tree_source(root);
-    let roots = tree::build_goal_tree(&source.goals, &source.tickets);
+    let (goals, tickets) = goal_tree_records(root);
+    let roots = tree::build_goal_tree(&goals, &tickets);
     let mut lines = Vec::new();
     for goal in &roots {
         lines.push(format!("{} [{}] open-subgoals={} open-tickets={}", goal.id, goal.status, tree::count_open_subgoals(goal), tree::count_open_tickets(goal)));

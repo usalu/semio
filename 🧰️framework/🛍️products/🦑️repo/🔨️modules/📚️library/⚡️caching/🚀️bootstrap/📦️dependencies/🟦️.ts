@@ -60,12 +60,23 @@ export async function runPreparedCargoDependencyPairV1(root:string,manifest:stri
  await withPreparedCargoDependencyPairV1(storage,root,manifest,phase.leaseControl,async(args,cwd,signal)=>{await phase.advance("cargo:"+args[0]);await execute("cargo",args,cwd,signal,false,process.env,storage,phase);phase.budget();},async(cwd,signal)=>{await phase.advance("cargo:identity");const result=await execute("cargo",["--version"],cwd,signal,true,process.env,storage,phase);phase.budget();return result;},cargoPreparationControlV1(phase),[fileURLToPath(import.meta.url),fileURLToPath(new URL("./🏗️native/📜️script.ts",import.meta.url))]);
 }
 
+import type {PlaygroundSourceCutV1,PlaygroundSourceOverlayV1} from "../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+
 /** 📚️ Runs a selected preparation batch using the original bounded Cargo owner. */
-export async function withPreparedNativeCargoBatchV1<T>(root:string,selections:readonly Readonly<{manifest:string;packages:readonly string[]}>[],invocation:ScriptInvocation,storage:CargoPreparationStorageV1,phase:NativeCallerPhaseV1,body:(held:readonly HeldCargoPreparationV1[],batch:CargoPreparationBatchV1)=>Promise<T>):Promise<T>{
+export async function withPreparedNativeCargoBatchV1<T>(root:string,selections:readonly Readonly<{manifest:string;packages:readonly string[]}>[],invocation:ScriptInvocation,storage:CargoPreparationStorageV1,phase:NativeCallerPhaseV1,body:(held:readonly HeldCargoPreparationV1[],batch:CargoPreparationBatchV1)=>Promise<T>,selected?:Readonly<{cut:PlaygroundSourceCutV1;overlay:PlaygroundSourceOverlayV1}>):Promise<T>{
  requireIssuedResourceControlInvocationV1(phase.leaseControl,invocation);checkScriptInvocation(invocation);
  if(phase.authority.original!==invocation.capabilities||!sameCallerCheckoutV1(phase.authority.original,root))throw Error("Original native batch control required");
  await phase.advance("cargo:prepared-batch");
- return withPreparedCargoDependencyBatchV1(storage,root,selections,phase.leaseControl,async(args,cwd,signal)=>{await phase.advance("cargo:"+args[0]);await runBoundedNativeDependencyToolV1("cargo",args,cwd,signal,false,process.env,storage,phase);phase.budget();},async(cwd,signal)=>{await phase.advance("cargo:identity");const result=await runBoundedNativeDependencyToolV1("cargo",["--version"],cwd,signal,true,process.env,storage,phase);phase.budget();return result;},cargoPreparationControlV1(phase),body);
+ const retained=selected?await retainedNativeCargoPreparationV1(invocation,phase,selected):undefined;
+ return withPreparedCargoDependencyBatchV1(storage,retained?.overlayRoot??root,selections,phase.leaseControl,async(args,cwd,signal)=>{await phase.advance("cargo:"+args[0]);await runBoundedNativeDependencyToolV1("cargo",args,cwd,signal,false,process.env,storage,phase);phase.budget();},async(cwd,signal)=>{await phase.advance("cargo:identity");const result=await runBoundedNativeDependencyToolV1("cargo",["--version"],cwd,signal,true,process.env,storage,phase);phase.budget();return result;},cargoPreparationControlV1(phase),body,retained?.bridge);
+}
+
+async function retainedNativeCargoPreparationV1(invocation:ScriptInvocation,phase:NativeCallerPhaseV1,selected:Readonly<{cut:PlaygroundSourceCutV1;overlay:PlaygroundSourceOverlayV1}>){
+ const {createRetainedCargoPreparationBridgeV1,requireRetainedCargoPreparationBridgeV1}=await import("../../../🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts");
+ const bridge=createRetainedCargoPreparationBridgeV1(invocation,selected.cut,selected.overlay,phase.leaseControl);
+ const scope=requireRetainedCargoPreparationBridgeV1(bridge,phase.leaseControl);
+ await scope.recheck();
+ return {overlayRoot:scope.overlayRoot,bridge};
 }
 
 /** 🔌️ Receives the original native phase for each actual bounded dependency tool. */

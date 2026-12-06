@@ -1,0 +1,8 @@
+[
+  {"args":["--wgpu-only","--wgpu-source-cut"],"valid":true,"cut":true},
+  {"args":["--wgpu-only","--wgpu-source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"valid":true,"cut":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+  {"args":["--wgpu-source-cut"],"valid":false},
+  {"args":["--wgpu-only","--wgpu-source-cut=abc"],"valid":false},
+  {"args":["--wgpu-only","--wgpu-source-cut=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],"valid":false},
+  {"args":["--wgpu-only","--wgpu-source-cut","--wgpu-source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"valid":false}
+]

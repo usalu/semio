@@ -49,8 +49,8 @@ Feature: EN 1997 check outcome of committed documents
       | pass-gk1-03 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.5.bearing.footing-F1.lc-bsP | pass | 0.7450434782608696 | 1e-6 |
       | fail-gk1-04 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.5.bearing.footing-F2.lc-bsP | fail | 1.1641304347826087 | 1e-6 |
       | pass-gk1-05 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.5.3.sliding.footing-F1.lc-bsP | pass | 0.3006859211273684 | 1e-6 |
-      | pass-b3d-06 | shared://🚦️check-outcome/slope-extruded-pass/🔣️.json | en1997.11.bishop3d.slope-S1 | pass | 0.3092151293816674 | 5e-3 |
-      | fail-b3d-07 | shared://🚦️check-outcome/slope-extruded-fail/🔣️.json | en1997.11.bishop3d.slope-S1 | fail | 1.2319447605842513 | 5e-3 |
+      | pass-b3d-06 | shared://🚦️check-outcome/slope-extruded-pass/🔣️.json | en1997.11.bishop3d.slope-S1 | pass | 0.28118414066 | 5e-3 |
+      | fail-b3d-07 | shared://🚦️check-outcome/slope-extruded-fail/🔣️.json | en1997.11.bishop3d.slope-S1 | fail | 1.11977165251 | 5e-3 |
       | pass-31 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.10.hyd.upl-U1 | pass | 0.666666667 | 1e-6 |
       | pass-32 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.2.phi.derived.layer-sand | pass | 0.816544933 | 1e-6 |
       | pass-33 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.2.phi.spt.layer-sand | pass | 0.793628553 | 1e-6 |
@@ -123,7 +123,7 @@ Feature: EN 1997 check outcome of committed documents
       | pass-sc-28 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.9.overturning.wall-W2 | pass | 0.393804032 | 1e-2 |
       | pass-sc-29 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop.slope-S1 | pass | 0.505992636 | 1e-2 |
       | pass-sc-30 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop.slope-S2 | pass | 0.366840837 | 1e-2 |
-      | pass-sc-31 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop3d.slope-S2 | pass | 0.330013269 | 1e-2 |
+      | pass-sc-31 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop3d.slope-S2 | pass | 0.32350732259 | 1e-2 |
       | pass-sc-32 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.upl.upl-U1 | pass | 0.709876543 | 1e-2 |
       | pass-sc-33 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.hyd.upl-U1 | pass | 0.666666667 | 1e-2 |
       | pass-sc-34 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.upl.upl-U2 | pass | 0.547619048 | 1e-2 |

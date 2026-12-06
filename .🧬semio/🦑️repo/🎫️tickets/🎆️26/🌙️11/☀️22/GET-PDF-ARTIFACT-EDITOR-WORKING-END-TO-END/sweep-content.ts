@@ -366,7 +366,7 @@ async function pagesProps(browser: Browser, lang: "en" | "de") {
     if (lang === "de") {
       await refusal(pane, `${tag} set-page-rotation 45`, "set-page-rotation", { page: "1", x: "45" }, /^(?:Die Änderung konnte nicht auf das Dokument angewendet werden|.*Dokument.*)/u);
       await refusal(pane, `${tag} insert-text page 99`, "insert-text", { page: "99", x: "72", y: "600", text: "X", height: "14" }, /^Seite 99 existiert nicht\. Geben Sie eine Seitenzahl von 1 bis \d+ ein\.$/u);
-      await pcycle(pane, `${tag} insert-text`, "insert-text", { page: "1", x: "300", y: "600", text: "Grüße Äöü", height: "14" }, ctx => textRows(ctx.body).some(row => row.includes("Grüße Äöü")), ctx => !textRows(ctx.body).some(row => row.includes("Grüße Äöü")), false);
+      await pcycle(pane, `${tag} insert-text`, "insert-text", { page: "1", x: "300", y: "600", text: "Grüße Äöü", height: "14" }, ctx => textRows(ctx.body).some(row => row.includes("Grüße Äöü")), ctx => !textRows(ctx.body).some(row => row.includes("Grüße Äöü")), false, 60_000);
       await structureCycle(pane, `${tag} move-page`, lang, "move-page", { page: "2", x: "1" }, "two,rich", "rich,two", true);
       await saveAndReopen(pane, tag, `${tag}.pdf`, ["props-de", "{pdf}"], () => true);
       verdicts.push({ step: `${tag}: no console faults`, pass: faultsOutside(pane).length === 0, evidence: { faults: faultsOutside(pane).slice(0, 6) } });
@@ -388,6 +388,7 @@ async function pagesProps(browser: Browser, lang: "en" | "de") {
     const fullCheck = oracleContent("props", fullSave.path, "full");
     verdicts.push({ step: `${tag}: Save File output with Trans, Group and MyKey passes the third-party oracle`, pass: fullCheck.ok, evidence: { oracle: fullCheck.output } });
     for (let index = 0; index < hidden.length; index++) { await pane.press("undo"); await sleep(1500); }
+    await sleep(5000);
     const undoSave = await pane.save(`${tag}-undone.pdf`);
     const undoCheck = oracleContent("props", undoSave.path, "visible");
     verdicts.push({ step: `${tag}: undo of transition, group and entry removes them from the saved file`, pass: undoCheck.ok, evidence: { oracle: undoCheck.output } });

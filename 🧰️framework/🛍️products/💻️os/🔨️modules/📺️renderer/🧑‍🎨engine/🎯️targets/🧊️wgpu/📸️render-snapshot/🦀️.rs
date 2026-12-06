@@ -2,12 +2,12 @@
 //! Readers retain the last valid snapshot while a new frame is being prepared.
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
 use ui_render::{CursorRequest, ImeDirective};
 use semio_ui_wgpu_hosting::cursor::SemioCursor;
 use semio_framework_job::{StepContext,OriginalTurnFailure};
 use semio_framework_value::{RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,ValueError,ValueRefusalKind,retirement::{RetireOwned,arc_custody::{SharedControlledRetirement,original::SharedOriginalStorage}}};
 use std::mem::ManuallyDrop;
+use semio_framework_value::retirement::controlled::RetainedOwnerGate;
 type Shared=SharedOriginalStorage<RenderSnapshot>;
 fn close_shared(owner:&mut SharedControlledRetirement<RenderSnapshot>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.next_demand(body)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|semio_framework_value::close_owner(owner,body,effect))?;Ok(())}
 
@@ -75,18 +75,19 @@ impl Drop for RenderSnapshotOutputLoan{fn drop(&mut self){assert!(std::thread::p
 /// class of operation as a `RefCell` borrow, categorically different from waiting on a worker to finish
 /// a job. Zero `unsafe` code, and the concurrent stress test (still below) is now the thing that proves
 /// it, not just describes it — see `📓️p3a-render-snapshot.md` for the full incident writeup.
+/// 🚦️ Every slot sits behind a [`RetainedOwnerGate`]: std `Mutex` boxes its OS lock lazily on first use on some platforms, which would allocate unpaid inside a paid original turn.
 pub struct RenderSnapshotSink {
-    current: Mutex<ManuallyDrop<Option<Shared>>>,
+    current: RetainedOwnerGate<ManuallyDrop<Option<Shared>>>,
     next_revision: AtomicU64,
-    original_displaced:Mutex<Option<SharedControlledRetirement<RenderSnapshot>>>,
-    original_incoming:Mutex<ManuallyDrop<Option<RenderSnapshot>>>,
-    original_refused:Mutex<Option<semio_framework_value::retirement::controlled::ControlledRetirement<RenderSnapshot>>>,
+    original_displaced:RetainedOwnerGate<Option<SharedControlledRetirement<RenderSnapshot>>>,
+    original_incoming:RetainedOwnerGate<ManuallyDrop<Option<RenderSnapshot>>>,
+    original_refused:RetainedOwnerGate<Option<semio_framework_value::retirement::controlled::ControlledRetirement<RenderSnapshot>>>,
 }
 
 impl RenderSnapshotSink {
     /// 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
     pub fn new(seed: RenderSnapshot) -> Self {
-        Self { current: Mutex::new(ManuallyDrop::new(None)), next_revision: AtomicU64::new(1),original_displaced:Mutex::new(None),original_incoming:Mutex::new(ManuallyDrop::new(Some(seed))),original_refused:Mutex::new(None) }
+        Self { current: RetainedOwnerGate::new(ManuallyDrop::new(None)), next_revision: AtomicU64::new(1),original_displaced:RetainedOwnerGate::new(None),original_incoming:RetainedOwnerGate::new(ManuallyDrop::new(Some(seed))),original_refused:RetainedOwnerGate::new(None) }
     }
 
     /// 🔢️ The revision the NEXT [`Self::publish`] call should stamp — a builder reads this, builds
@@ -106,7 +107,7 @@ impl RenderSnapshotSink {
     /// 📥️ Reads the newest published snapshot under the lock without waiting for a build or a worker; nothing is published until the seed or a later frame passes `publish_on_original_caller`.
     /// 🚫️async: U1 run-to-completion frame transaction — see ticket 26/08/20 📌️important.md
     pub fn with_current<R>(&self,read:impl FnOnce(&RenderSnapshot)->R)->Option<R> {
-        self.current.lock().expect("render snapshot sink lock").as_ref().map(|storage|read(storage.get()))
+        loop{if let Ok(current)=self.current.try_lock(){return current.as_ref().map(|storage|read(storage.get()))}std::hint::spin_loop()}
     }
 
     /// 🎟️ Alias admission is one paid duplication of the live shared original.
@@ -151,4 +152,4 @@ impl RenderSnapshotSink {
 #[path = "../../../🧪️tests/🔬️wgpu-render-snapshot-unit/🦀️.rs"]
 mod tests;
 
-impl Drop for RenderSnapshotSink{fn drop(&mut self){let current=self.current.get_mut().expect("original snapshot current lock");let incoming=self.original_incoming.get_mut().expect("original snapshot incoming lock");assert!(std::thread::panicking()||incoming.is_none()&&current.is_none(),"original snapshot publication requires funded close")}}
+impl Drop for RenderSnapshotSink{fn drop(&mut self){let current=self.current.get_mut();let incoming=self.original_incoming.get_mut();assert!(std::thread::panicking()||incoming.is_none()&&current.is_none(),"original snapshot publication requires funded close")}}

@@ -23,18 +23,31 @@ pub struct PatternSet {
     single: Vec<u32>,
     pairs: Vec<u32>,
     candidates: Vec<Candidate>,
-    unfiltered: Vec<usize>,
+    unfiltered: Vec<u64>,
 }
+
+const LINEAR_RULE_LIMIT: usize = 8;
 
 impl PatternSet {
     /// ➕ Append an ordered rule with the verdict to return when it matches.
     pub fn push(&mut self, pattern: Pattern, verdict: bool) {
         let literals = pattern.required_literals().unwrap_or_default();
-        let index = self.rules.len();
+        self.rules.push(Rule { pattern, verdict, literals });
+        let count = self.rules.len();
+        if count == LINEAR_RULE_LIMIT + 1 {
+            for index in 0..count { self.index_rule(index); }
+        } else if count > LINEAR_RULE_LIMIT {
+            self.index_rule(count - 1);
+        }
+    }
+
+    fn index_rule(&mut self, index: usize) {
+        let literals = &self.rules[index].literals;
+        if index % 64 == 0 { self.unfiltered.push(0); }
         if literals.is_empty() {
-            self.unfiltered.push(index);
+            self.unfiltered[index / 64] |= 1u64 << (index % 64);
         } else {
-            for literal in &literals {
+            for literal in literals {
                 let bytes = literal.as_bytes();
                 let width = bytes.len().min(3);
                 let key = bytes[bytes.len()-width..].iter().fold(0u32, |value, &byte| value << 8 | u32::from(byte));
@@ -46,11 +59,14 @@ impl PatternSet {
 
             }
         }
-        self.rules.push(Rule { pattern, verdict, literals });
     }
 
     /// 🎯 Resolve the last matching rule against a slash-normalized path.
     pub fn matches_normalized(&self, path: &str) -> bool {
+        if self.rules.len() <= LINEAR_RULE_LIMIT {
+            let mut chars = None;
+            return self.rules.iter().rev().find(|rule| rule.pattern.matches_with_buffer(path, &mut chars)).is_some_and(|rule| rule.verdict);
+        }
         let mut candidates = self.unfiltered.clone();
         let mut key = 0u32;
         for (index, byte) in path.bytes().enumerate() {
@@ -59,7 +75,7 @@ impl PatternSet {
             let mut cursor = single;
             while cursor != 0 {
                 let entry = &self.candidates[cursor as usize - 1];
-                candidates.push(entry.rule);
+                candidates[entry.rule / 64] |= 1u64 << (entry.rule % 64);
                 cursor = entry.next;
             }
             if index == 0 { continue; }
@@ -68,19 +84,20 @@ impl PatternSet {
             while cursor != 0 {
                 let entry = &self.candidates[cursor as usize - 1];
                 if entry.key == (2 << 24 | pair) || index >= 2 && entry.key == (3 << 24 | key) {
-                    candidates.push(entry.rule);
+                    candidates[entry.rule / 64] |= 1u64 << (entry.rule % 64);
                 }
                 cursor = entry.next;
             }
         }
-        candidates.sort_unstable();
-        candidates.dedup();
         let mut chars: Option<Vec<char>> = None;
-        for index in candidates.into_iter().rev() {
-            let rule = &self.rules[index];
-            if !rule.literals.is_empty() && !rule.literals.iter().any(|literal| path.contains(literal)) { continue; }
-            let chars = chars.get_or_insert_with(|| path.chars().collect());
-            if rule.pattern.alternatives.iter().any(|tokens| super::matches_tokens(tokens, chars)) { return rule.verdict; }
+        for (word, mut bits) in candidates.into_iter().enumerate().rev() {
+            while bits != 0 {
+                let bit = 63 - bits.leading_zeros();
+                bits &= !(1u64 << bit);
+                let rule = &self.rules[word * 64 + bit as usize];
+                if !rule.literals.is_empty() && !rule.literals.iter().any(|literal| path.contains(literal)) { continue; }
+                if rule.pattern.matches_with_buffer(path, &mut chars) { return rule.verdict; }
+            }
         }
         false
     }

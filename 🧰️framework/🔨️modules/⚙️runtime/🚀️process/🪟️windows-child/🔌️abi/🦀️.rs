@@ -9,6 +9,15 @@ pub struct Basic { pub per_process_user_time: i64, pub per_job_user_time: i64, p
 pub struct Io { pub counters: [u64; 6] }
 #[repr(C)]
 pub struct Extended { pub basic: Basic, pub io: Io, pub process_memory_limit: usize, pub job_memory_limit: usize, pub peak_process_memory_used: usize, pub peak_job_memory_used: usize }
+#[repr(C)]
+pub struct Accounting {
+    pub times: [i64; 4],
+    pub page_faults: u32,
+    pub total_processes: u32,
+    pub active_processes: u32,
+    pub terminated_processes: u32,
+}
+pub const BASIC_ACCOUNTING_INFORMATION: i32 = 1;
 pub const LIMIT_ACTIVE_PROCESS: u32 = 0x8;
 pub const LIMIT_JOB_MEMORY: u32 = 0x200;
 pub const LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x2000;

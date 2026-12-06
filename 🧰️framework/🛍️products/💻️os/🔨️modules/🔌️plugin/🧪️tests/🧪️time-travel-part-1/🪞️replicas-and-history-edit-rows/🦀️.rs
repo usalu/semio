@@ -47,7 +47,7 @@ async fn dispatch(app: &mut ToyApp, action: &str, args: Option<DslValue>, meta: 
 async fn history_verb(app: &mut ToyApp, actor: &str, action: &str, args: Option<DslValue>, mounted_policy:semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>) {
     let meta = ActionMeta { view_state: Some(semio_plugin_testing_laws::receive_view_fixture(ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), semio_plugin_testing_laws::OriginalWorkFixture::stock())), ..artifact_app_laws::meta(actor) };
     let admitted = dispatch(app, action, args, &meta, mounted_policy, identity, cx).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
-    semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(app, admitted, cx).await.unwrap_or_else(|failure| panic!("{action} settles: {failure:?}"));
+    crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(app, admitted, cx).await.unwrap_or_else(|failure| panic!("{action} settles: {failure:?}"));
     pump_until(app, "the history verb lands", |app| !app.time_travel.authoring_pending(), mounted_policy, identity, cx).await;
     app.render_ctx().refresh_cache().await.expect("history refresh");
 }

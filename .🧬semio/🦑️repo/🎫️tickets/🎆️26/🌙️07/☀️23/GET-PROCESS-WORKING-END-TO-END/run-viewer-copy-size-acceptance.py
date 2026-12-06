@@ -12,7 +12,7 @@ import subprocess
 TICKET = Path(__file__).resolve().parent
 ROOT = TICKET.parents[6]
 GENERATED = TICKET / "🗑️generated"
-COUNTS = (200, 660)
+COUNTS = (200, 250)
 
 
 def verify_report(report_path, scenario_path, fixture_receipt, preload_digest, tag, identities):

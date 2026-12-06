@@ -1,0 +1,21 @@
+{
+  "data": {
+    "alpha": [
+      "one",
+      false,
+      null,
+      {
+        "key": "two words"
+      }
+    ],
+    "beta": "  α",
+    "delta": [],
+    "echo": {
+      "a": [
+        ""
+      ]
+    },
+    "zero": 0
+  },
+  "flattened": "one false null {\"key\":\"two words\"}   α  {\"a\":[\"\"]} 0"
+}

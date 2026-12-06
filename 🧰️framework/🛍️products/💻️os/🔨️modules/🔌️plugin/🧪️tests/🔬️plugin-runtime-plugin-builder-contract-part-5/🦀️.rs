@@ -23,7 +23,7 @@ use semio_plugin_decl_app::media_type;
 use semio_plugin_plugin_program::plugin_runtime;
 use semio_os_kernel as protocol;
 use semio_os_kernel::io::resolve;
-use semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission;
+use crate::app_testing::artifact_app_laws::settle_framework_reserved_admission;
 use semio_os_kernel as store;
 use semio_plugin_abi::ArtifactAnalysis;
 use semio_plugin_abi::ArtifactAnalyzer;

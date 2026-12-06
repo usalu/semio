@@ -1,0 +1,6 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/🔎️source-discovery/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🔎️source-discovery/🟦️.ts
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🔎️source-discovery/🔣️.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📚️inventory/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📚️inventory/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🎮️registry/project-aliases.json

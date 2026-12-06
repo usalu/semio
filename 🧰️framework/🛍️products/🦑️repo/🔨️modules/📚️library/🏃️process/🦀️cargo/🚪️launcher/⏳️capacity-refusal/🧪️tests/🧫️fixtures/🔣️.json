@@ -1,0 +1,10 @@
+{
+  "$comment": "Language-agnostic transcripts of Cargo runs and the verdict each must get; the first is the shape of the failed run of 2026-12-05 (five units refused for lack of memory, exit 101).",
+  "cases": [
+    {"name":"only capacity refusals","status":101,"lines":["error: could not compile `a` (lib)","","Caused by:","  process didn't exit successfully: `/x/rustc-wrapper rustc --crate-name a -Z threads=0` (exit status: 75)","warning: build failed, waiting for other jobs to finish...","error: could not compile `b` (lib)","  process didn't exit successfully: `/x/rustc-wrapper rustc --crate-name b` (exit status: 75)"],"status_after":3,"units":2},
+    {"name":"a real compile error beside a refusal","status":101,"lines":["error[E0425]: cannot find value `x` in this scope","error: could not compile `a` (lib) due to 1 previous error","error: could not compile `b` (lib)","  process didn't exit successfully: `/x/rustc-wrapper rustc --crate-name b` (exit status: 75)"],"status_after":101,"units":1},
+    {"name":"a unit that failed for another status","status":101,"lines":["error: could not compile `a` (lib)","  process didn't exit successfully: `/x/rustc` (exit status: 1)"],"status_after":101,"units":0},
+    {"name":"a failed build script run","status":101,"lines":["error: failed to run custom build command for `a v0.1.0`","error: could not compile `b` (lib)","  process didn't exit successfully: `/x/rustc` (exit status: 75)"],"status_after":101,"units":1},
+    {"name":"success is never rewritten","status":0,"lines":["  process didn't exit successfully: `/x/rustc` (exit status: 75)"],"status_after":0,"units":1}
+  ]
+}

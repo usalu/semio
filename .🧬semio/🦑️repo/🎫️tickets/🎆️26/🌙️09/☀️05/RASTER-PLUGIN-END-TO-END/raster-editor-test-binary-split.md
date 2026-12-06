@@ -1,0 +1,19 @@
+# Raster Editor Test Binary Split
+
+The previous editor test companion contained all mounted editor laws in one test binary, and its rustc process was terminated by the memory warden at approximately 8,999 MB RSS. The original companion retains history acceptance, panel, command and transaction tests. Four sibling library-test companions now mount the existing scene/envelope, layer/camera, wire/action, and mounted-boot groups. They share the original test context and a single extracted test prelude; the packed-scene helper remains shared by the same law groups.
+
+The Raster workspace and its normal package router list all four new companions, so `cargo test --workspace --lib` continues to discover them. Their dev-dependencies are the same existing set; offline Cargo metadata resolved the workspace and refreshed its lock without a registry fetch. The repository source-closure reader reports: original companion 21 files/146,389 bytes; scene 5/25,285; layer 6/34,505; wire 8/41,545; mounted 6/40,789. All are below the unchanged 32-file/262,144-byte limits. Longest new relative UTF-8 path is 198 bytes.
+
+The combined native test batch was admitted in the existing b/t/z lane with a 4,096 MB reservation, 64 MiB test stacks and one Cargo job. It stopped before the split tests on a shared production compiler error: `semio-plugin-instance-docs-envelope`, `📥️staging/🪜️maintenance-ladder/🦀️.rs:513`, E0433, undeclared `ArtifactStoreReplacementRefusal`. The parent owns that production issue. No split test result is claimed yet; the exact compiler log is `🗑️generated/raster-editor-split-native-20261205.log`. The Raster lock diff contains only the four new test package records; no existing dependency/version changed.
+
+After the parent fixed that missing import, the identical governed native batch passed the original compiler failure and compiled downstream dependencies. It was then intentionally interrupted at the parent’s request to release its 4 GiB reservation for the final WASI component link. Completed b/t/z compiler outputs were retained; no split test binary was reached. Retry log: `🗑️generated/raster-editor-split-native-retry-20261205.log`. Native test execution remains pending, and is paused until the component link or stage is ready.
+
+An independent static law census found 51 unique named tests in the four roots, each mounted once: scene 13, layer 15, wire 9, mounted 14. The existing history acceptance macro remains in the original companion. This is a routing census, not a native runtime verdict.
+
+After WASI staging passed, the native batch was queued again, then cancelled before compiler admission at the parent’s request because it was ahead of the smaller React startup reservation. The b/t/z lane remains unchanged; retry log `🗑️generated/raster-editor-split-native-resume-20261205.log`. The native suite still requires an actual rerun after React startup clears.
+
+## Native validation
+
+After the WASI staging gate, the complete governed native batch compiled and ran successfully on the preserved b/t/z lane. It passed **252 tests, 0 failures**: original editor companion 64; split scene 13, layer 15, wire 9, mounted 14; command companion 10; host 27; mutations 13; artifact companion 87. The five editor companions therefore retain all 115 original editor tests, and all four split companions both compiled and linked. The earlier mounted PNG/media import regression also passed independently.
+
+The original reduced editor rustc completed and linked; the warden recorded a 4,185 MB peak, 89 MB above its 4,096 MB final-link ceiling, as a report rather than a cancellation. That is a remaining capacity observation, despite this successful run. Execution retained the original 64 MiB test stacks and two test threads. Exact output: `🗑️generated/raster-editor-split-native-resume2-20261205.log`.

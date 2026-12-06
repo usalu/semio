@@ -432,6 +432,11 @@
       "de": "Das Dokument ist {bytes} Bytes groß, es lassen sich aber höchstens {maximum} Bytes laden."
     },
     {
+      "code": "plugin.document-load.member-too-large",
+      "en": "Part {ordinal} of the document is {bytes} bytes large, but at most {maximum} bytes per part can be loaded.",
+      "de": "Teil {ordinal} des Dokuments ist {bytes} Bytes groß, es lassen sich aber höchstens {maximum} Bytes pro Teil laden."
+    },
+    {
       "code": "plugin.document-load.busy",
       "en": "Another document is still loading. Try again when it has finished.",
       "de": "Ein anderes Dokument wird noch geladen. Versuche es erneut, sobald es fertig ist."

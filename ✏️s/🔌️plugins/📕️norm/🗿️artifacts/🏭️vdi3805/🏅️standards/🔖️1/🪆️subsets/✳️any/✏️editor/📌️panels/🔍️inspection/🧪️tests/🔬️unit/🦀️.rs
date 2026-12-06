@@ -12,16 +12,19 @@ async fn definition_binds_the_framework_inspection_tab_to_this_body_key() {
     assert!(matches!(definition().group, PanelGroup::Details));
 }
 
-/// 👁️ The config-driven pointer: an out-of-range index falls back to the first check, so both
-/// renders agree for a document whose report has fewer rows than the index.
+/// 👁️ The config-driven pointer: an id the report does not hold reports the unavailable selection instead of silently showing the first check; no selection shows the first check.
 #[semio_framework_async_macros::async_test]
-async fn an_out_of_range_selected_index_falls_back_to_the_first_check() {
+async fn an_absent_selected_check_id_reports_the_unavailable_selection() {
     let host = NormHost::<Vdi3805Family>::live(semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot::default());
     let first = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, None, semio_ui_locale::Locale::En, None).expect("node assembly")))
     .expect("json");
-    let clamped = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, Some(9_999), semio_ui_locale::Locale::En, None).expect("node assembly")))
+    let absent = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, Some("no.such.check"), semio_ui_locale::Locale::En, None).expect("node assembly")))
     .expect("json");
-    assert_eq!(first, clamped);
+    if host.report().checks.is_empty() {
+        assert_eq!(first, absent);
+    } else {
+        assert!(absent.contains("Selected check not available") && first != absent, "{absent}");
+    }
 }
 
 #[semio_framework_async_macros::async_test]

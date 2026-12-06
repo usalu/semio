@@ -107,7 +107,7 @@ impl Evidence {
         let (first, package) = anchors.first()?;
         let owner = manifest::workspace_of(first, package, self, read, cancelled)?;
         let scope = self.scope(&owner, read, cancelled)?;
-        if scope.packages.len() <= 1 { return None; }
+        if scope.packages.is_empty() { return None; }
         let mut candidates: Vec<_> = anchors.iter().map(|(manifest, _)| manifest.as_str()).collect();
         let anchored = candidates.iter().copied().collect::<HashSet<_>>();
         for candidate in scope.packages.keys() {

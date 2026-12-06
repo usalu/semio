@@ -92,3 +92,70 @@ impl Read for WorkerInput<'_> {
         Ok(count)
     }
 }
+
+#[cfg(unix)]
+mod prelude {
+    use std::{fs::File, io::{self, Read, Write}, net::Shutdown, os::{fd::{AsFd, AsRawFd}, unix::{fs::FileTypeExt, net::UnixStream}}, process::Command};
+
+    #[cfg(target_vendor = "apple")]
+    const FIONREAD: std::ffi::c_ulong = 0x4004_667f;
+    #[cfg(not(target_vendor = "apple"))]
+    const FIONREAD: std::ffi::c_ulong = 0x541b;
+
+    const F_GETFD: i32 = 1;
+    const F_SETFD: i32 = 2;
+    const FD_CLOEXEC: i32 = 1;
+
+    unsafe extern "C" {
+        fn ioctl(fd: i32, request: std::ffi::c_ulong, ...) -> i32;
+        fn fcntl(fd: i32, command: i32, ...) -> i32;
+    }
+
+    /// 🧾️ Custody of a ready stdin prefix and its private inherited transfer stream.
+    pub struct StdinPrelude {
+        bytes: Vec<u8>,
+        reader: UnixStream,
+        sender: UnixStream,
+    }
+
+    impl StdinPrelude {
+        /// 👓️ Takes a bounded ready sample from an exclusively owned pipe without buffered overread.
+        pub fn take(maximum: usize) -> io::Result<Option<Self>> {
+            let mut input = File::from(io::stdin().as_fd().try_clone_to_owned()?);
+            if !input.metadata()?.file_type().is_fifo() { return Ok(None); }
+            let mut queued = 0i32;
+            if unsafe { ioctl(input.as_raw_fd(), FIONREAD, &mut queued as *mut i32) } != 0 {
+                return Err(io::Error::last_os_error());
+            }
+            if queued <= 0 || queued as usize > maximum { return Ok(None); }
+            let (reader, sender) = UnixStream::pair()?;
+            reader.set_nonblocking(true)?;
+            sender.set_nonblocking(true)?;
+            let fd = reader.as_raw_fd();
+            let flags = unsafe { fcntl(fd, F_GETFD) };
+            if flags < 0 || unsafe { fcntl(fd, F_SETFD, flags & !FD_CLOEXEC) } < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            let mut bytes = vec![0; queued as usize];
+            let length = input.read(&mut bytes)?;
+            if length == 0 { return Ok(None); }
+            bytes.truncate(length);
+            Ok(Some(Self { bytes, reader, sender }))
+        }
+
+        /// 🧬️ The exact prefix consumed from the public input stream.
+        pub fn bytes(&self) -> &[u8] { &self.bytes }
+
+        /// 🔗️ Transfers the private stream and keeps its receiving handle live until process replacement.
+        pub fn transfer(mut self, command: &mut Command, environment: &str, prepared: &[u8]) -> io::Result<UnixStream> {
+            self.sender.write_all(&self.bytes)?;
+            self.sender.write_all(prepared)?;
+            self.sender.shutdown(Shutdown::Write)?;
+            command.env(environment, format!("{}:{}:{}", self.reader.as_raw_fd(), self.bytes.len(), prepared.len()));
+            Ok(self.reader)
+        }
+    }
+}
+
+#[cfg(unix)]
+pub use prelude::StdinPrelude;

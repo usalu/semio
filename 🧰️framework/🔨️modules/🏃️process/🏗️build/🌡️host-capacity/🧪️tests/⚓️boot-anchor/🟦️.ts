@@ -25,7 +25,7 @@ test("a stepped wall clock leaves the anchor of the boot where it was, an uptime
 
 test("the grant of an earlier boot is not current and the grant of this boot is, across a step",()=>{
  const policy={wait:{staleMilliseconds:60_000}} as never,anchor=hostBootAnchorV1(undefined,1_700_000_000_000,600_000);
- const facts=(grantBoot:number,boot:number)=>({grant:{id:"a".repeat(22),operation:"run",jobs:1,cpu:1,reservedMegabytes:1,admittedAtMs:1,observedMegabytes:null,pid:1,bootAtMs:grantBoot},expectedId:"a".repeat(22),pidAlive:true,nowMs:1000,bootAtMs:boot,modifiedAtMs:900});
+ const facts=(grantBoot:number,boot:number)=>({grant:{id:"a".repeat(22),operation:"run",jobs:1,cpu:1,reservedMegabytes:1,admittedAtMs:1,observedMegabytes:null,pid:1,startMs:1,bootAtMs:grantBoot},expectedId:"a".repeat(22),pidAlive:true,nowMs:1000,bootAtMs:boot,modifiedAtMs:900});
  const after=hostBootAnchorV1(anchor,1_700_000_000_000+5*HOUR,700_000);
  expect(isCurrentHostGrantV1(facts(anchor.bootAtMs,after.bootAtMs),policy)).toBe(true);
  expect(isCurrentHostGrantV1(facts(anchor.bootAtMs,wallFormula(1_700_000_000_000+5*HOUR,700_000)),policy),"what the old formula said after the same step").toBe(false);

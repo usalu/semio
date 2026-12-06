@@ -14,3 +14,6 @@ Lanes are APFS clones of the checkout (`landSameDeviceParentV1`): a clone cannot
 
 ## Existing roots
 Markers present at `~/.l/3f08` and `.cache` (created 13:40; code path creates them on the next `repo` command).
+
+## Verification status
+`repo test-file` (machine-state and snapshot tests) and `repo typecheck` were queued behind host capacity (swap crowded, memory pressure critical); the first test-file run was NOT RUN after 900 s, the reruns were still waiting when this was written. No result yet: rerun `repo test-file -- <machine-state tests> <snapshot tests>` and `repo typecheck -- <changed files>` when the host has capacity. Outputs go to the `🗑️generated-spotlight-*.txt` files here; delete them afterwards.

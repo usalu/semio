@@ -1,0 +1,149 @@
+{
+  "afterForwardSha256": "96bc98841310e879fc2d83ddd7c80e0a35d63baf5c47736a33d4da8011bae979",
+  "baseSnapshot": {
+    "breps": [],
+    "buildingModel": {
+      "childId": "building-model-1",
+      "target": {
+        "artifactId": "building-model-1",
+        "dialect": {
+          "artifactKind": "s.stdio.semio",
+          "standard": "v1",
+          "subset": "model"
+        }
+      }
+    },
+    "drawings": [],
+    "id": "cad",
+    "nodes": [
+      {
+        "id": "node-1",
+        "kind": "group",
+        "label": "Root"
+      }
+    ],
+    "referencesByModelDefinitionId": {
+      "spatial.shape": [
+        {
+          "hidden": false,
+          "id": "ref-1",
+          "locked": true,
+          "mediaKind": "image",
+          "opacity": 0.8,
+          "orientation": null,
+          "origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.5,
+          "sourceUrl": "https://example.test/plan.png",
+          "widthWorld": 8.0
+        }
+      ]
+    },
+    "schema": "cad.document",
+    "shapeModel": {
+      "childId": "shape-model-1",
+      "target": {
+        "artifactId": "shape-model-1",
+        "dialect": {
+          "artifactKind": "s.stdio.semio",
+          "standard": "v1",
+          "subset": "model"
+        }
+      }
+    }
+  },
+  "baseSnapshotSha256": "928a3afffe6388089ef689278abff2ec73a1629e750fb5b5011c8f9fe8e9ab35",
+  "documentSchema": "cad.cad",
+  "envelopes": [
+    {
+      "diffBase64": "AQAEDWZyZXNoLW1vZGVsLTEFbW9kZWwNcy5zdGRpby5zZW1pbwJ2MQIABgABDQQABgABBgICBgMDBgE=",
+      "diffSchema": "cad.cad.operation",
+      "inverseBase64": "ATsBAAQFbW9kZWwNcy5zdGRpby5zZW1pbw1zaGFwZS1tb2RlbC0xAnYxAgAGAgENBAAGAgEGAQIGAwMGAA==",
+      "inverseSchema": "cad.cad.operation.inverse",
+      "kind": "createShapeModel",
+      "mutation": {
+        "childId": "fresh-model-1",
+        "mutation": "createShapeModel",
+        "target": {
+          "artifactId": "fresh-model-1",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "model"
+          }
+        }
+      },
+      "mutationId": "cad-envelope-1",
+      "role": "forward-create-shape-model",
+      "snapshotSha256After": "8e6f4e2bf60e55a595935c66eafef5b4deff9fbd0798eded7007118dc4d042b4"
+    },
+    {
+      "diffBase64": "ARACBXJlZi0xDXNwYXRpYWwuc2hhcGUDAAYBAQYAAhUDAAAAAAAACEAAAAAAAAAAQAAAAAAAAPA/",
+      "diffSchema": "cad.cad.operation",
+      "inverseBase64": "ATkBEAIFcmVmLTENc3BhdGlhbC5zaGFwZQMABgEBBgACFQMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "inverseSchema": "cad.cad.operation.inverse",
+      "kind": "moveReference",
+      "mutation": {
+        "modelDefinitionId": "spatial.shape",
+        "mutation": "moveReference",
+        "newOrigin": [
+          3.0,
+          2.0,
+          1.0
+        ],
+        "referenceId": "ref-1"
+      },
+      "mutationId": "cad-envelope-2",
+      "role": "forward-move-reference",
+      "snapshotSha256After": "96bc98841310e879fc2d83ddd7c80e0a35d63baf5c47736a33d4da8011bae979"
+    },
+    {
+      "diffBase64": "ARACBXJlZi0xDXNwYXRpYWwuc2hhcGUDAAYBAQYAAhUDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "diffSchema": "cad.cad.operation",
+      "inverseBase64": "ATkBEAIFcmVmLTENc3BhdGlhbC5zaGFwZQMABgEBBgACFQMAAAAAAAAIQAAAAAAAAABAAAAAAAAA8D8=",
+      "inverseSchema": "cad.cad.operation.inverse",
+      "kind": "moveReference",
+      "mutation": {
+        "modelDefinitionId": "spatial.shape",
+        "mutation": "moveReference",
+        "newOrigin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "referenceId": "ref-1"
+      },
+      "mutationId": "cad-envelope-3",
+      "role": "inverse-move-reference",
+      "snapshotSha256After": "8e6f4e2bf60e55a595935c66eafef5b4deff9fbd0798eded7007118dc4d042b4"
+    },
+    {
+      "diffBase64": "AQAEBW1vZGVsDXMuc3RkaW8uc2VtaW8Nc2hhcGUtbW9kZWwtMQJ2MQIABgIBDQQABgIBBgECBgMDBgA=",
+      "diffSchema": "cad.cad.operation",
+      "inverseBase64": "ATsBAAQNZnJlc2gtbW9kZWwtMQVtb2RlbA1zLnN0ZGlvLnNlbWlvAnYxAgAGAAENBAAGAAEGAgIGAwMGAQ==",
+      "inverseSchema": "cad.cad.operation.inverse",
+      "kind": "createShapeModel",
+      "mutation": {
+        "childId": "shape-model-1",
+        "mutation": "createShapeModel",
+        "target": {
+          "artifactId": "shape-model-1",
+          "dialect": {
+            "artifactKind": "s.stdio.semio",
+            "standard": "v1",
+            "subset": "model"
+          }
+        }
+      },
+      "mutationId": "cad-envelope-4",
+      "role": "inverse-create-shape-model",
+      "snapshotSha256After": "928a3afffe6388089ef689278abff2ec73a1629e750fb5b5011c8f9fe8e9ab35"
+    }
+  ],
+  "finalSha256": "928a3afffe6388089ef689278abff2ec73a1629e750fb5b5011c8f9fe8e9ab35",
+  "schema": "semio.hub.cad-mutation-envelopes/v1",
+  "version": 1
+}

@@ -24,13 +24,32 @@ declareLibraryBuildTestEnvelopeV1({suite:"build-targets-selection"});
 /** 📋️ Historical package constraints remain exact closed DATA after their Cargo selector tables retire. */
 test("neutral consumed Cargo profile policy preserves every actual workspace constraint inventory",async()=>{
  const policy=await import("../../🟦️.ts"),read=policy.cargoProfileConstraintsForOwnerV1;expect(typeof read).toBe("function");if(typeof read!=="function")throw Error("Actual canonical profile constraint owner required");const database=new Database(":memory:");database.exec("create table owners(path text primary key,native integer,wasm integer);create table rows(origin text,name text,level text,primary key(origin,name))");
- try{for(const owner of corpus.owners){const actual=read(owner.manifest)as readonly Readonly<{package:string;optLevel:string;origin:string}>[],rows=actual.map(value=>({origin:value.origin,name:value.package,level:value.optLevel})).sort((a,b)=>a.origin.localeCompare(b.origin)||a.name.localeCompare(b.name));expect(createHash("sha256").update(JSON.stringify(rows)).digest("hex"),owner.manifest).toBe(owner.digest);database.exec("delete from rows");for(const row of rows)database.query("insert into rows values(?,?,?)").run(row.origin,row.name,row.level);const counts=database.query("select sum(origin='native') native,sum(origin='wasm') wasm from rows").get()as{native:number|null;wasm:number|null};expect({native:counts.native??0,wasm:counts.wasm??0}).toEqual({native:owner.native,wasm:owner.wasm});database.query("insert into owners values(?,?,?)").run(owner.manifest,owner.native,owner.wasm);expect(Object.isFrozen(actual)&&actual.every(Object.isFrozen)).toBe(true);}expect(database.query("select count(*) count from owners").get()).toEqual({count:238});expect(database.query("select native,wasm,count(*) count from owners group by native,wasm order by native,wasm").all()).toEqual([{native:0,wasm:0,count:95},{native:48,wasm:51,count:1},{native:51,wasm:4,count:6},{native:51,wasm:52,count:1},{native:69,wasm:38,count:135}]);expect(()=>read("../Cargo.toml")).toThrow();expect(()=>read("unregistered/Cargo.toml")).toThrow();}finally{database.close();}
+ try{
+  type Group=Readonly<Record<"native"|"wasm",readonly Readonly<{package:string;optLevel:string}>[]>>;
+  const groups=data.groups as unknown as Readonly<Record<string,Group>>,compare=(a:{origin:string;name:string},b:{origin:string;name:string})=>a.origin.localeCompare(b.origin)||a.name.localeCompare(b.name);
+  database.exec("create table oracle(owner text,origin text,name text,level text)");
+  for(const[owner,group]of Object.entries(data.owners))for(const origin of["native","wasm"]as const)for(const row of groups[group]![origin])database.query("insert into oracle values(?,?,?,?)").run(owner,origin,row.package,row.optLevel);
+  expect(corpus.owners.map(owner=>owner.manifest).sort()).toEqual(Object.keys(data.owners).sort());
+  for(const owner of corpus.owners){
+   const actual=read(owner.manifest)as readonly Readonly<{package:string;optLevel:string;origin:string}>[],rows=actual.map(value=>({origin:value.origin,name:value.package,level:value.optLevel})).sort(compare);
+   const expected=(database.query("select origin,name,level from oracle where owner = ?").all(owner.manifest)as{origin:string;name:string;level:string}[]).sort(compare);
+   expect(rows,owner.manifest).toEqual(expected);
+   expect(createHash("sha256").update(JSON.stringify(rows)).digest("hex"),owner.manifest).toBe(createHash("sha256").update(JSON.stringify(expected)).digest("hex"));
+   const counts=database.query("select coalesce(sum(origin='native'),0) native,coalesce(sum(origin='wasm'),0) wasm from oracle where owner = ?").get(owner.manifest)as{native:number;wasm:number};
+   expect({native:rows.filter(row=>row.origin==="native").length,wasm:rows.filter(row=>row.origin==="wasm").length}).toEqual(counts);
+   database.query("insert into owners values(?,?,?)").run(owner.manifest,counts.native,counts.wasm);
+   expect(Object.isFrozen(actual)&&actual.every(Object.isFrozen)).toBe(true);
+  }
+  expect(database.query("select count(*) count from owners").get()).toEqual({count:Object.keys(data.owners).length});
+  const shapes=new Map<string,number>();for(const group of Object.values(data.owners)){const shape=groups[group]!.native.length+","+groups[group]!.wasm.length;shapes.set(shape,(shapes.get(shape)??0)+1);}
+  expect(new Map((database.query("select native,wasm,count(*) count from owners group by native,wasm").all()as{native:number;wasm:number;count:number}[]).map(row=>[row.native+","+row.wasm,row.count]))).toEqual(shapes);
+  expect(()=>read("../Cargo.toml")).toThrow();expect(()=>read("unregistered/Cargo.toml")).toThrow();}finally{database.close();}
 });
 
 /** 🧊️ Imported schema and policy values are public DATA, never mutable private policy. */
 test("neutral consumed Cargo profile constraints resist public DATA mutation",async()=>{
- const{cargoProfileConstraintsForOwnerV1}=await import("../../🟦️.ts");expect(new Ajv({strict:true}).validate(schema,data)).toBe(true);const before=cargoProfileConstraintsForOwnerV1("Cargo.toml"),group=data.owners["Cargo.toml"],limit=schema.definitions.Protocol.const.maximumPackageRows;
- try{data.owners["Cargo.toml"]="isolated";schema.definitions.Protocol.const.maximumPackageRows=0;expect(cargoProfileConstraintsForOwnerV1("Cargo.toml")).toBe(before);expect(before.length).toBe(103);}finally{data.owners["Cargo.toml"]=group;schema.definitions.Protocol.const.maximumPackageRows=limit;}
+ const{cargoProfileConstraintsForOwnerV1}=await import("../../🟦️.ts");expect(new Ajv({strict:true}).validate(schema,data)).toBe(true);const groups=data.groups,before=cargoProfileConstraintsForOwnerV1("Cargo.toml"),group=data.owners["Cargo.toml"],limit=schema.definitions.Protocol.const.maximumPackageRows;
+ try{data.owners["Cargo.toml"]="isolated";schema.definitions.Protocol.const.maximumPackageRows=0;expect(cargoProfileConstraintsForOwnerV1("Cargo.toml")).toBe(before);expect(before.length).toBe(groups[group as keyof typeof groups].native.length+groups[group as keyof typeof groups].wasm.length);}finally{data.owners["Cargo.toml"]=group;schema.definitions.Protocol.const.maximumPackageRows=limit;}
 });
 
 /** 🎚️ Two-intent selector bytes describe supported TOML values and preserve distinct host override semantics. */
@@ -171,7 +190,7 @@ test("neutral consumed Cargo artifact capture rejects every retired profile alia
 
 /** 📕️ Every selected repository workspace retains its constraints solely in the canonical consumed owner. */
 test("neutral consumed Cargo policy closes every actual authored workspace profile table",()=>{
- const database=new Database(":memory:");try{database.exec("create table owners(path text primary key,profiles integer)");for(const row of corpus.owners){const text=readFileSync(join(repositoryRootV1,row.manifest),"utf8"),actual=Bun.TOML.parse(text);expect(actual).toEqual(TOML.parse(text));const profiles=Reflect.get(actual,"profile");database.query("insert into owners values(?,?)").run(row.manifest,profiles===undefined?0:Object.keys(profiles).length);}expect(database.query("select count(*) owners,sum(profiles) profiles from owners").get()).toEqual({owners:238,profiles:0});}finally{database.close();}
+ const database=new Database(":memory:");try{database.exec("create table owners(path text primary key,profiles integer)");for(const row of corpus.owners){const text=readFileSync(join(repositoryRootV1,row.manifest),"utf8"),actual=Bun.TOML.parse(text);expect(actual).toEqual(TOML.parse(text));const profiles=Reflect.get(actual,"profile");database.query("insert into owners values(?,?)").run(row.manifest,profiles===undefined?0:Object.keys(profiles).length);}expect(database.query("select count(*) owners,sum(profiles) profiles from owners").get()).toEqual({owners:corpus.owners.length,profiles:0});}finally{database.close();}
 });
 
 /** 📥️ Actual native planning and capture must execute inside the final issued compiler-input continuation. */

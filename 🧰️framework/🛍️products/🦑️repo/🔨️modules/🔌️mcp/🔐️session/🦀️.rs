@@ -246,6 +246,13 @@ impl Server {
         ])
     }
 
+    pub(super) fn reserve_handler_queue_slot(&self) -> bool {
+        let limit = self.config.limits.max_handlers as i64;
+        self.handler_queued.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |count| {
+            (count < limit).then(|| count + 1)
+        }).is_ok()
+    }
+
     /// 📊️ The live handler-pool occupancy, mirroring the Go server's counters.
     pub fn handler_stats(&self) -> (usize, i64, i64) {
         (self.config.limits.max_handlers, self.handler_active.load(Ordering::SeqCst), self.handler_queued.load(Ordering::SeqCst))

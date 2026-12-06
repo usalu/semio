@@ -1,0 +1,9 @@
+[
+ {"name":"fixed image whose host holds every block: only the image counts","input":{"imageFreeBytes":39728447488,"imageUsedBytes":18253611008,"hostFreeBytes":10737418240,"hostAllocatedBytes":57982058496},"expected":39728447488},
+ {"name":"sparse image holding blocks beyond its use: those blocks need no host growth","input":{"imageFreeBytes":39728447488,"imageUsedBytes":18253611008,"hostFreeBytes":24696061952,"hostAllocatedBytes":33285996544},"expected":39728447488},
+ {"name":"sparse image: host free plus the reusable blocks caps the writes","input":{"imageFreeBytes":39728447488,"imageUsedBytes":18253611008,"hostFreeBytes":10737418240,"hostAllocatedBytes":21474836480},"expected":13958643712},
+ {"name":"sparse image without reusable blocks is capped by the host alone","input":{"imageFreeBytes":39728447488,"imageUsedBytes":18253611008,"hostFreeBytes":10737418240,"hostAllocatedBytes":18253611008},"expected":10737418240},
+ {"name":"allocation below the used bytes holds nothing reusable","input":{"imageFreeBytes":39728447488,"imageUsedBytes":18253611008,"hostFreeBytes":10737418240,"hostAllocatedBytes":5368709120},"expected":10737418240},
+ {"name":"unknown allocation falls back to the host cap","input":{"imageFreeBytes":39728447488,"imageUsedBytes":18253611008,"hostFreeBytes":10737418240},"expected":10737418240},
+ {"name":"the host never raises the image's own free bytes","input":{"imageFreeBytes":4294967296,"imageUsedBytes":18253611008,"hostFreeBytes":96636764160,"hostAllocatedBytes":57982058496},"expected":4294967296}
+]

@@ -57,6 +57,10 @@
     }
   ],
   "mimeType": "application/json",
+  "clientRoutes": [
+    {"name": "bare", "prefix": []},
+    {"name": "json", "prefix": ["--json"]}
+  ],
   "bridgeCases": [
     {
       "name": "malformed-wire-preserves-parser-cause",

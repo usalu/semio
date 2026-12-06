@@ -80,5 +80,11 @@
       "--future-worker-port"
     ],
     "probeWorkers": true
+  },
+  {
+    "args": [
+      "--native-fleet-output-stream"
+    ],
+    "probeWorkers": true
   }
 ]

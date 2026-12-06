@@ -54,13 +54,13 @@ use pack::snapshot::ArtifactDsl;
 pub(super) fn every_command() -> Vec<Fem2dCommand> {
     vec![
         Fem2dCommand::AddNode(add_node::AddNode { x: 1.0, y: 2.0 }),
-        Fem2dCommand::AddBar(add_bar::AddBar { start: "n1".into(), end: "n2".into(), material_id: "steel".into(), section_id: "rod".into() }),
-        Fem2dCommand::AddBeam(add_beam::AddBeam { start: "n1".into(), end: "n2".into(), material_id: "steel".into(), section_id: "ipe300".into() }),
+        Fem2dCommand::AddBar(add_bar::AddBar { start: "n1".into(), end: "n2".into(), material_id: "steel".into(), section_id: "chs76".into() }),
+        Fem2dCommand::AddBeam(add_beam::AddBeam { start: "n1".into(), end: "n2".into(), material_id: "steel".into(), section_id: "chs76".into() }),
         Fem2dCommand::AddMaterial(add_material::AddMaterial { name: "Steel".into(), e: 2.1e11 }),
         Fem2dCommand::AddSection(add_section::AddSection { name: "HEA200".into(), area: 0.00538, iy: 0.0000369 }),
         Fem2dCommand::AddSupport(add_support::AddSupport { node_id: "n1".into(), fixed: vec![semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Tx, semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Ty] }),
         Fem2dCommand::AddNodalLoad(add_nodal_load::AddNodalLoad { node_id: "n1".into(), dof: semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof::Ty, value: -5000.0, case_id: Some("live".into()) }),
-        Fem2dCommand::AddMemberUdl(add_member_udl::AddMemberUdl { element_id: "e1".into(), wx: 0.0, wy: -500.0, case_id: None }),
+        Fem2dCommand::AddMemberUdl(add_member_udl::AddMemberUdl { element_id: "e3".into(), wx: 0.0, wy: -500.0, case_id: None }),
         Fem2dCommand::AddAreaLoad(add_area_load::AddAreaLoad { region_id: "r1".into(), pressure: 5000.0, case_id: Some("dead".into()) }),
         Fem2dCommand::AddRegion(add_region::AddRegion { x: 0.0, y: 0.0, width: 4.0, height: 2.0, material_id: "steel".into(), thickness: Some(0.02), mesh_size: None }),
         Fem2dCommand::AddLoadCase(add_load_case::AddLoadCase { name: "Live".into(), self_weight: false }),
@@ -577,10 +577,10 @@ async fn mounted_camera_and_interaction_presence_reach_peers_without_document_ed
     let bytes = protocol::encode_presence_peer(&remote).await;
     let received = protocol::decode_presence_peer(&bytes).await.expect("shared peer wire");
     assert_eq!(received.views, [expected]);
-    assert!(publish_fixture_presence_roster(&mut *peer, 1, Some(9), &[received], 1_000, scope.cx(), policy.close).await.is_none());
+    assert!(publish_fixture_presence_roster(&mut *peer, 1, Some(9), &[received], 1_000, scope.cx(), policy.maintenance).await.is_none());
     assert!(peer.roster.peer_presence_root().iter().any(|(actor, presence)| actor == "fem2d-source" && presence.interaction.as_ref() == Some(&interaction)));
     assert_eq!(peer.document_pack().await.expect("peer document after delivery"), peer_before);
-    assert!(publish_fixture_presence_roster(&mut *peer, 2, Some(9), &[], 2_000, scope.cx(), policy.close).await.is_none());
+    assert!(publish_fixture_presence_roster(&mut *peer, 2, Some(9), &[], 2_000, scope.cx(), policy.maintenance).await.is_none());
     assert!(peer.roster.peer_presence_root().is_empty());
     assert_eq!(peer.document_pack().await.expect("peer document after departure"), peer_before);
     close_registered_fixture_app(&mut *source, policy, scope.cx()).expect("retire source");
@@ -603,7 +603,7 @@ fn set_active_example_options_equal_the_combobox_options() {
     use semio_ui_locale::Terminology;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📚️example-options/🔣️.json")).expect("language-neutral example-options fixture");
     let definition = create_fem2d_app();
-    let action = definition.actions.iter().find(|action| action.id == "setActiveExample").expect("setActiveExample is declared");
+    let action = definition.commands.iter().find(|action| action.id == "setActiveExample").expect("setActiveExample is declared");
     let arg = action.args.iter().find(|arg| arg.id == "exampleId").expect("exampleId is declared");
     let semio_plugin::ArgSchema::String { options, .. } = &arg.schema else { panic!("exampleId is a select: {:?}", arg.schema) };
     let declared: Vec<(String, String, String)> = options.iter().map(|option| (option.value.clone(), option.label.resolve(Terminology::Native, Locale::En).to_string(), option.label.resolve(Terminology::Native, Locale::De).to_string())).collect();

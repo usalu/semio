@@ -574,36 +574,47 @@ pub fn clean_path(path: &str) -> String {
 }
 
 /// 📁️ The directory part of a path, matching Go's `filepath.Dir`.
-pub fn dir_of(path: &str) -> String {
-    let cleaned = clean_path(&normalize_path(path));
+pub fn dir_of(path: &str) -> std::borrow::Cow<'_, str> {
+    use std::borrow::Cow;
+    if !path.contains('\\') && path.strip_prefix('/').unwrap_or(path).split('/').all(|part| !matches!(part, "" | "." | "..")) {
+        return Cow::Borrowed(match path.rsplit_once('/') {
+            Some(("", _)) => "/",
+            Some((parent, _)) => parent,
+            None => ".",
+        });
+    }
+    let mut cleaned = clean_path(&normalize_path(path));
     match cleaned.rfind('/') {
-        Some(0) => "/".to_string(),
-        Some(index) => cleaned[..index].to_string(),
-        None => ".".to_string(),
+        Some(0) => Cow::Borrowed("/"),
+        Some(index) => {
+            cleaned.truncate(index);
+            Cow::Owned(cleaned)
+        }
+        None => Cow::Borrowed("."),
     }
 }
 
 /// 🏠️ The final element of a path, matching Go's `filepath.Base`.
-pub fn base_of(path: &str) -> String {
-    let normalized = normalize_path(path);
-    if normalized.is_empty() {
-        return ".".to_string();
+pub fn base_of(mut path: &str) -> &str {
+    while path.starts_with("./") || path.starts_with(".\\") {
+        path = &path[2..];
     }
-    let cleaned = clean_path(&normalized);
-    match cleaned.rfind('/') {
-        Some(index) if index + 1 < cleaned.len() => cleaned[index + 1..].to_string(),
-        Some(_) => "/".to_string(),
-        None => cleaned,
+    let mut parents = 0usize;
+    for part in path.rsplit(['/', '\\']) {
+        match part {
+            "" | "." => {}
+            ".." => parents += 1,
+            _ if parents > 0 => parents -= 1,
+            _ => return part,
+        }
     }
+    if path.starts_with(['/', '\\']) { "/" } else if parents > 0 { ".." } else { "." }
 }
 
 /// ⚪️ The extension of a path including its dot, matching Go's `filepath.Ext`.
-pub fn ext_of(path: &str) -> String {
+pub fn ext_of(path: &str) -> &str {
     let name = base_of(path);
-    match name.rfind('.') {
-        Some(index) => name[index..].to_string(),
-        None => String::new(),
-    }
+    name.rfind('.').map_or("", |index| &name[index..])
 }
 
 //#endregion 🛤️Paths

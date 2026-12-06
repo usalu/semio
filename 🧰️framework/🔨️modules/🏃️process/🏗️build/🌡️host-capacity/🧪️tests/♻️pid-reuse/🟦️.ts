@@ -15,9 +15,9 @@ const beat=policy.wait.heartbeatMilliseconds;
 function ledger(){
  const directory=mkdtempSync(join(tmpdir(),"gate-reuse-"));scratch.push(directory);prepare(directory);
  const now=Date.now(),boot=hostBootAtV1(directory,now);
- const add=(id:string,pid:number,admittedAtMs:number,heartbeatAgeMs:number)=>{
+ const add=(id:string,pid:number,admittedAtMs:number,heartbeatAgeMs:number,startMs:number)=>{
   const path=join(directory,"grants",`${id}.json`);
-  writeFileSync(path,JSON.stringify({id,operation:"exec",jobs:1,cpu:1,reservedMegabytes:512,admittedAtMs,observedMegabytes:null,pid,bootAtMs:boot}));
+  writeFileSync(path,JSON.stringify({id,operation:"exec",jobs:1,cpu:1,reservedMegabytes:512,admittedAtMs,observedMegabytes:null,pid,startMs,bootAtMs:boot}));
   const at=(now-heartbeatAgeMs)/1000;utimesSync(path,at,at);return path;
  };
  return{directory,now,add};
@@ -36,10 +36,10 @@ test("a ledger read removes the grant of a dead process, the grant of a reused p
  const world=ledger(),dead=spawnSync(process.execPath,["--eval","0"]),own=process.pid,ownStart=world.now-Math.round(process.uptime()*1000);
  expect(dead.status).toBe(0);
  const paths={
-  dead:world.add("deadgrant",dead.pid!,world.now-60_000,1000),
-  fresh:world.add("freshgrant",own,ownStart+1000,1000),
-  blocked:world.add("blockedgrant",own,ownStart+1000,10*beat),
-  reused:world.add("reusedgrant",own,ownStart-3_600_000,10*beat),
+  dead:world.add("deadgrant",dead.pid!,world.now-60_000,1000,world.now-120_000),
+  fresh:world.add("freshgrant",own,ownStart+1000,1000,ownStart),
+  blocked:world.add("blockedgrant",own,ownStart+1000,10*beat,ownStart),
+  reused:world.add("reusedgrant",own,ownStart-3_600_000,10*beat,ownStart),
  };
  const rows=readGrants(world.directory,world.now,policy,pid=>pid===own?ownStart:undefined).map(row=>row.id).sort();
  expect(rows).toEqual(["blockedgrant","freshgrant"]);

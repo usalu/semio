@@ -274,7 +274,7 @@ fn forest_play_document() -> CadSnapshot {
         energy_model: child(CadPaneId::Energy),
         structure_classic_model: child(CadPaneId::StructureClassic),
         drawings: Vec::new(),
-        breps: Vec::new(),
+        breps: CadPaneId::all().into_iter().map(|pane| semio_s_artifact_cad_cad_model::snapshot::cad_named_pane_topology_child(CAD_EXAMPLE_FOREST_LEFT, pane)).collect(),
         nodes: vec![CadNode { id: "node-root".into(), label: "Concrete Forest Left".into(), kind: "group".into() }],
         references_by_model_definition_id: forest_references_for_model_definitions(CAD_FOREST_REFERENCE_PLANE_Z),
     }

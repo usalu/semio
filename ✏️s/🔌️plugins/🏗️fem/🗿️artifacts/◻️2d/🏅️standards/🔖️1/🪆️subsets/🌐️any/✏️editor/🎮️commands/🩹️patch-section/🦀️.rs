@@ -3,6 +3,7 @@
 use semio_s_artifact_fem_2d_mesh_sections::standards::v1::subsets::any::schema::mutations::change_section::ChangeSection;
 use semio_s_artifact_fem_2d_diff::standards::v1::subsets::any::schema::diff::Fem2dSectionPatch;
 use semio_s_artifact_fem_2d_mutations::standards::v1::subsets::any::schema::mutations::Fem2dMutation;
+use semio_s_artifact_fem_2d_guards::standards::v1::subsets::any::schema::guards::section_plausibility;
 use semio_plugin::ArtifactView;
 use semio_plugin::ConfigView;
 use semio_plugin::Emit;
@@ -35,7 +36,9 @@ pub fn handle(payload: &PatchSection, doc: &ArtifactView<'_, Fem2dSnapshot>, _cf
         "iy" => patch.iy = Some(number()?),
         _ => return Err(Fault::from("fem2d.patch.section-field")),
     }
-    if patch.candidate(row) == *row { return Ok(Emit::default()); }
+    let candidate = patch.candidate(row);
+    if let Some(rejection) = section_plausibility(&candidate) { return Err(semio_s_fem_app_surface::diff_guard_fault(rejection.messages().first().map_or("", |message| message.message.as_str()))); }
+    if candidate == *row { return Ok(Emit::default()); }
     Ok(Emit::mutations(vec![Fem2dMutation::ChangeSection(ChangeSection { id: payload.id.clone(), patch })]))
 }
 

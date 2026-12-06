@@ -9,3 +9,9 @@ export function errorOfMessageV1(message:{type?:string;message:string;stack?:str
 
 /** 🗣 The line of a worker's last words that says why it ended: the last line that names an error, else the last line, without colour codes and at most 300 characters; nothing when the worker said nothing. */
 export function workerCauseV1(text: string|undefined): string;
+/** 📡️ Adapts the native owner's bounded stream to the resident process contract. */
+export function observeSliceProcessV1(child:Pick<import("node:events").EventEmitter,"on"|"once">&Readonly<{
+ pid:number;stderr:import("node:stream").Readable;exitCode:number|null;signalCode:string|null;connected:boolean;send(message:unknown):boolean;
+}>,spool:string,options:{terminate():Promise<void>}):ReturnType<typeof createProcessWorkerV1>&{pid:number;stderrTail():string};
+/** 📥️ Receives the resident supervisor's existing worker control for either transport. */
+export function onSliceWorkerMessageV1(listener:(message:{type?:string})=>void):void;

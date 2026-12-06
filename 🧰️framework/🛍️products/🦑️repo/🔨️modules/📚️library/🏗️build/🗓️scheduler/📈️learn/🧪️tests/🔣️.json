@@ -1,0 +1,223 @@
+[
+  {
+    "name": "missing does not ask for declared or fallback ceiling",
+    "class": "phase:compile",
+    "floor": 512,
+    "mode": "missing",
+    "samples": [],
+    "learned": null,
+    "limit": 512
+  },
+  {
+    "name": "backend minimum still applies to an empty estimate",
+    "class": "phase:compile",
+    "floor": 1,
+    "mode": "missing",
+    "samples": [],
+    "learned": null,
+    "limit": 64
+  },
+  {
+    "name": "malformed history is unavailable",
+    "class": "phase:compile",
+    "floor": 512,
+    "mode": "malformed",
+    "samples": [],
+    "learned": null,
+    "limit": 512
+  },
+  {
+    "name": "foreign measure is unavailable",
+    "class": "phase:compile",
+    "floor": 512,
+    "mode": "rss",
+    "samples": [
+      [
+        0,
+        700
+      ],
+      [
+        0,
+        800
+      ],
+      [
+        0,
+        1024
+      ]
+    ],
+    "learned": null,
+    "limit": 512
+  },
+  {
+    "name": "three fresh absolute peaks learn before applying job growth",
+    "class": "phase:compile",
+    "floor": 512,
+    "mode": "footprint",
+    "samples": [
+      [
+        0,
+        700
+      ],
+      [
+        0,
+        800
+      ],
+      [
+        0,
+        1024
+      ]
+    ],
+    "learned": 1280,
+    "limit": 1600
+  },
+  {
+    "name": "measured limit honours least matching authored ceiling",
+    "class": "show:dry",
+    "floor": 512,
+    "mode": "footprint",
+    "samples": [
+      [
+        0,
+        2600
+      ],
+      [
+        0,
+        2700
+      ],
+      [
+        0,
+        2900
+      ]
+    ],
+    "learned": 2304,
+    "limit": 2880
+  },
+  {
+    "name": "declared only does not teach a job limit",
+    "class": "graph:dry",
+    "floor": 512,
+    "mode": "footprint",
+    "samples": [
+      [
+        0,
+        1500
+      ]
+    ],
+    "learned": null,
+    "limit": 512
+  },
+  {
+    "name": "decayed evidence falls below minimum effective sample count",
+    "class": "phase:compile",
+    "floor": 512,
+    "mode": "footprint",
+    "samples": [
+      [
+        259200000,
+        700
+      ],
+      [
+        259200000,
+        900
+      ],
+      [
+        259200000,
+        1000
+      ]
+    ],
+    "learned": null,
+    "limit": 512
+  },
+  {
+    "name": "recent evidence outweighs old absolute peak",
+    "class": "phase:compile",
+    "floor": 512,
+    "mode": "footprint",
+    "samples": [
+      [
+        0,
+        800
+      ],
+      [
+        0,
+        850
+      ],
+      [
+        0,
+        900
+      ],
+      [
+        1555200000,
+        9000
+      ]
+    ],
+    "learned": 1125,
+    "limit": 1406
+  },
+  {
+    "name": "ratio-only samples do not teach an absolute estimate",
+    "class": "phase:compile",
+    "floor": 512,
+    "mode": "footprint",
+    "samples": [
+      [
+        0,
+        800
+      ],
+      [
+        0,
+        850
+      ],
+      [
+        0,
+        null
+      ]
+    ],
+    "learned": null,
+    "limit": 512
+  },
+  {
+    "name": "the caller floor can exceed learned growth",
+    "class": "phase:compile",
+    "floor": 4096,
+    "mode": "footprint",
+    "samples": [
+      [
+        0,
+        700
+      ],
+      [
+        0,
+        800
+      ],
+      [
+        0,
+        1024
+      ]
+    ],
+    "learned": 1280,
+    "limit": 4096
+  },
+  {
+    "name": "a future timestamp counts at current weight",
+    "class": "phase:compile",
+    "floor": 512,
+    "mode": "footprint",
+    "samples": [
+      [
+        0,
+        800
+      ],
+      [
+        0,
+        900
+      ],
+      [
+        -1000,
+        1200
+      ]
+    ],
+    "learned": 1500,
+    "limit": 1875
+  }
+]

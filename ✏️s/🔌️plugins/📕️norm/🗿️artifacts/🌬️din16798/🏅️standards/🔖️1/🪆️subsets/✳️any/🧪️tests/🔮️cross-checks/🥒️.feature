@@ -1,88 +1,67 @@
-@capability-din16798-1-evaluate
+@capability-din16798-1-cross-check
 @oracle-din16798-1-cross-check
-@comparison-numerical-v1
+@comparison-method-spread-v1
 Feature: DIN EN 16798-1 comfort and ventilation reproduce the third-party cross-checks
-  The independent oracle `🔮️oracles/🌐️cross-checks/🐍️.py` (scipy brentq for PMV and its inversion, scipy solve_ivp for the CO2 balance, IAPWS-IF97 vapour pressure) writes the vectors in `🧫️fixtures/🔮️cross-checks/🔣️.json`; every implementation must reproduce the rows tagged @agree.
-  Rows tagged @known-divergence document a difference between the Rust source and the standard (fixture section `divergences`, the informational Table B.2 reference comparisons) and are not asserted.
+  The independent oracle `🔮️oracles/🌐️cross-checks/🐍️.py` (scipy brentq for PMV and its inversion, scipy solve_ivp for the CO2 balance, IAPWS-IF97 vapour pressure) writes the vectors in `shared://🔮️cross-checks/🔣️.json`; the Python adapter projects the blessed quantity of each vector and the Rust adapter evaluates the production kernel on the same vector, so every row is compared by the feature's profile. A vector is named `<section>/<position>`.
+  The vectors of the fixture sections `divergences` (the informational Table B.2 reference comparisons of the Rust source against the standard) and `bandEdges`, `adaptive`, `draught` and `saturation` document known differences or supporting quantities and are not asserted.
 
-  @id-pmv-brent
+  @id-clause-vector
   @level-quick
   @mode-differential
-  @agree
-  Scenario Outline: the predicted mean vote equals the clothing heat balance root
-    Given the vector "<vector>" of the section "pmv"
-    When the predicted mean vote is evaluated
-    Then it equals pmvIso7730Vapour within the absolute tolerance <tolerance>
+  Scenario Outline: the quantity <quantity> of the vector <vector> of <part> equals the independent oracle value
+    Given the clause vector "<vector>" of "<part>"
+    When the quantity "<quantity>" is evaluated
+    Then it equals the independent oracle value within relative tolerance <tolerance>
     Examples:
-      | vector | tolerance |
-      | 0 | 5e-3 |
-      | 1 | 5e-3 |
-      | 2 | 5e-3 |
-      | 3 | 5e-3 |
-      | 4 | 5e-3 |
-      | 5 | 5e-3 |
-      | 6 | 5e-3 |
-      | 7 | 5e-3 |
-  @id-invert
-  @level-quick
-  @mode-differential
-  @agree
-  Scenario Outline: the operative temperature at the PMV limit equals the root
-    Given the vector "<vector>" of the section "inversion"
-    When the temperature at the category PMV limit is evaluated
-    Then it equals referenceC within the absolute tolerance <tolerance>
-    Examples:
-      | vector | tolerance |
-      | 0 | 5e-3 |
-      | 1 | 5e-3 |
-      | 2 | 5e-3 |
-      | 3 | 5e-3 |
-      | 4 | 5e-3 |
-      | 5 | 5e-3 |
-      | 6 | 5e-3 |
-      | 7 | 5e-3 |
-      | 8 | 5e-3 |
-      | 9 | 5e-3 |
-      | 10 | 5e-3 |
-      | 11 | 5e-3 |
-      | 12 | 5e-3 |
-      | 13 | 5e-3 |
-      | 14 | 5e-3 |
-      | 15 | 5e-3 |
-      | 16 | 5e-3 |
-      | 17 | 5e-3 |
-      | 18 | 5e-3 |
-      | 19 | 5e-3 |
-      | 20 | 5e-3 |
-      | 21 | 5e-3 |
-      | 22 | 5e-3 |
-      | 23 | 5e-3 |
-      | 24 | 5e-3 |
-      | 25 | 5e-3 |
-      | 26 | 5e-3 |
-      | 27 | 5e-3 |
-      | 28 | 5e-3 |
-      | 29 | 5e-3 |
-      | 30 | 5e-3 |
-      | 31 | 5e-3 |
-      | 32 | 5e-3 |
-      | 33 | 5e-3 |
-      | 34 | 5e-3 |
-      | 35 | 5e-3 |
-      | 36 | 5e-3 |
-      | 37 | 5e-3 |
-      | 38 | 5e-3 |
-      | 39 | 5e-3 |
-  @id-co2
-  @level-quick
-  @mode-differential
-  @agree
-  Scenario Outline: the steady-state CO2 concentration equals the integrated mass balance
-    Given the vector "<vector>" of the section "co2"
-    When the required outdoor air of method 2 is evaluated
-    Then it equals flowM3H within the relative tolerance <tolerance>
-    Examples:
-      | vector | tolerance |
-      | 0 | 1e-6 |
-      | 1 | 1e-6 |
-      | 2 | 1e-6 |
+      | id | vector | part | quantity | tolerance |
+      | pmv0 | pmv/0 | ISO 7730 Annex D | pmvIso7730Vapour | 5e-3 |
+      | pmv1 | pmv/1 | ISO 7730 Annex D | pmvIso7730Vapour | 5e-3 |
+      | pmv2 | pmv/2 | ISO 7730 Annex D | pmvIso7730Vapour | 5e-3 |
+      | pmv3 | pmv/3 | ISO 7730 Annex D | pmvIso7730Vapour | 5e-3 |
+      | pmv4 | pmv/4 | ISO 7730 Annex D | pmvIso7730Vapour | 5e-3 |
+      | pmv5 | pmv/5 | ISO 7730 Annex D | pmvIso7730Vapour | 5e-3 |
+      | pmv6 | pmv/6 | ISO 7730 Annex D | pmvIso7730Vapour | 5e-3 |
+      | pmv7 | pmv/7 | ISO 7730 Annex D | pmvIso7730Vapour | 5e-3 |
+      | inv0 | inversion/0 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv1 | inversion/1 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv2 | inversion/2 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv3 | inversion/3 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv4 | inversion/4 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv5 | inversion/5 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv6 | inversion/6 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv7 | inversion/7 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv8 | inversion/8 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv9 | inversion/9 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv10 | inversion/10 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv11 | inversion/11 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv12 | inversion/12 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv13 | inversion/13 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv14 | inversion/14 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv15 | inversion/15 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv16 | inversion/16 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv17 | inversion/17 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv18 | inversion/18 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv19 | inversion/19 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv20 | inversion/20 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv21 | inversion/21 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv22 | inversion/22 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv23 | inversion/23 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv24 | inversion/24 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv25 | inversion/25 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv26 | inversion/26 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv27 | inversion/27 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv28 | inversion/28 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv29 | inversion/29 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv30 | inversion/30 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv31 | inversion/31 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv32 | inversion/32 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv33 | inversion/33 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv34 | inversion/34 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv35 | inversion/35 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv36 | inversion/36 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv37 | inversion/37 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv38 | inversion/38 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | inv39 | inversion/39 | DIN EN 16798-1 Table B.2 | referenceC | 5e-3 |
+      | co2-0 | co2/0 | DIN EN 16798-1 Annex B.5 | flowM3H | 1e-6 |
+      | co2-1 | co2/1 | DIN EN 16798-1 Annex B.5 | flowM3H | 1e-6 |
+      | co2-2 | co2/2 | DIN EN 16798-1 Annex B.5 | flowM3H | 1e-6 |

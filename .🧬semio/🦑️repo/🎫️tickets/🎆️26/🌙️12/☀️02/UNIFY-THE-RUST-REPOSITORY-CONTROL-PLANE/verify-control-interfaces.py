@@ -57,6 +57,9 @@ fixture_digests = {}
 def fixture(name):
     source = (ticket / name).read_bytes()
     path = (physical or ticket) / name
+    if physical is not None and not path.exists():
+        with path.open("xb") as staged:
+            staged.write(source)
     if physical is not None and (path.is_symlink() or path.read_bytes() != source):
         raise ValueError(f"Staged fixture differs from authored bytes: {name}")
     fixture_digests[name] = sha256(source).hexdigest()
@@ -79,16 +82,24 @@ checks = {
 }
 for script in ("verify-guarded-bun-public.mjs", "verify-installed-tool.mjs", "verify-case-mcp.mjs", "verify-mcp-sdk.mjs", "verify-mcp-roots.mjs", "verify-mcp-ticket-lifecycle.mjs"):
     selected_root = fixture_source if physical and script == "verify-guarded-bun-public.mjs" else root
-    checks[script] = ([fixture(script), candidate, selected_root], {})
+    tail = [] if script == "verify-mcp-roots.mjs" else [selected_root]
+    checks[script] = ([fixture(script), candidate, *tail], {})
+checks["verify-domain-mcp-roots.mjs"] = ([fixture("verify-mcp-roots.mjs"), candidate, "--json"], {})
 fixture("verify-mcp-cursor-wire.mjs")
 checks["verify-build-routes.mjs"] = ([fixture("verify-build-routes.mjs"), candidate, root, cut], {})
 checks["public-cas-status"] = ([fixture("verify-public-cas-status.ts"), candidate], {"SEMIO_TEST_CAS_SOURCE": str(fixture_source)})
 inventory_args = [fixture("verify-live-tool-inventory.py"), candidate, "--source", cut]
 checks["live-tool-inventory"] = (inventory_args, {})
 
+checks["mcp-dry-run"] = ([fixture("verify-mcp-dry-run-process.py"), candidate, cut, digest], {})
+checks["mcp-dashboard-activity"] = ([fixture("verify-mcp-activity-headless.ts"), candidate], {"SEMIO_PROOF_ACTIVITY_SOURCE": str(fixture_source)})
+checks["mcp-native-port"] = ([fixture("verify-mcp-port-process.py"), candidate, root, digest], {})
+checks["mcp-stage-sdk"] = ([fixture("verify-mcp-stage-public.mjs"), candidate, root, (physical / "scratch" if physical else output), cut],
+                           {"SEMIO_PROOF_MCP_SHA256": digest, "SEMIO_PROOF_MCP_GLOBAL_OPTIONS": "1"})
+
 def verify(item):
     name, (args, environment) = item
-    tool = "python" if name == "live-tool-inventory" else "bun"
+    tool = "python" if name in ("live-tool-inventory", "mcp-dry-run", "mcp-native-port") else "bun"
     javascript_client = name.endswith(".mjs") and name != "verify-guarded-bun-public.mjs"
     runtime = options.python if tool == "python" else options.node if javascript_client else options.bun
     if tool == "bun" and not (javascript_client and runtime):

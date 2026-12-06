@@ -14,7 +14,7 @@ import {renderSliceReservationV1} from "../../🏛️service/🌐️host/🟨️
 import {Database} from "bun:sqlite";
 import fixture from "./🔣️.json" with {type:"json"};
 
-const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number;leanBasisPoints:number};
+const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number;leanBasisPoints:number;unmeasuredMegabytes:number;measuredBookingBasisPoints:number};
 const base={maximum:elasticity.maximumMegabytes,capBasisPoints:elasticity.hostCapBasisPoints,minimum:elasticity.minimumMegabytes,unlearned:HOST_POLICY_V1.sliceUnlearnedMegabytes,declared:null as number|null};
 const cases=[{...base,host:16384,learned:6627},{...base,host:16384,learned:8192},{...base,host:16384,learned:0},{...base,host:32768,learned:6627},{...base,host:32768,learned:20000},{...base,host:4096,learned:6627},{...base,host:8192,learned:6627},{...base,host:16384,learned:0,declared:3540},{...base,host:0,learned:6627}];
 
@@ -126,3 +126,19 @@ console.log(JSON.stringify(frames.filter(row=>row.phase==="slice")));`;
   expect(frames[2].message).toMatchObject({en:expect.stringContaining("granted 2891 MB"),de:expect.stringContaining("2891 MB")});
  }finally{rmSync(root,{recursive:true,force:true});}
 },20000);
+
+test("a task slice of a scope nobody measured books the authored prior of its kind, reads under its kind, and a measured scope books its own peak once",async()=>{
+ const reads:(string|undefined)[][]=[],asks:{megabytes:number;minimumMegabytes:number}[]=[];
+ for(const peak of[0,3000]){
+  const listeners:Record<string,(value:unknown)=>void>={};
+  const pool=createSlicePoolV1({wardenHold:()=>undefined,awaitCalm:async()=>0,claims:{claim:()=>undefined,release:()=>undefined},workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
+   learned:{read:(scope?:string,kind?:string)=>{reads.push([scope,kind]);return peak;},write:()=>undefined},
+   reserve:async(ask:{megabytes:number;minimumMegabytes:number})=>{asks.push({megabytes:ask.megabytes,minimumMegabytes:ask.minimumMegabytes});return{megabytes:ask.megabytes,attach:()=>undefined,release:()=>undefined};},
+   createWorker:()=>{queueMicrotask(()=>listeners.message?.({type:"done",graph:{}}));return{pid:4243,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
+  try{await pool.run({root:tmpdir(),arguments:["run","test-s-plugins-norm-artifacts-en1995:test"]});}finally{await pool.close();}
+ }
+ expect(reads.every(([scope,kind])=>scope!==undefined&&kind==="tasks"),"a task selection reads under the kind tasks").toBe(true);
+ expect(asks[0],"unmeasured: the authored prior, not the 6553 MB ceiling and not the history of other reads").toEqual({megabytes:elasticity.unmeasuredMegabytes,minimumMegabytes:2048});
+ expect(asks[1]!.megabytes,"measured: the peak with the single booking margin").toBe(Math.ceil(3000*elasticity.measuredBookingBasisPoints/10000));
+ expect(elasticity.unmeasuredMegabytes).toBeLessThan(6035);
+});

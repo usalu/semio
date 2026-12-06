@@ -44,7 +44,9 @@ test("an edit of one owner row moves the digest of that row only, and an edit no
 test("the identity of a selected scope is the digest of the selection and never reads the registry",()=>{
  const expected=oracle(),selection=admission.readBuildGraphSelectionV1(fixture.selection);
  expect(admission.buildGraphScopeKeyV1(selection)).toBe(expected.scope);
- for(const edit of fixture.edits)expect((admission.buildGraphScopeKeyV1 as (...values:unknown[])=>string)(selection,apply(fixture.registry,edit))).toBe(expected.scope);
+ expect(admission.buildGraphScopeKeyV1(selection,"/w")).toBe(expected.scopeAt);expect(expected.scopeAt).not.toBe(expected.scope);
+ expect(admission.buildGraphScopeKeyV1.length).toBe(2);
+ for(const edit of fixture.edits){apply(fixture.registry,edit);expect(admission.buildGraphScopeKeyV1(selection)).toBe(expected.scope);expect(admission.buildGraphScopeKeyV1(selection,"/w")).toBe(expected.scopeAt);}
  expect(admission.buildGraphScopeKeyV1({kind:"all"})).not.toBe(expected.scope);
  expect(admission.buildGraphScopeKeyV1({kind:"owners",projects:["@semio-tech/alpha"],exclude:[...fixture.selection.exclude],targets:[...fixture.selection.targets]})).not.toBe(expected.scope);
 });

@@ -63,7 +63,7 @@ impl FsRepoContext {
     pub fn listed_file(&self, path: &str) -> File {
         let mut file = self.file_record(path);
         file.folder_id = self.listed_parent(path);
-        file.bundle_id = self.codebase.bundle_by_path(path).map(|bundle| self.codebase.bundle_id(&bundle));
+        file.bundle_id = self.codebase.bundle_id_by_path(path);
         file
     }
 
@@ -75,9 +75,9 @@ impl FsRepoContext {
             id: self.codebase.build_folder_id(path),
             path: path.to_owned(),
             uri: self.codebase.file_uri(path),
-            name: semio_framework_repo_identity::base_of(path),
+            name: semio_framework_repo_identity::base_of(path).to_owned(),
             parent_id: self.listed_parent(path),
-            bundle_id: self.codebase.bundle_by_path(path).map(|bundle| self.codebase.bundle_id(&bundle)),
+            bundle_id: self.codebase.bundle_id_by_path(path),
             emoji: String::new(),
             ignored: false,
         }
@@ -85,15 +85,16 @@ impl FsRepoContext {
 
     pub(super) fn file_record(&self, path: &str) -> File {
         let name = semio_framework_repo_identity::base_of(path);
+        let id = self.codebase.build_file_id(path);
         File {
-            id: self.codebase.build_file_id(path),
+            uri: Codebase::file_uri_from_id(&id),
+            id,
             path: path.to_string(),
-            uri: self.codebase.file_uri(path),
-            name: name.clone(),
-            extension: semio_framework_repo_identity::ext_of(&name),
+            name: name.to_owned(),
+            extension: semio_framework_repo_identity::ext_of(name).to_owned(),
             folder_id: None,
             bundle_id: None,
-            kind: semio_framework_repo_model::derive_file_kind(&name).as_str().to_string(),
+            kind: semio_framework_repo_model::derive_file_kind(name).as_str().to_string(),
             emoji: String::new(),
             ignored: false,
             generated: false,

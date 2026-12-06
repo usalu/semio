@@ -177,7 +177,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: I
     /// 🚜️ Whether driver turns step the document store's waiting reprojection: a local history step always (it cannot be
     /// paused, only dropped), a remote change unless the user paused it.
     pub(super) fn reprojection_drives(&self) -> bool {
-        self.stores.store.reprojection_progress().is_some() && (self.stores.store.local_step_pending() || !self.time_travel.reprojection_paused)
+        self.stores.store.is_live() && self.stores.store.reprojection_progress().is_some() && (self.stores.store.local_step_pending() || !self.time_travel.reprojection_paused)
     }
 
     /// 🎯️ The applied position of every session target at the current base of the store it edits; `None` when one of

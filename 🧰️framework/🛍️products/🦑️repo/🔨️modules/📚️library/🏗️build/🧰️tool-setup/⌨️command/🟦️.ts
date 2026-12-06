@@ -1,4 +1,4 @@
-import {browserExecutableProbeV1} from "../../../🧪️testing/🌐️browser/🟦️.ts";
+import {browserExecutableProbeV1} from "../../../🧪️testing/🌐️browser/🩺️executables/🟦️.ts";
 import {runToolHookBoundedV1,toolHookSafePhaseV1,toolHookParentPhaseV1,TOOL_HOOK_POLICY_V1,type ToolHookPortsV1} from "../⏱️hook-bound/🟦️.ts";
 import {TOOL_RECEIPT_POLICY_V1,fileToolReceiptStoreV1,type ToolReceiptStoreV1} from "../🧾️receipts/🟦️.ts";
 import {linuxHostLibcV1} from "../../../🎛️commands/🔧️setup/🟦️.ts";
@@ -25,11 +25,12 @@ import {ownedNativeToolPortV1} from "../../../⚡️caching/🚀️bootstrap/�
 import {bunDistribution, prepareBun} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️bun/🟦️.ts";
 import {binaryenDirectory, prepareBinaryen} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts";
 import {bazelDistribution} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🏗️bazel/📜️script.ts";
-import {TOOL_SETUP_V1, renderToolReportV1, resolveSiblingPackageV1, setupToolsV1, runtimeWarningV1, runningRuntimeLineV1, toolRowsV1, toolSetupMessageV1, toolStepsV1, toolWarmScopeV1, toolWarmStepsForScopeV1, verifyToolsV1, warmToolStepsV1, type ToolContextV1, type ToolProvisionerV1, type ToolReportV1, type ToolRowV1, type ToolStepV1, type ToolStepRunnerV1} from "../🟦️.ts";
+import {TOOL_SETUP_V1, renderToolReportV1, resolveSiblingPackageV1, setupToolsV1, runtimeWarningV1, runningRuntimeLineV1, toolRowsV1, toolSetupMessageV1, toolStepsV1, toolWarmScopeV1, toolWarmStepsForScopeV1, verifyToolsV1, warmToolStepsV1, observeToolV1, finishToolProbeV1, type ToolContextV1, type ToolProvisionerV1, type ToolReportV1, type ToolRowV1, type ToolStepV1, type ToolStepRunnerV1} from "../🟦️.ts";
 import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
 import {checkToolDiskV1, measureToolTemporaryV1, sweepToolTemporaryV1, systemToolTemporaryPortsV1} from "../💽️disk-preflight/🟦️.ts";
 import {toolIdsForRoleV1, toolIdsOutsideRoleV1, toolScopeSkippedLinesV1} from "../🎯️role-scope/🟦️.ts";
-import {nativeToolVerificationReportV1} from "../📋️report/🟦️.ts";
+import {nativeGoVerificationReportV1,nativeToolVerificationReportV1} from "../📋️report/🟦️.ts";
+import {profileMarkV1} from "../../⏱️profile/🟨️.mjs";
 import type {ToolStepReporterV1} from "../📈️step-progress/🟦️.ts";
 import type {HostWardenStateV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
 
@@ -168,10 +169,22 @@ export function systemToolContextV1(root: string, control: ResourceLeaseControl,
 
 /** 🩺️ Runs `repo tools verify [tool…]`: prints the report and returns the exit code, 1 when any tool differs from its pin. */
 export async function runToolsVerifyV1(root: string, control: ResourceLeaseControl, names: readonly string[], write: (line: string) => void = writeResultLineV1): Promise<number> {
-  const context = systemToolContextV1(root, control), reports = await verifyToolsV1(selectToolRowsV1(names, [], context.environment), context, control.signal);
-  const running = (process.versions as {bun?: string}).bun;
-  const native=await nativeToolVerificationReportV1(root,control,reports,running===undefined?null:{version:running,path:process.execPath},context.environment);
-  if(native!==undefined){for(const line of native.lines)write(line);return native.exit;}
+  const context=systemToolContextV1(root,control),rows=selectToolRowsV1(names,[],context.environment);
+  const running=(process.versions as {bun?:string}).bun,runtime=running===undefined?null:{version:running,path:process.execPath};
+  let reports:readonly ToolReportV1[];
+  if(names.length===1&&names[0]==="go"&&rows[0]?.probe.mode==="version"){
+    const row=rows[0],observed=await observeToolV1(row,context,control.signal);
+    if("output" in observed){
+      const native=await nativeGoVerificationReportV1(root,control,row,observed,runtime,context.environment);
+      control.signal.throwIfAborted();
+      if(native!==undefined){profileMarkV1("tools.verify.native-go-verdict.served");for(const line of native.lines)write(line);return native.exit;}
+    }
+    reports=[finishToolProbeV1(row,observed,control.signal)];
+  }else{
+    reports=await verifyToolsV1(rows,context,control.signal);
+    const native=await nativeToolVerificationReportV1(root,control,reports,runtime,context.environment);
+    if(native!==undefined){for(const line of native.lines)write(line);return native.exit;}
+  }
   for (const line of renderToolReportV1(reports, context.environment)) write(line);
   const warning = runtimeWarningV1(reports, running, context.environment);
   if (running !== undefined) write(runningRuntimeLineV1(reports, running, process.execPath, context.environment));

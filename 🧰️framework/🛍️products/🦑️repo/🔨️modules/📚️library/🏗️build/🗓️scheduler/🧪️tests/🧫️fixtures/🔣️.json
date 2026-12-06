@@ -76,11 +76,11 @@
     ],
     [
      "plan-b",
-     50
+     20
     ],
     [
      "compile-c",
-     100
+     30
     ]
    ]
   },
@@ -1179,6 +1179,1024 @@
     [
      "fresh",
      4000
+    ]
+   ]
+  },
+  {
+   "id": "work-conserving-single-agent",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000
+   },
+   "budgetMegabytes": 8192,
+   "jobs": [
+    {
+     "ticket": "s0",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "s0",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "s1",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "s1",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "s2",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "s2",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "s3",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "s3",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "s4",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "s4",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "s5",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "s5",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "s6",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "s6",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "s7",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "s7",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "s8",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "s8",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "s9",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "s9",
+     "peakMegabytes": 512
+    }
+   ],
+   "starts": [
+    [
+     "s0",
+     0
+    ],
+    [
+     "s1",
+     0
+    ],
+    [
+     "s2",
+     0
+    ],
+    [
+     "s3",
+     0
+    ],
+    [
+     "s4",
+     0
+    ],
+    [
+     "s5",
+     0
+    ],
+    [
+     "s6",
+     0
+    ],
+    [
+     "s7",
+     0
+    ],
+    [
+     "s8",
+     1000
+    ],
+    [
+     "s9",
+     1000
+    ]
+   ]
+  },
+  {
+   "id": "work-conserving-two-agents-fair-share",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000
+   },
+   "budgetMegabytes": 8192,
+   "jobs": [
+    {
+     "ticket": "a0",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a0",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a1",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a1",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a2",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a2",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a3",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a3",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a4",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a4",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a5",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a5",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a6",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a6",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a7",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a7",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b0",
+     "at": 0,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b0",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b1",
+     "at": 0,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b1",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b2",
+     "at": 0,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b2",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b3",
+     "at": 0,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b3",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b4",
+     "at": 0,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b4",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b5",
+     "at": 0,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b5",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b6",
+     "at": 0,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b6",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b7",
+     "at": 0,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b7",
+     "peakMegabytes": 512
+    }
+   ],
+   "starts": [
+    [
+     "a0",
+     0
+    ],
+    [
+     "b0",
+     0
+    ],
+    [
+     "a1",
+     0
+    ],
+    [
+     "b1",
+     0
+    ],
+    [
+     "a2",
+     0
+    ],
+    [
+     "b2",
+     0
+    ],
+    [
+     "a3",
+     0
+    ],
+    [
+     "b3",
+     0
+    ],
+    [
+     "a4",
+     1000
+    ],
+    [
+     "b4",
+     1000
+    ],
+    [
+     "a5",
+     1000
+    ],
+    [
+     "b5",
+     1000
+    ],
+    [
+     "a6",
+     1000
+    ],
+    [
+     "b6",
+     1000
+    ],
+    [
+     "a7",
+     1000
+    ],
+    [
+     "b7",
+     1000
+    ]
+   ]
+  },
+  {
+   "id": "work-conserving-late-agent-gets-next-slots",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000
+   },
+   "budgetMegabytes": 8192,
+   "jobs": [
+    {
+     "ticket": "a0",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a0",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a1",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1100,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a1",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a2",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1200,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a2",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a3",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1300,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a3",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a4",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1400,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a4",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a5",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a5",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a6",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1600,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a6",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a7",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1700,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a7",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a8",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1800,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a8",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a9",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 1900,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a9",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a10",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 2000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a10",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "a11",
+     "at": 0,
+     "agent": "alpha",
+     "durationMs": 2100,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a11",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b0",
+     "at": 50,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b0",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b1",
+     "at": 50,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b1",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b2",
+     "at": 50,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b2",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b3",
+     "at": 50,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b3",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b4",
+     "at": 50,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b4",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b5",
+     "at": 50,
+     "agent": "bravo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b5",
+     "peakMegabytes": 512
+    }
+   ],
+   "starts": [
+    [
+     "a0",
+     0
+    ],
+    [
+     "a1",
+     0
+    ],
+    [
+     "a2",
+     0
+    ],
+    [
+     "a3",
+     0
+    ],
+    [
+     "a4",
+     0
+    ],
+    [
+     "a5",
+     0
+    ],
+    [
+     "a6",
+     0
+    ],
+    [
+     "a7",
+     0
+    ],
+    [
+     "b0",
+     1000
+    ],
+    [
+     "b1",
+     1100
+    ],
+    [
+     "b2",
+     1200
+    ],
+    [
+     "b3",
+     1300
+    ],
+    [
+     "a8",
+     1400
+    ],
+    [
+     "a9",
+     1500
+    ],
+    [
+     "a10",
+     1600
+    ],
+    [
+     "a11",
+     1700
+    ],
+    [
+     "b4",
+     2000
+    ],
+    [
+     "b5",
+     2100
+    ]
+   ]
+  },
+  {
+   "id": "work-conserving-memory-still-binds",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000
+   },
+   "budgetMegabytes": 2048,
+   "jobs": [
+    {
+     "ticket": "m0",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "m0",
+     "peakMegabytes": 1024
+    },
+    {
+     "ticket": "m1",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "m1",
+     "peakMegabytes": 1024
+    },
+    {
+     "ticket": "m2",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "m2",
+     "peakMegabytes": 1024
+    },
+    {
+     "ticket": "m3",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "m3",
+     "peakMegabytes": 1024
+    },
+    {
+     "ticket": "m4",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "m4",
+     "peakMegabytes": 1024
+    },
+    {
+     "ticket": "m5",
+     "at": 0,
+     "agent": "solo",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "m5",
+     "peakMegabytes": 1024
+    }
+   ],
+   "starts": [
+    [
+     "m0",
+     0
+    ],
+    [
+     "m1",
+     0
+    ],
+    [
+     "m2",
+     1000
+    ],
+    [
+     "m3",
+     1000
+    ],
+    [
+     "m4",
+     2000
+    ],
+    [
+     "m5",
+     2000
+    ]
+   ]
+  },
+  {
+   "id": "aged-head-backfill-yields",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000,
+    "agingMs": 1000,
+    "maxConcurrent": 8,
+    "maxPerAgent": 8
+   },
+   "budgetMegabytes": 2048,
+   "jobs": [
+    {
+     "ticket": "long1",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 100000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "long1",
+     "peakMegabytes": 1024
+    },
+    {
+     "ticket": "long2",
+     "at": 0,
+     "agent": "b",
+     "durationMs": 100000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "long2",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "big",
+     "at": 100,
+     "agent": "c",
+     "durationMs": 500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "big",
+     "peakMegabytes": 1024
+    },
+    {
+     "ticket": "early",
+     "at": 500,
+     "agent": "d",
+     "durationMs": 300,
+     "priority": "agent",
+     "depth": 0,
+     "key": "early",
+     "peakMegabytes": 256
+    },
+    {
+     "ticket": "strict",
+     "at": 1500,
+     "agent": "e",
+     "durationMs": 300,
+     "priority": "agent",
+     "depth": 0,
+     "key": "strict",
+     "peakMegabytes": 256
+    },
+    {
+     "ticket": "yield1",
+     "at": 2500,
+     "agent": "f",
+     "durationMs": 500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "yield1",
+     "peakMegabytes": 256
+    },
+    {
+     "ticket": "yield2",
+     "at": 2700,
+     "agent": "g",
+     "durationMs": 500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "yield2",
+     "peakMegabytes": 256
+    },
+    {
+     "ticket": "yield3",
+     "at": 2800,
+     "agent": "h",
+     "durationMs": 500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "yield3",
+     "peakMegabytes": 256
+    },
+    {
+     "ticket": "fat",
+     "at": 2900,
+     "agent": "i",
+     "durationMs": 500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "fat",
+     "peakMegabytes": 768
+    }
+   ],
+   "starts": [
+    [
+     "long1",
+     0
+    ],
+    [
+     "long2",
+     0
+    ],
+    [
+     "early",
+     500
+    ],
+    [
+     "strict",
+     2500
+    ],
+    [
+     "yield1",
+     2500
+    ],
+    [
+     "yield2",
+     2800
+    ],
+    [
+     "yield3",
+     3000
+    ],
+    [
+     "big",
+     100000
+    ],
+    [
+     "fat",
+     100000
+    ]
+   ]
+  },
+  {
+   "id": "aged-top-head-never-backfilled",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000,
+    "agingMs": 1000,
+    "maxConcurrent": 8,
+    "maxPerAgent": 8
+   },
+   "budgetMegabytes": 2048,
+   "jobs": [
+    {
+     "ticket": "long1",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 100000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "long1",
+     "peakMegabytes": 1024
+    },
+    {
+     "ticket": "long2",
+     "at": 0,
+     "agent": "b",
+     "durationMs": 100000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "long2",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "big",
+     "at": 100,
+     "agent": "c",
+     "durationMs": 500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "big",
+     "peakMegabytes": 1024,
+     "topAt": 150
+    },
+    {
+     "ticket": "late",
+     "at": 2500,
+     "agent": "d",
+     "durationMs": 300,
+     "priority": "agent",
+     "depth": 0,
+     "key": "late",
+     "peakMegabytes": 256
+    }
+   ],
+   "starts": [
+    [
+     "long1",
+     0
+    ],
+    [
+     "long2",
+     0
+    ],
+    [
+     "big",
+     100000
+    ],
+    [
+     "late",
+     100000
+    ]
+   ]
+  },
+  {
+   "id": "shedding-holds-starts-beside-running",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000
+   },
+   "budgetMegabytes": 99999,
+   "sheddingWindows": [
+    [
+     100,
+     1500
+    ],
+    [
+     4900,
+     6000
+    ]
+   ],
+   "jobs": [
+    {
+     "ticket": "a",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 2000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "a",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "b",
+     "at": 200,
+     "agent": "b",
+     "durationMs": 500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "b",
+     "peakMegabytes": 512
+    },
+    {
+     "ticket": "x",
+     "at": 5000,
+     "agent": "c",
+     "durationMs": 100,
+     "priority": "agent",
+     "depth": 0,
+     "key": "x",
+     "peakMegabytes": 512
+    }
+   ],
+   "starts": [
+    [
+     "a",
+     0
+    ],
+    [
+     "b",
+     1500
+    ],
+    [
+     "x",
+     5000
     ]
    ]
   }

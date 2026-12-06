@@ -1,0 +1,11 @@
+🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧵️tee/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧪️tests/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏃️exec/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-registry/⌨️command/🚦️admission/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-registry/⌨️command/🚦️admission/🧪️tests/🔣️.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-registry/⌨️command/🚦️admission/🧬️schema/🔣️.json

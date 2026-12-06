@@ -1,0 +1,55 @@
+[
+  {
+    "patch": {},
+    "valid": true
+  },
+  {
+    "patch": {
+      "staged": [
+        1
+      ]
+    },
+    "valid": false
+  },
+  {
+    "patch": {
+      "roots": [
+        ""
+      ]
+    },
+    "valid": false
+  },
+  {
+    "patch": {
+      "seq": -1
+    },
+    "valid": false
+  },
+  {
+    "patch": {
+      "at": -1
+    },
+    "valid": false
+  },
+  {
+    "patch": {
+      "at": 9007199254740992
+    },
+    "valid": false
+  },
+  {
+    "patch": {
+      "unknown": 0
+    },
+    "valid": false
+  },
+  {
+    "patch": {
+      "staged": [
+        "✏️s/a.ts",
+        "✏️s/b.rs"
+      ]
+    },
+    "valid": true
+  }
+]

@@ -492,3 +492,27 @@ fn stops_issued_offline_reconcile_the_exact_running_instance() {
         if let Some(sent) = sent.first() { assert_eq!(serde_json::to_value(sent).unwrap(), *command); }
     }
 }
+
+#[test]
+fn elapsed_refresh_only_for_visible_running_tasks() {
+    let (mut dashboard, mut tui) = view();
+    let mut task = session("age", label("test", "age", ""), SessionStatus::Running, None);
+    task.started_ms = dashboard_wire::ipc::now_ms().saturating_sub(5000);
+    dashboard.update_session(&mut tui, task.clone());
+    dashboard.frame(&mut tui);
+    assert!(dashboard.tick_task_elapsed(&tui));
+    assert!(tui.render_full().0.contains("process "));
+    let (mut german, mut german_tui) = dashboard_with(Preferences { language: Some("de".into()), ..Default::default() });
+    german.update_session(&mut german_tui, task.clone());
+    german.frame(&mut german_tui);
+    assert!(german_tui.render_full().0.contains("Prozess "));
+    let list = dashboard.windows[0].list;
+    tui.scene.node_mut(list).set_visible(false);
+    assert!(!dashboard.tick_task_elapsed(&tui));
+    tui.scene.node_mut(list).set_visible(true);
+    task.status = SessionStatus::Exited;
+    task.ended_ms = Some(task.started_ms + 5000);
+    dashboard.update_session(&mut tui, task);
+    dashboard.frame(&mut tui);
+    assert!(!dashboard.tick_task_elapsed(&tui));
+}

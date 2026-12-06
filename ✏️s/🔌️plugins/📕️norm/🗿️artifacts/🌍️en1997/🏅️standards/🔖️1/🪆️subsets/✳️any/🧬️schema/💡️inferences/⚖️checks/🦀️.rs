@@ -93,9 +93,9 @@ pub fn lookup_field_meta(path: &str) -> Option<semio_s_plugin_norm_app_surface::
         choice("en", "EN (CEN)", "EN (CEN)"),
     ];
     const SITUATION: &[NormFieldChoice] = &[
-        choice("bsP", "Persistent (BS-P)", "Ständig (BS-P)"),
-        choice("bsT", "Transient (BS-T)", "Vorübergehend (BS-T)"),
-        choice("bsA", "Accidental (BS-A)", "Außergewöhnlich (BS-A)"),
+        choice("persistent", "Persistent (BS-P)", "Ständig (BS-P)"),
+        choice("transient", "Transient (BS-T)", "Vorübergehend (BS-T)"),
+        choice("accidental", "Accidental (BS-A)", "Außergewöhnlich (BS-A)"),
     ];
     const APPROACH: &[NormFieldChoice] = &[
         choice("da1str", "DA1 Combination 1 (STR)", "DA1 Kombination 1 (STR)"),

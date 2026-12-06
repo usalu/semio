@@ -3,7 +3,7 @@ import {cpus,loadavg,platform,totalmem} from "node:os";
 import {dirname,resolve} from "node:path";
 import {incrementalLanguageV1} from "../../../⌨️command/🟦️.ts";
 import {localMachineSpeedFactorV1} from "../../../../🐢️speed/🟨️.mjs";
-import {LATENCY_POLICY_V1,latencyBudgetIssuesV1,latencyBudgetsV1,latencyExceededV1,latencyRenderV1,type LatencyBudgetsV1,type LatencyReportV1} from "../🟦️.ts";
+import {LATENCY_POLICY_V1,latencyBudgetIssuesV1,latencyBudgetsV1,latencyExceededV1,latencyFailedRequiredV1,latencyRenderV1,type LatencyBudgetsV1,type LatencyReportV1} from "../🟦️.ts";
 import {runLatencyV1,latencySpawnV1,type LatencyPortsV1} from "../🏃️runner/🟦️.ts";
 
 const policy=LATENCY_POLICY_V1,both=(english:string,german:string)=>`${english}\n${german}`;
@@ -41,10 +41,14 @@ export async function runLatencyCommandV1(args:readonly string[],ports:LatencyCo
  const language=incrementalLanguageV1(parsed.language,ports.environment),report=await runLatencyV1({root:parsed.root===undefined?ports.root:resolve(parsed.root),executable:ports.executable,commands:parsed.commands,runs:parsed.runs,environment:ports.environment},ports.runs,set);
  if(parsed.file)await ports.writeText(parsed.file,JSON.stringify(report,null,2)+"\n");
  ports.write(parsed.json?JSON.stringify(report,null,2):latencyRenderV1(report,language,set));
- const exceeded=latencyExceededV1(report);
- if(parsed.json){if(parsed.strict&&exceeded.length)throw Error(both(`Latency budget exceeded: ${exceeded.join(", ")}`,`Latenzbudget überschritten: ${exceeded.join(", ")}`));return report;}
- if(!exceeded.length)ports.write(both("Every measured metric is within its budget.","Jede gemessene Größe liegt innerhalb ihres Budgets."));
- else{ports.write(both(`Over budget (${exceeded.length}): ${exceeded.join(", ")}`,`Über Budget (${exceeded.length}): ${exceeded.join(", ")}`));if(parsed.strict)throw Error(both(`Latency budget exceeded: ${exceeded.join(", ")}`,`Latenzbudget überschritten: ${exceeded.join(", ")}`));}
+ const exceeded=latencyExceededV1(report),failed=latencyFailedRequiredV1(report);
+ if(!parsed.json){
+  if(failed!==undefined)ports.write(failed);
+  else if(!exceeded.length)ports.write(both("Every measured metric is within its budget.","Jede gemessene Größe liegt innerhalb ihres Budgets."));
+  else ports.write(both(`Over budget (${exceeded.length}): ${exceeded.join(", ")}`,`Über Budget (${exceeded.length}): ${exceeded.join(", ")}`));
+ }
+ if(parsed.strict&&failed!==undefined)throw Error(failed);
+ if(parsed.strict&&exceeded.length)throw Error(both(`Latency budget exceeded: ${exceeded.join(", ")}`,`Latenzbudget überschritten: ${exceeded.join(", ")}`));
  return report;
 }
 

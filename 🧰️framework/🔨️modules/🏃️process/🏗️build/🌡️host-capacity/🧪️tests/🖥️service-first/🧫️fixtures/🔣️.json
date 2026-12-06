@@ -1,0 +1,16 @@
+{
+  "_comment": "Inputs hand-authored from the preview handoff of 2026-12-05 (a 768 MB interactive-service waited 430 s behind 2048 and 2080 MB batch requests that waited longer); every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript implementation. One settled grant holds `heldMegabytes`; the batch requests are older than the aging bound.",
+  "totalMegabytes": 16384,
+  "grantAgeSeconds": 120,
+  "waiters": [
+    {"id": "batch-command", "operation": "command", "priority": "batch", "megabytes": 2048, "waitedSeconds": 600},
+    {"id": "batch-cargo", "operation": "cargo-orchestration", "priority": "batch", "megabytes": 2080, "waitedSeconds": 500},
+    {"id": "preview", "operation": "interactive-service", "priority": "interactive", "megabytes": 768, "waitedSeconds": 5}
+  ],
+  "cases": [
+    {"name": "the room fits the service only: the service starts, the older batch requests wait", "heldMegabytes": 9000, "availableMegabytes": 4200},
+    {"name": "plenty of room: everything starts, the service first", "heldMegabytes": 0, "availableMegabytes": 14000},
+    {"name": "the budget is 28 MB short but the interactive reserve covers the service: it starts", "heldMegabytes": 9500, "availableMegabytes": 4000},
+    {"name": "the kernel has less than the service needs above the floor: it waits for memory", "heldMegabytes": 9500, "availableMegabytes": 2700}
+  ]
+}

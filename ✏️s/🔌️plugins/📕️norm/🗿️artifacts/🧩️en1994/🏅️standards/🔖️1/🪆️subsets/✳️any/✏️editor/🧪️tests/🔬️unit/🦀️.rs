@@ -30,7 +30,7 @@ fn retained_command_dispositions_match_the_language_neutral_oracle() {
 /// that is not listed here fails `command_ids_cover_every_row`.
 fn every_command() -> Vec<En1994Command> {
     vec![
-        En1994Command::SetSelectedCheckIndex(selected_check::SetSelectedCheckIndex { index: Some(2) }),
+        En1994Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) }),
     ]
 }
 
@@ -42,7 +42,7 @@ async fn command_ids_cover_every_row_and_are_unique() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids, vec!["setSelectedCheckIndex"]);
+    assert_eq!(ids, vec!["setSelectedCheckId"]);
 }
 
 /// 🧷️ The permanent wire guard: every row round-trips text↔binary and prints under its own declared
@@ -59,14 +59,14 @@ async fn every_command_round_trips_text_and_binary_under_its_declared_wire_keywo
 
 /// 🧷️ Pins the exact wire bytes for the rows whose shape the `app_commands!` decomposition
 /// could have silently rewritten — the fieldless `Evaluate` (was a unit variant) and both `Option`
-/// cases of `SetSelectedCheckIndex`. Hex is the pinned baseline;
+/// cases of `SetSelectedCheckId`. Hex is the pinned baseline;
 /// these bytes are identical for all fifteen norm apps because none
 /// of the three payload shapes involves the per-standard `En1994Snapshot`.
 #[semio_framework_async_macros::async_test]
 async fn optional_field_rows_keep_their_pinned_wire_bytes() {
     let hex = |command: &En1994Command| semio_os_kernel::OpBinary::encode_op(command).expect("encode").iter().map(|byte| format!("{byte:02x}")).collect::<String>();
-    assert_eq!(hex(&En1994Command::SetSelectedCheckIndex(selected_check::SetSelectedCheckIndex { index: Some(2) })), "01000001000402");
-    assert_eq!(hex(&En1994Command::SetSelectedCheckIndex(selected_check::SetSelectedCheckIndex { index: None })), "01000000");
+    assert_eq!(hex(&En1994Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })), "01000102633201000600");
+    assert_eq!(hex(&En1994Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: None })), "01000000");
 }
 //#endregion 🔖️CommandSurface
 
@@ -110,12 +110,12 @@ async fn every_declared_body_key_renders() {
 //#endregion 🔖️Manifest
 
 //#region 🔖️Behavior
-/// 🧮️ `setSelectedCheckIndex` is Results-window-config-only — it must dispatch cleanly and never touch the document.
+/// 🧮️ `setSelectedCheckId` is Results-window-config-only — it must dispatch cleanly and never touch the document.
 #[semio_framework_async_macros::async_test]
-async fn selected_check_index_is_a_config_only_edit() {
+async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, En1994Command::SetSelectedCheckIndex(selected_check::SetSelectedCheckIndex { index: Some(2) })).await;
+    let result = context::dispatch(&mut app, En1994Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
@@ -126,7 +126,7 @@ async fn selected_check_index_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, En1994Command::SetSelectedCheckIndex(selected_check::SetSelectedCheckIndex { index: Some(1) })).await;
+    let result = context::dispatch(&mut app, En1994Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
     assert!(result.mutations.is_empty());
     context::close(&mut app);
 }

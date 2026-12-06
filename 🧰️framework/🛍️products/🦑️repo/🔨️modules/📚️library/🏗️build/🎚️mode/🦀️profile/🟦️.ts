@@ -44,25 +44,41 @@ export function selectedBrowserCargoManifestV1(args:readonly string[],manifest:s
  if(path===undefined||path!==resolve(manifest))return undefined;const selected=relative(resolve(root),path);if(!selected||selected===".."||selected.startsWith(".."+sep))return undefined;const portable=selected.split(sep).join("/");return inputs.includes(portable)?portable:undefined;
 }
 
-/** 🪶 Identifies packages covered by the authored lean component profile. */
+type ComponentLinksV1=Readonly<{default:"lean"|"thin";thin?:readonly Readonly<{package:string;reason:string}>[];lean?:readonly string[]}>;
+
+/** 🪶 Whether a component links lean: the authored default of its mode, flipped only by a listed exception (a thin opt-out with its reason, or a lean opt-in). */
 export function usesLeanCargoComponentProfileV1(mode:CargoProfilePolicyRequestV1["mode"],name:string):boolean{
- const packages:readonly string[]=protocol.leanCompositions[mode];
- return packages.includes(name);
+ const links=protocol.componentLinks[mode] as unknown as ComponentLinksV1,listed=(links.thin?.map(row=>row.package)??links.lean??[]).includes(name);
+ return links.default==="lean"?!listed:listed;
+}
+
+const cargoProfileRoleV1=(request:CargoProfilePolicyRequestV1):CargoProfilePolicyPlanV1["role"]=>
+ (request.producer==="artifact"&&request.target==="wasm32-wasip2"?"component":request.producer==="artifact"&&request.target==="wasm32-unknown-unknown"?"browser":protocol.producers[request.producer]) as CargoProfilePolicyPlanV1["role"];
+
+function cargoProfileTargetKeyV1(request:CargoProfilePolicyRequestV1,role:CargoProfilePolicyPlanV1["role"],workspaceKind:CargoProfileManifestInputV1["kind"]):keyof typeof protocol.settings{
+ const wasm=role==="component"||role==="browser",targetRole=role==="component"&&request.mode==="prototype"?"component":role==="descriptor"?"descriptor":wasm?"wasm":"native";
+ const lean=role==="component"&&request.compositions!==undefined&&request.compositions.every(name=>usesLeanCargoComponentProfileV1(request.mode,name));
+ const browserManifests:readonly string[]=request.producer==="browser-module"?protocol.browserLeanManifests:request.producer==="browser-canvas"?protocol.browserLeanCanvasManifests:[];
+ const browserLean=workspaceKind==="repository"&&request.mode==="release"&&request.operation==="build"&&request.target==="wasm32-unknown-unknown"&&request.compositions===undefined&&request.selectedManifest!==undefined&&browserManifests.includes(request.selectedManifest);
+ return lean||browserLean?"component-lean":(request.mode+"-"+targetRole) as keyof typeof protocol.settings;
+}
+
+/** 🏷️ Forecasts the artifact LTO used in unit history without issuing compiler configuration. */
+export function cargoArtifactProfileLtoV1(input:Readonly<{mode:CargoProfilePolicyRequestV1["mode"];target:string;compositions:readonly string[]}>):CargoProfileSettingsV1["lto"]{
+ const request:CargoProfilePolicyRequestV1={version:1,mode:input.mode,target:input.target,producer:"artifact",operation:"build",compositions:input.compositions};
+ const settings=protocol.settings[cargoProfileTargetKeyV1(request,cargoProfileRoleV1(request),"repository")];
+ if(validateJsonSchemaSubset(schema.definitions.Settings,settings,schema).length)throw Error("Closed authored target settings required");
+ return (settings as CargoProfileSettingsV1).lto;
 }
 
 /** 🎚️ Derives immutable role policy from canonical workspace constraints; DATA grants no compiler or storage authority. */
 export function planCargoProfilePolicyV1(value:unknown,input:unknown):CargoProfilePolicyPlanV1{
  if(validateJsonSchemaSubset(schema.definitions.PolicyRequest,value,schema).length||validateJsonSchemaSubset(schema.definitions.ManifestInput,input,schema).length)throw Error("Closed Cargo profile policy inputs required");
- const row=value as CargoProfilePolicyRequestV1,request=Object.freeze({version:row.version,mode:row.mode,target:row.target,producer:row.producer,operation:row.operation,...(row.compositions===undefined?{}:{compositions:Object.freeze([...row.compositions].sort(compare))}),...(row.selectedManifest===undefined?{}:{selectedManifest:row.selectedManifest})}),workspaceOwner=(input as CargoProfileManifestInputV1).owner,workspaceKind=(input as CargoProfileManifestInputV1).kind,authored=workspaceKind==="repository"?cargoProfileConstraintsForOwnerV1(workspaceOwner):Object.freeze([]),role=(request.producer==="artifact"&&request.target==="wasm32-wasip2"?"component":request.producer==="artifact"&&request.target==="wasm32-unknown-unknown"?"browser":protocol.producers[request.producer])as CargoProfilePolicyPlanV1["role"],wasm=role==="component"||role==="browser",overrides=new Map<string,CargoProfilePackageConstraintV1>();
+ const row=value as CargoProfilePolicyRequestV1,request=Object.freeze({version:row.version,mode:row.mode,target:row.target,producer:row.producer,operation:row.operation,...(row.compositions===undefined?{}:{compositions:Object.freeze([...row.compositions].sort(compare))}),...(row.selectedManifest===undefined?{}:{selectedManifest:row.selectedManifest})}),workspaceOwner=(input as CargoProfileManifestInputV1).owner,workspaceKind=(input as CargoProfileManifestInputV1).kind,authored=workspaceKind==="repository"?cargoProfileConstraintsForOwnerV1(workspaceOwner):Object.freeze([]),role=cargoProfileRoleV1(request),wasm=role==="component"||role==="browser",overrides=new Map<string,CargoProfilePackageConstraintV1>();
  for(const item of authored)if(wasm?item.origin==="wasm"||request.mode==="prototype":item.origin==="native"&&request.mode==="prototype")overrides.set(item.package,item);
  if(request.mode==="prototype"&&request.producer==="browser-canvas")for(const name of browser)overrides.set(name,Object.freeze({package:name,optLevel:"3",origin:"browser-canvas",owner:"🧰️framework/🔨️modules/🖱️ui/🖌️render/🏗️build/🕸️browser/🟦️.ts",evidence:protocol.evidence["browser-canvas"]}));
  if(overrides.size>protocol.maximumPackageRows)throw Error("Combined package constraint capacity exceeded");
- const targetRole=role==="component"&&request.mode==="prototype"?"component":role==="descriptor"?"descriptor":wasm?"wasm":"native";
- const compositions=request.compositions;
- const lean=role==="component"&&compositions!==undefined&&compositions.every(name=>usesLeanCargoComponentProfileV1(request.mode,name));
- const browserManifests:readonly string[]=request.producer==="browser-module"?protocol.browserLeanManifests:request.producer==="browser-canvas"?protocol.browserLeanCanvasManifests:[];
- const browserLean=workspaceKind==="repository"&&request.mode==="release"&&request.operation==="build"&&request.target==="wasm32-unknown-unknown"&&compositions===undefined&&request.selectedManifest!==undefined&&browserManifests.includes(request.selectedManifest);
- const targetKey=lean||browserLean?"component-lean":(request.mode+"-"+targetRole)as keyof typeof protocol.settings,hostKey=(request.mode+"-host")as keyof typeof protocol.settings,target=protocol.settings[targetKey],host=protocol.settings[hostKey];
+ const targetKey=cargoProfileTargetKeyV1(request,role,workspaceKind),hostKey=(request.mode+"-host")as keyof typeof protocol.settings,target=protocol.settings[targetKey],host=protocol.settings[hostKey];
  if(validateJsonSchemaSubset(schema.definitions.Settings,target,schema).length||validateJsonSchemaSubset(schema.definitions.HostSettings,host,schema).length)throw Error("Closed authored target and host settings required");
  const sources:Readonly<{owner:string;path:string;digest:string}>[]=[Object.freeze({owner:workspaceOwner,...CARGO_PROFILE_CONSTRAINT_SOURCE_V1}),Object.freeze({owner:"profile-schema",path:CARGO_PROFILE_POLICY_SOURCE_PATHS_V1[1],digest:hash(JSON.stringify(schema))})];if(request.producer==="browser-canvas")sources.push(Object.freeze({owner:"browser-canvas",path:"🧰️framework/🔨️modules/🖱️ui/🖌️render/🏗️build/🕸️browser/🔣️.json",digest:hash(JSON.stringify({version:1,hotPackages:browser}))}));
  const content={version:1 as const,request,workspaceOwner,workspaceKind,profile:request.mode,role,target:Object.freeze({...target})as CargoProfileSettingsV1,host:Object.freeze({...host})as CargoProfileHostSettingsV1,authoredConstraints:authored,packageOverrides:Object.freeze([...overrides.values()].sort((a,b)=>compare(a.package,b.package))),nativeReleaseCodegenOverrides:Object.freeze(request.mode==="release"&&role==="native"&&request.producer==="artifact"&&workspaceKind==="repository"?protocol.nativeReleaseCodegenOverrides.filter(item=>item.owner===workspaceOwner).map(item=>Object.freeze({...item})):[]),sources:Object.freeze(sources),preserved:Object.freeze([...protocol.preserved]),requiresConsumedView:true as const};return Object.freeze({...content,digest:hash(JSON.stringify({protocol,content}))});

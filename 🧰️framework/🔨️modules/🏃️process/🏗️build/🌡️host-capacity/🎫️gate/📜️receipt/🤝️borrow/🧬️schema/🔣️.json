@@ -1,0 +1,109 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/borrow/v1",
+  "title": "Inherited exact capacity authority",
+  "definitions": {
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "memory",
+        "grant",
+        "plan",
+        "cancelled",
+        "preempt",
+        "exit",
+        "launched",
+        "readiness",
+        "fresh",
+        "replaced"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string"
+        },
+        "memory": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "grant": {
+          "enum": [
+            "borrow-1234",
+            "fake-1234"
+          ]
+        },
+        "plan": {
+          "enum": [
+            "physical",
+            "invalid"
+          ]
+        },
+        "cancelled": {
+          "type": "boolean"
+        },
+        "preempt": {
+          "type": "boolean"
+        },
+        "exit": {
+          "enum": [
+            null,
+            7,
+            75
+          ]
+        },
+        "launched": {
+          "type": "boolean"
+        },
+        "readiness": {
+          "type": "boolean"
+        },
+        "fresh": {
+          "type": "boolean"
+        },
+        "replaced": {
+          "type": "boolean"
+        }
+      }
+    },
+    "PlanCustodyCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "retained",
+        "booked",
+        "issued",
+        "carried",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "retained": {
+          "type": "boolean"
+        },
+        "booked": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "issued": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "carried": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "expected": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

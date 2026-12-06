@@ -5,6 +5,7 @@ import {readBuildMode} from "../../../../../../../🔨️modules/🏃️process/
 import type {RepositoryArtifactRequestV1} from "../../📦️artifacts/👓️reading/🟦️.ts";
 import {playPollingEnv} from "../../../🏃️process/🌿️environment/🟦️.ts";
 import {isDevPortInUse,devServerUrl,devServerPlayEntry,describeDevPortOccupant,canReuseDevPort,resolveDevPort} from "../../../🌐️network/🔌️ports/🟦️.ts";
+import type {ViteInputProducerV1} from "../📥️inputs/🔬️census/🟦️.ts";
 import type {ViteConfigLoaderV1} from "../🎛️loader/🟦️.ts";
 import {resolve} from "node:path";
 import type { RuntimeIdV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📋️contract/🟦️.ts";
@@ -20,6 +21,7 @@ export async function runViteBunxDev(
     configLoader?: ViteConfigLoaderV1;
     runtime?: RuntimeIdV1;
     artifactInputs?: readonly RepositoryArtifactRequestV1[];
+    artifactProducers?: readonly ViteInputProducerV1[];
     portEnv?: string;
     defaultPort?: string;
     strictPort?: boolean;
@@ -38,16 +40,16 @@ export async function runViteBunxDev(
   if (opts.fixedPort && isDevPortInUse(host, preferredPort)) {
     const url = devServerUrl(host, preferredPort);
     if (canReuseDevPort(host, preferredPort, opts.expectedPlayEntry)) {
-      console.log(`[dev] Port ${preferredPort} is already in use — dev server appears to be running at ${url}`);
+      console.log(`[dev] Port ${preferredPort} is already in use — dev server appears to be running at ${url} / [dev] Port ${preferredPort} ist bereits belegt — der Dev-Server läuft anscheinend unter ${url}`);
       return Promise.resolve();
     }
     const occupant = describeDevPortOccupant(preferredPort);
     const servedEntry = devServerPlayEntry(host, preferredPort);
     if (servedEntry && opts.expectedPlayEntry && servedEntry !== opts.expectedPlayEntry) {
-      console.error(`[dev] Port ${preferredPort} is serving play entry "${servedEntry}" but "${opts.expectedPlayEntry}" was requested. Stop that process or set ${opts.portEnv ?? "VITE_PORT"}.`);
+      console.error(`[dev] Port ${preferredPort} is serving play entry "${servedEntry}" but "${opts.expectedPlayEntry}" was requested. Stop that process or set ${opts.portEnv ?? "VITE_PORT"}. / [dev] Port ${preferredPort} liefert den Play-Eintrag "${servedEntry}", angefordert war aber "${opts.expectedPlayEntry}". Den Prozess beenden oder ${opts.portEnv ?? "VITE_PORT"} setzen.`);
       process.exit(1);
     }
-    console.error(`[dev] Port ${preferredPort} is already in use${occupant ? ` by ${occupant}` : ""}. Stop that process or set ${opts.portEnv ?? "VITE_PORT"}.`);
+    console.error(`[dev] Port ${preferredPort} is already in use${occupant ? ` by ${occupant}` : ""}. Stop that process or set ${opts.portEnv ?? "VITE_PORT"}. / [dev] Port ${preferredPort} ist bereits belegt${occupant ? ` von ${occupant}` : ""}. Den Prozess beenden oder ${opts.portEnv ?? "VITE_PORT"} setzen.`);
     process.exit(1);
   }
   const port = (() => {
@@ -71,6 +73,6 @@ export async function runViteBunxDev(
     if(flag==="--host")selectedHost=value;else selectedPort=Number(value);
   }
   const {serveViteCommandV1}=await import("../🟦️.ts");
-  await serveViteCommandV1({runtimeChannels,invocation,control,root:bundleRoot,config:resolve(bundleRoot,opts.config),configLoader:opts.configLoader,mode:readBuildMode(spawnEnv.SEMIO_BUILD_MODE),host:selectedHost,port:selectedPort,strictPort,environment:spawnEnv,artifactInputs:opts.artifactInputs,runtime:opts.runtime,signal:invocation.control.signal});
+  await serveViteCommandV1({runtimeChannels,invocation,control,root:bundleRoot,config:resolve(bundleRoot,opts.config),configLoader:opts.configLoader,mode:readBuildMode(spawnEnv.SEMIO_BUILD_MODE),host:selectedHost,port:selectedPort,strictPort,environment:spawnEnv,artifactInputs:opts.artifactInputs,artifactProducers:opts.artifactProducers,runtime:opts.runtime,signal:invocation.control.signal});
 }
 

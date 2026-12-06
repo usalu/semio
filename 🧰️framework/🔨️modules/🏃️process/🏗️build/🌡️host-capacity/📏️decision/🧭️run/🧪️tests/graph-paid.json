@@ -1,0 +1,13 @@
+[
+  {"name":"full fixed graph plan","asked":6144,"minimum":6144,"floor":null,"paid":6144,"accepted":true,"since":100000,"expectedMs":180000},
+  {"name":"paid explicit reduced booking","asked":6144,"minimum":4096,"floor":null,"paid":4096,"accepted":true,"since":0,"expectedMs":null},
+  {"name":"below declared minimum","asked":6144,"minimum":4096,"floor":null,"paid":4095,"accepted":false,"since":null,"expectedMs":null},
+  {"name":"paid independent floor","asked":6144,"minimum":4096,"floor":2048,"paid":2048,"accepted":true,"since":null,"expectedMs":null},
+  {"name":"below explicit floor","asked":6144,"minimum":4096,"floor":2048,"paid":2047,"accepted":false,"since":null,"expectedMs":null},
+  {"name":"without a sizing floor","asked":6144,"minimum":null,"floor":null,"paid":6143,"accepted":false,"since":null,"expectedMs":null},
+  {"name":"overpayment","asked":6144,"minimum":4096,"floor":2048,"paid":6145,"accepted":false,"since":null,"expectedMs":null},
+  {"name":"floor above minimum","asked":6144,"minimum":4096,"floor":4097,"paid":6144,"accepted":false,"since":null,"expectedMs":null},
+  {"name":"minimum above maximum","asked":6144,"minimum":8192,"floor":null,"paid":6144,"accepted":false,"since":null,"expectedMs":null},
+  {"name":"floor alone is not authorized","asked":6144,"minimum":null,"floor":2048,"paid":6144,"accepted":false,"since":null,"expectedMs":null},
+  {"name":"zero is not a funded graph operation","asked":0,"minimum":null,"floor":null,"paid":0,"accepted":false,"since":null,"expectedMs":null}
+]

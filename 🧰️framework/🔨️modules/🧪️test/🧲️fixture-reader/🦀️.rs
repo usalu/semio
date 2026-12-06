@@ -101,7 +101,7 @@ pub fn repo_text_in(manifest_dir: &str, relative: impl AsRef<Path>) -> &'static 
     }
 }
 
-/// 🧩️ Guest component of the package at `manifest` (below the repository root above `manifest_dir`), built once per process for `wasm32-wasip2` under the caller's own cargo environment and published atomically at `dist` below that root.
+/// 🧩️ Guest component of the package at `manifest` (below the repository root above `manifest_dir`), built once per process for `wasm32-wasip2` under the caller's own cargo environment without debug info (fixtures are loaded and called, never debugged; full debug info pushed large fixture components past the host memory guard) and published atomically at `dist` below that root.
 ///
 /// @see <https://doc.rust-lang.org/cargo/reference/external-tools.html#artifact-messages>
 ///
@@ -123,7 +123,7 @@ pub fn wasm_component_in(manifest_dir: &str, manifest: impl AsRef<Path>, dist: i
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let output = std::process::Command::new(cargo)
         .current_dir(&root)
-        .args(["build", "--target", "wasm32-wasip2", "--manifest-path"])
+        .args(["build", "--target", "wasm32-wasip2", "--config", "profile.dev.debug=0", "--manifest-path"])
         .arg(&manifest)
         .arg("--message-format=json-render-diagnostics")
         .stderr(std::process::Stdio::inherit())

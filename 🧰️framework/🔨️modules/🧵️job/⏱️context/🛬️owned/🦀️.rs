@@ -45,11 +45,28 @@ pub fn original_receiving_scope_headroom()->(usize,usize,u64){scope_headroom(Out
 /// 🏛️ Quotes what the resident birth service's reserved first scope claim needs beyond the turn's business grant: the same headroom priced for the largest provisioned outcome.
 pub fn original_receiving_service_scope_headroom()->(usize,usize,u64){let(items,copy,work)=scope_headroom(Outcome::<[u8;RESERVED_OUTCOME_BYTES]>::placement());(items+RESERVED_BODY_ITEMS,copy,work)}
 fn scope_headroom(outcome:P)->(usize,usize,u64){
- let control=(outcome.copied_items+2,outcome.copied_bytes+stock::original_return_scope_completion_copy_bytes::<Input>(true,true)+std::mem::size_of::<Option<ScopeLoan>>(),4);
+ let control=(outcome.copied_items+2,outcome.copied_bytes+stock::original_return_scope_completion_copy_bytes::<Input>(true,true)+std::mem::size_of::<Option<ScopeLoan>>(),stock::ORIGINAL_RETURN_SCOPE_CONTROL_WORK);
  (2+2*control.0,stock::original_return_scope_admission_copy_bytes::<Input>().max(stock::original_return_stock_top_up_copy_bytes()).max(semio_framework_job_payload::ORIGINAL_RETURN_ESCROW_RECLAIM_COPY_BYTES)+2*control.1,2+2*control.2)
 }
 /// 🧷️ Whether the attached decoder already holds its receiving scope claim, so a receiving step pays no further first-claim headroom.
 impl StepContext<'_>{pub fn original_receiving_scope_held(&self)->bool{self.original_decoder.as_deref().is_some_and(|owner|owner.scope.is_some())}}
+fn adaptive_receiving_work(maximum:u64,turn:u64,free:u64,held:Option<u64>)->u64{
+ let control=stock::ORIGINAL_RETURN_SCOPE_CONTROL_WORK;
+ match held{
+  Some(held)=>{let resident=maximum.min(turn).min(held.saturating_sub(control));if resident==maximum||turn==0{return resident}let topped=maximum.min(turn.saturating_sub(1)).min(free.saturating_add(held).saturating_sub(control+1));resident.max(topped)},
+  None=>maximum.min(turn.saturating_sub(2*control+2)).min(free.saturating_sub(2*control+2)),
+ }
+}
+impl StepContext<'_>{
+ pub(super) fn adaptive_native_receiving_work(&self,maximum:u64)->Result<Option<(u64,u64)>,ValueError>{
+  let Some(budget)=self.return_budget.as_ref().filter(|budget|budget.get().is_bound()&&budget.get().table().is_some()) else{return Ok(None)};
+  let free=budget.get().remaining()?.1;
+  let held=match self.original_decoder.as_deref().and_then(|owner|owner.scope.as_ref()){Some(scope)=>Some(budget.get().scope_remaining(scope)?.work),None=>None};
+  let offered=adaptive_receiving_work(maximum,self.fuel_remaining,free,held);
+  let source_maximum=adaptive_receiving_work(u64::MAX,u64::MAX,free,held);
+  Ok(Some((offered,source_maximum)))
+ }
+}
 /// 🏦️ A constructed output that carries the scope credit its consumed payload held.
 pub type OriginalCreditedOutput<O>=stock::CreditedOutput<Input,O>;
 use stock::OriginalReturnEscrowAmounts as Amounts;
@@ -190,9 +207,9 @@ impl StepContext<'_>{
   let Some((progress,work))=admitted else{self.reclaim_original_escrow_slot()?;self.exclude_original_birth(birth);return Ok(false)};
   let posted=self.consume_retained(progress);self.consume_fuel(work);posted?;self.pay_original_scope_control(plan.control,plan.control_work)?;self.exclude_original_birth(birth);Ok(true)
  }
- pub(super) fn original_receiving_outcome<T>(&mut self,out:&mut Option<Outcome<T>>,quote:Option<(G,u64)>,floor:G,operation:Operation<'_,T>)->Result<bool,Failure>{self.original_receiving_outcome_exact(out,quote,floor,operation,false,None)}
+ pub(super) fn original_receiving_outcome<T>(&mut self,out:&mut Option<Outcome<T>>,quote:Option<(G,u64)>,floor:G,operation:Operation<'_,T>)->Result<bool,Failure>{self.original_receiving_outcome_exact(out,quote,floor,operation,false,None,None)}
  /// 🎯️ With `exact` the quote is the caller's whole indivisible need: a held scope credit serves it only when it covers every axis, and otherwise tops up from fresh stock or waits.
- pub(super) fn original_receiving_outcome_exact<T>(&mut self,out:&mut Option<Outcome<T>>,quote:Option<(G,u64)>,floor:G,operation:Operation<'_,T>,exact:bool,interruption:Option<&super::NativeReadinessWitness>)->Result<bool,Failure>{
+ pub(super) fn original_receiving_outcome_exact<T>(&mut self,out:&mut Option<Outcome<T>>,quote:Option<(G,u64)>,floor:G,operation:Operation<'_,T>,exact:bool,interruption:Option<&super::NativeReadinessWitness>,work_refusal:Option<&mut Option<u64>>)->Result<bool,Failure>{
   let retirement=operation.is_retirement();let typed=operation.is_typed();let placement=if typed{Outcome::<T>::typed_placement()?}else{Outcome::<T>::placement()};let placement_work=if typed{Outcome::<T>::typed_placement_work()?}else{0};if out.is_some(){return Err(ValueError::invariant("receiving destination occupied").into())}self.original_decoder.as_deref().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;if !retirement&&!self.original_decoder.as_deref().is_some_and(|owner|owner.admission_complete()){let owner=self.original_decoder.take().ok_or_else(||ValueError::invariant("receiving decoder absent"))?;let admitted=owner.admit_step(self);self.original_decoder=Some(owner);admitted?;return Ok(false)}self.original_decoder.as_deref().unwrap().validate_source(self,retirement)?;
   if self.return_budget.as_ref().is_none_or(|b|b.get().table().is_none()){self.admit_original_return_table()?;return Ok(false)}
   self.observe_native_scope()?;
@@ -203,7 +220,7 @@ impl StepContext<'_>{
       None => (unquoted_receiving_grant(whole), unquoted_receiving_work(self.fuel_remaining)),
   };
   if exact&&quote.is_some(){let remaining=self.retained_grant();let(ceiling,_)=self.original_turn_ceiling();let ceiling=if ceiling.maximum_depth==0{remaining}else{ceiling};let over=|limit:G|[("items",quantum.maximum_items,limit.maximum_items),("copy bytes",quantum.maximum_copy_bytes,limit.maximum_copy_bytes),("capacity bytes",quantum.maximum_capacity_bytes,limit.maximum_capacity_bytes),("release bytes",quantum.maximum_release_bytes,limit.maximum_release_bytes)].into_iter().find(|(_,quoted,issued)|quoted>issued);if let Some((axis,quoted,issued))=over(ceiling){return Err(ValueError::new(semio_framework_value_retained_clone::ValueRefusalKind::OwnershipLimit,format!("original exact quote exceeds what the turn ceiling can issue: {axis} quoted {quoted} above ceiling {issued}")).with_retained_progress(P::default()).into())}if over(remaining).is_some(){return Ok(false)}}
-  let Some(mut plan)=stock::OriginalReturnScopePlan::quote_with::<Input>(self.retained_grant(),quantum,self.fuel_remaining(),quantum_work,existing,owner.scope.is_some(),owner.state.pending_work(),owner.state.has_pending_receiving(),retirement,local,placement,placement_work,floor,exact&&quote.is_some())?else{return Ok(false)};
+  let planned=if work_refusal.is_some(){stock::OriginalReturnScopePlan::quote_work_exact::<Input>(self.retained_grant(),quantum,self.fuel_remaining(),quantum_work,existing,owner.scope.is_some(),owner.state.pending_work(),owner.state.has_pending_receiving(),retirement,local,placement,placement_work,floor)}else{stock::OriginalReturnScopePlan::quote_with::<Input>(self.retained_grant(),quantum,self.fuel_remaining(),quantum_work,existing,owner.scope.is_some(),owner.state.pending_work(),owner.state.has_pending_receiving(),retirement,local,placement,placement_work,floor,exact&&quote.is_some())};let Some(mut plan)=planned?else{return Ok(false)};
   let reserved_receipt=typed||plan.recovering_pending;
   if !plan.recovering_pending&&plan.ready&&quote.is_some(){let limit=self.native_scope_quantum();let limit=if limit.maximum_depth==0{self.retained_grant()}else{limit};if plan.quantum.restricted_by(limit)!=plan.quantum||plan.quantum_work>self.fuel_remaining{return Ok(false)}}
   if retirement&&plan.ready&&!reserved_receipt{self.receiving.open(self.retained_grant())?}
@@ -218,7 +235,7 @@ impl StepContext<'_>{
    plan.quantum = grant;
    plan.quantum_work = work;
   }
-  let before=self.retained_progress();let result={let Self{original_decoder,return_budget,retained_progress,receiving,deadline_us,now_us,original_retirement,cancel,source_turn,clock,..}=self;let mut stride=clock.get().recalibrating();let source=source_turn.as_ref().map(|turn|turn.token().witness());
+  let before=self.retained_progress();let mut refused_work=None;let result={let Self{original_decoder,return_budget,retained_progress,receiving,deadline_us,now_us,original_retirement,cancel,source_turn,clock,..}=self;let mut stride=clock.get().recalibrating();let source=source_turn.as_ref().map(|turn|turn.token().witness());
    let mut ready=||{
     if retirement{return *original_retirement||stride.before_deadline(*now_us,*deadline_us)}
     if cancel.is_cancelled_now(){
@@ -232,7 +249,7 @@ impl StepContext<'_>{
    let owner=original_decoder.as_deref_mut().unwrap();
    let mut reserved_spent=P::default();
    let receiving_spent=if reserved_receipt{&mut reserved_spent}else{receiving.spent_mut()};
-   owner.state.run_scoped_on_caller(return_budget.as_mut().unwrap().get_mut(),owner.scope.as_ref().unwrap(),out,&plan,before,&mut**retained_progress,receiving_spent,&mut ready,source,operation)
-  };if out.is_none(){result?;return Ok(false)}let kept=out.as_mut().unwrap().source_refusal.take();let refusal=match result{Err(error)=>Some(error),Ok(())=>self.observe_native_scope().err()};out.as_mut().unwrap().source_refusal=refusal.or(kept);if plan.recovering_pending{self.settle_receiving_scope()?}Ok(true)
+   owner.state.run_scoped_on_caller(return_budget.as_mut().unwrap().get_mut(),owner.scope.as_ref().unwrap(),out,&plan,before,&mut**retained_progress,receiving_spent,&mut ready,source,&mut refused_work,operation)
+  };if let Some(slot)=work_refusal{*slot=refused_work;}if out.is_none(){result?;return Ok(false)}let kept=out.as_mut().unwrap().source_refusal.take();let refusal=match result{Err(error)=>Some(error),Ok(())=>self.observe_native_scope().err()};out.as_mut().unwrap().source_refusal=refusal.or(kept);if plan.recovering_pending{self.settle_receiving_scope()?}Ok(true)
  }
 }

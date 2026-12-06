@@ -1,0 +1,9 @@
+[
+  {"name":"incumbent live", "incumbent":"live", "old_empty":true, "shadow_empty":true, "hub_marker":true, "chain":true, "expected":"wait"},
+  {"name":"exact timeout", "incumbent":"timeout", "old_empty":true, "shadow_empty":true, "hub_marker":true, "chain":true, "expected":"run"},
+  {"name":"unexpected death", "incumbent":"failed", "old_empty":true, "shadow_empty":true, "hub_marker":true, "chain":true, "expected":"abort"},
+  {"name":"old output", "incumbent":"timeout", "old_empty":false, "shadow_empty":true, "hub_marker":true, "chain":true, "expected":"abort"},
+  {"name":"shadow output", "incumbent":"timeout", "old_empty":true, "shadow_empty":false, "hub_marker":true, "chain":true, "expected":"abort"},
+  {"name":"hub changed", "incumbent":"timeout", "old_empty":true, "shadow_empty":true, "hub_marker":false, "chain":true, "expected":"abort"},
+  {"name":"chain gone", "incumbent":"timeout", "old_empty":true, "shadow_empty":true, "hub_marker":true, "chain":false, "expected":"abort"}
+]

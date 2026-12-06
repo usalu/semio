@@ -98,13 +98,17 @@ async fn long_unicode_document_text_is_admitted_in_exact_utf8_chunks() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn render_inspection_falls_back_to_the_first_check_for_an_out_of_range_index() {
+async fn render_inspection_reports_an_unavailable_selection_instead_of_the_first_check() {
     let mut report = CheckReport::default();
     report.push(demo_check("1.1"));
-    let inside = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_inspection(&report, Some(0), Locale::En, None).expect("node assembly"))).expect("json");
-    let outside = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_inspection(&report, Some(99), Locale::En, None).expect("node assembly"))).expect("json");
-    assert_eq!(inside, outside, "an out-of-range index must fall back to the first check");
+    let inside = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_inspection(&report, Some("demo.1.1"), Locale::En, None).expect("node assembly"))).expect("json");
+    let outside = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_inspection(&report, Some("demo.absent"), Locale::En, None).expect("node assembly"))).expect("json");
+    assert_ne!(inside, outside, "an absent id must not silently show the first check");
+    assert!(outside.contains("Selected check not available"), "{outside}");
+    assert!(!outside.contains("norm-inspection.check.id"), "{outside}");
     let empty = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_inspection(&CheckReport::default(), None, Locale::En, None).expect("node assembly"))).expect("json");
+    let first = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_inspection(&report, None, Locale::En, None).expect("node assembly"))).expect("json");
+    assert_eq!(first, inside, "no selection shows the first check");
     assert!(empty.contains("No checks"));
     assert!(empty.contains("\"type\":\"tree\""), "norm inspection must be a tree: {empty}");
 }
@@ -151,10 +155,10 @@ async fn report_table_columns_and_rows_line_up_with_the_check_report() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn selected_check_index_arg_reads_the_shell_wire_shape() {
-    assert_eq!(selected_check_index_arg(Some(&semio_framework_value::DslValue::from(&serde_json::json!({ "index": 3 })))), Some(3));
-    assert_eq!(selected_check_index_arg(Some(&semio_framework_value::DslValue::from(&serde_json::json!({})))), None);
-    assert_eq!(selected_check_index_arg(None), None);
+async fn selected_check_id_arg_reads_the_shell_wire_shape() {
+    assert_eq!(selected_check_id_arg(Some(&semio_framework_value::DslValue::from(&serde_json::json!({ "id": "en1992-4.interaction.anc-1" })))), Some("en1992-4.interaction.anc-1".to_owned()));
+    assert_eq!(selected_check_id_arg(Some(&semio_framework_value::DslValue::from(&serde_json::json!({})))), None);
+    assert_eq!(selected_check_id_arg(None), None);
 }
 
 //#region 🪟️WindowLaws
@@ -530,7 +534,7 @@ async fn de_locale_inputs_and_inspection_omit_hardcoded_english_chrome() {
         .annex(AnnexChoice::De)
         .build(),
     );
-    let inspection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_inspection(&report, Some(0), Locale::De, None).expect("inspection")))
+    let inspection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_inspection(&report, Some("check-1"), Locale::De, None).expect("inspection")))
     .expect("inspection json");
     let unknown = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_unknown_body("norm.mock.missing", Locale::De).expect("unknown")))
     .expect("unknown json");

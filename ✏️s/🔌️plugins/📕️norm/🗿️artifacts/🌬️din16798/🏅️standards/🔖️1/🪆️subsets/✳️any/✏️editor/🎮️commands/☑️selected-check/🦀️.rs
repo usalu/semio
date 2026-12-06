@@ -4,7 +4,7 @@
 //! state, not compliance content. Declared as a `view_action`, so the registry's kind discipline
 //! actively rejects it if it ever starts emitting document operations.
 
-use semio_s_plugin_norm_results_config::{ChangeSelectedCheckIndex, NormResultsWindowConfigMutation};
+use semio_s_plugin_norm_results_config::{ChangeSelectedCheckId, NormResultsWindowConfigMutation};
 use semio_plugin::{NoConfig, NoConfigMutation};
 use semio_s_artifact_norm_din16798_mutations::Din16798Mutation;
 use semio_s_artifact_norm_din16798_model::Din16798Snapshot;
@@ -14,18 +14,18 @@ use semio_framework_value_derive::{FromValue, ToValue};
 //#region 🔖️Payload
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "selected-check")]
-pub struct SetSelectedCheckIndex {
-    /// 👁️ `None` means "the first check" — the same fallback `crate::app_surface::render_inspection` applies.
-    pub index: Option<u32>,
+pub struct SetSelectedCheckId {
+    /// 👁️ The stable id of the check; `None` means "the first check" — the same fallback `crate::app_surface::render_inspection` applies.
+    pub id: Option<String>,
 }
 //#endregion 🔖️Payload
 
 //#region 🔖️Handler
-pub fn window_mutation(payload: &SetSelectedCheckIndex) -> NormResultsWindowConfigMutation {
-    ChangeSelectedCheckIndex { index: payload.index }.into()
+pub fn window_mutation(payload: &SetSelectedCheckId) -> NormResultsWindowConfigMutation {
+    ChangeSelectedCheckId { id: payload.id.clone() }.into()
 }
 
-pub fn handle(_payload: &SetSelectedCheckIndex, _doc: &ArtifactView<'_, Din16798Snapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Din16798Mutation, NoConfigMutation>, Fault> {
+pub fn handle(_payload: &SetSelectedCheckId, _doc: &ArtifactView<'_, Din16798Snapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<Din16798Mutation, NoConfigMutation>, Fault> {
     Ok(Emit::default())
 }
 //#endregion 🔖️Handler

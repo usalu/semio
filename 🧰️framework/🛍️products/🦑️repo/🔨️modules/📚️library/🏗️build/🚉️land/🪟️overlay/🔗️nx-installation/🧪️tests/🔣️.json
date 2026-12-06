@@ -1,0 +1,6 @@
+{
+ "version": 1,
+ "installation": "tooling",
+ "entry": "node_modules/nx/bin/nx.js",
+ "workspaceNx": "node_modules/nx/bin/nx.js"
+}

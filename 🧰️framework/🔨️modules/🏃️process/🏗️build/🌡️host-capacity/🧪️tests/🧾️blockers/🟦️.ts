@@ -2,6 +2,7 @@
  * @see ./🐍️oracle/🐍️.py
  * @see ./🥒️.feature
  * @see ../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️18/GET-CODEBASE-RUNNING-END-TO-END-AGAIN/result-agents16.md */
+import {ownProcessIdentityV1} from "../../../../🔖️identity/🟦️.ts";
 import {afterAll,expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
@@ -12,6 +13,7 @@ import decisionFixture from "../🧫️fixtures/🔣️.json";
 import upgradeFixture from "../🔼️upgrade/🧫️fixtures/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import waiting from "./🧫️fixtures/⏳️waiting.json";
+import laneWait from "./🧫️fixtures/lane-wait.json";
 import {hostWaitingLineV1} from "../../🎫️gate/🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 
@@ -20,7 +22,7 @@ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"ag16b-"
 afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
 type World={name:string;host:HostSampleV1;ledger:HostGrantV1[];queue:HostWaiterV1[];nowMs:number;policy?:{maximumQuiet:number}};
 const machine=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:8,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
-const running=(id:string,label:string,reservedMegabytes:number,pid:number,bootAtMs:number,admittedAtMs:number):HostGrantV1=>({id,operation:"run",label,jobs:8,cpu:8,reservedMegabytes,admittedAtMs,observedMegabytes:400,pid,bootAtMs,rampMilliseconds:600_000});
+const running=(id:string,label:string,reservedMegabytes:number,pid:number,bootAtMs:number,admittedAtMs:number):HostGrantV1=>({id,operation:"run",label,jobs:8,cpu:8,reservedMegabytes,admittedAtMs,observedMegabytes:400,pid,startMs:pid===process.pid?ownProcessIdentityV1().startMs:1,bootAtMs,rampMilliseconds:600_000});
 const control=(signal:AbortSignal)=>({signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined});
 
 test("What a waiting request stands behind equals the independent Python model on every stored world, and the vectors reach every reason that names runs of ours and the host's own",()=>{
@@ -47,7 +49,7 @@ test("A request waiting at the door names the runs of ours that hold the memory 
 
 test("A growing run names what it stands behind and does not count its own quiet grant as running, in English and German",async()=>{
  for(const [language,expected] of [["en","; 1 running, 0 ahead); behind @teaching/architecture-course:build (running, 8 job(s), 2861 MB)"],["de","; 1 laufen, 0 davor); hinter @teaching/architecture-course:build (läuft, 8 Job(s), 2861 MB)"]] as const){
-  const now=Date.now(),a=running("courseaaaa000001","@teaching/architecture-course:build",2861,11,1,now),c:HostGrantV1={id:"dashaaaaaa000001",operation:"run",label:"@semio-tech/repo-dashboard-rs:build",jobs:1,cpu:1,reservedMegabytes:1502,admittedAtMs:now,observedMegabytes:200,pid:13,bootAtMs:1,quiet:true,arrivedAtMs:now,rampMilliseconds:60_000};
+  const now=Date.now(),a=running("courseaaaa000001","@teaching/architecture-course:build",2861,11,1,now),c:HostGrantV1={id:"dashaaaaaa000001",operation:"run",label:"@semio-tech/repo-dashboard-rs:build",jobs:1,cpu:1,reservedMegabytes:1502,admittedAtMs:now,observedMegabytes:200,pid:13,startMs:1,bootAtMs:1,quiet:true,arrivedAtMs:now,rampMilliseconds:60_000};
   const request:HostRequestV1={id:c.id,operation:"run",label:c.label,priority:"interactive",minimumJobs:8,preferredJobs:8,fixedMegabytes:404,perJobMegabytes:1000,cpuPerJob:1},lines:string[]=[];let state=c,polls=0;
   const ledger={takeLock:()=>true,releaseLock:()=>undefined,holdsLock:()=>true,writeJson:()=>undefined,remove:()=>undefined,queuePath:()=>join(fresh(),"waiter.json"),readGrants:()=>[a,state],readWaiters:()=>[] as HostWaiterV1[],sample:async()=>({...machine(9000),atMs:Date.now()})};
   const outcome=await upgradeHostGrantV1({ledger:ledger as never,directory:fresh(),policy:fast,request,control:control(new AbortController().signal),state:()=>state,publish:next=>{state=next;},requested:()=>++polls<3,stopped:()=>false,now:Date.now,pid:13,language,write:line=>lines.push(line)});
@@ -81,4 +83,12 @@ test("A label is a line of printable text: control characters (escape sequences,
  const valid=(label:string)=>isHostCapacityV1("Request",{...request,label});
  expect(["@x/y:build","Kurs ü 🧪 @teaching/architecture-course:build","a".repeat(120)].map(valid)).toEqual([true,true,true]);
  expect(["a\u001b[31mb","a\tb","a\nb","a\u007fb","","a".repeat(121)].map(valid)).toEqual([false,false,false,false,false,false]);
+});
+
+
+test("A globally admitted candidate held by its lane reports its effective wait in both languages",()=>{
+ const request:HostRequestV1={id:"dashaaaaaa000001",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:2048,perJobMegabytes:0,cpuPerJob:1},now=Date.now();
+ const evaluation={floorMegabytes:2048,unrealizedMegabytes:0,headroomMegabytes:4096,binding:"available" as const,loadRoom:null,reachableMegabytes:8192,decisions:[{id:request.id,verdict:"admit" as const,jobs:1,reservedMegabytes:2048,reason:"fits" as const}]};
+ const oracle=new Database(":memory:");const reason=(oracle.query("select json_extract(?1, \"$.effectiveReason\") as reason").get(JSON.stringify(laneWait)) as {reason:string}).reason;oracle.close();expect(reason).toBe("occupied");
+ for(const language of ["en","de"] as const){let facts:unknown;const line=hostWaitingLineV1(language,request,machine(6144),evaluation,1,0,policy,[],[{request,pid:process.pid,arrivedAtMs:now}],now,value=>{facts=value;},laneWait.effectiveReason as "occupied");expect(line).toContain(laneWait[language]);expect(line).not.toContain("undefined");expect(facts).toMatchObject({reason:laneWait.effectiveReason});expect(isHostCapacityV1("WaitProgress",facts)).toBe(true);}
 });

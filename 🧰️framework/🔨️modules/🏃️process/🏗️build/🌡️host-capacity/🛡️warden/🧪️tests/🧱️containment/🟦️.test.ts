@@ -49,7 +49,7 @@ test("the swap that is nearly used up is a danger by itself (17:30 incident), a 
  expect(level(base)).toMatchObject({level:"danger",trigger:"swap-free",hold:true});
  expect(level({...base,availableMegabytes:2000,swapFreeMegabytes:900})).toMatchObject({level:"guard"});
  expect(level({...base,availableMegabytes:5664,swapUsedMegabytes:2650,swapFreeMegabytes:421,swapOutMegabytesPerSecond:0,compressedMegabytes:null,swapVolumeFreeMegabytes:20000}),"the live sample: memory to spare and a volume that can grow, allocated swap pages are no danger").toMatchObject({level:"calm",hold:false,trigger:null});
- expect(level({...base,availableMegabytes:5664,swapUsedMegabytes:2650,swapFreeMegabytes:421,swapOutMegabytesPerSecond:0,compressedMegabytes:null,swapVolumeFreeMegabytes:5000}),"the same swap on a volume that cannot grow is a danger").toMatchObject({level:"danger",trigger:"swap-free"});
+ expect(level({...base,availableMegabytes:5664,swapUsedMegabytes:2650,swapFreeMegabytes:421,swapOutMegabytesPerSecond:11,pressure:"warn",compressedMegabytes:null,swapVolumeFreeMegabytes:5000}),"the same swap on a volume that cannot grow is a danger while the host swaps").toMatchObject({level:"danger",trigger:"swap-free"});
  expect(level({...base,availableMegabytes:2000,swapUsedMegabytes:2650,swapFreeMegabytes:421,swapOutMegabytesPerSecond:0,compressedMegabytes:null}),"tight memory and a low free swap").toMatchObject({level:"guard"});
  expect(level({...base,availableMegabytes:3000,swapFreeMegabytes:1670,swapUsedMegabytes:1400}).level,"the resting state of this machine: 1400 of 3072 MB used").toBe("calm");
  expect(level({...base,availableMegabytes:3000,swapUsedMegabytes:4,swapFreeMegabytes:16}).level).toBe("calm");

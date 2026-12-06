@@ -1,0 +1,46 @@
+{
+  "byteLimit": 8192,
+  "cases": [
+    {
+      "status": 507,
+      "unit": "ü",
+      "repeat": 10000,
+      "reasonUnits": 512
+    },
+    {
+      "status": 503,
+      "unit": "x",
+      "repeat": 20000,
+      "reasonUnits": 200
+    },
+    {
+      "status": 507,
+      "unit": " ",
+      "repeat": 8192,
+      "suffix": "late",
+      "reasonUnits": 0
+    }
+  ],
+  "short": [
+    {
+      "hex": "efbbbf094772c3bcc39f65e28083206175660a",
+      "text": "Grüße auf",
+      "missing": ""
+    },
+    {
+      "hex": "61f09f62",
+      "text": "a�b",
+      "missing": ""
+    },
+    {
+      "hex": "496e76616c696420616374696f6e20726573756c743a20626c6f622061616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161206973206e6f7420696e2074686520636f6e74656e742073746f7265",
+      "text": "Invalid action result: blob aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is not in the content store",
+      "missing": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "hex": "496e76616c696420616374696f6e20726573756c743a20626c6f622061616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161206973206e6f7420696e2074686520636f6e74656e742073746f726521",
+      "text": "Invalid action result: blob aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is not in the content store!",
+      "missing": ""
+    }
+  ]
+}

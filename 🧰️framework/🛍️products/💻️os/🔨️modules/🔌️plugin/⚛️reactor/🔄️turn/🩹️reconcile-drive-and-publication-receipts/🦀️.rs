@@ -131,7 +131,8 @@ pub(super) fn live_patch_receipt<PA: semio_plugin_reactor_app::PluginApp>(runtim
 pub(super) fn original_turn_progress(before:semio_framework_value::RetainedCloneProgress,after:semio_framework_value::RetainedCloneProgress)->Result<semio_framework_value::RetainedCloneProgress,semio_framework::Fault>{let delta=|left:usize,right:usize|right.checked_sub(left).ok_or_else(||reactor_close_fault("original reactor recipient currency moved backwards"));Ok(semio_framework_value::RetainedCloneProgress{copied_items:delta(before.copied_items,after.copied_items)?,copied_bytes:delta(before.copied_bytes,after.copied_bytes)?,retained_capacity_bytes:delta(before.retained_capacity_bytes,after.retained_capacity_bytes)?,released_bytes:delta(before.released_bytes,after.released_bytes)?})}
 
 /// 🧾️ Keeps exact producer grants and original deltas together when their receiver refuses authority.
-struct OriginalPublicationReceipts{
+#[doc(hidden)]
+pub struct OriginalPublicationReceipts{
  pub receiving:Option<semio_plugin_runtime_ops::ops_ingress::OriginalPublicationReceiving>,
  pub constructor:Option<(semio_plugin_operation::original_catalog_constructor::ArtifactStoreConstructorKind,semio_plugin_operation::original_catalog_constructor::ArtifactStoreConstructorPhase,semio_framework_value::RetainedCloneGrant,semio_framework_value::RetainedCloneProgress)>,
  pub preparation:Option<(semio_framework_job::OperationId,semio_framework_value::RetainedCloneGrant,semio_framework_value::RetainedCloneProgress)>,
@@ -140,7 +141,8 @@ struct OriginalPublicationReceipts{
  pub retirement:Option<(semio_framework_job::OperationId,semio_framework_value::RetainedCloneGrant,semio_framework_value::RetainedCloneProgress)>,
 }
 
-pub(super) struct OriginalPublicationReceiptRefusal{pub receipts:OriginalPublicationReceipts,pub error:semio_framework_job::OriginalTurnFailure}
+#[doc(hidden)]
+pub struct OriginalPublicationReceiptRefusal{pub receipts:OriginalPublicationReceipts,pub error:semio_framework_job::OriginalTurnFailure}
 
 pub(super) struct RefusedPublicationOwner{pub instance:u32,pub operation:semio_framework_job::OperationId,pub generation:semio_framework_job::Generation,pub output:Option<semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput>,pub retirement:Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput>>,pub receipts:std::mem::ManuallyDrop<OriginalPublicationReceipts>}
 
@@ -267,5 +269,5 @@ pub(super) fn route_app_frame(instance: u32, frame_bytes: &[u8], effects: &mut V
 }
 
 #[cfg(test)]
-#[path = "../🎟️receipt/🧪️tests/🦀️.rs"]
-mod publication_receipt_tests;
+#[path = "../🎟️receipt/🧪️tests/🔒️refusal/🦀️.rs"]
+mod refused_publication_tests;

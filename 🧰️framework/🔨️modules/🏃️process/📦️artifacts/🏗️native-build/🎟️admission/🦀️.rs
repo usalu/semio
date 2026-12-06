@@ -9,6 +9,16 @@
 //! `RssReportV1` and `DoneReportV1`.
 //! @see ../../📓️2026-10-13-scalable-build-architecture.md §6.2 (ticket BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT)
 
+#![cfg_attr(windows, feature(windows_process_extensions_raw_attribute))]
+
+#[allow(dead_code)]
+#[path = "../../../🪓️termination/🎟️admitted/🦀️.rs"]
+mod admitted;
+#[cfg(windows)]
+#[path = "../../../../⚙️runtime/🚀️process/🪟️windows-child/🦀️.rs"]
+mod windows_child;
+
+use admitted::{Observed, Stop};
 use std::env;
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Write};
@@ -231,6 +241,7 @@ mod windows {
         pub fn K32GetProcessMemoryInfo(process: isize, counters: *mut MemoryCounters, cb: u32) -> i32;
         pub fn GetProcessTimes(process: isize, creation: *mut FileTime, exit: *mut FileTime, kernel: *mut FileTime, user: *mut FileTime) -> i32;
         pub fn CancelSynchronousIo(thread: isize) -> i32;
+        pub fn PeekNamedPipe(pipe: isize, buffer: *mut u8, size: u32, read: *mut u32, available: *mut u32, remaining: *mut u32) -> i32;
     }
 }
 
@@ -365,11 +376,17 @@ fn cancel_reader(finished: impl Fn() -> bool, mut cancel: impl FnMut(), attempts
     finished()
 }
 
+#[cfg(unix)]
+type BrokerStream = std::os::unix::net::UnixStream;
+#[cfg(windows)]
+type BrokerStream = std::fs::File;
+
 /// 🔗️ A line-oriented connection to the driver's broker: a Unix socket, or a named pipe on Windows.
 struct Broker {
-    writer: Mutex<Box<dyn Write + Send>>,
+    writer: Mutex<BrokerStream>,
     lines: Mutex<std::sync::mpsc::Receiver<std::io::Result<String>>>,
     closing: Arc<AtomicBool>,
+    lost: Arc<AtomicBool>,
     #[cfg(unix)]
     closer: std::os::unix::net::UnixStream,
     #[cfg(windows)]
@@ -382,7 +399,7 @@ const ADMISSION_SILENCE: Duration = Duration::from_millis(180_000);
 const ADMISSION_ATTEMPTS: u32 = 5;
 
 impl Broker {
-    /// 🔌️ Sends the admission request before reading the verdict. The reader stops at the terminal reply so it cannot block writes on a synchronous Windows pipe.
+    /// 🔌️ Sends the admission request. Unix keeps an EOF reader after admission, while Windows releases its synchronous reader before reporting RSS.
     fn connect(endpoint: &str, request: &str) -> std::io::Result<Broker> {
         #[cfg(unix)]
         let mut stream = std::os::unix::net::UnixStream::connect(endpoint)?;
@@ -395,7 +412,10 @@ impl Broker {
         let closer = stream.try_clone()?;
         let (sender, lines) = std::sync::mpsc::channel();
         let closing = Arc::new(AtomicBool::new(false));
+        let lost = Arc::new(AtomicBool::new(false));
         let stop = Arc::clone(&closing);
+        #[cfg(unix)]
+        let observed_loss = Arc::clone(&lost);
         let thread = std::thread::spawn(move || {
             let mut reader = BufReader::new(reader);
             loop {
@@ -406,20 +426,41 @@ impl Broker {
                     Ok(_) => Ok(line),
                     Err(error) => Err(error),
                 };
-                let last = item.as_ref().map_or(true, |line| !matches!(decode_verdict(line.trim_end()), Ok(false)));
-                if sender.send(item).is_err() || last { break; }
+                let verdict = item.as_ref().ok().and_then(|line| decode_verdict(line.trim_end()).ok());
+                if sender.send(item).is_err() { break; }
+                if verdict == Some(false) { continue; }
+                #[cfg(unix)]
+                if verdict == Some(true) {
+                    use std::io::Read;
+                    let _ = reader.read_exact(&mut [0u8]);
+                    if !stop.load(Ordering::Acquire) { observed_loss.store(true, Ordering::Release); }
+                }
+                break;
             }
         });
         #[cfg(unix)]
         drop(thread);
-        Ok(Broker { writer: Mutex::new(Box::new(stream)), lines: Mutex::new(lines), closing, #[cfg(unix)] closer, #[cfg(windows)] reader: thread })
+        Ok(Broker { writer: Mutex::new(stream), lines: Mutex::new(lines), closing, lost, #[cfg(unix)] closer, #[cfg(windows)] reader: thread })
     }
 
     /// 📤️ Sends one protocol line.
     fn send(&self, line: &str) -> std::io::Result<()> {
         let mut writer = self.writer.lock().map_err(|_| std::io::Error::other("broker writer poisoned"))?;
-        writer.write_all(line.as_bytes())?;
-        writer.flush()
+        let result = writer.write_all(line.as_bytes()).and_then(|()| writer.flush());
+        if result.is_err() { self.lost.store(true, Ordering::Release); }
+        result
+    }
+
+    /// 🔍️ Checks the admitted pipe in the same writer lane after its verdict reader has returned.
+    #[cfg(windows)]
+    fn observe_pipe(&self) {
+        use std::{os::windows::io::AsRawHandle, ptr::null_mut};
+        let Ok(writer) = self.writer.lock() else {
+            self.lost.store(true, Ordering::Release);
+            return;
+        };
+        let open = unsafe { windows::PeekNamedPipe(writer.as_raw_handle() as isize, null_mut(), 0, null_mut(), null_mut(), null_mut()) };
+        if open == 0 { self.lost.store(true, Ordering::Release); }
     }
 
     /// 📥️ Waits for the next verdict; `true` once admitted. A broker that sends no line for `silence` is reported as `TimedOut`.
@@ -671,6 +712,70 @@ fn unreachable_broker(crate_name: &str, target: &str, endpoint: &str, error: &st
     format!("{crate_name} ({target}): compiler broker admission failed at {endpoint} after up to {ADMISSION_ATTEMPTS} attempts: {error}; {en} / Zulassung beim Compiler-Broker unter {endpoint} nach bis zu {ADMISSION_ATTEMPTS} Versuchen gescheitert: {error}; {de}")
 }
 
+#[cfg(unix)]
+mod terminal {
+    use super::{Stop, AtomicUsize, Ordering};
+    use std::io;
+
+    const SIGNALS: [i32; 2] = [2, 15];
+    static STOP: AtomicUsize = AtomicUsize::new(0);
+
+    unsafe extern "C" { fn signal(number: i32, handler: usize) -> usize; }
+
+    extern "C" fn interrupt(number: i32) {
+        let _ = STOP.compare_exchange(0, number as usize, Ordering::Relaxed, Ordering::Relaxed);
+    }
+
+    pub struct Guard([usize; 2]);
+
+    impl Guard {
+        pub fn new() -> io::Result<Self> {
+            STOP.store(0, Ordering::Relaxed);
+            let mut guard = Self([usize::MAX; 2]);
+            for (index, number) in SIGNALS.into_iter().enumerate() {
+                let previous = unsafe { signal(number, interrupt as *const () as usize) };
+                if previous == usize::MAX { return Err(io::Error::last_os_error()); }
+                guard.0[index] = previous;
+            }
+            Ok(guard)
+        }
+
+        pub fn stop(&self) -> Option<Stop> {
+            match STOP.load(Ordering::Relaxed) {
+                2 => Some(Stop::Interrupt),
+                15 => Some(Stop::Terminate),
+                _ => None,
+            }
+        }
+    }
+
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            for (number, old) in SIGNALS.into_iter().zip(self.0) {
+                if old != usize::MAX { unsafe { signal(number, old); } }
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+mod terminal {
+    use super::{Stop, windows_child::ConsoleInterruptGuard};
+    use std::io;
+
+    pub struct Guard(ConsoleInterruptGuard);
+
+    impl Guard {
+        pub fn new() -> io::Result<Self> {
+            ConsoleInterruptGuard::new().map(Self).ok_or_else(io::Error::last_os_error)
+        }
+
+        pub fn stop(&self) -> Option<Stop> {
+            self.0.interrupted().then_some(Stop::Interrupt)
+        }
+    }
+}
+
 /// 🔏️ Admits, runs and reports one rustc unit through the broker.
 fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, pass: &str) -> Result<ExitCode, String> {
     let broker = admit_with_retries(|| {
@@ -678,47 +783,72 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, p
         await_admission(|| broker.verdict(ADMISSION_SILENCE))?;
         Ok(broker)
     }, ADMISSION_ATTEMPTS, |attempt| Duration::from_secs((1u64 << attempt).min(15))).map_err(|error| unreachable_broker(&unit.crate_name, &unit.target, endpoint, &error))?;
+    let terminal = terminal::Guard::new().map_err(|error| error.to_string())?;
+    let stop = || terminal.stop().or_else(|| broker.lost.load(Ordering::Acquire).then_some(Stop::Preempted));
     let start_ms = now_ms();
-    let mut child = Command::new(rustc).args(args).env_remove("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::piped()).spawn().map_err(|error| format!("cannot run {}: {error}", rustc.to_string_lossy()))?;
-    let stderr = child.stderr.take().ok_or("rustc stderr unavailable")?;
+    let mut command = Command::new(rustc);
+    command.args(args).env_remove("SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY").stdin(Stdio::inherit()).stdout(Stdio::inherit()).stderr(Stdio::piped());
     let rmeta_ms = Arc::new(Mutex::new(None::<u64>));
-    let forwarder = {
-        let rmeta_ms = Arc::clone(&rmeta_ms);
-        std::thread::spawn(move || {
+    let finished = Arc::new(AtomicBool::new(false));
+    let mut forwarder = None;
+    let sampler = std::cell::RefCell::new(None);
+    let mut start = |child: &mut std::process::Child| {
+        let stderr = child.stderr.take().expect("piped compiler stderr");
+        let observed_rmeta = Arc::clone(&rmeta_ms);
+        forwarder = Some(std::thread::spawn(move || {
             let mut reader = BufReader::new(stderr);
             let mut line = Vec::new();
             let mut out = std::io::stderr();
             while reader.read_until(b'\n', &mut line).map(|count| count > 0).unwrap_or(false) {
                 if line.starts_with(b"{\"$message_type\":\"artifact\"") && line.windows(17).any(|window| window == b"\"emit\":\"metadata\"") {
-                    if let Ok(mut slot) = rmeta_ms.lock() { slot.get_or_insert_with(now_ms); }
+                    if let Ok(mut slot) = observed_rmeta.lock() { slot.get_or_insert_with(now_ms); }
                 }
                 let _ = out.write_all(&line);
                 line.clear();
             }
-        })
-    };
-    let finished = Arc::new(AtomicBool::new(false));
-    let sampler = {
-        let (broker, finished, probe) = (Arc::clone(&broker), Arc::clone(&finished), ProcessProbe::of(&child));
-        std::thread::spawn(move || {
+        }));
+        let (broker, finished, probe) = (Arc::clone(&broker), Arc::clone(&finished), ProcessProbe::of(child));
+        *sampler.borrow_mut() = Some(std::thread::spawn(move || {
             while !finished.load(Ordering::Acquire) {
                 if let Some(sample) = probe.memory() {
-                    let _ = broker.send(&format!("{{\"v\":1,\"op\":\"rss\",\"bytes\":{},\"chargedBytes\":{}}}\n", sample.resident_bytes, sample.charged_bytes));
+                    if broker.send(&format!("{{\"v\":1,\"op\":\"rss\",\"bytes\":{},\"chargedBytes\":{}}}\n", sample.resident_bytes, sample.charged_bytes)).is_err() { return; }
                 }
                 for _ in 0..10 {
-                    if finished.load(Ordering::Acquire) { break; }
+                    if finished.load(Ordering::Acquire) { return; }
+                    #[cfg(windows)]
+                    broker.observe_pipe();
+                    if broker.lost.load(Ordering::Acquire) { return; }
                     std::thread::sleep(Duration::from_millis(100));
                 }
             }
-        })
+        }));
     };
-    let usage = reap(&mut child);
-    finished.store(true, Ordering::Release);
-    let _ = sampler.join();
-    let _ = forwarder.join();
+    let stop_sampling = || {
+        finished.store(true, Ordering::Release);
+        if let Some(sampler) = sampler.take() { let _ = sampler.join(); }
+    };
+    let outcome = admitted::run_observed(command, &stop, &mut start, |child| {
+        stop_sampling();
+        Ok(reap(child))
+    });
+    stop_sampling();
+    if let Some(forwarder) = forwarder { let _ = forwarder.join(); }
+    let lost = || format!("{} ({}): compiler broker connection lost; owned compiler processes retired / Verbindung zum Compiler-Broker verloren; eigene Compiler-Prozesse beendet", unit.crate_name, unit.target);
+    let status = |stop| match stop {
+        Stop::Interrupt => Ok(130),
+        Stop::Terminate => Ok(143),
+        Stop::Preempted => Err(lost()),
+    };
+    let (reason, mut usage) = match outcome.map_err(|error| format!("cannot run {}: {error}", rustc.to_string_lossy()))? {
+        Observed::BeforeStart(reason) => return status(reason).map(exit_code),
+        Observed::Reaped { reason, observation } => (reason, observation),
+    };
+    if let Some(reason) = reason { usage.exit = status(reason)?; }
+    if broker.lost.load(Ordering::Acquire) && reason.is_none() { return Err(lost()); }
     let end_ms = now_ms();
     let rmeta = rmeta_ms.lock().ok().and_then(|slot| *slot).map(|at| at.to_string()).unwrap_or_else(|| "null".to_string());
-    broker.send(&format!("{{\"v\":1,\"op\":\"done\",\"exit\":{},\"peakRssBytes\":{},\"userMs\":{},\"sysMs\":{},\"startMs\":{},\"endMs\":{},\"rmetaMs\":{}}}\n", usage.exit, usage.peak_rss, usage.user_ms, usage.sys_ms, start_ms, end_ms, rmeta)).map_err(|error| format!("broker report failed: {error}"))?;
+    let report = broker.send(&format!("{{\"v\":1,\"op\":\"done\",\"exit\":{},\"peakRssBytes\":{},\"userMs\":{},\"sysMs\":{},\"startMs\":{},\"endMs\":{},\"rmetaMs\":{}}}\n", usage.exit, usage.peak_rss, usage.user_ms, usage.sys_ms, start_ms, end_ms, rmeta));
+    if reason.is_none() { report.map_err(|error| format!("broker report failed: {error}"))?; }
     Ok(exit_code(usage.exit))
 }
 

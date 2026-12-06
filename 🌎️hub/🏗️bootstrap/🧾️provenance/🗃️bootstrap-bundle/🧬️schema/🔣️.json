@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/hub/bootstrap/retained-module.json",
+  "title": "Retained Hub Module Asset Identity",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceDigest",
+    "fontSha256",
+    "shimSha256",
+    "nativeSha256",
+    "nativeObservationSha256"
+  ],
+  "properties": {
+    "sourceDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "fontSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "shimSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "nativeSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "nativeObservationSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

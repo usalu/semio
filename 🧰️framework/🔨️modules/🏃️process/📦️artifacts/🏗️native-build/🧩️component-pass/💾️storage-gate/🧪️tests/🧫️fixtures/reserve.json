@@ -1,0 +1,26 @@
+[
+  {
+    "name": "enough",
+    "initial": 12,
+    "confirmed": 1,
+    "reserve": 10,
+    "refused": false,
+    "confirms": 0
+  },
+  {
+    "name": "transient",
+    "initial": 9,
+    "confirmed": 10,
+    "reserve": 10,
+    "refused": false,
+    "confirms": 1
+  },
+  {
+    "name": "confirmed",
+    "initial": 9,
+    "confirmed": 8,
+    "reserve": 10,
+    "refused": true,
+    "confirms": 1
+  }
+]

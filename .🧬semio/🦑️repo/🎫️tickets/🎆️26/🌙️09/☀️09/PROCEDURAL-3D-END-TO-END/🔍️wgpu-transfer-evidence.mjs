@@ -25,5 +25,5 @@ export function stlEvidence(bytes, bounds, tolerance) {
 export function wgpuTransferEvidence({expected, actual, result, modified, now}) {
   if (!expected || JSON.stringify(expected) !== JSON.stringify(actual) || !Number.isFinite(expected.started) || !Number.isFinite(modified) || modified < expected.started || modified > now || result?.url !== expected.url || result?.ok !== true || !Array.isArray(result.errors) || result.errors.length) return false;
   const d = result.detail;
-  return d?.source?.ok === true && d.export?.bytes > 0 && d.export.facets > 0 && d.import?.picker === true && d.import?.geometry?.ok === true && d.import?.graph === true && d.import?.drawn === true && d.reload?.booted === true && d.reload?.graph === true && d.reload?.drawn === true && d.reload?.geometry?.ok === true;
+  return d?.source?.ok === true && d.export?.bytes > 0 && d.export.facets > 0 && d.import?.picker === true && d.import?.geometry?.ok === true && d.import?.graph === true && d.import?.surfaceDrawn === true && d.import?.importedMeshDrawn === null && d.reload?.booted === true && d.reload?.graph === true && d.reload?.surfaceDrawn === true && d.reload?.importedMeshDrawn === null && d.reload?.geometry?.ok === true;
 }

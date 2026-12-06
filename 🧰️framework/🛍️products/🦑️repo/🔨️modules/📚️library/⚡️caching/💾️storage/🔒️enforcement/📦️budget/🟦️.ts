@@ -50,6 +50,14 @@ export function requireRepositoryPartitionFitsHostV1(workspace:string,partition:
  const directory=machinePathV1(requireMaterializedPathV1(resolve(workspace)),policy.partitions[partition].directory);
  requireImageFitsHostV1(partition,readImageReceiptBytesV1(directory),required,hostFreeForSizingV1(directory)?.availableBytes);
 }
+/** 🧭️ How a caller opens the image of a partition: `create` births an image that is not there yet (builds), `existing` only opens a born one and refuses with `RepositoryCacheImageAbsentErrorV1` before anything is allocated (collection and status, which have nothing to collect in an image that does not exist). */
+export type RepositoryCacheOpenModeV1="create"|"existing";
+/** 🫥️ An `existing` open met a partition whose image is not born: there is nothing to read or collect, and nothing was created. */
+export class RepositoryCacheImageAbsentErrorV1 extends Error{readonly partition:string;constructor(partition:string){super("Repository cache image "+partition+" is not born; an existing-only open creates nothing");this.partition=partition;this.name="RepositoryCacheImageAbsentErrorV1";}}
+/** 🐣️ Whether the image of a partition is born (its receipt exists); the collectors ask this before they touch a partition, so a wiped state root is only read, never provisioned. */
+export function repositoryPartitionBornV1(workspace:string,partition:RepositoryCachePartitionIdV1):boolean{
+ return readImageReceiptBytesV1(machinePathV1(requireMaterializedPathV1(resolve(workspace)),policy.partitions[partition].directory))!=="missing";
+}
 /** 🏋️ Whether the image of a partition was born above the cap of its platform (macOS returns freed blocks of a mounted APFS image only up to 2^35 bytes), so it can never give back its slack and is to be retired whole at the first quiescent moment and born again within the cap; any partition, elastic or fixed, a missing or unreadable receipt is not oversize. */
 export function repositoryPartitionOversizeV1(workspace:string,partition:RepositoryCachePartitionIdV1):boolean{
  try{return imageOversizeV1(readImageReceiptBytesV1(machinePathV1(requireMaterializedPathV1(resolve(workspace)),policy.partitions[partition].directory)));}catch{return false;}

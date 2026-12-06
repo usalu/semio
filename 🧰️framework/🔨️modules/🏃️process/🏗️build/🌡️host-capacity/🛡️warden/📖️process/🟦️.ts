@@ -7,11 +7,12 @@ const POLICY=schema.definitions.Policy.const,HOST_WARDEN_TABLE_V1=schema.definit
 
 export const wardenLocaleV1=(platform:NodeJS.Platform):Record<string,string>=>{const locale=(HOST_WARDEN_TABLE_V1.locale as Record<string,string>)[platform];return locale===undefined?{}:{LC_ALL:locale};};
 
-/** ⏱️ Reads the start text of one process (`ps -o lstart= -p`); the empty text where the platform has no such command or the process is gone. */
+/** ⏱️ Reads the start text of one process (`ps -o lstart= -p`), retrying twice when the command times out on a loaded host; the empty text where the platform has no such command or the process is gone. */
 export function wardenProcessStartV1(pid:number,platform:NodeJS.Platform=process.platform):string{
  if(platform==="win32"){const read=readProcessStartV1(pid,platform);return typeof read==="number"?String(read):"";}
- const table=HOST_WARDEN_TABLE_V1.start,done=spawnSync(table.command,[...table.arguments,String(pid)],{windowsHide:true,encoding:"utf8",env:{...process.env,...wardenLocaleV1(platform)},timeout:POLICY.commandMilliseconds});
- return done.status===0?done.stdout.trim():"";
+ const table=HOST_WARDEN_TABLE_V1.start;
+ for(let attempt=0;attempt<3;attempt++){const done=spawnSync(table.command,[...table.arguments,String(pid)],{windowsHide:true,encoding:"utf8",env:{...process.env,...wardenLocaleV1(platform)},timeout:POLICY.commandMilliseconds});if(done.status===0)return done.stdout.trim();if(done.error===undefined&&done.signal===null)break;}
+ return "";
 }
 
 /** ⏸️ Checks the current POSIX stop state before honoring an open pause receipt. */

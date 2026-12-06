@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "react",
+        "prototype",
+        "--source-cut"
+      ],
+      "valid": true
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "wgpu",
+        "prototype",
+        "--source-cut"
+      ],
+      "valid": true
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "react",
+        "prototype",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": true
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "wgpu",
+        "prototype",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": true
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "react",
+        "prototype",
+        "--published-emitter",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "--source-cut"
+      ],
+      "valid": true
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "react",
+        "prototype",
+        "--published-emitter",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": true
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "wgpu",
+        "prototype",
+        "--published-emitter",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "--source-cut"
+      ],
+      "valid": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "native",
+        "prototype",
+        "--source-cut"
+      ],
+      "valid": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "react",
+        "release",
+        "--source-cut"
+      ],
+      "valid": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "react",
+        "prototype",
+        "--source-cut=gis"
+      ],
+      "valid": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "react",
+        "prototype",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "react",
+        "prototype",
+        "--fresh-lane",
+        "--source-cut"
+      ],
+      "valid": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "native",
+        "prototype",
+        "--published-emitter",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "--source-cut"
+      ],
+      "valid": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "react",
+        "release",
+        "--published-emitter",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "--source-cut"
+      ],
+      "valid": false
+    },
+    {
+      "argv": [
+        "dev",
+        "playground",
+        "raster",
+        "wgpu",
+        "prototype",
+        "--published-emitter",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "valid": false
+    }
+  ]
+}

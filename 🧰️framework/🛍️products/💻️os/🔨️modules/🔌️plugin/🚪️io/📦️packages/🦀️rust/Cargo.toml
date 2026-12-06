@@ -22,12 +22,22 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
-semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+pack.workspace = true
+semio-framework-actor.workspace = true
+protocol = { package = "semio-framework-replication", path = "../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust" }
+semio-framework-kernel = { path = "../../../../../../../🔨️modules/🎠️kernel/📦️packages/🦀️rust" }
+semio-framework-io-control = { path = "../../../../../../../🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust" }
+semio-framework-io-schema = { path = "../../../../../../../🔨️modules/🚪️io/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-io-sqlite-snapshot = { path = "../../../../../../../🔨️modules/🚪️io/🪶️sqlite-snapshot/📦️packages/🦀️rust" }
+semio-os-pack = { path = "../../../../🎒️pack/📦️packages/🦀️rust" }
+semio-os-channel = { path = "../../../../📡️spr/🧵️channel/📦️packages/🦀️rust" }
+semio-os-io = { path = "../../../../🚪️io/📦️packages/🦀️rust" }
+semio-os-store-text-io = { path = "../../../../🏪️store/🚪️io/📦️packages/🦀️rust" }
+semio-os-vcs-entity-identity = { path = "../../../../🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/📦️packages/🦀️rust" }
 semio-framework-artifact-reference = { workspace = true }
 semio-framework-kernel-identity = { path = "../../../../../../../🔨️modules/🎠️kernel/🪪️identity/📦️packages/🦀️rust" }
 semio-framework-async = { path = "../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
-semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust" }
 semio-framework-schema-composition = { path = "../../../../../../../🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-framework-job = { path = "../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }

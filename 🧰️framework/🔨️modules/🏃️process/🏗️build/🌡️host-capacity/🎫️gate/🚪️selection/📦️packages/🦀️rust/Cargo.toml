@@ -1,0 +1,29 @@
+[package]
+name = "semio-framework-capacity-run-admission"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../../../../../../.."
+rust-version.workspace = true
+description = "Native admission selection for an exact retained host request."
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-run-admission"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-capacity-estimates = { path = "../../../../📐️estimates/📦️packages/🦀️rust" }
+semio-framework-capacity-schema = { path = "../../../../🧬️schema/📦️packages/🦀️rust", features = ["validation"] }
+semio-framework-capacity-decision = { path = "../../../../📏️decision/📦️packages/🦀️rust" }
+semio-framework-capacity-lanes = { path = "../../../../🛤️lanes/📦️packages/🦀️rust" }
+semio-framework-capacity-ledger = { path = "../../../📦️packages/🦀️rust" }
+semio-framework-capacity-run-request = { path = "../../../../📏️decision/🧭️run/📦️packages/🦀️rust" }
+semio-framework-capacity-sampling = { path = "../../../../📡️sampling/📦️packages/🦀️rust" }
+semio-framework-process-identity = { path = "../../../../../../🔖️identity/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { path = "../../../../../../../🧬️schema/✅️validator/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

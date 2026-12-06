@@ -1,13 +1,13 @@
 import {withScratchDirectoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧹️scratch/🟦️.ts";
 import {withBuildGraphStagingV1} from "../../../../../📥️inputs/💾️storage/🟨️.mjs";
 
-/** 👷️ Answers `owner-facts` with the admission facts and observed source rows of one owner. Optional receipts stay in private scratch for the observation round. A refused job returns its failure to the parent for local discovery.
+/** 👷️ Answers `owner-facts` with the admission facts and observed source rows of one owner. A request that carries `registrySource` (the registry a held snapshot settled to in the parent) makes every registry read of the child answer that text, so the child holds the registry of its parent and a giant owner never falls back to the parent for it. Optional receipts stay in private scratch for the observation round. A refused job returns its failure to the parent for local discovery.
  * @see ../🟨️.mjs */
 export async function openDeriverV1(workspaceRoot){
  const producer=await import("../../../🟨️.mjs"),{captureObservedSourceInputsV1,withObservationRoundV1}=await import("../../../../../👁️observation/🟨️.mjs"),{readBuildOwnerRegistryTextV1}=await import("../../../../🚪️admission/🟦️.ts"),{ownerRegistryDigestV1}=await import("../../../../🧾️registry-reads/🟨️.mjs"),{loadedGraphAdmissionFormatV1}=await import("../../../../🔐️authority/🟦️.ts");
  await producer.libraryBootstrap;producer.prepareSourceAnalysesV1();
  const refuse=(code,message)=>Object.assign(new Error(message),{code});
- let held,epoch,caches;
+ let held,epoch,caches,settledSource;
  const registryOf=digest=>{
   const source=producer.readBuildOwnerRegistrySourceV1(workspaceRoot,"current");
   if(held?.source!==source){const registry=readBuildOwnerRegistryTextV1(source);held={source,registry,digest:ownerRegistryDigestV1(registry),owners:new Map(registry.owners.map(owner=>[owner.name,owner]))};}
@@ -16,6 +16,7 @@ export async function openDeriverV1(workspaceRoot){
  };
  return async row=>{
   const request=JSON.parse(row.path);
+  if(request.registrySource!==settledSource){settledSource=request.registrySource;producer.settleBuildOwnerRegistrySourceV1(workspaceRoot,settledSource);}
   if(request.format!==loadedGraphAdmissionFormatV1)throw refuse("OWNER_FARM_FORMAT","The admission format of the child differs from the format of the parent");
   if(request.epoch!==epoch){epoch=request.epoch;caches={native:new Map(),closures:new Map()};}
   const {registry,owners}=registryOf(request.registryDigest),owner=owners.get(request.owner);

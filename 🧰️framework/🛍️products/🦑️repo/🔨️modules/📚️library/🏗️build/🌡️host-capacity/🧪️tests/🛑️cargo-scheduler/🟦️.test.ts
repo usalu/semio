@@ -1,3 +1,4 @@
+import {tmpdir} from 'node:os';
 import {expect,test} from "bun:test";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope,withScriptInvocationSignalV1,createIssuedResourceControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {runOwnedCommand} from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts";
@@ -10,7 +11,7 @@ import {SCHEDULER_POLICY_V1} from "../../../🗓️scheduler/🟦️.ts";
 import {createFileSchedulerStoreV1} from "../../../🗓️scheduler/💾️store/🟦️.ts";
 
 test("scheduler cancellation reaches the admitted cargo invocation",async()=>{
- const generated=join(import.meta.dir,'../../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated');mkdirSync(generated,{recursive:true});const directory=mkdtempSync(join(generated,"cargo-cancel-"));
+ const generated=tmpdir();const directory=mkdtempSync(join(generated,"cargo-cancel-"));
  const store=createFileSchedulerStoreV1(join(directory,"schedule"),{...SCHEDULER_POLICY_V1,pollMs:5},{host:()=>({budgetMegabytes:30000})});
  const policy=readHostCapacityPolicyV1({...policyFile.hostCapacity,load:{...policyFile.hostCapacity.load,overrideAfterMilliseconds:100},wait:{...policyFile.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
  const host=()=>({version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:28000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});

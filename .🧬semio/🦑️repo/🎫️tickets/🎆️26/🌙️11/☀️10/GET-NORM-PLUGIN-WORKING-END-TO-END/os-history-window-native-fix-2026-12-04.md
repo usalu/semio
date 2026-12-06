@@ -16,6 +16,12 @@ The failing log run was a snapshot from before `handback` existed; the live tree
 
 Pending. Notes below are filled when the live runs complete.
 
+## Verification so far
+
+- `semio-os-history` lib: 57 passed, 0 failed, no source-boundary refusal (run `hf-companion4`).
+- `semio-os-history-file-decode-tests`: first compile found 10 private-access errors; fixed with public read-only accessors `RetainedHistorySourceDecode::phase()` and `RetainedHistorySourceFrames::verified()` (tests call the accessors), plus explicit imports (`RetainedSourceDictionary`, `ErasedSnapshotRetirement`). Result 5 passed, 1 failed: `staged_history_birth_retains_original_source_and_pays_each_partial_close` used a `usize::MAX`-item grant that the finite fixture wallet now refuses; the test grant was made finite (2^30 items, 2^62-1 capacity/release). Re-run pending (queued behind the shared scheduler).
+- Cargo.lock is updated by cargo/repo itself (it changed during the runs).
+
 ## Status
 
 Blocked for a long stretch on the repo tool itself: another agent's in-progress edit of `🏗️build/📸️checkout-snapshot/🟦️.ts` read a schema `ReusePolicy` that did not exist yet (fixed upstream at 21:05), then the edit-health gate waited on another agent's broken edit.

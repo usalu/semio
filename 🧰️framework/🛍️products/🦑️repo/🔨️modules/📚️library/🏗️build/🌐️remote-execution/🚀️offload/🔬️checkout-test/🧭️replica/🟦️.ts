@@ -1,5 +1,3 @@
-import {homedir} from "node:os";
-import {readyRepoBinaryV1} from "../../../🛰️sidecar/🚦️ready/🔎️repo/🟦️.ts";
 import {setTimeout as delay} from "node:timers/promises";
 import {runBoundedOffloadPhaseV1} from "../../🔌️client/⏱️phase/🟦️.ts";
 import {createHash} from "node:crypto";
@@ -8,18 +6,37 @@ import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️file
 import {resolve} from "node:path";
 import {readAttestationV1} from "../../../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
 import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {collectReadyWorkersV1,type ReadyWorkerRowV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
+import {collectReadyWorkersV1,readNamedReadyWorkerV1,type ReadyWorkerRowV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
+import observation from "./🧬️schema/🔣️.json" with {type:"json"};
 import {CHECKOUT_TEST_POLICY_V1,checkoutReadyPlatformV1,checkoutTestCoversV1,type CheckoutTestCutV1,type CheckoutExecutionPlatformV1} from "../📐️policy/🟦️.ts";
 
 /** 🧭️ What this machine knows about its own place in the fleet: who it is, which replica cut it has applied (`undefined` while it has published none), whether it is Ready, the digest of a checkout file (`undefined` when it has none) and the other machines of its platform that are Ready now (`peers`, in the order to try them; absent where the fleet is not asked, then the scheduler picks). The one seam of the checkout test offload that touches the replica and the readiness records, so tests replace it. */
 export type CheckoutTestReplicaV1=Readonly<{origin:string;cut(signal?:AbortSignal):Promise<CheckoutTestCutV1|undefined>;ready(signal?:AbortSignal):Promise<Readonly<{ready:boolean;detail:string}>>;digest(file:string):string|undefined;peers?(platform?:CheckoutExecutionPlatformV1,signal?:AbortSignal,origin?:string):Promise<readonly string[]>}>;
+
+/** 🗣️ Keeps both localized readiness diagnostics through placement and display. */
+export class CheckoutReplicaObservationErrorV1 extends Error{
+ constructor(readonly en:string,readonly de:string){super(en+" / "+de);}
+}
+
+/** 🧭️ The bilingual error of a fleet observation that cannot finish: it names the missing part (all worker records or those of one origin), the source that did not answer (the fleet store or the launcher-bound reader, with its path) and the cause (the source holds no worker record, or the reader ended without a complete answer).
+ * @see ./🧬️schema/🔣️.json */
+export function checkoutReplicaIncompleteV1(input:Readonly<{part:"part.fleet"|"part.worker";source:"source.store"|"source.reader";cause:"cause.empty"|"cause.unanswered";origin?:string;path:string}>):Error{
+ const say=(language:"en"|"de"):string=>{
+  const text=observation.messages[language];
+  const values={origin:input.origin??"",path:input.path};
+  const fill=(template:string)=>template.replace(/\{(origin|path)\}/gu,(_,key:keyof typeof values)=>values[key]);
+  const fields={part:fill(text[input.part]),source:fill(text[input.source]),cause:text[input.cause]};
+  return text.incomplete.replace(/\{(part|source|cause)\}/gu,(_,key:keyof typeof fields)=>fields[key]);
+ };
+ return new CheckoutReplicaObservationErrorV1(say("en"),say("de"));
+}
 
 /** 🔏️ The SHA-256 of one file of a checkout, `undefined` when it cannot be read. */
 export function checkoutTestFileDigestV1(root:string,file:string):string|undefined{
  try{return createHash("sha256").update(readFileSync(resolve(root,...file.split("/")))).digest("hex");}catch{return undefined;}
 }
 
-/** 🏠️ The replica view of this machine: its origin and store from `.cache/f/machine.json`, its applied cut from its own attestation (the cut every other machine compares), its readiness from its own record of the worker ready stages. `undefined` when the machine is no member of a fleet. */
+/** 🏠️ The replica view of this machine: its origin and store from `.cache/f/machine.json`, its applied cut from its own attestation (the cut every other machine compares), its readiness from its own record of the worker ready stages. The records are read from the fleet store itself; `reader` names a launcher-bound native reader and is the only other source. `undefined` when the machine is no member of a fleet. */
 export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reader?:string):CheckoutTestReplicaV1|undefined{
  const machine=readFleetMachineV1(root);
  if(machine===undefined||machine.storeRoot===undefined)return undefined;
@@ -39,15 +56,21 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
   return phase.value;
  };
  const workers=async(signal:AbortSignal,selected?:string)=>{
-  const executable=reader??readyRepoBinaryV1(homedir());
-  if(executable===undefined)throw Error("Fleet reader unavailable / Flottenleser nicht verfügbar");
+  const part=selected===undefined?"part.fleet":"part.worker",source=reader===undefined?"source.store":"source.reader";
+  const incomplete=(cause:"cause.empty"|"cause.unanswered")=>checkoutReplicaIncompleteV1({part,source,cause,origin:selected,path:reader??store});
+  if(reader!==undefined && selected!==undefined){
+   const row=await readNamedReadyWorkerV1({store,nowMs:now(),executable:reader,origin:selected,signal});
+   if(row===undefined)throw incomplete("cause.unanswered");
+   return [row];
+  }
   const stop=new AbortController();
   let snapshot:readonly ReadyWorkerRowV1[]|undefined;
-  await collectReadyWorkersV1({store,nowMs:now(),executable,onlyOrigin:selected,signal:AbortSignal.any([signal,stop.signal]),
+  await collectReadyWorkersV1({store,nowMs:now(),...reader===undefined?{}:{executable:reader},signal:AbortSignal.any([signal,stop.signal]),
    publish:()=>{},ready:(rows,complete)=>{if(complete)snapshot=rows;stop.abort();}});
   signal.throwIfAborted();
-  if(snapshot===undefined)throw Error("Incomplete fleet observation / Unvollständige Flottenbeobachtung");
-  return snapshot;
+  if(snapshot===undefined)throw incomplete("cause.unanswered");
+  if(snapshot.length===0)throw incomplete("cause.empty");
+  return selected===undefined?snapshot:snapshot.filter(row=>row.origin===selected);
  };
  return Object.freeze({
   origin,
@@ -87,10 +110,10 @@ export async function awaitCheckoutRevisionV1(input:Readonly<{replica:CheckoutTe
     if(differing.length===0)return{held:true} as const;
     last={held:false,reason:"file",detail:differing.slice(0,6).join(", ")};
    }else last={held:false,reason:"behind",detail:covers===undefined?"no cut published":covers.behind.slice(0,6).join(", ")};
-   if(now()+poll>until)return last;
+   if(wait===0||now()+poll>until)return last;
    await sleep(poll,signal);
   }
- },{cancelled,milliseconds:wait});
+ },{cancelled,milliseconds:wait===0?Math.max(1,poll):wait});
  cancelled.throwIfAborted();
  return phase.kind==="done"?phase.value:last;
 }

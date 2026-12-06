@@ -9,10 +9,6 @@ use semio_s_plugin_norm_structural_scene::StructuralScene;
 /// 📋️ The settled check report a viewer steps over, as the shared handle of the live session (stepping copies nothing).
 pub type NormViewReport = std::sync::Arc<CheckReport>;
 
-#[cfg(test)]
-#[path = "🧪️tests/🦀️.rs"]
-mod tests;
-
 /// 🧾️ The one tool id of a norm viewer.
 pub const NORM_VIEWER_TOOL_IDS: &[&str] = &["viewportAct"];
 

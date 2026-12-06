@@ -2,7 +2,7 @@
 
 `python -I 🐍️.py` exits non-zero and lists the uncovered paths.
 """
-import pathlib, re, sys
+import contextlib, io, pathlib, re, sys
 ARTIFACTS = pathlib.Path(__file__).resolve().parents[3] / "🗿️artifacts"
 LITERAL = re.compile(r'"([A-Za-z]+\[(?:id|index)?=?\{[^}]*\}\](?:\.[A-Za-z]+(?:\[[^\]]*\])?)+)"')
 RULE = re.compile(r'SetFieldRule \{ path: "([^"]+)"')
@@ -31,6 +31,24 @@ def main():
             print("uncovered handle path", p, f.relative_to(ARTIFACTS)); bad += 1
     if not bad: print("ok: every handle write path has an edit rule")
     return 1 if bad else 0
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(law):
+        def handle(ctx):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = law()
+            if code:
+                raise AssertionError(out.getvalue())
+            return Outcome({"law": ctx.scenario["id"], "violations": 0})
+
+        return handle
+
+    return Adapter("python").subject("handle-paths-have-edit-rules", serve(main))
+
 
 if __name__ == "__main__":
     sys.exit(main())

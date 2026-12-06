@@ -34,3 +34,7 @@ Behaviour kept: hover overlays (hover goes through `syncInteraction`/pointer met
 
 ## Not changed
 - rAF/demand scheduler (already event-driven and idle-capable), OS wgpu shell, editor canvas (`edit::windows::canvas::render` already takes a revision), the vello replay inside the native `CanvasRasterSession::render` (no revision at that boundary).
+
+## Verification update (2026-12-05)
+- `repo cargo --store=shared --configuration=prototype -- check --target wasm32-unknown-unknown -p semio-framework-canvas-scene -p semio-framework-surface-paint -p semio-framework-editor -p semio-framework-surface-tiled-map`: Finished with 0 errors (313 units, snapshot `sha256:a866ad9cabe6`). The wasm32 session, GPU-session and gate edits compile.
+- The 6 `FrameGate` / `RevisionCache` tests pass (direct nightly `rustc`). The draw viewer cache test runs in the combined draw crate test run.

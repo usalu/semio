@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { loadCatalogTaxonomy, validateTaxonomy } from "../../🔍️discovery/🔐️taxonomy-authority/🟦️.ts";
 import { validateHistoricalDocumentEvidencePopulations } from "../../🔍️discovery/📑️taxonomy-document/🟦️.ts";
@@ -82,11 +83,9 @@ test("the ticket-report leaf pattern requires a non-empty slug; the ticket-works
   expect(matches(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️17/MICROKERNEL-POOLED-ACTOR-PLUGIN-RUNTIME")).toBe(false);
 });
 
-/** 🧫️ Builds one isolated, real Git fixture repository under this ticket's own 🗑️temp/ so the proof runs the actual `planTaxonomy` engine, not a mock. */
+/** 🧫️ Builds one isolated, real Git fixture repository under the operating system temporary folder so the proof runs the actual `planTaxonomy` engine, not a mock. */
 function fixture() {
-  const parent = join(root, ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️17/END-TO-END-TAXONOMY-NORMALIZATION/🗑️temp/📜️historical-document-evidence-runs");
-  mkdirSync(parent, { recursive: true });
-  const repoRoot = mkdtempSync(join(parent, "fixture-"));
+  const repoRoot = mkdtempSync(join(tmpdir(), "fixture-"));
   const put = (path: string, bytes: string) => { const target = join(repoRoot, path); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, bytes); };
   const git = (...args: string[]) => { const result = Bun.spawnSync(["git", ...args], { cwd: repoRoot, stdout: "pipe", stderr: "pipe" }); expect(result.exitCode, result.stderr.toString()).toBe(0); return result.stdout.toString().trim(); };
   return { repoRoot, put, git };
@@ -180,9 +179,7 @@ test("the exemption is driven entirely by the schema population, not hardcoded: 
 
 /** 📂️ Builds an isolated, git-free directory tree — `historicalDocumentEvidence`'s package-boundary check only calls `readdirSync`, so no repository is needed. */
 function looseFixture() {
-  const parent = join(root, ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️17/END-TO-END-TAXONOMY-NORMALIZATION/🗑️temp/📜️historical-document-evidence-runs");
-  mkdirSync(parent, { recursive: true });
-  const repoRoot = mkdtempSync(join(parent, "prompt-fixture-"));
+  const repoRoot = mkdtempSync(join(tmpdir(), "prompt-fixture-"));
   const put = (path: string, bytes: string) => { const target = join(repoRoot, path); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, bytes); };
   return { repoRoot, put };
 }

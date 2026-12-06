@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.cargo-lock-snapshot-settle/v1",
+  "title": "Cargo lock settlement of a staged checkout snapshot",
+  "description": "Closed policy of the settlement that runs inside the staged copy of a checkout snapshot, before it is sealed: every Cargo workspace root of the copy (a folder that holds both a lockfile and a manifest) has its lockfile verified and, when it lags its manifests, refreshed offline inside the copy. The live tree is never written.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "lockName": "Cargo.lock",
+        "manifestName": "Cargo.toml",
+        "excludedFolders": ["target", "node_modules", ".git", ".cache"],
+        "concurrency": 4
+      }
+    },
+    "Messages": {
+      "const": {
+        "settled": {
+          "en": "Cargo lockfile of {root} was behind its manifests; refreshed inside the snapshot copy (the live lockfile is untouched).",
+          "de": "Die Cargo-Sperrdatei von {root} lag hinter ihren Manifesten; sie wurde in der Snapshot-Kopie aktualisiert (die Live-Sperrdatei bleibt unberührt)."
+        },
+        "unsettled": {
+          "en": "Cargo lockfile of {root} cannot be settled offline and stays as captured: {detail}",
+          "de": "Die Cargo-Sperrdatei von {root} lässt sich offline nicht abgleichen und bleibt wie erfasst: {detail}"
+        },
+        "refused": {
+          "en": "Snapshot capture refused: the Cargo lockfile of {root} cannot be settled offline: {detail}",
+          "de": "Snapshot-Erfassung abgelehnt: Die Cargo-Sperrdatei von {root} lässt sich offline nicht abgleichen: {detail}"
+        }
+      }
+    }
+  }
+}

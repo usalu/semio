@@ -25,6 +25,7 @@
             "crate",
             "source-files",
             "source-bytes",
+            "path",
             "memory",
             "estimate",
             "predict",

@@ -2,7 +2,8 @@
   "selected": [
     "cad",
     "forms",
-    "bim"
+    "bim",
+    "pdf14"
   ],
   "workspaces": [
     {
@@ -11,6 +12,7 @@
         "semio-hub-bim-component": "bim",
         "semio-hub-cad-component": "cad",
         "semio-hub-forms-component": "forms",
+        "semio-hub-stdio-pdf-1-4-component": "pdf14",
         "semio-hub-stdio-component": "stdio"
       }
     },
@@ -27,15 +29,10 @@
         "id": "release-00-lean",
         "lto": "off",
         "packages": [
-          "semio-hub-cad-component"
-        ]
-      },
-      {
-        "id": "release-00",
-        "lto": "thin",
-        "packages": [
           "semio-hub-bim-component",
-          "semio-hub-forms-component"
+          "semio-hub-cad-component",
+          "semio-hub-forms-component",
+          "semio-hub-stdio-pdf-1-4-component"
         ]
       }
     ],
@@ -44,7 +41,8 @@
         "id": "prototype-00-lean",
         "lto": "off",
         "packages": [
-          "semio-hub-bim-component"
+          "semio-hub-bim-component",
+          "semio-hub-stdio-pdf-1-4-component"
         ]
       },
       {

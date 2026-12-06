@@ -1,0 +1,110 @@
+[
+  {
+    "name": "eligible",
+    "generation": "warm",
+    "passes": 2,
+    "packages": 3,
+    "jobs": 0,
+    "live": true,
+    "serial": true,
+    "first": true,
+    "effects": false,
+    "expected": true
+  },
+  {
+    "name": "fresh",
+    "generation": "fresh",
+    "passes": 2,
+    "packages": 3,
+    "jobs": 0,
+    "live": true,
+    "serial": true,
+    "first": true,
+    "effects": false,
+    "expected": false
+  },
+  {
+    "name": "one pass",
+    "generation": "warm",
+    "passes": 1,
+    "packages": 3,
+    "jobs": 0,
+    "live": true,
+    "serial": true,
+    "first": true,
+    "effects": false,
+    "expected": false
+  },
+  {
+    "name": "empty first",
+    "generation": "warm",
+    "passes": 2,
+    "packages": 0,
+    "jobs": 0,
+    "live": true,
+    "serial": true,
+    "first": true,
+    "effects": false,
+    "expected": false
+  },
+  {
+    "name": "job",
+    "generation": "warm",
+    "passes": 2,
+    "packages": 3,
+    "jobs": 1,
+    "live": true,
+    "serial": true,
+    "first": true,
+    "effects": false,
+    "expected": false
+  },
+  {
+    "name": "held cut",
+    "generation": "warm",
+    "passes": 2,
+    "packages": 3,
+    "jobs": 0,
+    "live": false,
+    "serial": true,
+    "first": true,
+    "effects": false,
+    "expected": false
+  },
+  {
+    "name": "parallel",
+    "generation": "warm",
+    "passes": 2,
+    "packages": 3,
+    "jobs": 0,
+    "live": true,
+    "serial": false,
+    "first": true,
+    "effects": false,
+    "expected": false
+  },
+  {
+    "name": "later pass",
+    "generation": "warm",
+    "passes": 2,
+    "packages": 3,
+    "jobs": 0,
+    "live": true,
+    "serial": true,
+    "first": false,
+    "effects": false,
+    "expected": false
+  },
+  {
+    "name": "effect",
+    "generation": "warm",
+    "passes": 2,
+    "packages": 3,
+    "jobs": 0,
+    "live": true,
+    "serial": true,
+    "first": true,
+    "effects": true,
+    "expected": false
+  }
+]

@@ -60,7 +60,7 @@ const fundedChildrenV1 = pools => pools.some(pool => pool.source === "host") ? {
 import { requestBuildFarmCapacityV1 } from "../../../../../🏗️build/🌡️host-capacity/🟦️.ts";
 import { PLAN_STAGE_POLICY_V1, leanSliceV1, reserveFarmV1 } from "../../../../🧠️memory/🪜️plan-stage/🟨️.mjs";
 import { leanFarmPolicyV1, renderLeanSliceMessageV1 } from "../../../../🧠️memory/🪶️lean/🟨️.mjs";
-import { ownerRegistryDigestOnceV1 } from "../../../🧾️registry-reads/🟨️.mjs";
+import { registryAskV1 } from "../../../🧾️registry-reads/🟨️.mjs";
 import { warmThroughV1 } from "../🔱️warm/🟨️.mjs";
 import { queuedJobTextV1 } from "../../../../../🏗️build/👁️observation/🚧️read-parent/🟨️.mjs";
 import { GraphFarmOverrunErrorV1, choosePoolV1, createFarmTemporaryDirectoryV1, createFarmV1, grantedPoolV1, ownGrantPoolV1, retireOwnedGraphPoolV1, planGraphFarmV1, renderGraphFarmMessagesV1, GRAPH_FARM_POLICY_V1 } from "./🏊️pool/🟨️.mjs";
@@ -155,7 +155,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
     hub.lease = lease;
     HUBS.set(key, hub);
   }
-  const { pools, readyWaiters, listeners } = hub, own = [], call = { closed: false }, registryDigest = ownerRegistryDigestOnceV1(context.registry) ?? undefined;
+  const { pools, readyWaiters, listeners } = hub, own = [], call = { closed: false }, registryAsk = () => registryAskV1(workspaceRoot, context.registry);
   let warmGaveUp = false;
   const warmWhy = {}, noteWarm = why => { warmWhy[why] = (warmWhy[why] ?? 0) + 1; };
   const counts = { adopted: 0, failed: 0, lost: 0, declined: 0, recycled: 0, capped: 0, overruns: 0, leaves: 0, adoptMilliseconds: 0, misses: 0, lostJobs: 0, workerCpuMilliseconds: 0, holding: false };
@@ -246,7 +246,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
     throw error;
   };
   const dispatch = async (pool, job, note = {}) => {
-    const outcome = await pool.farm.run({ ...job, registryDigest }, { signal });
+    const outcome = await pool.farm.run({ ...job, ...registryAsk() }, { signal });
     if (outcome.failure) { forwardOwnerRegistryFailure(outcome.failure); if (++counts.failed <= REPORTED_FAILURES) say("failed", { project: job.name, reason: outcome.failure.message.slice(0, 200) }); note.reason = outcome.failure.message.slice(0, 200); return AGAIN; }
     if (outcome.overrun !== undefined) { counts.overruns++; throw new GraphFarmOverrunErrorV1({ ...outcome.overrun, project: job.name }, environment); }
     if (outcome.lost !== undefined) { counts.lostJobs++; (counts.lostReasons ??= {})[outcome.lost] = (counts.lostReasons[outcome.lost] ?? 0) + 1; note.reason = "lost: " + outcome.lost; return AGAIN; }
@@ -264,7 +264,7 @@ export function openProjectFarmV1({ workspaceRoot, context, contracts, closureSt
   else if (hub.state !== "idle" && pools.some(pool => pool.ready)) say("reused", { projects });
   const askChild = (job, jobSignal = signal) => warmThroughV1({
     pick: () => { const at = choosePoolV1(pools.map(pool => ({ ready: pool.ready, usable: pool.farm.usable, idle: pool.farm.idle, pending: pool.farm.pending, width: pool.farm.width }))); return at < 0 ? undefined : pools[at]; },
-    run: async pool => { const work = pool.farm.run({ ...job, registryDigest }, { signal: jobSignal }); pool.work.add(work); try { const outcome = await work; if (outcome.failure) forwardOwnerRegistryFailure(outcome.failure); if (outcome.overrun === undefined) return outcome; counts.overruns++; const error = new GraphFarmOverrunErrorV1({ ...outcome.overrun, project: job.name }, environment); return { failure: { name: error.name, message: error.message, code: error.code } }; } finally { pool.work.delete(work); } },
+    run: async pool => { const work = pool.farm.run({ ...job, ...registryAsk() }, { signal: jobSignal }); pool.work.add(work); try { const outcome = await work; if (outcome.failure) forwardOwnerRegistryFailure(outcome.failure); if (outcome.overrun === undefined) return outcome; counts.overruns++; const error = new GraphFarmOverrunErrorV1({ ...outcome.overrun, project: job.name }, environment); return { failure: { name: error.name, message: error.message, code: error.code } }; } finally { pool.work.delete(work); } },
     hopeless: () => jobSignal?.aborted ? "aborted" : warmGaveUp ? "no child came before" : hub.state === "off" || hub.closing ? "farm-" + (hub.closing ? "closing" : "off") : pools.some(pool => !pool.closing && pool.farm.usable) || hub.waiting !== undefined || hub.state === "waiting" && pools.length === 0 ? undefined : "no-usable-child",
     wait: milliseconds => readyWithin(milliseconds, jobSignal),
   });

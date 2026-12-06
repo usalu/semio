@@ -1,0 +1,29 @@
+[
+  {
+    "id": "bad id",
+    "markers": []
+  },
+  {
+    "id": "a",
+    "markers": []
+  },
+  {
+    "id": "paid1234",
+    "markers": [
+      "protocolFile"
+    ]
+  },
+  {
+    "id": "paid1234",
+    "markers": [
+      "lockFile"
+    ]
+  },
+  {
+    "id": "paid1234",
+    "markers": [
+      "protocolFile",
+      "lockFile"
+    ]
+  }
+]

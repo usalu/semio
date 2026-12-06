@@ -246,6 +246,10 @@
       "en": "Rust source {file} reads generated input, which only the compiler can attest",
       "de": "Rust-Quelle {file} liest erzeugte Eingaben, die nur der Compiler bestätigen kann"
     },
+    "source.generated-needs-json-messages": {
+      "en": "Generated Rust source can only be attested through JSON compiler messages, but the command asks for the message format {format}",
+      "de": "Erzeugte Rust-Quellen lassen sich nur über JSON-Compilermeldungen bestätigen, der Befehl verlangt aber das Meldungsformat {format}"
+    },
     "source.inner-attribute-invalid": {
       "en": "Rust source {file} has an inner attribute that is never closed",
       "de": "Rust-Quelle {file} hat ein inneres Attribut, das nie geschlossen wird"

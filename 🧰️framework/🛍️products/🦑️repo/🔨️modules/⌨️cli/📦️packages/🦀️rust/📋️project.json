@@ -64,6 +64,8 @@
         "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb/📁️root-scope/📄️resources/🧪️tests/🧫️fixtures/🔣️.json",
         "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧭️root-selection/🧪️tests/🧫️fixtures/🔣️.json",
         "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧭️root-selection/🧬️schema/🔣️.json",
+        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚪️public-process/cold-tools.test.ts",
+        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧪️tests/runtime-independent-tools.json",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/bun.lock"
       ],
@@ -83,7 +85,8 @@
       "metadata": {
         "semio": {
           "runtimeSourceEntries": [
-            "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb/📁️root-scope/🧪️installed/🟦️.ts"
+            "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb/📁️root-scope/🧪️installed/🟦️.ts",
+            "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚪️public-process/cold-tools.test.ts"
           ],
           "dashboard": {
             "verb": "test",
@@ -92,8 +95,8 @@
               "de": "Native Repository-CLI und MCP-Scope testen"
             },
             "description": {
-              "en": "Run seven native crates and the authenticated installed SDK root-scope laws.",
-              "de": "Sieben native Crates und authentifizierte installierte SDK-Scope-Gesetze ausführen."
+              "en": "Run seven native crates, installed SDK root-scope laws, and cold public tool checks.",
+              "de": "Sieben native Crates, installierte SDK-Scope-Gesetze und kalte öffentliche Werkzeugtests ausführen."
             }
           },
           "cache": {

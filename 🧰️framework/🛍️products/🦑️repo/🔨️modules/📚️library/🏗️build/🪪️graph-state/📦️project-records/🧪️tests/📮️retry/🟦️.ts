@@ -20,7 +20,7 @@ import {createProjectFleetPortV1,projectClosurePrefixV1,projectPublishWaitV1,typ
 const scratch:string[]=[],ajv=new Ajv({strict:false}),temp=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`retry-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 
-test("the pure rules equal the fixture and the independent Python oracle",()=>{
+test("the retry rules equal the fixture and the independent Python oracle",()=>{
  for(const row of fixture.prefix)expect(projectClosurePrefixV1(row.sizes,row.budget),row.name).toBe(row.kept);
  for(const row of fixture.wait)expect(projectPublishWaitV1(row.attempt,row.breaker,row.unit),row.name).toBe(row.milliseconds);
  const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url)),run=spawnSync("python3",["-I",here("./🐍️.py"),here("../../🧬️schema/🔣️.json"),here("./🔣️.json")],{encoding:"utf8"});
@@ -29,6 +29,7 @@ test("the pure rules equal the fixture and the independent Python oracle",()=>{
  expect(oracle.prefix).toEqual(fixture.prefix.map(row=>projectClosurePrefixV1(row.sizes,row.budget)));
  expect(oracle.wait).toEqual(fixture.wait.map(row=>projectPublishWaitV1(row.attempt,row.breaker,row.unit)));
  expect(ajv.validate({$ref:"#/definitions/Publish",definitions:schema.definitions},schema.definitions.Publish.const)).toBe(true);
+ expect(ajv.validate({$ref:"#/definitions/LookupRecovery",definitions:schema.definitions},schema.definitions.LookupRecovery.const)).toBe(true);
 });
 
 type Fault=Readonly<{when:RegExp;answer:"timeout"|"network"|number;body?:string;times:number}>;
@@ -48,7 +49,7 @@ async function world(faults:Fault[]){
  const client=graphFleetClientV1({endpoint:server.url,instance:"main",token:"w",upload:true,stateDirectory:state},{fetch:fetcher});
  const sleeps:number[]=[],age=(milliseconds:number)=>{for(const name of["down","denied"]){const path=join(state,name);try{const at=new Date(statSync(path).mtimeMs-milliseconds);utimesSync(path,at,at);}catch{}}};
  const sleep=async(milliseconds:number)=>{sleeps.push(milliseconds);age(milliseconds);},port=(extra:Partial<Parameters<typeof createProjectFleetPortV1>[0]>={})=>createProjectFleetPortV1({root,environment:{},client,owner:"m:1",sleep,random:()=>0,...extra})!;
- return{server,client,root,state,sleeps,seen,port,sleep};
+ return{server,client,root,state,sleeps,seen,port,sleep,age};
 }
 const image=JSON.stringify({name:"alpha"});
 const infoOf=(root:string,extra:Partial<ProjectRecordInfoV1>={}):ProjectRecordInfoV1=>({cachePath:join(root,"np","alpha.json"),fleet:"libs/alpha",keyText:JSON.stringify(["rev",null,[["authority"],root+"/libs/alpha",{name:"alpha"}]]),exportRecord:()=>({digest:"a".repeat(64),authority:[],observations:[{kind:"file",path:`${root}/libs/alpha/src/a.ts`,fact:{sha256:"x",size:1,mtimeMs:1,ctimeMs:1,ino:1}}],image}),async import(){return true;},...extra});
@@ -118,6 +119,56 @@ test("a record another machine stored during the back-off is not a failure: the 
   expect(existsSync(join(w.root,".cache","f","owner-pool-unsent"))).toBe(false);void hook;
  }finally{await w.server.stop();}
 });
+
+test("owners complete local graph inference with only one retry owner during a fleet lookup outage",async()=>{
+ const row=fixture.lookupOutage,w=await world([{when:/^GET \/main\/ac\//u,answer:row.unavailableStatus,times:row.owners}]);
+ const observe=await import("../../../../👁️observation/🟨️.mjs");
+ const port=w.port({sleep:async milliseconds=>{w.sleeps.push(milliseconds);}}),root=w.root;
+ const requests=Array.from({length:row.owners},(_,index)=>({name:`owner-${index}`,input:join(root,`source-${index}.txt`)}));
+ for(const row of requests)writeFileSync(row.input,row.name);
+ observe.useProjectFleetV1(port);
+ try{
+  const began=performance.now();
+  const value=await observe.observeDependencies({receiptPath:join(root,"np","local-graph.receipt.json")},async()=>({nodes:Object.fromEntries(await Promise.all(requests.map(async({name,input})=>[name,await observe.observeProjectInferenceV1({cachePath:join(root,"np",`${name}.json`),key:[name],fleet:name,owner:name,deferOffer:true},async()=>({name,text:observe.observedFs.readFileSync(input,"utf8")}))])))}));
+  const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("../../🧬️schema/🔣️.json",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});
+  expect(oracle.status,oracle.stderr).toBe(0);
+  expect(value).toEqual(JSON.parse(oracle.stdout).localGraph);
+  console.log(JSON.stringify({localOwners:Object.keys(value.nodes).length,ownerRetrySleeps:w.sleeps.length,modeledBlockedLaneMilliseconds:w.sleeps.reduce((a,b)=>a+b,0),elapsedMs:Math.round(performance.now()-began)}));
+  expect(w.sleeps.length).toBe(row.ownerRetrySleeps);
+ }finally{observe.useProjectFleetV1(undefined);await w.server.stop();}
+},15000);
+
+test("owners complete local graph inference while one owner probes cache recovery, with independent cancellation",async()=>{
+ const fixtureRow=fixture.lookupOutage,metadata=/^GET \/main\/ac\//u;
+ let release!:()=>void,opened!:()=>void;
+ const open=new Promise<void>(resolve=>{opened=resolve;}),waiting=new Promise<void>(resolve=>{release=resolve;});
+ const w=await world([{when:metadata,answer:fixtureRow.unavailableStatus,times:1}]);
+ const recovering=w.port({sleep:async()=>{opened();await waiting;}}),peer=w.port(),controller=new AbortController();
+ const observe=await import("../../../../👁️observation/🟨️.mjs"),cachePath=join(w.root,"cancelled-owner.json");
+ let computed=false;
+ const info=(index:number)=>infoOf(w.root,{keyText:JSON.stringify(["rev",null,[`owner-${index}`]]),fleet:`owner-${index}`});
+ const calls=()=>w.seen.filter(key=>metadata.test(key)).length;
+ observe.useProjectFleetV1(recovering);
+ try{
+  const cancelled=observe.observeProjectInferenceV1({cachePath,key:["cancelled-owner"],fleet:"cancelled-owner",owner:"cancelled-owner",signal:controller.signal},()=>{computed=true;return {};}).then(()=>false,error=>error===controller.signal.reason);
+  await open;
+  w.age(60_000);
+  const others=Promise.all(Array.from({length:fixtureRow.recoveryOwners},(_,index)=>peer.gate(info(index+1))));
+  const independent=await Promise.race([others.then(()=>true),Bun.sleep(200).then(()=>false)]);
+  const during=calls();
+  controller.abort(new Error("cancelled-recovery-owner"));
+  const refused=await Promise.race([cancelled,Bun.sleep(200).then(()=>false)]);
+  release();
+  const outcomes=await others;
+  console.log(JSON.stringify({concurrentRecoveryRequests:during,ownersSettledBeforeProbe:independent,cancelled:refused}));
+  expect(during).toBe(fixtureRow.recoveryRequests);expect(independent).toBe(true);expect(refused).toBe(true);
+  expect(computed).toBe(false);expect(existsSync(cachePath)).toBe(false);
+  for(const outcome of outcomes)await outcome.abandon();
+  const recovered=await peer.gate(info(100));expect(recovered.seeded).toBe(false);await recovered.abandon();
+  expect(calls()).toBe(fixtureRow.recoveryRequests+1);
+  const claim=await claimed(peer,info(100));await claim.abandon();
+ }finally{release();observe.useProjectFleetV1(undefined);await w.server.stop();}
+},15000);
 
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex"),commandRecipe={fn:"native-command"};
 test("closure documents are taken in the order of their keys until the budget is used, the rest is left out and counted, and the record stays valid",async()=>{

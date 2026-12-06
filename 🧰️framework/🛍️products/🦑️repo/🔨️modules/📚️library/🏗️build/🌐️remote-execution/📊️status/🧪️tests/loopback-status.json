@@ -1,0 +1,69 @@
+{
+  "address": "http://127.0.0.1:8123/",
+  "method": "GET",
+  "path": "/status",
+  "cases": [
+    {
+      "name": "write wins over read",
+      "environment": {
+        "SEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN": "write-token",
+        "SEMIO_REMOTE_CACHE_SERVER_READ_TOKEN": "read-token"
+      },
+      "bearer": "write-token"
+    },
+    {
+      "name": "worker wins over write",
+      "environment": {
+        "SEMIO_REMOTE_EXECUTION_WORKER_TOKEN": "worker-token",
+        "SEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN": "write-token"
+      },
+      "bearer": "worker-token"
+    },
+    {
+      "name": "read-only status token",
+      "environment": {
+        "SEMIO_REMOTE_CACHE_SERVER_READ_TOKEN": "read-token"
+      },
+      "bearer": "read-token"
+    },
+    {
+      "name": "repository bearer",
+      "environment": {
+        "SEMIO_REMOTE_CACHE_TOKEN": "local-token"
+      },
+      "bearer": "local-token"
+    },
+    {
+      "name": "open loopback",
+      "environment": {},
+      "bearer": null
+    },
+    {
+      "name": "gRPC endpoint needs capabilities probe",
+      "environment": {
+        "SEMIO_REMOTE_EXECUTION_ENDPOINT": "grpc://127.0.0.1:8980"
+      },
+      "retained": true
+    },
+    {
+      "name": "configured proxy needs original transport",
+      "environment": {
+        "HTTP_PROXY": "http://127.0.0.1:8124"
+      },
+      "retained": true
+    },
+    {
+      "name": "token selector still owned by fleet transport",
+      "environment": {
+        "SEMIO_REMOTE_CACHE_TOKEN_ENVIRONMENT": "ANOTHER_TOKEN"
+      },
+      "retained": true
+    },
+    {
+      "name": "nonloopback",
+      "address": "http://192.0.2.1:8123",
+      "environment": {},
+      "retained": true
+    }
+  ]
+}

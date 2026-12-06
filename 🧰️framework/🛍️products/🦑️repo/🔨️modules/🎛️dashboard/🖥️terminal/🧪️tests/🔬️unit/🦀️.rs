@@ -140,6 +140,21 @@ impl semio_ui_tui_terminal::backend::TerminalBackend for FeedbackBackend {
 }
 
 #[test]
+fn discovery_starts_only_after_a_successful_first_frame() {
+    for fail in [None, Some("present")] {
+        let (mut dashboard, mut tui) = view();
+        let mut backend = FeedbackBackend::new(fail, false);
+        let mut started = false;
+        let result = dashboard_terminal::testing::run_view_after_first_frame(
+            &mut backend, &mut dashboard, &mut tui, |_| started = true,
+        );
+        assert_eq!(started, fail.is_none());
+        assert_eq!(result.is_ok(), fail.is_none());
+        assert_eq!(backend.operations.first(), Some(&"present"));
+    }
+}
+
+#[test]
 fn terminal_applies_queued_effects_before_waiting_for_more_input() {
     let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/🌀️control-plane/📬️delivery.json")).unwrap();
     let (mut dashboard, mut tui) = view();

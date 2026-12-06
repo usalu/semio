@@ -28,13 +28,13 @@ function simulate(policy:HostCapacityPolicyV1,learned:boolean,rows:readonly Trac
   grants=grants.filter(grant=>{const index=waiters.findIndex(row=>row.request.id===grant.id);if(now-started.get(grant.id)!>=runs[index]!.duration){finished++;return false;}return true;});
   const held=grants.reduce((sum,grant)=>sum+real(waiters.findIndex(row=>row.request.id===grant.id),now),0),free=TOTAL-FOREIGN-held;
   minFree=Math.min(minFree,free);concurrent=Math.max(concurrent,grants.length);
-  ramping=Math.max(ramping,grants.filter(grant=>grant.rampSlot===true&&now-grant.admittedAtMs<(grant.rampMilliseconds??policy.memory.rampMilliseconds)).length);
   grants=grants.map(grant=>{const age=now-grant.admittedAtMs;return age>=3000&&(age-3000)%policy.wait.heartbeatMilliseconds<STEP?{...grant,observedMegabytes:Math.round(real(waiters.findIndex(row=>row.request.id===grant.id),now))}:grant;});
   const available=Math.max(0,free),pressure=available*10000<TOTAL*policy.pressure.availableCriticalBasisPoints?"critical" as const:available*10000<TOTAL*policy.pressure.availableWarnBasisPoints?"warn" as const:"normal" as const;
   const host:HostSampleV1={version:1,atMs:now,platform:"darwin",cores:8,totalMegabytes:TOTAL,availableMegabytes:Math.round(available),pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:null,openFilesMaximum:null,attachedImages:null};
   const queue=waiters.filter(row=>waiting.has(row.request.id));if(queue.length===0)continue;
   for(const decision of evaluateHostCapacityV1(policy,host,grants,queue,now).decisions)if(decision.verdict==="admit"){
    const waiter=waiters.find(row=>row.request.id===decision.id)!;waiting.delete(decision.id);started.set(decision.id,now);
+   if(waiter.request.rampSlot===true)ramping=Math.max(ramping,1+grants.filter(grant=>grant.rampSlot===true&&now-grant.admittedAtMs<(grant.rampMilliseconds??policy.memory.rampMilliseconds)&&!(policy.memory.rampIdleAfterMilliseconds!==undefined&&policy.memory.rampIdleObservedBasisPoints!==undefined&&now-grant.admittedAtMs>=policy.memory.rampIdleAfterMilliseconds&&typeof grant.observedMegabytes==="number"&&grant.observedMegabytes*10000<grant.reservedMegabytes*policy.memory.rampIdleObservedBasisPoints)).length);
    grants.push({id:decision.id,operation:"run",jobs:decision.jobs,cpu:decision.jobs,reservedMegabytes:decision.reservedMegabytes,admittedAtMs:now,observedMegabytes:null,pid:1,bootAtMs:0,...waiter.request.rampMilliseconds===undefined?{}:{rampMilliseconds:waiter.request.rampMilliseconds},...waiter.request.rampSlot===undefined?{}:{rampSlot:waiter.request.rampSlot}});
   }
  }

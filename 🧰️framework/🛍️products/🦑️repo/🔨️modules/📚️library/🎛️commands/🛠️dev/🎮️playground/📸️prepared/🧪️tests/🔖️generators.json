@@ -1,0 +1,1 @@
+{"rows":[{"directory":"relevant","target":"@fixture/layout:generate","selected":true,"missing":true},{"directory":"other","target":"@fixture/other:generate","selected":false,"missing":true},{"directory":"present","target":"@fixture/present:generate","selected":true,"missing":false}]}

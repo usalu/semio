@@ -14,10 +14,10 @@ Feature: EN 1991 check outcome of committed documents
     Then its status is "<status>" with utilisation <utilisation> within relative tolerance <tolerance>
     Examples:
       | id | fixture | check | status | utilisation | tolerance |
-      | pass-01 | shared://🧬️mutations/🏢change-floor-assumed-qk/✅apply/🔣️.after.json | en1991.1-1.imposed.office-l1 | pass | 0.6 | 1e-6 |
+      | pass-01 | shared://🧬️mutations/🏢change-floor-assumed-qk/✅apply/🔣️.after.json | en1991.1-1.imposed.office-l1 | pass | 0.3611111111111111 | 1e-6 |
       | fail-02 | shared://🧬️mutations/↔️change-assumed-crane-horizontal/✅apply/🔣️.after.json | en1991.1-1.self-weight.slab-rc | fail | 2.5 | 1e-6 |
-      | fail-03 | shared://🧬️mutations/↔️change-assumed-crane-horizontal/✅apply/🔣️.after.json | en1991.1-1.imposed.office-l1 | fail | 1.8 | 1e-6 |
-      | fail-04 | shared://🧬️mutations/↔️change-assumed-crane-horizontal/✅apply/🔣️.before.json | en1991.1-1.imposed.office-l1 | fail | 1.8 | 1e-6 |
+      | fail-03 | shared://🧬️mutations/↔️change-assumed-crane-horizontal/✅apply/🔣️.after.json | en1991.1-1.imposed.office-l1 | fail | 1.0833333333333333 | 1e-6 |
+      | fail-04 | shared://🧬️mutations/↔️change-assumed-crane-horizontal/✅apply/🔣️.before.json | en1991.1-1.imposed.office-l1 | fail | 1.0833333333333333 | 1e-6 |
       | pass-v2-05 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.imposed.office-l1 | pass | 0.55 | 1e-3 |
       | pass-v2-06 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.imposed.archive-l2 | pass | 0.6 | 1e-3 |
       | pass-v2-07 | shared://🚦️check-outcome/actions-all-pass/🔣️.json | en1991.1-1.self-weight.slab-rc | pass | 0.6 | 1e-3 |

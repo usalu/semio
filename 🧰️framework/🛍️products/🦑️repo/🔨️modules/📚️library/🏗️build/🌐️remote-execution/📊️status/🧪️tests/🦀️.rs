@@ -56,3 +56,23 @@ fn malformed_packed_capabilities_and_observation_fields_are_bounded() {
     let frame = br#"{"version":1,"resolution":null,"scheduler":null,"grpc":null,"server":null,"credential":"unexpected"}"#;
     assert!(render(Some(frame), &Arguments::default(), &|_|None, &||false).is_err());
 }
+
+#[test]
+fn explicitly_configured_status_uses_only_the_authored_loopback_scope() {
+    let fixture = super::parse(include_str!("loopback-status.json")).unwrap();
+    let route = &super::WIRE_VALUE["definitions"]["LoopbackSchedulerRead"]["const"];
+    assert_eq!(route["method"], fixture["method"]);
+    assert_eq!(route["path"], fixture["path"]);
+    for row in fixture["cases"].as_array().unwrap() {
+        let join = row["address"].as_str().or_else(||fixture["address"].as_str()).unwrap();
+        let args = super::Arguments { join: Some(join.into()), language: None };
+        let env = |name: &str| row["environment"][name].as_str().map(str::to_owned);
+        let local = super::LoopbackStatus::select(&args, true, &env);
+        if row["retained"] == true {
+            assert!(local.is_none(), "{}", row["name"]);
+        } else {
+            assert_eq!(local.unwrap().local.bearer.as_deref(), row["bearer"].as_str(), "{}", row["name"]);
+        }
+        assert!(super::LoopbackStatus::select(&args, false, &env).is_none());
+    }
+}

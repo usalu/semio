@@ -196,9 +196,39 @@ fn resource_content_matches_shared_contract() {
             text: expected["text"].as_str().unwrap_or_default().to_string(),
             blob: expected["blob"].as_str().unwrap_or_default().to_string(),
         };
-        let actual: serde_json::Value = serde_json::from_str(&content.json().text()).expect("serialized content");
+        let sources = [("uri", &content.uri), ("mimeType", &content.mime_type), ("text", &content.text), ("blob", &content.blob)]
+            .map(|(key, value)| (key, value.as_ptr()));
+        let wire = content.into_json();
+        if let J::Obj(fields) = &wire {
+            for (key, pointer) in sources {
+                if let Some((_, J::Str(value))) = fields.iter().find(|(name, _)| name == key) {
+                    if !value.is_empty() { assert_eq!(value.as_ptr(), pointer, "resource handler allocation: {key}"); }
+                }
+            }
+        }
+        let actual: serde_json::Value = serde_json::from_str(&wire.text()).expect("serialized content");
         assert_eq!(&actual, expected);
     }
+}
+
+#[test]
+fn tool_response_reuses_owned_payloads() {
+    let payload = "x".repeat(4096);
+    let structured = format!("{{\"result\":\"{payload}\"}}");
+    let text_ptr = payload.as_ptr();
+    let structured_ptr = structured.as_ptr();
+    let result = CallToolResult {
+        content: vec![Content { text: payload, ..Content::text("") }],
+        structured_content: Some(structured),
+        ..Default::default()
+    };
+    let J::Obj(fields) = result.into_json() else { panic!("tool result") };
+    let (_, J::Arr(content)) = &fields[0] else { panic!("content") };
+    let J::Obj(item) = &content[0] else { panic!("content item") };
+    let (_, J::Str(text)) = &item[1] else { panic!("text") };
+    let (_, J::Raw(raw)) = &fields[1] else { panic!("structured content") };
+    assert_eq!(text.as_ptr(), text_ptr);
+    assert_eq!(raw.as_ptr(), structured_ptr);
 }
 
 #[test]
@@ -211,7 +241,7 @@ fn tool_result_shape_matches_shared_contract() {
             is_error: vector["isError"].as_bool().unwrap_or(false),
             output_schema_declared: vector["outputSchema"].as_bool().unwrap_or(false),
         };
-        let actual: serde_json::Value = serde_json::from_str(&result.json().text()).expect("serialized result");
+        let actual: serde_json::Value = serde_json::from_str(&result.into_json().text()).expect("serialized result");
         assert_eq!(actual, vector["expected"], "{}", vector["name"]);
     }
     let declared: serde_json::Value = serde_json::from_str(&Tool::result_output_schema().json().text()).expect("serialized output schema");
@@ -272,4 +302,28 @@ fn queued_request_keeps_its_id_and_commits_one_exchange() {
     let reply = session.reject(&payload, session.decode_request(&payload), RpcError::new(CODE_SERVER_BUSY, "handler queue full")).unwrap();
     assert_eq!(serde_json::from_str::<serde_json::Value>(&reply).unwrap(), vector["response"]);
     assert_eq!(session.server.events().events().len(), before + 2);
+}
+
+#[test]
+fn shared_handler_queue_reserves_each_available_slot_once() {
+    let vector: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/handler-queue.json")).unwrap();
+    for row in vector["admission"].as_array().unwrap() {
+        let limits = Limits { max_handlers: row["limit"].as_u64().unwrap() as usize, ..Limits::default() };
+        let server = repository_server(RecordingRepository::new(), Profile::Generic, limits).unwrap();
+        let requests = row["requests"].as_u64().unwrap() as usize;
+        let admitted = row["admitted"].as_i64().unwrap();
+        let barrier = std::sync::Barrier::new(requests);
+        for _ in 0..2 {
+            let count = std::thread::scope(|scope| {
+                let peers: Vec<_> = (0..requests).map(|_| scope.spawn(|| {
+                    barrier.wait();
+                    server.reserve_handler_queue_slot()
+                })).collect();
+                peers.into_iter().map(|peer| i64::from(peer.join().unwrap())).sum::<i64>()
+            });
+            assert_eq!(count, admitted);
+            assert_eq!(server.handler_stats().2, admitted);
+            server.handler_queued.fetch_sub(admitted, Ordering::SeqCst);
+        }
+    }
 }

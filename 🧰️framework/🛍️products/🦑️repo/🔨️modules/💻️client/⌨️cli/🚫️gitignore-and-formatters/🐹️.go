@@ -335,101 +335,10 @@ func SimpleGlob(pattern string, cwd string, ignorePatterns []string, respectGiti
 	if cwd == "" {
 		cwd = rootDir
 	}
-	var gitignorePatterns []string
-	if respectGitignore {
-		var err error
-		gitignorePatterns, err = LoadGitignore(cwd)
-		if err != nil {
-			return nil, err
-		}
-	}
-	allIgnore := append(ignorePatterns, gitignorePatterns...)
-	var files []string
-	absPattern := filepath.Join(cwd, pattern)
-	matches, err := glob.FilepathGlob(absPattern)
-	if err != nil {
-		return nil, err
-	}
-	for _, match := range matches {
-		rel, err := filepath.Rel(cwd, match)
-		if err != nil {
-			continue
-		}
-		relNorm := NormalizePath(rel)
-		ignored := false
-		for _, ig := range allIgnore {
-			if matchesIgnorePattern(relNorm, false, ig) {
-				ignored = true
-				break
-			}
-		}
-		if !ignored {
-			files = append(files, relNorm)
-		}
-	}
-	return files, nil
+	return workspace.SimpleGlob(pattern, cwd, ignorePatterns, respectGitignore)
 }
 
 // 🟦️globByExtension holds the data fields for a globByExtension record.
 func globByExtension(root string, patternBase string, exts []string, ignorePatterns []string, respectGitignore bool) ([]string, error) {
-	base := strings.TrimSuffix(patternBase, "/**/*")
-	if patternBase == "**/*" {
-		base = ""
-	}
-	absBase := filepath.Join(root, base)
-	info, err := os.Stat(absBase)
-	if err != nil || !info.IsDir() {
-		return nil, nil
-	}
-	gitignorePatterns := []string{}
-	if respectGitignore {
-		gitignorePatterns, err = LoadGitignore(root)
-		if err != nil {
-			return nil, err
-		}
-	}
-	allIgnore := append(ignorePatterns, gitignorePatterns...)
-	allowed := make(map[string]struct{}, len(exts))
-	for _, ext := range exts {
-		allowed[strings.ToLower(ext)] = struct{}{}
-	}
-	results := make([]string, 0)
-	err = filepath.WalkDir(absBase, func(path string, d os.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		name := d.Name()
-		if d.IsDir() && strings.HasPrefix(name, ".") {
-			return filepath.SkipDir
-		}
-		rel, relErr := filepath.Rel(root, path)
-		if relErr != nil {
-			return nil
-		}
-		rel = strings.TrimPrefix(NormalizePath(rel), "./")
-		if rel == "" || rel == "." {
-			return nil
-		}
-		for _, ig := range allIgnore {
-			if matchesIgnorePattern(rel, d.IsDir(), ig) {
-				if d.IsDir() {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-		}
-		if d.IsDir() {
-			return nil
-		}
-		ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(rel)), ".")
-		if _, ok := allowed[ext]; !ok {
-			return nil
-		}
-		results = append(results, rel)
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return results, nil
+	return workspace.GlobByExtension(root, patternBase, exts, ignorePatterns, respectGitignore)
 }

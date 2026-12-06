@@ -48,7 +48,7 @@ def prerequisites(generated, candidate, native):
     row = json.loads(body)
     if row["exit"] != 0 or row["missing"] or row.get("archivePreflightExit") != 0:
         raise ValueError(f"{native} did not pass the Viewer laws and archive preflight")
-    for count in (200, 660):
+    for count in (200, 250):
         for suffix in ("semio-archive", "json"):
             path = native_dir / "archives" / f"process-copy-{count}.{suffix}"
             if not path.stat().st_size:

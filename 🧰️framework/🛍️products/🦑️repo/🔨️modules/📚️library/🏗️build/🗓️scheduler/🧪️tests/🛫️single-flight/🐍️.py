@@ -32,7 +32,7 @@ def key(args,print_):
     normalized=normalize(args)
     head=normalized[:normalized.index("--")] if "--" in normalized else normalized
     label=" ".join(head[:2])[:200]
-    return label+"#"+hashlib.sha256(json.dumps(normalized,separators=(",",":"),ensure_ascii=False).encode("utf8")).hexdigest()[:12]+"@"+print_[:16]
+    return label+"#"+hashlib.sha256(json.dumps([normalized,print_],separators=(",",":"),ensure_ascii=False).encode("utf8")).hexdigest()
 
 def verdict(row): return "retry" if row["attempt"]<row["breakRetries"] and row["failed"]!=row["current"] else "fail"
 

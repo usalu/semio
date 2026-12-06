@@ -1,7 +1,13 @@
+import {idleHostGrantReportV1,type HostCapacityPolicyV1,type HostGrantV1} from "../../📏️decision/🟦️.ts";
 import {LANE_POLICY_V1,decideLaneV1,laneOfV1,type LaneAskV1,type LaneDecisionV1,type LaneV1} from "../🟦️.ts";
 
 /** 🧱️ The fields of a ledger row the lane wiring reads. */
-export type LaneRowV1=Readonly<{id:string;operation:string;priority?:string;label?:string;reservedMegabytes:number;pid:number;startMs?:number;admittedAtMs:number;phase?:string;lentSinceMs?:number;foreign?:unknown}>;
+export type LaneRowV1=Readonly<{id:string;operation:string;priority?:string;label?:string;heldMegabytes:number;lentSinceMs?:number;foreign?:unknown}>;
+/** 📏️ Projects the lane's memory charge while retaining the holder's occupied execution slot. */
+export function hostLaneRowV1(grant:HostGrantV1,policy:HostCapacityPolicyV1,nowMs:number):LaneRowV1{
+ const heldMegabytes=idleHostGrantReportV1(policy,grant,nowMs)?.chargedMegabytes??grant.reservedMegabytes;
+ return {...grant,heldMegabytes};
+}
 /** ⏳️ A queued request as the wiring reads it. */
 export type LaneWaiterV1=Readonly<{request:Readonly<{id:string;operation:string;priority?:string;label?:string}>;arrivedAtMs:number}>;
 
@@ -18,7 +24,7 @@ export type LaneAdmissionV1=Readonly<{operation:string;priority?:string;label?:s
  * @see ../🟦️.ts */
 export function decideLaneAdmissionV1(input:LaneAdmissionV1,policy:typeof LANE_POLICY_V1=LANE_POLICY_V1):Readonly<{ask:LaneAskV1;decision:LaneDecisionV1}>{
  const ours=input.rows.filter(row=>row.lentSinceMs===undefined&&row.foreign===undefined&&row.id!==input.requestId),held=(lane:LaneV1)=>ours.filter(row=>laneOfWorkV1(row,policy)===lane);
- const sum=(rows:readonly LaneRowV1[])=>rows.reduce((total,row)=>total+row.reservedMegabytes,0);
+ const sum=(rows:readonly LaneRowV1[])=>rows.reduce((total,row)=>total+row.heldMegabytes,0);
  const oldest=input.waiters.filter(waiter=>waiter.request.id!==input.requestId&&laneOfWorkV1(waiter.request,policy)==="highMemory").reduce((most,waiter)=>Math.max(most,input.nowMs-waiter.arrivedAtMs),0);
  const ask:LaneAskV1=Object.freeze({phase:laneStepV1(input.operation,input.label,policy),interactive:input.priority==="interactive",needMegabytes:input.needMegabytes,wantedMegabytes:input.wantedMegabytes,budgetMegabytes:input.budgetMegabytes,generalHeldMegabytes:sum(held("general")),highMemoryHeldMegabytes:sum(held("highMemory")),highMemoryRunning:held("highMemory").length,interactiveHeldMegabytes:sum(held("interactive")),runningTotal:ours.length,oldestHighMemoryWaitMilliseconds:oldest,waitedMilliseconds:input.waitedMilliseconds});
  return Object.freeze({ask,decision:decideLaneV1(ask,policy)});

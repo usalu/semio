@@ -1,4 +1,4 @@
-//! 🛤️ RailLoadGroup mutation leaves: insert, remove and one set-field kind per settable field.
+//! 🛤️ RailLoadGroup mutation leaves: insert, remove, load group assignment and the assumed axle load, lateral, longitudinal and udl set-field kinds.
 
 #![allow(async_fn_in_trait)]
 
@@ -13,23 +13,19 @@ extern crate semio_framework_value_derive as value_derive;
 pub mod insert_rail_load_group;
 #[path = "../⚙️remove-rail-load-group/🦀️.rs"]
 pub mod remove_rail_load_group;
+#[path = "../⚙️change-rail-load-group-assumed-axle-load/🦀️.rs"]
+pub mod change_rail_load_group_assumed_axle_load;
+#[path = "../🛤️change-rail-load-group-load-group/🦀️.rs"]
+pub mod change_rail_load_group_load_group;
 #[path = "../⚙️change-rail-load-group-assumed-lateral/🦀️.rs"]
 pub mod change_rail_load_group_assumed_lateral;
 #[path = "../⚙️change-rail-load-group-assumed-longitudinal/🦀️.rs"]
 pub mod change_rail_load_group_assumed_longitudinal;
 #[path = "../⚙️change-rail-load-group-assumed-udl/🦀️.rs"]
 pub mod change_rail_load_group_assumed_udl;
-#[path = "../⚙️change-rail-load-group-assumed-axle-load/🦀️.rs"]
-pub mod change_rail_load_group_assumed_axle_load;
-#[path = "../⚙️change-rail-load-group-factor-lateral/🦀️.rs"]
-pub mod change_rail_load_group_factor_lateral;
-#[path = "../⚙️change-rail-load-group-factor-longitudinal/🦀️.rs"]
-pub mod change_rail_load_group_factor_longitudinal;
-#[path = "../⚙️change-rail-load-group-factor-vertical/🦀️.rs"]
-pub mod change_rail_load_group_factor_vertical;
-#[path = "../🛤️change-rail-load-group-load-group/🦀️.rs"]
-pub mod change_rail_load_group_load_group;
 //#endregion 🪢️Mounts
+
+pub use semio_s_artifact_norm_en1991_mut_rail_load_group_factors::{change_rail_load_group_factor_lateral, change_rail_load_group_factor_longitudinal, change_rail_load_group_factor_vertical};
 
 extern crate semio_os_kernel as semio_os_command;
 use semio_s_artifact_norm_en1991_diff::En1991Diff;
@@ -42,14 +38,11 @@ use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 #[mutations(snapshot = En1991Snapshot, diff = En1991Diff, schema = "s.norm-eurocode.en1991", reference = En1991Snapshot, reference_diff = En1991Diff, group)]
 #[value(wire_variants)]
 pub enum RailLoadGroupsMutation {
+    ChangeRailLoadGroupAssumedAxleLoad(change_rail_load_group_assumed_axle_load::ChangeRailLoadGroupAssumedAxleLoad),
     ChangeRailLoadGroupLoadGroup(change_rail_load_group_load_group::ChangeRailLoadGroupLoadGroup),
     ChangeRailLoadGroupAssumedLateral(change_rail_load_group_assumed_lateral::ChangeRailLoadGroupAssumedLateral),
     ChangeRailLoadGroupAssumedLongitudinal(change_rail_load_group_assumed_longitudinal::ChangeRailLoadGroupAssumedLongitudinal),
     ChangeRailLoadGroupAssumedUdl(change_rail_load_group_assumed_udl::ChangeRailLoadGroupAssumedUdl),
-    ChangeRailLoadGroupAssumedAxleLoad(change_rail_load_group_assumed_axle_load::ChangeRailLoadGroupAssumedAxleLoad),
-    ChangeRailLoadGroupFactorLateral(change_rail_load_group_factor_lateral::ChangeRailLoadGroupFactorLateral),
-    ChangeRailLoadGroupFactorLongitudinal(change_rail_load_group_factor_longitudinal::ChangeRailLoadGroupFactorLongitudinal),
-    ChangeRailLoadGroupFactorVertical(change_rail_load_group_factor_vertical::ChangeRailLoadGroupFactorVertical),
     InsertRailLoadGroup(insert_rail_load_group::InsertRailLoadGroup),
     RemoveRailLoadGroup(remove_rail_load_group::RemoveRailLoadGroup),
 }

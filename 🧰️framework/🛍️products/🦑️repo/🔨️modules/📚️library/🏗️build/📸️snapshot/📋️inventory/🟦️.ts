@@ -2,10 +2,12 @@ import {spawn} from "node:child_process";
 import {lstatSync,readlinkSync} from "node:fs";
 import {isAbsolute,join} from "node:path";
 import {StringDecoder} from "node:string_decoder";
+import {materializationBatchSizeV1,materializedBatchV1} from "./materialized.ts";
 import transport from "./🔣️.json" with {type:"json"};
 import {snapshotLinkFingerprintV1} from "../🧮️digest/📁️files/🔗️link/🟦️.ts";
 import {profileMarkV1,profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 import {snapshotExecutableV1,snapshotFingerprintExecutableV1,snapshotIdentityV1} from "./🪪️fingerprint/🟦️.ts";
+import type {SnapshotProgressV1} from "../📈️progress/🟦️.ts";
 
 const protocol=transport.definitions.Protocol.const;
 const unsigned=/^(?:0|[1-9][0-9]{0,19})$/u,mtime=/^(?:0|-?[1-9][0-9]{0,23})$/u;
@@ -27,18 +29,37 @@ export function snapshotEntryMaterializedV1(directory:string,path:string,[finger
 }
 
 /** 🧩️ Finds absent or incomplete files before an existing manifest can be reused. */
-export async function snapshotUnmaterializedEntriesV1(directory:string,entries:Readonly<Record<string,MaterializedEntryV1>>,signal?:AbortSignal):Promise<string[]>{
+export async function snapshotUnmaterializedEntriesV1(directory:string,entries:Readonly<Record<string,MaterializedEntryV1>>|Iterable<readonly [string,string|null,string|null]>,signal?:AbortSignal,progress?:SnapshotProgressV1):Promise<string[]>{
  const incomplete:string[]=[];
  let count=0;
- for(const path in entries){
-  if(++count%4096===0){signal?.throwIfAborted();await new Promise<void>(done=>setTimeout(done,0));}
-  if(!snapshotEntryMaterializedV1(directory,path,entries[path]!))incomplete.push(path);
- }
+ const rows:Iterable<readonly [string,MaterializedEntryV1]>=Symbol.iterator in entries?function*(){for(const [path,print,hash] of entries as Iterable<readonly [string,string,string|null]>)yield [path,[print,hash]] as const;}():function*(){for(const path in entries)yield [path,(entries as Record<string,MaterializedEntryV1>)[path]!] as const;}();
+ const observe=(path:string,entry:MaterializedEntryV1)=>snapshotEntryMaterializedV1(directory,path,entry);
+ let native=isAbsolute(process.env[protocol.environment]??"");
+ let nativeRows=0;
+ const pending:(readonly [string,MaterializedEntryV1])[]=[];
+ const flush=async()=>{
+  signal?.throwIfAborted();
+  const missing=native?await materializedBatchV1(directory,pending,observe,signal):undefined;
+  if(missing!==undefined){nativeRows+=pending.length;incomplete.push(...missing);}
+  else{
+   native=false;
+   for(const [path,entry] of pending){
+    if(++count%4096===0){signal?.throwIfAborted();await new Promise<void>(done=>setTimeout(done,0));}
+    if(!observe(path,entry))incomplete.push(path);
+   }
+  }
+  signal?.throwIfAborted();
+  progress?.(pending.length);
+  pending.length=0;
+ };
+ for(const row of rows){pending.push(row);if(pending.length===materializationBatchSizeV1)await flush();}
+ if(pending.length)await flush();
  signal?.throwIfAborted();
+ if(nativeRows)profileMarkV1("snapshot.lane.materialization.native",String(nativeRows));
  return incomplete;
 }
 
-async function observe(request:RequestV1,executable:string,signal:AbortSignal|undefined,compare:((relative:string)=>string|undefined)|undefined,cut?:string,adjustments?:SnapshotAdjustmentsV1):Promise<{entries:Map<string,string>;removed:string[]}|undefined>{
+async function observe(request:RequestV1,executable:string,signal:AbortSignal|undefined,compare:((relative:string)=>string|undefined)|undefined,cut?:string,adjustments?:SnapshotAdjustmentsV1,progress?:SnapshotProgressV1):Promise<{entries:Map<string,string>;removed:string[]}|undefined>{
  signal?.throwIfAborted();
  const input=JSON.stringify({version:transport.definitions.Request.properties.version.const,...request,cut,...adjustments?.size?{adjustments:[...adjustments]}:{}});
  if(Buffer.byteLength(input)>protocol.maximumRequestBytes)return undefined;
@@ -77,13 +98,14 @@ async function observe(request:RequestV1,executable:string,signal:AbortSignal|un
    bytes+=chunk.length;
    if(bytes>protocol.maximumStreamBytes+protocol.maximumRecordBytes)throw invalid();
    pending+=decoder.write(chunk);
-   let from=0;
+   let from=0;const observedBefore=rows;
    for(let end=pending.indexOf("\n");end>=0;end=pending.indexOf("\n",from)){
     if(end-from>protocol.maximumRecordBytes)throw invalid();
     accept(pending.slice(from,end));from=end+1;
    }
    pending=pending.slice(from);
    if(pending.length>protocol.maximumRecordBytes)throw invalid();
+   if(!mismatch&&rows>observedBefore)progress?.(rows-observedBefore);
   }
   const code=await closed;
   active.throwIfAborted();
@@ -106,15 +128,15 @@ async function observe(request:RequestV1,executable:string,signal:AbortSignal|un
 }
 
 /** 🪪️ Observes exactly the stat fingerprints used by the snapshot capture's consistency check. */
-export function snapshotNativeFingerprintsV1(request:RequestV1,signal?:AbortSignal,compare?:(relative:string)=>string|undefined,executable=process.env[protocol.environment]):Promise<Map<string,string>|undefined>{
+export function snapshotNativeFingerprintsV1(request:RequestV1,signal?:AbortSignal,compare?:(relative:string)=>string|undefined,executable=process.env[protocol.environment],progress?:SnapshotProgressV1):Promise<Map<string,string>|undefined>{
  if(!executable||!isAbsolute(executable))return Promise.resolve(undefined);
- return profilePhaseV1("snapshot.native-enumeration",async()=>(await observe(request,executable,signal,compare))?.entries);
+ return profilePhaseV1("snapshot.native-enumeration",async()=>(await observe(request,executable,signal,compare,undefined,undefined,progress))?.entries);
 }
 
 
 /** 🌓️ Compares a current physical closure with its leased, closed manifest. */
-export async function snapshotNativeDeltaV1(request:RequestV1,cut:string,signal?:AbortSignal,compare?:(relative:string)=>string|undefined,executable=process.env[protocol.environment],adjustments?:SnapshotAdjustmentsV1):Promise<{todo:string[];gone:string[]}|undefined>{
+export async function snapshotNativeDeltaV1(request:RequestV1,cut:string,signal?:AbortSignal,compare?:(relative:string)=>string|undefined,executable=process.env[protocol.environment],adjustments?:SnapshotAdjustmentsV1,progress?:SnapshotProgressV1):Promise<{todo:string[];gone:string[]}|undefined>{
  if(!executable||!isAbsolute(executable))return undefined;
- const result=await profilePhaseV1("snapshot.native-delta",()=>observe(request,executable,signal,compare,cut,adjustments));
+ const result=await profilePhaseV1("snapshot.native-delta",()=>observe(request,executable,signal,compare,cut,adjustments,progress));
  return result&&{todo:[...result.entries.keys()],gone:result.removed};
 }

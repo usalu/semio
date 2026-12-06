@@ -618,9 +618,12 @@ impl GitCheckpoints {
 
 impl CheckpointSource for GitCheckpoints {
     fn log(&self, limit: Option<usize>) -> String {
+        if !self.root.join(".git").exists() {
+            return String::new();
+        }
         let count = format!("-n{}", limit.unwrap_or(DEFAULT_CHECKPOINT_LIMIT));
         let format = format!("--pretty=format:{CHECKPOINT_LOG_FORMAT}");
-        match semio_framework_repo_workspace::spawn_command("git").args(["log", &count, &format, "--date=iso-strict"]).current_dir(&self.root).output() {
+        match semio_framework_repo_workspace::spawn_command("git").args(["--git-dir=.git", "log", &count, &format, "--date=iso-strict"]).current_dir(&self.root).output() {
             Ok(outcome) => String::from_utf8_lossy(&outcome.stdout).to_string(),
             Err(_) => String::new(),
         }

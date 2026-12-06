@@ -1,0 +1,39 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "before": {
+        "type": "integer"
+      },
+      "after": {
+        "type": "integer"
+      },
+      "free": {
+        "type": "integer"
+      },
+      "minimum": {
+        "type": "integer"
+      },
+      "grown": {
+        "type": "boolean"
+      },
+      "expect": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "name",
+      "before",
+      "after",
+      "free",
+      "minimum",
+      "grown",
+      "expect"
+    ],
+    "additionalProperties": false
+  }
+}

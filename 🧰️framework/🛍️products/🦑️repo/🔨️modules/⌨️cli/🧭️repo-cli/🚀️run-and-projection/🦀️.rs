@@ -1,7 +1,8 @@
 //! 🚀️ The process entry and the projections: `run` on the process streams and the JSON projections the language-agnostic test adapters read.
 
-use super::command_tree::{root, DEFAULT_TIMEOUT_NANOSECONDS};
-use semio_framework_repo_cli_command_framework::{parse, CliError, Config, FlagValue, Invocation};
+use super::command_tree::DEFAULT_TIMEOUT_NANOSECONDS;
+use super::root_command;
+use semio_framework_repo_cli_command_framework::{parse, CliError, Config, FlagValue, Invocation, InvocationRoot};
 use semio_framework_repo_cli_event_stream::{go_json, graphql_events, render, Event, Format, EXIT_ERROR, EXIT_OK};
 use semio_framework_repo_cli_mcp_verb::RepoRepository;
 use semio_framework_repo_cli_tree_source_and_search::export_entities;
@@ -16,7 +17,7 @@ use std::io::Write;
 /// 🧾️ Parses one argv against the repo command tree and projects the selected command path, the
 /// operands, only the flags the caller passed, and whether `--help` short-circuited, as JSON text.
 pub fn projection(argv: &[String]) -> Result<String, String> {
-    let root = root();
+    let root = root_command();
     let parsed = parse(&root, argv)?;
     let path: Vec<Json> = parsed.chain.iter().map(|command| Json::String(command.name().to_string())).collect();
     let positional: Vec<Json> = if parsed.help { Vec::new() } else { parsed.positional.iter().cloned().map(Json::String).collect() };
@@ -31,7 +32,7 @@ pub fn projection(argv: &[String]) -> Result<String, String> {
 
 /// 📖️ The usage text of one command path below the root, `None` when no such command exists.
 pub fn usage(path: &[String]) -> Option<String> {
-    let root = root();
+    let root = root_command();
     let mut command = &root;
     for name in path {
         command = command.child(name)?;
@@ -41,7 +42,7 @@ pub fn usage(path: &[String]) -> Option<String> {
 
 /// 🗺️ Every command path of the tree, root first, each as `/`-joined names.
 pub fn command_paths() -> Vec<String> {
-    let root = root();
+    let root = root_command();
     let mut paths = vec![String::new()];
     for child in &root.children {
         paths.push(child.name().to_string());
@@ -152,8 +153,8 @@ impl Write for SharedBuffer {
     }
 }
 
-/// 🤝️ Serves one recorded stdio conversation with the server the `mcp` verb builds and answers the
-/// response lines a client would have read, twin of `McpVerbConversation`.
+/// 🤝️ Serves a recorded conversation through the in-process repository server, twin of `McpVerbConversation`.
+/// The compiled-executable contract is covered by `🧪️tests/🚪️public-process/🟦️.ts`.
 pub fn mcp_conversation(profile: &str, requests: &[String]) -> Result<Vec<String>, String> {
     let profile = semio_framework_repo_mcp::Profile::parse(profile).map_err(|error| error.to_string())?;
     let root = semio_framework_repo_workspace::find_repo_root(&std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")));
@@ -182,16 +183,16 @@ pub fn run_selected(argv: &[String], selected: Option<&std::path::Path>) -> i32 
     let mut stdout = std::io::stdout();
     let mut stderr = std::io::stderr();
     let is_tty = stdout.is_terminal() && std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty());
-    run_on_root(argv, &mut stdout, &mut stderr, is_tty, selected)
+    run_on_root(argv, &mut stdout, &mut stderr, is_tty, selected, true)
 }
 
 /// 🏃️ Runs one repo CLI invocation on the given streams and answers its exit code.
 pub fn run_with(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty: bool) -> i32 {
-    run_on_root(argv, out, err, is_tty, None)
+    run_on_root(argv, out, err, is_tty, None, false)
 }
 
-fn run_on_root(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty: bool, selected_root: Option<&std::path::Path>) -> i32 {
-    let root = root();
+fn run_on_root(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty: bool, selected_root: Option<&std::path::Path>, process: bool) -> i32 {
+    let root = root_command();
     let parsed = match parse(&root, argv) {
         Ok(parsed) => parsed,
         Err(message) => {
@@ -249,8 +250,21 @@ fn run_on_root(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty
     let Some(action) = selected.action else { return EXIT_ERROR; };
     let current = match std::env::current_dir() { Ok(path) => path, Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; } };
     let explicit = (parsed.flags.get("repo").is_some_and(|(_, changed)| *changed) || !config.repo.is_empty()).then(|| std::path::Path::new(&config.repo));
-    let repo_root = match semio_framework_repo_workspace::select_repo_root(&current, selected_root.or(explicit)) { Ok(path) => path, Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; } };
-    let mut invocation = Invocation::new(parsed, config, out, err, is_tty, repo_root, super::owned_child::registered_tool, super::help::domain_help);
+    let selection = selected_root.or(explicit);
+    let repo_root = match semio_framework_repo_workspace::select_repo_root(&current, selection) { Ok(path) => path, Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; } };
+    let repo_root = if selection.is_some() { InvocationRoot::Selected(repo_root) } else { InvocationRoot::Discovered(repo_root) };
+    let control = if process && parsed.chain.len() == 2 && selected.name() == "export" {
+        let language = match super::help::domain_language(parsed.explicit_language()) {
+            Ok(language) => language,
+            Err(error) => { let _ = writeln!(err, "{error}"); return EXIT_ERROR; }
+        };
+        let Some(cancelled) = super::script_runtime::observe_cancellation() else {
+            let _ = writeln!(err, "Export requires process cancellation / Export benötigt Prozessabbruch");
+            return EXIT_ERROR;
+        };
+        Some(semio_framework_repo_cli_command_framework::CommandControl { cancelled: std::sync::Arc::new(cancelled), language })
+    } else { None };
+    let mut invocation = Invocation::new(parsed, config, out, err, is_tty, repo_root, super::owned_child::registered_tool, super::help::domain_help).with_control(control);
     match action(&mut invocation) {
         Ok(()) => EXIT_OK,
         Err(CliError::InvalidOperand(operand)) => {

@@ -21,3 +21,21 @@ for(const scenario of fixture.cases)test("batch body receives coherent evidence:
   });
  }finally{rmSync(box,{recursive:true,force:true});}
 },45000);
+
+test("retained batch refuses caller-supplied overlay evidence before Cargo runs",async()=>{
+ const box=mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!),"ret-batch-")),root=join(box,"overlay");
+ try{
+  mkdirSync(root);
+  const routing=await import("@semio-tech/process/routing"),library=resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library");
+  const {createNativeBuildCallerCapabilitiesV1}=await import(join(library,"🏗️build/📥️caller/🟦️.ts"));
+  const {nativeCallerPhaseV1}=await import(join(library,"⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts"));
+  const {cargoPreparationControlV1}=await import(join(library,"⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts"));
+  const caps=createNativeBuildCallerCapabilitiesV1(root,["test"],"nx",{SEMIO_BUILD_MODE:"prototype"});
+  await routing.withScriptProcessEnvelope(routing.createScriptProcessEnvelope({version:1,owner:"test:retained-batch",maximumElapsedMilliseconds:30000},caps,Date.now()),async original=>{
+   const phase=nativeCallerPhaseV1(original,root,routing.createIssuedResourceControlV1(original,"test:retained-prepare",0));
+   const storage={version:1 as const,directory:join(box,"cache"),leaseDirectory:join(box,"leases"),program:join(root,"program.ts")},commands:string[][]=[];
+   await expect(withPreparedCargoDependencyBatchV1(storage,root,[{manifest:"Cargo.toml",packages:[fixture.package]}],phase.leaseControl,async(args)=>{commands.push(args);},async()=>"cargo",cargoPreparationControlV1(phase),async()=>{throw Error("forged batch ran");},{} as never)).rejects.toThrow("Actual retained Cargo preparation bridge required");
+   expect(commands).toEqual([]);
+  });
+ }finally{rmSync(box,{recursive:true,force:true});}
+},45000);

@@ -87,7 +87,7 @@ fn expression(calc: &Calc<'_>, home: usize, target: &XlsxArrayFormulaRange, rows
             if unresolved(&left) || unresolved(&right) { return None }
             map_binary(left, right, |left, right| compare_value(operator, left?, right?))
         }
-        Expr::Name(_) | Expr::Call(..) => return None,
+        Expr::Name(_) | Expr::Call(..) | Expr::SheetSpan { .. } => return None,
     })
 }
 

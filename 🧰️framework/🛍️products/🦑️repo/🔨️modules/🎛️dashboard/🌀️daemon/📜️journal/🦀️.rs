@@ -59,6 +59,7 @@ pub fn interrupt(session: &mut SessionInfo, ended_ms: Option<u64>) {
 /// 📓 The open journal of one workspace.
 pub struct Journal {
     path: PathBuf,
+    may_open_path: bool,
     file: Option<std::fs::File>,
 }
 
@@ -68,13 +69,17 @@ impl Journal {
         std::fs::create_dir_all(ipc::daemon_dir(root))?;
         let path = ipc::event_log_path(root);
         let (sessions, lines) = project(&path);
-        let mut journal = Self { path, file: None };
+        let mut journal = Self { path, may_open_path: true, file: None };
         if lines > sessions.len() * COMPACT_FACTOR + COMPACT_FLOOR { journal.compact(&sessions)?; }
         Ok((journal, sessions))
     }
 
+    /// 📉 Continues writing only through the predecessor's already-open journal.
+    pub fn abandon_path(&mut self) { self.may_open_path = false; }
+
     /// ➕ Appends one lifecycle message.
     pub fn append(&mut self, event: &ServerMsg) -> std::io::Result<()> {
+        if !self.may_open_path && self.file.is_none() { return Ok(()); }
         let mut line = serde_json::to_vec(event).map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
         line.push(b'\n');
         if self.file.is_none() { self.file = Some(std::fs::OpenOptions::new().create(true).append(true).open(&self.path)?); }

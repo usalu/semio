@@ -9,11 +9,14 @@
 package launcher
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"unicode/utf16"
 )
@@ -197,9 +200,53 @@ func machineStateDirectory(env Environment) string {
 	return filepath.Clean(named)
 }
 
+var machineStateProtectedHomeFolders = []string{"Documents", "Desktop", "Downloads", "Library/Mobile Documents", "Library/CloudStorage"}
+
+// 🛡️machineStateProtected tells whether root lies in a folder macOS privacy protection guards (home Documents, Desktop, Downloads, iCloud Drive, cloud storage, or /Volumes), where disk image volumes cannot execute programs; case-insensitive, whole segments, macOS only. Mirrors `machineStateProtectedV1` of the TypeScript machine-state module (fixture `🧪️tests/🧫️fixtures/protection.json`).
+func machineStateProtected(goos, home, root string) bool {
+	if goos != "darwin" {
+		return false
+	}
+	inside := func(folder string) bool {
+		base := strings.ToLower(strings.TrimRight(filepath.ToSlash(filepath.Clean(folder)), "/"))
+		target := strings.ToLower(filepath.ToSlash(filepath.Clean(root)))
+		return target == base || strings.HasPrefix(target, base+"/")
+	}
+	if inside("/Volumes") {
+		return true
+	}
+	for _, folder := range machineStateProtectedHomeFolders {
+		if inside(filepath.Join(home, folder)) {
+			return true
+		}
+	}
+	return false
+}
+
+// 🏠️defaultMachineStateDirectory is `<home>/Library/Caches/semio/state/<sha256(canonical root)[:8]>` for a checkout in a protected folder, else "": the checkout keeps its own `.cache`. Same value as `machineStateDefaultDirectoryV1`.
+func defaultMachineStateDirectory(goos, home, root string) string {
+	canonical := filepath.Clean(root)
+	if !machineStateProtected(goos, home, canonical) {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(canonical))
+	return filepath.Join(home, "Library", "Caches", "semio", "state", hex.EncodeToString(sum[:])[:8])
+}
+
+// 🪵️machineStateProvisioned tells whether the checkout already holds provisioned state of its own (`<root>/.cache/b`, a real directory): such a machine keeps it. Mirrors `machineStateProvisionedV1` (schema `Protection.provisioned`).
+func machineStateProvisioned(root string) bool {
+	info, err := os.Lstat(filepath.Join(root, ".cache", "b"))
+	return err == nil && info.IsDir()
+}
+
 // 🧭️MachinePath is `filepath.Join(root, segments...)` with the machine state moved; without a declaration it is exactly that join.
 func MachinePath(env Environment, root string, segments ...string) string {
 	directory := machineStateDirectory(env)
+	if directory == "" && !machineStateProvisioned(root) {
+		if home, err := os.UserHomeDir(); err == nil {
+			directory = defaultMachineStateDirectory(runtime.GOOS, home, root)
+		}
+	}
 	if directory == "" {
 		return filepath.Join(append([]string{root}, segments...)...)
 	}

@@ -1,6 +1,6 @@
 import { lstatSync, mkdirSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { libraryBootstrap } from "../../../🟨️.mjs";
+import { libraryBootstrap, settleBuildOwnerRegistrySourceV1 } from "../../../🟨️.mjs";
 import { adoptInferenceAuthorityV1, inferenceRecordIdentityV1, observeInferenceSnapshotV1, releaseInferenceMemoryV1 } from "../../../../../../🏗️build/👁️observation/🟨️.mjs";
 import { shrinkBoundedCachesV1 } from "../../../../../../🏗️build/🧊️bounded/🟨️.mjs";
 import { withImplementationPinV1 } from "../../../../../../🏗️build/📥️inputs/🔏️revision/🟨️.mjs";
@@ -9,7 +9,7 @@ import { adoptProjectInferenceRegistryV1, createProjectInferenceEnvironmentV1, l
 import { graphFarmIdentityV1 } from "../🪆️captured/🟨️.mjs";
 import poolSchema from "../🏊️pool/🧬️schema/🔣️.json" with { type: "json" };
 
-let environment, staging, retainedBudgetBytes = Infinity;
+let environment, staging, settledSource, retainedBudgetBytes = Infinity;
 const RETAINED_POLICY_V1 = poolSchema.$defs.Policy.const;
 
 /** 🔌️ Opens one worker session: the same inference implementation as the parent, memos of its own, and a staging directory of its own that nothing else writes to and that only the parent removes, once it saw this process exit (a worker recycled right after a job must leave the leaves of that job for the parent to adopt); serves under the sealed load authority its parent sent unless one of its own load rows conflicts with it, and answers the farm identity it serves under: the captured implementation it runs from, the identity its records are written under and the first conflicting rows. */
@@ -41,6 +41,7 @@ function leafNameV1(path) {
 
 /** ▶️ Infers one project into the staging directory under the key and scope its parent uses, and answers the names of the leaves it published (the record, the blocks and receipts it wrote and the pack files of its record store), its cpu time, `peakMegabytes` (the memory THIS process grew by while it inferred: its peak over its resident size at the start of the job) and `residentMegabytes` (the largest resident size it held, what the booking of the next child follows). */
 export async function run(job) {
+  if (job.registrySource !== settledSource) { settledSource = job.registrySource; settleBuildOwnerRegistrySourceV1(environment.workspaceRoot, settledSource); environment.registryAskedFor = undefined; }
   adoptProjectInferenceRegistryV1(environment, job.registryDigest);
   if (job.warm === true) return warmProjectRecordV1(environment, job);
   if (job.look === true) return stagedWithinV1(join(staging, "look"), () => lookOwnersV1(environment, job));

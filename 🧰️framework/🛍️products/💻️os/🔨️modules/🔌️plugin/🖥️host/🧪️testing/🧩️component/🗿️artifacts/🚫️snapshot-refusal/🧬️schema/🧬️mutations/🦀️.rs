@@ -30,3 +30,5 @@ impl semio_os_kernel::SemanticMutation<Snapshot> for Mutation {
 }
 
 
+semio_os_kernel::original_decoded_operation_receiving!(Mutation);
+semio_os_kernel::artifact_persisted_encoded_binary_operation!(Mutation);

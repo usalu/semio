@@ -19,6 +19,11 @@ function sample(profile:"prototype"|"release"){
  const receipt:RuntimeWasmObservationV1={version:1,kind:"wgpu-wasm",profile,manifest:join(root,"Cargo.toml"),outputDirectory:join(root,"mounted"),builtAtMs:1,observedAtMs:2,owner:file("bindgen"),compiler:file("optimizer"),raw,transformations:transforms,outputs};
  return{receipt,files};
 }
+test("Wasm observation admits only a complete source-cut identity",()=>{
+ const{receipt}=sample("prototype"),validate=new Ajv({strict:true}).addSchema(schema).getSchema(schema.$id+"#/$defs/RuntimeWasmObservationV1")!,digest="a".repeat(64),cut={root:join(root,"cut"),digest};
+ expect(validate({...receipt,sourceCut:cut}),JSON.stringify(validate.errors)).toBe(true);
+ for(const sourceCut of [{root:cut.root},{digest},{root:cut.root,digest:"A".repeat(64)},{...cut,extra:true}])expect(validate({...receipt,sourceCut})).toBe(false);
+});
 for(const profile of corpus.profiles)test("Wasm "+profile+" exact transformations and mounted publication",()=>{
  const{receipt,files}=sample(profile as "prototype"|"release"),validate=new Ajv({strict:true}).addSchema(schema).getSchema(schema.$id+"#/$defs/RuntimeWasmObservationV1")!;
  expect(validate(receipt),JSON.stringify(validate.errors)).toBe(true);for(const bytes of files.values())expect(hash(bytes)).toBe(new Bun.CryptoHasher("sha256").update(bytes).digest("hex"));

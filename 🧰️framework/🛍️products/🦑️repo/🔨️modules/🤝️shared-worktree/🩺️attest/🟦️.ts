@@ -641,8 +641,11 @@ async function judgePublishedFleetV1(storeRoot:string,now:number,origins:readonl
  return judgeFleetV1({now,heads,attestations,retirements,windows,registered});
 }
 
+/** 📬️ Reads the selected origins' current published heads, or defers to the retained observer. */
+export type ReplicaHeadReaderV1=(origins:readonly string[])=>Promise<Readonly<Record<string,FleetHeadV1>>|undefined>;
+
 /** 🌳️ Observes the same published views and journal verdicts for fleet status from one set of attestations. */
-export async function fleetViewStatusV1(storeRoot:string,reference:string,now:number,target?:string,signal?:AbortSignal,observe?:ReplicaViewReaderV1,trace?:ReplicaViewTraceV1,gaps?:ReplicaGapReaderV1,input?:FleetAttestationInputV1):Promise<Readonly<{diff:ReplicaViewObservationV1;withView:readonly string[];stale:boolean;verdicts:ReadonlyMap<string,FleetVerdictV1>}>|undefined>{
+export async function fleetViewStatusV1(storeRoot:string,reference:string,now:number,target?:string,signal?:AbortSignal,observe?:ReplicaViewReaderV1,trace?:ReplicaViewTraceV1,gaps?:ReplicaGapReaderV1,input?:FleetAttestationInputV1,readHeads?:ReplicaHeadReaderV1):Promise<Readonly<{diff:ReplicaViewObservationV1;withView:readonly string[];stale:boolean;verdicts:ReadonlyMap<string,FleetVerdictV1>}>|undefined>{
  signal?.throwIfAborted();
  const timed:ReplicaViewTraceV1=trace??((_phase,read)=>read());
  const origins=await timed("plan.roster",async()=>await input?.origins??await listOriginsV1(storeRoot));
@@ -654,7 +657,7 @@ export async function fleetViewStatusV1(storeRoot:string,reference:string,now:nu
   return records===undefined?readAttestationV1(storeRoot,origin,signal):records[origin];
  };
  const parallel=schema.definitions.ViewReadPolicy.const.parallelOrigins,pending=readOne(reference);
- const heads=timed("plan.heads",()=>readPublishedHeadsV1(storeRoot,origins,signal));
+ const heads=timed("plan.heads",async()=>await readHeads?.(origins)??await readPublishedHeadsV1(storeRoot,origins,signal));
  const plan=timed("plan",async()=>{
   const [own,here,attestations,retired]=await Promise.all([
    pending,

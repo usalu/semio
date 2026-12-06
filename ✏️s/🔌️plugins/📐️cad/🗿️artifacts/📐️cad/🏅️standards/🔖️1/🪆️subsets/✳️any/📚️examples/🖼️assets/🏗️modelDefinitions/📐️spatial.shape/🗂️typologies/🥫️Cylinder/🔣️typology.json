@@ -10,7 +10,7 @@
     "native": { "en": "Typology produced by solid.cylinder.", "de": "Typologie, die von solid.cylinder erzeugt wird." },
     "reuse": { "en": "Typology produced by solid.cylinder.", "de": "Typologie, die von solid.cylinder erzeugt wird." }
   },
-  "actions": ["command.finish"],
+  "actions": ["command.finish", "command.addPoint"],
   "interactions": ["solid.cylinder"],
   "primitiveKinds": ["solid"]
 }

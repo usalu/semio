@@ -38,6 +38,191 @@ for case in fx["deferrals"]:
             if l["status"]=="broken" and case["nowMs"]-l["atMs"]<=stale:rows.append({"origin":r["origin"],"agent":l["agent"],"lane":l["lane"],"files":l["files"],"sinceMs":l["sinceMs"],"ageMs":case["nowMs"]-l["sinceMs"]})
     rows.sort(key=lambda r:(r["sinceMs"],r["origin"],r["lane"]))
     if rows!=case["rows"]:bad.append(("deferral",case["id"],rows))
+import re,tempfile,shutil,glob
+def toml(text):
+    doc={};cur=doc
+    for line in text.splitlines():
+        line=line.strip()
+        if not line or line.startswith("#"):continue
+        m=re.match(r"^\[([A-Za-z0-9_.\-]+)\]$",line)
+        if m:
+            cur=doc
+            for part in m.group(1).split("."):cur=cur.setdefault(part,{})
+            continue
+        k,v=[x.strip() for x in line.split("=",1)]
+        if v.startswith("["):cur[k]=re.findall(r'"([^"]*)"',v)
+        elif v.startswith("{"):cur[k]=dict(re.findall(r'([A-Za-z0-9_\-]+)\s*=\s*"([^"]*)"',v))
+        else:cur[k]=v.strip('"')
+    return doc
+def norm(path):
+    path=path.replace("\\","/")
+    if path.startswith("./"):path=path[2:]
+    return path.rstrip("/").lower()
+def unsafe(path):
+    return path=="" or path.startswith("/") or re.match(r"^[a-z]:",path) is not None or ".." in path.split("/")
+def up(path):
+    return path.rsplit("/",1)[0] if "/" in path else ""
+def reaches(file,reach):
+    f=norm(file)
+    if unsafe(f):return True
+    files=[norm(x) for x in reach["files"]];dirs=[norm(x) for x in reach["directories"]]
+    if f in files or any(f.startswith(d+"/") for d in dirs):return True
+    above=set()
+    for entry in files+dirs:
+        at=up(entry)
+        while True:
+            above.add(at)
+            if at=="":break
+            at=up(at)
+    return up(f) in above
+def kept(scope,broken):
+    out=[]
+    for row in broken:
+        reach=None if scope is None else scope["lanes"].get(row["lane"])
+        if reach is None or len(row["files"])==0 or len(row["files"])>=pol["maximumFiles"] or any(reaches(f,reach) for f in row["files"]):out.append(row["lane"])
+    return sorted(set(out))
+for case in fx["relevances"]:
+    got=kept(case["scope"],case["broken"])
+    if got!=sorted(case["kept"]):bad.append(("relevance",case["id"],got))
+EXT=["",".ts",".tsx",".mts",".cts",".mjs",".js",".cjs",".json"]
+IDX=["🟦️.ts","🟨️.mjs","index.ts","index.js"]
+IMPORTS=[re.compile(r"""\b(?:import|export)\s+(?:type\s+)?(?:[^"'`;]*?\sfrom\s*)?["']([^"'\n]+)["']"""),re.compile(r"""\bimport\s*\(\s*["']([^"'\n]+)["']\s*\)"""),re.compile(r"""\brequire\s*\(\s*["']([^"'\n]+)["']\s*\)""")]
+DYNAMIC=re.compile(r"""\b(?:import|require)\s*\(\s*(?!["'`])""")
+def find(root,base):
+    for cand in (base,re.sub(r"\.js$",".ts",re.sub(r"\.mjs$",".mts",re.sub(r"\.cjs$",".cts",base)))):
+        for e in EXT:
+            if os.path.isfile(cand+e):return cand+e
+    for n in IDX:
+        if os.path.isfile(os.path.join(base,n)):return os.path.join(base,n)
+    return None
+def posix(root,path):return os.path.relpath(path,root).replace(os.sep,"/")
+def test_scope(root,cwd,op):
+    files=[];rest=False
+    for a in op[1:]:
+        if not rest and a=="--":rest=True;continue
+        if not rest and a.startswith("-"):
+            if a in("--json","--bail","--dry-run","--remote-only") or (a.split("=")[0] in("--tool","--workers","--lang") and "=" in a):continue
+            return None
+        hit=None
+        for base in(cwd,root):
+            c=os.path.normpath(os.path.join(base,a))
+            if os.path.isfile(c) and not posix(root,c).startswith(".."):hit=c;break
+        if hit is None or not re.search(r"\.(ts|tsx|mts)$",hit):return None
+        files.append(hit)
+    if not files:return None
+    used=set();dirs=set()
+    for f in files:
+        seen={f};queue=[f]
+        while queue:
+            cur=queue.pop(0);text=open(cur,encoding="utf8").read()
+            if DYNAMIC.search(text):return None
+            for rx in IMPORTS:
+                for spec in rx.findall(text):
+                    if not spec.startswith("."):continue
+                    tgt=find(root,os.path.normpath(os.path.join(os.path.dirname(cur),spec)))
+                    if tgt is None:return None
+                    if tgt not in seen:seen.add(tgt);queue.append(tgt)
+        used|={posix(root,x) for x in seen}
+        parts=posix(root,f).split("/")
+        at=parts.index("🧪️tests") if "🧪️tests" in parts else -1
+        member="/".join(parts[:at]) if at>0 else "/".join(parts[:-1])
+        if member=="":return None
+        dirs.add(member)
+    key=lambda s:s.encode("utf8")
+    return {"version":1,"proof":"named-tests","lanes":{"typescript":{"files":sorted(used,key=key),"directories":sorted(dirs,key=key)}}}
+def load(root,rel):
+    p=os.path.join(root,rel,"Cargo.toml") if rel!="." else os.path.join(root,"Cargo.toml")
+    return toml(open(p,encoding="utf8").read()) if os.path.isfile(p) else None
+def cargo_scope(root,cwd,op):
+    i=1
+    while i<len(op):
+        a=op[i]
+        if a=="--":i+=1;break
+        if not a.startswith("-"):break
+        f=a.split("=")[0]
+        if a=="--fresh-lane":i+=1;continue
+        if f in("--store","-c","--configuration","--parallelism","--tool","--workers","--lang"):i+=1 if "=" in a else 2;continue
+        return None
+    if i<len(op) and op[i]=="update":
+        tail=op[i+1:]
+        if len(tail)!=4 or tail.count("--workspace")!=1 or tail.count("--offline")!=1 or tail.count("--manifest-path")!=1:return None
+        at=tail.index("--manifest-path")
+        if at+1>=len(tail):return None
+        path=os.path.abspath(os.path.join(cwd,tail[at+1]))
+        if os.path.basename(path)!="Cargo.toml" or not os.path.isfile(path) or os.path.commonpath((root,path))!=root or path==root:return None
+        return {"version":1,"proof":"cargo-workspace-lock","lanes":{"typescript":{"files":[],"directories":[]}}}
+    if i>=len(op) or op[i] not in("check","test","build","clippy"):return None
+    i+=1;names=[];manifest="Cargo.toml"
+    while i<len(op):
+        a=op[i]
+        if a=="--":break
+        f=a.split("=")[0]
+        if a in("--lib","--bins","--tests","--examples","--benches","--all-targets","--no-run","--release","--locked","--offline","--frozen","-q","--quiet","--no-default-features"):i+=1;continue
+        if f in("-p","--package","--manifest-path","--bin","--test","--example","--bench","-F","--features","--profile","--target"):
+            v=a.split("=",1)[1] if "=" in a else (op[i+1] if i+1<len(op) else None)
+            if not v:return None
+            if f in("-p","--package"):names.append(v)
+            if f=="--manifest-path":manifest=v
+            i+=1 if "=" in a else 2;continue
+        return None
+    mdir=posix(root,os.path.dirname(os.path.normpath(os.path.join(cwd,manifest)))) or "."
+    if mdir.startswith(".."):return None
+    if mdir==".":mdir="."
+    crates={}
+    def walk(rel):
+        if rel in crates:return
+        doc=load(root,rel)
+        if doc is None:return
+        if "patch" in doc or "replace" in doc:raise ValueError("patch")
+        if "package" in doc:
+            crates[rel]=doc["package"]["name"]
+            for sect in("dependencies","build-dependencies","dev-dependencies"):
+                for dep in doc.get(sect,{}).values():
+                    if isinstance(dep,dict) and "path" in dep:
+                        walk(posix(root,os.path.normpath(os.path.join(root,rel,dep["path"]))) or ".")
+    try:
+        ws=load(root,mdir);start=[]
+        base=mdir
+        while True:
+            doc=load(root,base)
+            if doc is not None and "workspace" in doc:ws=doc;break
+            if base==".":break
+            base=up(base) or "."
+        for pat in ws["workspace"].get("members",[]) if ws and "workspace" in ws else []:
+            for m in sorted(glob.glob(os.path.join(root,base if base!="." else "",pat))):
+                walk(posix(root,m))
+        walk(mdir)
+        if "patch" in (load(root,base) or {}) :return None
+        if names:
+            roots=[]
+            for n in names:
+                hit=[r for r,name in crates.items() if name==n]
+                if not hit:return None
+                roots+=hit
+        else:
+            if mdir not in crates:return None
+            roots=[mdir]
+        closure=set();stack=list(roots)
+        while stack:
+            r=stack.pop()
+            if r in closure:continue
+            closure.add(r);doc=load(root,r)
+            for sect in("dependencies","build-dependencies","dev-dependencies"):
+                for dep in doc.get(sect,{}).values():
+                    if isinstance(dep,dict) and "path" in dep:stack.append(posix(root,os.path.normpath(os.path.join(root,r,dep["path"]))))
+    except ValueError:return None
+    if "." in closure:return None
+    reach={"files":[],"directories":sorted(closure,key=lambda s:s.encode("utf8"))}
+    return {"version":1,"proof":"cargo-packages","lanes":{"typescript":reach,"rust":reach}}
+for case in fx["resolutions"]:
+    root=tempfile.mkdtemp(prefix="edit-health-oracle-")
+    try:
+        for name,text in case["files"].items():
+            target=os.path.join(root,name);os.makedirs(os.path.dirname(target),exist_ok=True);open(target,"w",encoding="utf8").write(text)
+        cwd=os.path.join(root,case["cwd"]);op=case["operation"]
+        got=test_scope(root,cwd,op) if op[0]=="test-file" else cargo_scope(root,cwd,op) if op[0]=="cargo" else None
+        if got!=case["scope"]:bad.append(("resolution",case["id"],got))
+    finally:shutil.rmtree(root,ignore_errors=True)
 for row in bad:print("MISMATCH",row)
-print(len(fx["routes"]),"routes;",len(fx["folds"]),"folds;",len(fx["deferrals"]),"deferrals;",len(bad),"mismatches")
+print(len(fx["routes"]),"routes;",len(fx["folds"]),"folds;",len(fx["deferrals"]),"deferrals;",len(fx["relevances"]),"relevances;",len(fx["resolutions"]),"resolutions;",len(bad),"mismatches")
 sys.exit(1 if bad else 0)

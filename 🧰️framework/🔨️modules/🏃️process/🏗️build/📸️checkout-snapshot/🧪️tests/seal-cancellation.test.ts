@@ -11,12 +11,12 @@ test.each(cases)("cancellation during seal preserves $expectedPublications exist
  const name="input",bytes="physical source",stop=new AbortController(),reason=Error("stop during seal");
  try{
   await mkdir(workspace);await writeFile(join(workspace,name),bytes);
-  const request={workspace,state,entries:[name],retention:{minimumFreeBytes:0},observation:{settleMilliseconds:0}};
+  const environment={SEMIO_LAND_CACHE:join(scratch,"base")},request={workspace,state,environment,entries:[name],retention:{minimumFreeBytes:0},observation:{settleMilliseconds:0}};
   const prior=row.prior?await captureCheckoutSnapshotV1(request):undefined;
   const digest=createHash("sha256").update(bytes).digest("hex");
   const receipt=prior?await readFile(join(prior.root,".snapshot.json")):undefined;
   await expect(captureCheckoutSnapshotV1({...request,signal:stop.signal,onProgress:event=>{if(event.phase==="seal")stop.abort(reason);}})).rejects.toBe(reason);
-  const entries=await readdir(checkoutSnapshotBaseV1(workspace,state));
+  const entries=await readdir(checkoutSnapshotBaseV1(workspace,environment));
   expect(entries.filter(entry=>!entry.startsWith(".")).length).toBe(row.expectedPublications);
   expect(entries.some(entry=>entry.startsWith(".t"))).toBe(false);
   if(prior){

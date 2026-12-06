@@ -1,0 +1,1 @@
+{"window":"layout-blueprint","actions":["addPage","patchPage","patchFrame","translateSelection","rotateSelection","scaleSelection"],"commands":["addFrame","patchDocument"],"handler":"patch-document"}

@@ -194,9 +194,14 @@ pub fn render_catalogue(
 }
 
 /// 🔍️ Full check card for the inspection panel.
-pub fn render_inspection(report: &CheckReport, selected_check_index: Option<u32>, locale: Locale, controller_id: Option<&'static str>) -> UiAssemblyResult<BuiltNode> {
+pub fn render_inspection(report: &CheckReport, selected_check_id: Option<&str>, locale: Locale, controller_id: Option<&'static str>) -> UiAssemblyResult<BuiltNode> {
     let checks = &report.checks;
-    let index = selected_check_index.map(|value| value as usize).filter(|index| *index < checks.len()).unwrap_or(0);
+    let position = selected_check_id.and_then(|selected| checks.iter().position(|check| check.id == selected));
+    if let Some(selected) = selected_check_id.filter(|_| position.is_none() && !checks.is_empty()) {
+        let items = ui_node_list([tree_item_desc("norm-inspection.unavailable", norm_ui_label(chrome("Check", "Nachweis", locale))?, Some(format!("{} ({selected})", chrome("Selected check not available", "Ausgewählter Nachweis nicht verfügbar", locale))))])?;
+        return PanelTreeBuilder::new("norm-inspection")?.section("norm-inspection.summary", Some(norm_ui_label(chrome("Inspection", "Inspektion", locale))?), true, items)?.build();
+    }
+    let index = position.unwrap_or(0);
     let Some(check) = checks.get(index) else {
         let items = ui_node_list([tree_item_desc("norm-inspection.empty", norm_ui_label(chrome("Check", "Nachweis", locale))?, Some(chrome("No checks", "Keine Nachweise", locale)))])?;
         return PanelTreeBuilder::new("norm-inspection")?.section("norm-inspection.summary", Some(norm_ui_label(chrome("Inspection", "Inspektion", locale))?), true, items)?.build();

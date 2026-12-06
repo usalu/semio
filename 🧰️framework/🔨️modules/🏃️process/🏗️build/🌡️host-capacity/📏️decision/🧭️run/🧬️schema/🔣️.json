@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/host-capacity/run-request/v1",
+  "title": "The explicit capacity run request before a gate owns it",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "boundary": "--",
+        "memory": "--memory",
+        "cpu": "--cpu",
+        "jobs": "--jobs",
+        "operation": "--operation",
+        "unit": "--unit",
+        "queuedSince": "--queued-since",
+        "defaultOperation": "command",
+        "interactiveService": "interactive-service",
+        "defaultJobs": 1,
+        "defaultCpu": 1,
+        "fixedJobs": 1,
+        "maximumSafeInteger": 9007199254740991
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "args",
+        "expect"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "priority": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "grantedJobs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expect": {
+          "enum": [
+            "request",
+            "no-command",
+            "deferred",
+            "memory",
+            "cpu",
+            "jobs",
+            "interactive-memory",
+            "unknown-operation",
+            "request-bounds",
+            "invalid-unit"
+          ]
+        },
+        "authority": {
+          "enum": [
+            "fresh",
+            "ordinary"
+          ]
+        }
+      }
+    },
+    "RunFaultMessages": {
+      "const": {
+        "unit": {
+          "en": "Capacity option --unit requires <crate>|<target>|<final|library>",
+          "de": "Die Kapazitätsoption --unit erwartet <Crate>|<Ziel>|<final|library>."
+        },
+        "positive": {
+          "en": "Capacity option {value} requires a positive integer",
+          "de": "Die Kapazitätsoption {value} erwartet eine positive ganze Zahl."
+        },
+        "interactive": {
+          "en": "Interactive service requires --memory",
+          "de": "Ein interaktiver Dienst benötigt --memory."
+        },
+        "command": {
+          "en": "Capacity run requires a command after --",
+          "de": "Nach -- muss ein auszuführender Befehl stehen."
+        },
+        "operation": {
+          "en": "Unknown capacity operation: {value}",
+          "de": "Unbekannte Kapazitätsoperation: {value}"
+        }
+      }
+    }
+  }
+}

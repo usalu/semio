@@ -4,6 +4,25 @@
   "title": "Rustc offload",
   "description": "A machine hands rustc units of the fleet's unit cache to any ready machine of the fleet (distribute), or to one named machine (pin): the policy (thresholds, timeouts, virtual paths, platform properties), the manifest of one offloaded action, the events and the bilingual texts.",
   "definitions": {
+    "CacheHealthHttp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "status"],
+      "properties": {
+        "kind": {"const": "http"},
+        "status": {"type": "integer", "minimum": 100, "maximum": 599},
+        "retryAfterSeconds": {"type": "integer", "minimum": 1, "maximum": 2}
+      }
+    },
+    "StoreWriteRefusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atMs", "store"],
+      "properties": {
+        "atMs": {"type": "integer", "minimum": 0},
+        "store": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
     "Mode": {
       "type": "string",
       "enum": [
@@ -788,6 +807,18 @@
         "detail": {
           "type": "string"
         },
+        "phaseMilliseconds": {
+          "type": "object",
+          "description": "Time spent in each reached phase of a failed or declined offer.",
+          "additionalProperties": false,
+          "required": ["plan"],
+          "properties": {
+            "plan": {"type": "integer", "minimum": 0},
+            "upload": {"type": "integer", "minimum": 0},
+            "execute": {"type": "integer", "minimum": 0},
+            "download": {"type": "integer", "minimum": 0}
+          }
+        },
         "bytesShipped": {
           "type": "integer",
           "minimum": 0,
@@ -1220,6 +1251,10 @@
       "reason.no-compatible-worker": "no worker advertises what it requires (compiler, linker, SDK or target)",
       "reason.queue-timeout": "no machine took it in time",
       "reason.infrastructure": "the execution service failed",
+      "cache-health.connection": "could not connect to the cache health endpoint",
+      "cache-health.timeout": "the cache health check timed out",
+      "cache-health.http": "the cache health endpoint returned HTTP {status}",
+      "cache-health.retry": "retry after {seconds} s",
       "reason.toolchain-missing": "the compiler identity is unknown",
       "reason.path-dependent-output": "the result depends on the path of the other machine",
       "reason.worker-policy": "the action policy of a worker refuses its arguments",
@@ -1258,6 +1293,10 @@
       "reason.no-compatible-worker": "kein Worker bietet, was sie verlangt (Compiler, Linker, SDK oder Ziel)",
       "reason.queue-timeout": "keine Maschine hat sie rechtzeitig übernommen",
       "reason.infrastructure": "der Ausführungsdienst ist ausgefallen",
+      "cache-health.connection": "die Verbindung zur Cache-Zustandsprüfung ist fehlgeschlagen",
+      "cache-health.timeout": "die Cache-Zustandsprüfung hat das Zeitlimit erreicht",
+      "cache-health.http": "die Cache-Zustandsprüfung hat HTTP {status} gemeldet",
+      "cache-health.retry": "nach {seconds} s erneut versuchen",
       "reason.toolchain-missing": "die Identität des Compilers ist unbekannt",
       "reason.path-dependent-output": "das Ergebnis hängt vom Pfad der anderen Maschine ab",
       "reason.worker-policy": "die Aktionsrichtlinie eines Workers lehnt ihre Argumente ab",

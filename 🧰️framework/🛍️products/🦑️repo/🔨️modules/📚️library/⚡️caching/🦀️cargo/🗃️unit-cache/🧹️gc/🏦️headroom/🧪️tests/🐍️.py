@@ -1,4 +1,4 @@
-"""🐍️ Independent oracle of the image headroom admission: argv[1] is the policy schema, stdin a list of {kind, input}; prints the result of each (kind is floor, quantile, estimate, outstanding or decision)."""
+"""🐍️ Independent oracle of the image headroom admission: argv[1] is the policy schema, stdin a list of {kind, input}; prints the result of each (kind is floor, quantile, estimate, outstanding or decision, writable or sample)."""
 import json
 import os
 import sys
@@ -61,6 +61,16 @@ def decision(state):
     return {"verdict": "wait", "reason": "queue" if queued else "space", **facts}
 
 
+def writable(state):
+    spare = max(0, state["hostAllocatedBytes"] - state["imageUsedBytes"]) if "hostAllocatedBytes" in state else 0
+    return min(state["imageFreeBytes"], state["hostFreeBytes"] + spare)
+
+
+def sample(state):
+    trusted = state["exclusive"] and state["wallMs"] <= estimate_rules["trustedImageDeltaMilliseconds"] and state["usedBeforeBytes"] is not None and state["usedAfterBytes"] is not None
+    return max(0, state["laneGrownBytes"], state["usedAfterBytes"] - state["usedBeforeBytes"] if trusted else 0)
+
+
 def prior(state):
     for entry in policy["classPriors"]:
         if any(name.startswith(entry["prefix"]) for name in state["classes"]):
@@ -86,5 +96,7 @@ run = {
     "estimate": estimate,
     "outstanding": outstanding,
     "decision": decision,
+    "writable": writable,
+    "sample": sample,
 }
 print(json.dumps([run[case["kind"]](case["input"]) for case in json.load(sys.stdin)]))

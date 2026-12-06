@@ -13,7 +13,7 @@
         "root":{"type":"string","minLength":1,"maxLength":32767},
         "roots":{"$ref":"#/definitions/Paths"},
         "rustRoots":{"$ref":"#/definitions/Paths"},
-        "rootInputs":{"type":"array","uniqueItems":true,"items":{"enum":[".cargo/config",".cargo/config.toml"]}},
+        "rootInputs":{"type":"array","uniqueItems":true,"items":{"enum":[".cargo/config",".cargo/config.toml",".config/nextest.toml"]}},
         "excludedSegments":{"$ref":"#/definitions/Paths"},
         "heavyMembers":{"$ref":"#/definitions/Paths"}
       }

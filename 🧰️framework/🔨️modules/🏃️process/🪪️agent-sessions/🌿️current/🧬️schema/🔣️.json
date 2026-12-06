@@ -1,0 +1,110 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/process/session/scheduled-current/v1",
+  "definitions": {
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agentId",
+        "address",
+        "weight",
+        "environment"
+      ],
+      "properties": {
+        "agentId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$"
+        },
+        "address": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}\\.[a-z][a-z0-9]{0,11}$"
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "SEMIO_AGENT_SESSION"
+          ],
+          "properties": {
+            "SEMIO_AGENT_SESSION": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{12}\\.[a-z][a-z0-9]{0,11}$"
+            }
+          }
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "environment",
+        "agentId",
+        "weight"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "outer",
+            "git",
+            "marker",
+            "zero",
+            "stale",
+            "inherit",
+            "read-only"
+          ]
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "agentId": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "Discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cwd",
+        "markers",
+        "expected"
+      ],
+      "properties": {
+        "cwd": {
+          "type": "string"
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expected": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

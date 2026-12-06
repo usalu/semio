@@ -10,7 +10,7 @@ import { testPythonV1 } from "../../../../../../../../🔨️modules/🏃️proc
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import vectors from "./🔣️.json" with { type: "json" };
 import { COMPONENT_RECEIPT_FILE, encodeComponentReceiptV1 } from "../../🧬️schema/🟦️.ts";
-import { COMPONENT_SOURCES_FILE, componentSourceVerdictNoticeV1, componentSourceVerdictTextV1, componentSourcesV1, encodeComponentSourcesV1, liveSourceSha256V1, parseComponentSourcesV1, readComponentSourceVerdictV1, type ComponentSourceVerdictV1 } from "../🟦️.ts";
+import { COMPONENT_SOURCES_FILE, componentSourceVerdictV1, componentSourceVerdictNoticeV1, componentSourceVerdictTextV1, componentSourcesV1, encodeComponentSourcesV1, liveSourceSha256V1, parseComponentSourcesV1, readComponentSourceVerdictV1, type ComponentSourceVerdictV1 } from "../🟦️.ts";
 import type { ComponentReceiptV1 } from "@semio-tech/framework/component-receipt";
 
 type Case = (typeof vectors.cases)[number];
@@ -48,6 +48,37 @@ describe("ComponentSourcesV1", () => {
     expect(sources.sourceTreeDigest).toBe(vectors.sourceTreeDigest);
     expect(validSources(JSON.parse(encodeComponentSourcesV1(sources))), JSON.stringify(validSources.errors)).toBe(true);
     expect(parseComponentSourcesV1(encodeComponentSourcesV1(sources))).toEqual(sources);
+  });
+
+  test("an absent Cargo probe is bound and its creation makes the source verdict stale", () => {
+    const sources = componentSourcesV1([["Cargo.toml", "1".repeat(64)], [".cargo/config.toml", null]]);
+    expect(validSources(JSON.parse(encodeComponentSourcesV1(sources))), JSON.stringify(validSources.errors)).toBe(true);
+    expect(parseComponentSourcesV1(encodeComponentSourcesV1(sources))).toEqual(sources);
+    const live = (path: string) => path === "Cargo.toml" ? "1".repeat(64) : null;
+    expect(componentSourceVerdictV1(sources.sourceTreeDigest, sources, live)).toEqual({ kind: "current" });
+    const changed = componentSourceVerdictV1(sources.sourceTreeDigest, sources, (path) => path === "Cargo.toml" ? "1".repeat(64) : "2".repeat(64));
+    expect(changed.kind).toBe("stale");
+    expect(validVerdict(changed), JSON.stringify(validVerdict.errors)).toBe(true);
+    const root = mkdtempSync(join(tmpdir(), "component-probe-"));
+    try {
+      expect(liveSourceSha256V1(root, "probe")).toBeNull();
+      writeFileSync(join(root, "parent"), "file");
+      expect(liveSourceSha256V1(root, "parent/probe")).toBeUndefined();
+      mkdirSync(join(root, "probe"));
+      expect(liveSourceSha256V1(root, "probe")).toBeUndefined();
+      expect(componentSourceVerdictV1(sources.sourceTreeDigest, sources, (path) => path === "Cargo.toml" ? "1".repeat(64) : liveSourceSha256V1(root, "probe")).kind).toBe("stale");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  test("the retained Cargo config probe preserves absence and actual digests", () => {
+    const path = ".cache/.cargo/config";
+    const absent = componentSourcesV1([[path, null]]);
+    const present = componentSourcesV1([[path, "a".repeat(64)]]);
+    expect(validSources(JSON.parse(encodeComponentSourcesV1(absent))), JSON.stringify(validSources.errors)).toBe(true);
+    expect(parseComponentSourcesV1(encodeComponentSourcesV1(absent)).rows).toEqual([[path, null]]);
+    expect(present.sourceTreeDigest).not.toBe(absent.sourceTreeDigest);
+    expect(componentSourceVerdictV1(absent.sourceTreeDigest, absent, () => "a".repeat(64)).kind).toBe("stale");
+    expect(() => componentSourcesV1([[path, undefined as never]])).toThrow();
   });
 
   test("refuses a list that is reordered, duplicated or does not hash to its digest", () => {

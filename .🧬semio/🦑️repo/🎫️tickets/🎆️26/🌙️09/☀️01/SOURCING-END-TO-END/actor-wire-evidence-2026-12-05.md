@@ -1,0 +1,7 @@
+# Actor Input Wire Compile Evidence
+
+The supervising agent observed rustc PID 42275 at 1:54 elapsed, 97.3% CPU and 731,104 KiB RSS compiling semio_plugin_actor_input_wire. The whole build owner peaked at 6,058 MB; this is not the unit RSS. The unit later emitted a non-fresh artifact and exited. The decoder growth of 169 MB is separate. No per-function or compiler-phase attribution was recorded.
+
+The manifest is at 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📡️wire/📦️packages/🦀️rust/Cargo.toml. Its library root includes empty-poll, poll-wire, ordinary-open, lifecycle-ack, and decode modules in one compiler unit. Decode contains three concrete wrappers around generic close operations, including owned retirement for ActorInput and OriginalJobSource. The decoder crate separately instantiates receive and take. Test modules are cfg(test).
+
+Generic close and retirement over large owned types is a possible contributor, not an observed attribution. A bounded experiment is to isolate the three close wrappers in a separate production crate, preserving concrete APIs, then compare same-profile fresh per-rustc RSS and elapsed time, total build elapsed and owner peak, and run existing decoding and retirement checks. A file split alone cannot split a compiler unit. Moving wrappers into the decoder would shift or combine work; a new crate can duplicate instantiation or increase concurrent memory. No reduction is established without measurement. This audit made no production changes and ran no builds or process modifications.

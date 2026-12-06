@@ -195,9 +195,23 @@ fn finite(number: f64) -> Eval<Val> {
 
 
 //#region 🔖️Evaluation
+struct Area {
+    first_sheet: usize,
+    last_sheet: usize,
+    rows: (u32, u32),
+    cols: (u32, u32),
+}
+
 enum Operand {
     Value(Val),
-    Area { sheet: usize, rows: (u32, u32), cols: (u32, u32) },
+    Area(Area),
+}
+
+fn matching_name(name: &str) -> impl FnMut(&str) -> bool + '_ {
+    let ascii = name.is_ascii();
+    let mut folded = None;
+    move |candidate: &str| candidate.eq_ignore_ascii_case(name) || ((!ascii || !candidate.is_ascii())
+        && candidate.to_lowercase() == *folded.get_or_insert_with(|| name.to_lowercase()))
 }
 
 struct Calc<'a> {
@@ -251,18 +265,20 @@ impl<'a> Calc<'a> {
     }
 
     fn sheet_index(&self, name: &str) -> Eval<usize> {
-        self.workbook.sheets.iter().position(|sheet| sheet.name.eq_ignore_ascii_case(name)).ok_or(REF)
+        let mut matches = matching_name(name);
+        self.workbook.sheets.iter().position(|sheet| matches(&sheet.name)).ok_or(REF)
     }
 
     fn definition(&self, home: usize, name: &str) -> Option<&XlsxDefinedName> {
-        self.names.iter().find(|item| item.local_sheet == Some(home) && item.name.eq_ignore_ascii_case(name)).or_else(|| self.names.iter().find(|item| item.local_sheet.is_none() && item.name.eq_ignore_ascii_case(name)))
+        let mut matches = matching_name(name);
+        self.names.iter().find(|item| item.local_sheet == Some(home) && matches(&item.name)).or_else(|| self.names.iter().find(|item| item.local_sheet.is_none() && matches(&item.name)))
     }
 
-    fn named_value(&self, home: usize, name: &str) -> Eval<Val> {
+    fn named_operand(&self, home: usize, name: &str) -> Eval<Operand> {
         let definition = self.definition(home, name).ok_or(if self.before.is_some() { NAME } else { Fail::Unsupported })?;
-        let key = (home, name.to_ascii_lowercase());
+        let key = (home, name.to_lowercase());
         if !self.visiting_names.borrow_mut().insert(key.clone()) { return Err(Fail::Unresolved) }
-        let result = parse_formula(definition.expression.trim_start_matches('=')).filter(stable_defined_expression).ok_or(Fail::Unsupported).and_then(|expr| self.scalar(home, &expr));
+        let result = parse_formula(definition.expression.trim_start_matches('=')).filter(stable_defined_expression).ok_or(Fail::Unsupported).and_then(|expr| self.operand(home, &expr));
         self.visiting_names.borrow_mut().remove(&key);
         result
     }
@@ -328,23 +344,24 @@ impl<'a> Calc<'a> {
         if depth >= 128 { return false }
         match expr {
             Expr::Cell(cell) => cell.sheet.as_deref().map_or(Ok(home), |name| self.sheet_index(name)).is_ok_and(|sheet| self.unchanged_cell(before, sheet, cell.row, cell.col, visiting)),
-            Expr::Range(cell, last) => {
-                let Ok(sheet) = cell.sheet.as_deref().map_or(Ok(home), |name| self.sheet_index(name)) else { return false };
-                let rows = (cell.row.min(last.row), cell.row.max(last.row));
-                let cols = (cell.col.min(last.col), cell.col.max(last.col));
-                let groups_stable = self.arrays.iter().filter(|group| group.sheet == self.workbook.sheets[sheet].name && group.first_row <= rows.1 && rows.0 <= group.last_row && group.first_col <= cols.1 && cols.0 <= group.last_col).all(|group| {
-                    let anchor = (sheet, group.first_row, group.first_col);
-                    !visiting.contains(&anchor) && self.unchanged_cell(before, sheet, group.first_row, group.first_col, visiting)
-                });
-                let keys: HashSet<_> = self.before_cells[sheet].range((rows.0, 0)..=(rows.1, u32::MAX)).chain(self.cells[sheet].range((rows.0, 0)..=(rows.1, u32::MAX))).map(|(key, _)| *key).filter(|(_, col)| (cols.0..=cols.1).contains(col)).collect();
-                groups_stable && keys.into_iter().all(|(row, col)| self.unchanged_cell(before, sheet, row, col, visiting))
-            }
+            Expr::Range(..) | Expr::SheetSpan { .. } => self.reference_area(home, expr).is_ok_and(|area| {
+                (area.first_sheet..=area.last_sheet).all(|sheet| self.unchanged_area(before, sheet, area.rows, area.cols, visiting))
+            }),
             Expr::Name(name) => self.definition(home, name).and_then(|definition| parse_formula(definition.expression.trim_start_matches('='))).filter(stable_defined_expression).is_some_and(|expr| self.unchanged_expr(before, home, &expr, visiting, depth + 1)),
             Expr::Neg(expr) | Expr::Percent(expr) => self.unchanged_expr(before, home, expr, visiting, depth + 1),
             Expr::Binary(_, left, right) | Expr::Compare(_, left, right) => self.unchanged_expr(before, home, left, visiting, depth + 1) && self.unchanged_expr(before, home, right, visiting, depth + 1),
             Expr::Call(name, arguments) => matches!(name.as_str(), "MEDIAN" | "SUM" | "PRODUCT" | "AVERAGE" | "MIN" | "MAX" | "COUNT" | "COUNTA" | "IF" | "IFERROR" | "AND" | "OR" | "NOT" | "ABS" | "ROUND" | "LEN" | "UPPER" | "LOWER" | "CONCAT" | "CONCATENATE") && arguments.iter().flatten().all(|expr| self.unchanged_expr(before, home, expr, visiting, depth + 1)),
             _ => true,
         }
+    }
+
+    fn unchanged_area(&self, before: &XlsxWorkbook, sheet: usize, rows: (u32, u32), cols: (u32, u32), visiting: &mut HashSet<(usize, u32, u32)>) -> bool {
+        let groups_stable = self.arrays.iter().filter(|group| group.sheet == self.workbook.sheets[sheet].name && group.first_row <= rows.1 && rows.0 <= group.last_row && group.first_col <= cols.1 && cols.0 <= group.last_col).all(|group| {
+            let anchor = (sheet, group.first_row, group.first_col);
+            !visiting.contains(&anchor) && self.unchanged_cell(before, sheet, group.first_row, group.first_col, visiting)
+        });
+        let keys: HashSet<_> = self.before_cells[sheet].range((rows.0, 0)..=(rows.1, u32::MAX)).chain(self.cells[sheet].range((rows.0, 0)..=(rows.1, u32::MAX))).map(|(key, _)| *key).filter(|(_, col)| (cols.0..=cols.1).contains(col)).collect();
+        groups_stable && keys.into_iter().all(|(row, col)| self.unchanged_cell(before, sheet, row, col, visiting))
     }
 
     fn formula_value(&self, sheet: usize, row: u32, col: u32) -> Eval<Val> {
@@ -405,14 +422,32 @@ impl<'a> Calc<'a> {
         values
     }
 
-    fn operand(&self, home: usize, expr: &Expr) -> Eval<Operand> {
-        let area = |first: &Cell, last: &Cell| -> Eval<Operand> {
-            let sheet = first.sheet.as_deref().map_or(Ok(home), |name| self.sheet_index(name))?;
-            Ok(Operand::Area { sheet, rows: (first.row.min(last.row), first.row.max(last.row)), cols: (first.col.min(last.col), first.col.max(last.col)) })
+    fn reference_area(&self, home: usize, expr: &Expr) -> Eval<Area> {
+        let local_sheet = |cell: &Cell| cell.sheet.as_deref().map_or(Ok(home), |name| self.sheet_index(name));
+        let (first_sheet, last_sheet, first, last) = match expr {
+            Expr::Cell(cell) => {
+                let sheet = local_sheet(cell)?;
+                (sheet, sheet, cell, cell)
+            }
+            Expr::Range(first, last) => {
+                let sheet = local_sheet(first)?;
+                (sheet, sheet, first, last)
+            }
+            Expr::SheetSpan { first_sheet, last_sheet, first, last } => (self.sheet_index(first_sheet)?, self.sheet_index(last_sheet)?, first, last),
+            _ => return Err(Fail::Unsupported),
         };
+        Ok(Area {
+            first_sheet: first_sheet.min(last_sheet),
+            last_sheet: first_sheet.max(last_sheet),
+            rows: (first.row.min(last.row), first.row.max(last.row)),
+            cols: (first.col.min(last.col), first.col.max(last.col)),
+        })
+    }
+
+    fn operand(&self, home: usize, expr: &Expr) -> Eval<Operand> {
         match expr {
-            Expr::Cell(cell) => area(cell, cell),
-            Expr::Range(first, last) => area(first, &Cell { sheet: first.sheet.clone(), ..last.clone() }),
+            Expr::Cell(_) | Expr::Range(..) | Expr::SheetSpan { .. } => self.reference_area(home, expr).map(Operand::Area),
+            Expr::Name(name) => self.named_operand(home, name),
             other => self.scalar(home, other).map(Operand::Value),
         }
     }
@@ -420,9 +455,13 @@ impl<'a> Calc<'a> {
     fn value_of(&self, operand: Operand) -> Eval<Val> {
         match operand {
             Operand::Value(value) => Ok(value),
-            Operand::Area { sheet, rows: (row, last_row), cols: (col, last_col) } if row == last_row && col == last_col => self.cell_value(sheet, row, col),
-            Operand::Area { .. } => Err(VALUE),
+            Operand::Area(Area { first_sheet, last_sheet, rows: (row, last_row), cols: (col, last_col) }) if first_sheet == last_sheet && row == last_row && col == last_col => self.cell_value(first_sheet, row, col),
+            Operand::Area(_) => Err(VALUE),
         }
+    }
+
+    fn area_values(&self, area: Area) -> impl Iterator<Item = Eval<Val>> + '_ {
+        (area.first_sheet..=area.last_sheet).flat_map(move |sheet| self.area_cells(sheet, area.rows, area.cols))
     }
 
     fn scalar(&self, home: usize, expr: &Expr) -> Eval<Val> {
@@ -432,8 +471,7 @@ impl<'a> Calc<'a> {
             Expr::Str(text) => Ok(Val::Text(text.clone())),
             Expr::Bool(flag) => Ok(Val::Bool(*flag)),
             Expr::Error(error) => Err(Fail::Excel(error)),
-            Expr::Name(name) => self.named_value(home, name),
-            Expr::Cell(_) | Expr::Range(..) => self.operand(home, expr).and_then(|operand| self.value_of(operand)),
+            Expr::Name(_) | Expr::Cell(_) | Expr::Range(..) | Expr::SheetSpan { .. } => self.operand(home, expr).and_then(|operand| self.value_of(operand)),
             Expr::Neg(inner) => finite(-number(inner)?),
             Expr::Percent(inner) => finite(number(inner)? / 100.0),
             Expr::Binary('&', left, right) => binary_value('&', self.scalar(home, left)?, self.scalar(home, right)?),
@@ -461,8 +499,8 @@ impl<'a> Calc<'a> {
             match argument.as_ref().map(|expr| self.operand(home, expr)).transpose()? {
                 None => numbers.push(0.0),
                 Some(Operand::Value(value)) => numbers.push(value.number()?),
-                Some(Operand::Area { sheet, rows, cols }) => {
-                    for value in self.area_cells(sheet, rows, cols) {
+                Some(Operand::Area(area)) => {
+                    for value in self.area_values(area) {
                         if let Val::Num(number) = value? {
                             numbers.push(number);
                         }
@@ -479,8 +517,8 @@ impl<'a> Calc<'a> {
             match argument.as_ref().map(|expr| self.operand(home, expr)).transpose()? {
                 None => {}
                 Some(Operand::Value(value)) => joined += &value.text(),
-                Some(Operand::Area { sheet, rows, cols }) => {
-                    for value in self.area_cells(sheet, rows, cols) {
+                Some(Operand::Area(area)) => {
+                    for value in self.area_values(area) {
                         joined += &value?.text();
                     }
                 }
@@ -495,8 +533,8 @@ impl<'a> Calc<'a> {
             match argument.as_ref().map(|expr| self.operand(home, expr)).transpose()? {
                 None => {}
                 Some(Operand::Value(value)) => flags.push(value.boolean()?),
-                Some(Operand::Area { sheet, rows, cols }) => {
-                    for value in self.area_cells(sheet, rows, cols) {
+                Some(Operand::Area(area)) => {
+                    for value in self.area_values(area) {
                         match value? {
                             Val::Num(number) => flags.push(number != 0.0),
                             Val::Bool(flag) => flags.push(flag),
@@ -512,21 +550,24 @@ impl<'a> Calc<'a> {
     fn count(&self, home: usize, arguments: &[Option<Expr>], all: bool) -> Eval<Val> {
         let mut count = 0usize;
         for argument in arguments {
+            let is_sheet_span = matches!(argument, Some(Expr::SheetSpan { .. }));
             match argument.as_ref().map(|expr| self.operand(home, expr)).transpose() {
                 Ok(None) => count += usize::from(all),
                 Ok(Some(Operand::Value(value))) => count += usize::from(all || value.number().is_ok()),
-                Ok(Some(Operand::Area { sheet, rows, cols })) => {
-                    let values = self.area_cells(sheet, rows, cols);
-                    if values.contains(&Err(Fail::Unresolved)) {
-                        return Err(Fail::Unresolved);
+                Ok(Some(Operand::Area(area))) => {
+                    let mut unsupported = false;
+                    for value in self.area_values(area) {
+                        count += match value {
+                            Ok(Val::Num(_)) => 1,
+                            Ok(Val::Empty) => 0,
+                            Err(Fail::Unresolved) => return Err(Fail::Unresolved),
+                            Err(Fail::Unsupported) => { unsupported = true; 0 }
+                            _ => usize::from(all),
+                        };
                     }
-                    if values.contains(&Err(Fail::Unsupported)) { return Err(Fail::Unsupported) }
-                    count += values.into_iter().filter(|value| match value {
-                        Ok(Val::Num(_)) => true,
-                        Ok(Val::Empty) => false,
-                        _ => all,
-                    }).count();
+                    if unsupported { return Err(Fail::Unsupported) }
                 }
+                Err(error @ Fail::Excel(_)) if is_sheet_span => return Err(error),
                 Err(Fail::Excel(_)) => count += usize::from(all),
                 Err(Fail::Unresolved) => return Err(Fail::Unresolved),
                 Err(Fail::Unsupported) => return Err(Fail::Unsupported),

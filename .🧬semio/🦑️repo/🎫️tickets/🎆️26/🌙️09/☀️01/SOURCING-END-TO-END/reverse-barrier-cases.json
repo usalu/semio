@@ -1,0 +1,6 @@
+[
+  {"name":"authenticated release", "ready":"101 42\n", "pid":101, "coordinator":42, "child":true, "launcher":true, "custody":true, "relay":true, "target_clear":true, "expected":true},
+  {"name":"target already appeared", "ready":"101 42\n", "pid":101, "coordinator":42, "child":true, "launcher":true, "custody":true, "relay":true, "target_clear":false, "expected":false},
+  {"name":"foreign ready marker", "ready":"102 42\n", "pid":101, "coordinator":42, "child":true, "launcher":true, "custody":true, "relay":true, "target_clear":true, "expected":false},
+  {"name":"broken relay", "ready":"101 42\n", "pid":101, "coordinator":42, "child":true, "launcher":true, "custody":true, "relay":false, "target_clear":true, "expected":false}
+]

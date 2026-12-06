@@ -1,0 +1,27 @@
+# Delivery and development speed · 5 December, 21:17 CET
+
+## What works today
+
+The same optimized source cut ran on macOS and ARM64 Linux. macOS passed 387 of 387 registered checks. Linux ran in an actual VM and two Ubuntu container runs, including 34 graph requests. The human dashboard was exercised earlier in a terminal, including task controls, reconnection and first fleet data in 84–91 ms with 384 workers. Measurements apply to their specific workloads. [Release evidence](progress-dec05-2110.md)
+
+On the newer development cut, selected registered Git/Tar operations had warm medians of 20–39 ms, down from 241–512 ms with matching output. A native Tar run also took 972 ms. Tree streaming reduced peak memory by 18.3% on a 93.6 MB output. A separate warm tree latency case regressed from 373 to 403 ms. Large-tree discovery still takes about 23–28 seconds on the measured fixture. [Tool timings](native-registered-tool-capture.md) · [Tree results](tree-json-output.md)
+
+The new Rust request preparer passed all 24 reference cases, including 11 exact request and plan comparisons. The existing public command still passes bilingual real execution, exit propagation, descendant cancellation and queued cancellation after the extraction. Rust grant updates now reject stale writes even after a value changes back. Two real macOS processes competed to revise one grant. Exactly one won, and the public Rust status reader reported the correct queue, admission, winning revision, restored amount and retirement in all ten English/German observations. Linux passed its initial five-case kernel contention run. The expanded Linux probe encountered a missing /dev/null in its test environment. Its input handling was corrected. The expanded rerun remains unverified. [Request preparation](native-capacity-run-request.md) · [Grant race](conditional-capacity-grants.md)
+
+## What finishes next
+
+The next integration milestone is a child launched with a real Rust ledger-issued grant, with loss of authority, cancellation and retirement exercised in isolation. The first integration result is estimated for the next 30–90 minutes (21:47–22:47 CET). This is an engineering estimate. It depends on covering races between spawning a process and a competing owner withdrawing or resizing the grant. The Windows cross-build is separately underway. Native Windows execution needs a reachable Windows host. The most recent fleet probe returned zero enrolled Windows peers.
+
+Ordinary public admission still uses the retained writer. Before switching it, admission, heartbeat, loan, resize, exit and recovery must agree on lock ownership. The existing directory-based protocol has a reproduced compare/delete race. A physical kernel lock passed cross-process and cross-language tests. The rollout still needs a verified transition for active writers. A completion date for the entire Rust control plane would be speculative until that switch, route inventory and Windows execution qualify. [Writer audit](capacity-single-writer-callsite-audit.md) · [Lock failure](capacity-lock-remove-race.md)
+
+## Resources
+
+All four agent slots are assigned: coordination, release qualification, Rust implementation and independent Linux verification. The 21:17 local sample showed ten logical CPUs, about 78% CPU busy, a one-minute load around 8.7, 15 GiB of 16 GiB RAM used, and 2.57 GB disk available. These are host-wide figures from one instant. Disk and memory headroom limit the number of simultaneous compiler and VM jobs. We reclaimed about 1 GB from an inactive incremental build; the release worker also reconstructed and hash-verified a 351 MB earlier capsule before retiring its redundant raw copy. Free space subsequently measured 2,756 MiB. The host is doing verification and implementation concurrently.
+
+## Where future agents can gain the most time
+
+1. **Give CLI, TUI and MCP one Rust operation contract.** Put request, event, cancellation and outcome schemas beside their domain owner. Generate language-neutral conformance cases from that contract, then compare independent implementations and invoke each public surface. The 24 request cases now let an agent change preparation without launching a whole fleet.
+2. **Use one transaction owner for each shared resource.** Publish grant revisions under one physical lock. Include the expected revision on every mutation, keep locks out of child waits and make retries explicit. This makes stale-writer failures reproducible with two local processes.
+3. **Identify builds by inputs and reuse the exact artifact.** Share a source manifest, lockfile, target and build-profile digest across agents. Assign one builder per digest. Reuse immutable artifacts for Windows, Linux and macOS verification for their respective target, and retain qualification receipts. Evict only proven-inactive artifacts. This addresses the observed disk and duplicate-build costs.
+4. **Make qualification progressive.** Run focused fixture and affected-crate checks during edits. Gate release on real process, terminal and guest tests, including native Windows. Record cold startup, warm latency, p95, peak RSS, workload size and artifact hash so that the next agent can distinguish a local improvement from an overall regression.
+5. **Index tree changes incrementally.** The next candidate for reducing 23–28 second discovery is a generation-tagged subtree index. Validate cold rebuilds, watcher gaps and replay on each OS, and compare the resulting tree with a direct scan before serving it. This is a proposal awaiting measurement.

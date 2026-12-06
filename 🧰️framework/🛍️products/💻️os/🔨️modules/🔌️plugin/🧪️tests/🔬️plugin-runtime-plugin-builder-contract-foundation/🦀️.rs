@@ -113,7 +113,7 @@ use semio_plugin_instance_docs::docs_maintenance_ladder::item;
 use semio_os_kernel as protocol;
 use semio_os_kernel as store;
 use semio_plugin_tool_run as tool_run;
-use semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission;
+use crate::app_testing::artifact_app_laws::settle_framework_reserved_admission;
 use semio_ui_contract::*;
 use semio_framework::kernel::*;
 

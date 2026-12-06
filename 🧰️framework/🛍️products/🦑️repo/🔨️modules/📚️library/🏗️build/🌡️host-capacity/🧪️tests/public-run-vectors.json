@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "memory": 64,
+  "cpu": 1,
+  "argv": [
+    "space value",
+    "",
+    "--literal",
+    "Grüße",
+    "猫"
+  ],
+  "exit": 7,
+  "stderr": "capacity-oracle-stderr"
+}

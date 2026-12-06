@@ -1,0 +1,5 @@
+# WGPU20 Emitter Rebuild Observation
+
+After the first emitter prerequisite reported completion, its pin selection refused because emitter sources changed during selection. The second prerequisite reported one stale input, `🧵️job/🏭️construction/🦀️.rs`, and rebuilt the emitter. This establishes a real source-change trigger for the repeated attempt.
+
+Cargo's `fresh: false` indicates a wrapper invocation, not necessarily fresh compiler work. The bounded `q7134ea` local lookup history shows two `semio_framework_trace` keys (`58ad3d427f9a` and `c715beaf894b`) were local hits in both attempts despite non-fresh Cargo artifact notices. The `proc_macro2` key `9edaf04bc5f9` and one `serde_core` key `446c0d7c7fb0` were local hits first and misses later; aggregate eviction records do not establish why either individual key missed or whether restoration was refused. A comparison of the matching notices sampled before the second attempt finished found 83 Cargo-fresh-to-nonfresh and 158 nonfresh-to-nonfresh package/target/feature identities. These are not compilation counts.

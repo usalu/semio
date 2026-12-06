@@ -1,0 +1,60 @@
+{
+  "schema": "semio.repo.scoped-tree-vectors/1",
+  "selected": [
+    "work/alpha/top.rs",
+    "work/alpha/nested/child.ts",
+    "work/alpha/branch/leaf/item.py",
+    "work/alpha/ignored.rs",
+    "work/alpha/cache/skip.rs",
+    "work/alpha/skip.txt",
+    "work/alpha/node_modules/vendor.rs",
+    "work/alpha/.hidden/skip.rs",
+    "work/alpha-copy/other.rs"
+  ],
+  "ignore": [
+    "work/alpha/ignored.rs",
+    "work/alpha/cache/**"
+  ],
+  "scopes": [
+    ".",
+    "work/alpha",
+    " /work\\alpha/ ",
+    "work/alpha/top.rs",
+    "work/alpha/branch",
+    "work/alpha/branch/leaf/item.py",
+    "work/alpha-copy",
+    "work/Alpha",
+    "work/alpha/ignored.rs",
+    "work/alpha/cache",
+    "work/alpha/skip.txt",
+    "work/alpha/node_modules",
+    "work/alpha/link.rs",
+    "work/missing",
+    "work//alpha",
+    "work/./alpha",
+    "work/alpha/../alpha",
+    "work/alpha/.hidden"
+  ],
+  "goals": [
+    {
+      "id": "PROOF",
+      "title": "Parent Goal",
+      "status": "open",
+      "due": "2026-12-31"
+    },
+    {
+      "id": "PROOF/DETAIL",
+      "title": "Child Goal",
+      "status": "open",
+      "due": "2026-12-10"
+    }
+  ],
+  "tickets": [
+    {
+      "slug": "TREE-ITEM",
+      "title": "Fixture Ticket",
+      "status": "open",
+      "goal": "PROOF/DETAIL"
+    }
+  ]
+}

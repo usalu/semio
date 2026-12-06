@@ -1,8 +1,9 @@
 /** 🪆️ Checks the closed, renderer-neutral mutation-boundary corpus with the independent schema oracle. */
-import { expect, test } from "bun:test";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { expect, runLaws, test } from "../🧰️law-harness/🟦️.ts";
 import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
-import schema from "./🧬️schema/🔣️.json" with { type: "json" };
-import fixture from "./🧫️cases/🔣️.json" with { type: "json" };
+import schema from "../🧫️fixtures/🪆️nested-edit/🧬️schema/🔣️.json" with { type: "json" };
+import fixture from "../🧫️fixtures/🪆️nested-edit/🧫️cases/🔣️.json" with { type: "json" };
 
 test("nested edit cases have one unambiguous expected mutation or refusal", () => {
   const validate = semioSchemaAjvV1({ strict: true, allErrors: true }).compile(schema);
@@ -23,4 +24,12 @@ test("typed admission accepts the original carrier without UI numeric rounding",
   }
   const validate = semioSchemaAjvV1({ strict: true, allErrors: true }).compile(schema);
   expect(validate({ ...fixture, typedAdmission: [{ name: "contradictory", value: 1, accept: false, count: 1 }] })).toBe(false);
+});
+
+export default defineTestAdapter({
+  implementation: "typescript",
+  scenarios: {
+    "child-input-uses-the-nearest-value-boundary": { subject: () => runLaws(["nested edit cases"]) },
+    "several-child-inputs-change-in-one-interaction": { subject: () => runLaws(["typed admission"]) },
+  },
 });

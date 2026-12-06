@@ -1,3 +1,4 @@
+import {tmpdir} from "node:os";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
@@ -9,7 +10,7 @@ import {createFileSchedulerStoreV1} from "../../../🗓️scheduler/💾️store
 import {SCHEDULER_POLICY_V1,type SchedulerEventV1} from "../../../🗓️scheduler/🟦️.ts";
 
 for(const row of fixture.cases)test.skipIf(process.platform==="win32")(`scheduler ${row.event} stops and drains the owned payload tree`,async()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});
+ const base=tmpdir();mkdirSync(base,{recursive:true});
  const root=mkdtempSync(join(base,"capacity-child-")),directory=join(root,"gate"),store=createFileSchedulerStoreV1(join(root,"scheduler"),{...SCHEDULER_POLICY_V1,pollMs:5},{host:()=>({budgetMegabytes:100000})});
  const host={version:1 as const,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null,attachedImages:null};
  const grandchild=`const f=require('fs');const p=${JSON.stringify(root)};process.on('SIGTERM',()=>f.writeFileSync(p+'/grand-signal','SIGTERM'));f.writeFileSync(p+'/grand-ready','');setInterval(()=>{if(f.existsSync(p+'/release'))process.exit(0)},10);`;

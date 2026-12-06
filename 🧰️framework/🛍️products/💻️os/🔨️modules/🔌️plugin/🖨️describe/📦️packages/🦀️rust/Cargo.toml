@@ -25,14 +25,11 @@ semio-framework-job.workspace = true
 semio-framework-pack = { path = "../../../../../../../🔨️modules/🎒️pack/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { path = "../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
 semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
-# 🛂️ `PackageDescriptor`/`ContributionSet`/`PackageHashes` (packet A3, this crate = `🛂️manifest`
-# mounted inside `semio_framework`).
-semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
-# 🔁️ direct dependency (not just transitive through `semio-framework`) so this crate can declare its
-# own `extern crate semio_os_kernel as store;` alias — the same pattern every plugin crate's
-# own `🦀️.rs` already uses (see `🔌️plugin/📦️packages/🦀️rust/🦀️.rs`) — for
-# `store::pack_rt::{encode_wire_value,decode_wire_value}`.
-semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust" }
+semio-framework-actor.workspace = true
+semio-framework-kernel-identity = { path = "../../../../../../../🔨️modules/🎠️kernel/🪪️identity/📦️packages/🦀️rust" }
+semio-framework-manifest-plugin = { path = "../../../../../../../🔨️modules/🛂️manifest/🧾️plugin-manifest/📦️packages/🦀️rust" }
+semio-ui-locale = { path = "../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+semio-os-pack = { path = "../../../../🎒️pack/📦️packages/🦀️rust" }
 # 🧠️ The owned interpreter's guest runtime and the guest contract it speaks: the emitter runs every component under it and links no
 # plugin host.
 semio-plugin-guest-contract = { workspace = true }

@@ -1,6 +1,6 @@
 //! 🧪️ Unit tests of the checks window; scenarios in [`🥒️.feature`](🥒️.feature). The independent oracles are `serde_json` for the projected tree and `std` sorting for the order.
 
-use super::check_row_label;
+use super::{check_row_label, part_text};
 use crate::*;
 use semio_s_plugin_norm_compliance::{AnnexChoice, LocalizedCopy, SubjectRef};
 
@@ -154,9 +154,9 @@ fn selection_and_remedy_actions_are_bound_only_for_an_editor_controller() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let report = report();
     let viewer = render(&report, &ChecksViewState::default(), &ChecksWindowSpec::default(), Locale::En);
-    assert!(!viewer.contains("setSelectedCheckIndex") && !viewer.contains("applyRemedy"), "{viewer}");
+    assert!(!viewer.contains("setSelectedCheckId") && !viewer.contains("applyRemedy"), "{viewer}");
     let editor = render(&report, &ChecksViewState { selected: Some(1), ..ChecksViewState::default() }, &ChecksWindowSpec { controller_id: Some("s.norm.x@1/*#editor"), ..ChecksWindowSpec::default() }, Locale::En);
-    assert!(editor.contains("setSelectedCheckIndex") && editor.contains("applyRemedy"), "{editor}");
+    assert!(editor.contains("setSelectedCheckId") && editor.contains("applyRemedy"), "{editor}");
 }
 
 #[test]
@@ -309,4 +309,11 @@ fn the_summary_pages_report_parts_after_its_controls() {
     assert_eq!(seen[0], "norm-checks.summary.verdict");
     assert!(seen[1..12].iter().all(|id| id.starts_with("norm-checks.control.")));
     assert!(seen[12..].iter().enumerate().all(|(index, id)| id == &format!("norm-checks.summary.part-{index}")));
+}
+
+#[test]
+fn part_designations_speak_the_language_of_the_window() {
+    for (part, en, de) in [("EN 1990 Annex A2", "EN 1990 Annex A2", "EN 1990 Anhang A2"), ("EN 1992 national annex", "EN 1992 national annex", "EN 1992 Nationaler Anhang"), ("GEG § 16 / Annex 1", "GEG § 16 / Annex 1", "GEG § 16 / Anhang 1"), ("VDI 3805 Blatt 1", "VDI 3805 Blatt 1", "VDI 3805 Blatt 1")] {
+        assert_eq!((part_text(part, Locale::En), part_text(part, Locale::De)), (en.to_string(), de.to_string()), "{part}");
+    }
 }

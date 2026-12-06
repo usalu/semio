@@ -1,4 +1,5 @@
 import bazelRule from "./⚖️rule/🔣️.json" with {type:"json"};
+import unitSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {sha256V1} from "../🔏️key/🟦️.ts";
 import {sortedCodePointsV1, type UnitPlanV1, type UnitV1, type UnitsPolicyV1} from "../🕸️graph/🟦️.ts";
 
@@ -17,6 +18,9 @@ export function unitSpecsV1(plan: UnitPlanV1, specRoot: string): Readonly<Record
   return Object.fromEntries(plan.order.map(id => [unitSpecPathV1(specRoot, id), JSON.stringify(plan.byId.get(id)!, null, 2) + "\n"] as const));
 }
 
+/** 📍 The normal Nx artifact and invocation paths from the units contract. */
+export const NX_EMISSION_V1 = unitSchema.definitions.NxEmission.const;
+
 /** 🎯️ One Nx target of a unit. `inputs` names the unit's own files and spec and, for each consumed dependency, only the published interface or output file (`dependentTasksOutputFiles`), so Nx cuts off by itself when a dependency's closure did not change. */
 export type NxUnitTargetV1 = {
   readonly name: string;
@@ -33,10 +37,10 @@ export function nxUnitTargetsV1(plan: UnitPlanV1, options: {readonly outputRoot:
   return plan.order.map(id => {
     const unit = plan.byId.get(id)!, consumed = new Set(unit.dependencies.map(dependency => dependency.use));
     const inputs: NxUnitTargetV1["inputs"][number][] = [...[...unit.sources, ...unit.inputs, unitSpecPathV1(options.specRoot, id)].map(path => `{workspaceRoot}/${path}`)];
-    if (consumed.has("interface") || consumed.has("both")) inputs.push({dependentTasksOutputFiles: "**/iface.json", transitive: false});
-    if (consumed.has("implementation") || consumed.has("both")) inputs.push({dependentTasksOutputFiles: "**/out.json", transitive: false});
+    if (consumed.has("interface") || consumed.has("both")) inputs.push({dependentTasksOutputFiles: `**/${NX_EMISSION_V1.interface}`, transitive: false});
+    if (consumed.has("implementation") || consumed.has("both")) inputs.push({dependentTasksOutputFiles: `**/${NX_EMISSION_V1.implementation}`, transitive: false});
     return {
-      name: unitTargetNameV1(id), unit: id, executor: "nx:run-commands", command: [...options.command, "exec", "--spec", unitSpecPathV1(options.specRoot, id), "--out-root", options.outputRoot], cache: true, inputs,
+      name: unitTargetNameV1(id), unit: id, executor: NX_EMISSION_V1.executor as NxUnitTargetV1["executor"], command: [...options.command, "exec", "--spec", unitSpecPathV1(options.specRoot, id), "--out-root", options.outputRoot], cache: true, inputs,
       outputs: [`{workspaceRoot}/${unitOutputPathV1(options.outputRoot, id)}`, ...(unit.interface ? [`{workspaceRoot}/${unitInterfacePathV1(options.outputRoot, id)}`] : [])],
       dependsOn: unit.dependencies.map(dependency => unitTargetNameV1(dependency.unit)).sort(),
     };

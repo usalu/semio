@@ -11,7 +11,7 @@ fn head(line: &str) -> (&str, &str) {
     line.split_once(char::is_whitespace).unwrap_or((line, ""))
 }
 
-fn ps(listing: &str, mut pid: u64, limit: u64) -> Vec<Value> {
+pub fn ps(listing: &str, mut pid: u64, limit: u64) -> Vec<Value> {
     let mut table = BTreeMap::new();
     for line in listing.lines() {
         let (name, line) = head(line);
@@ -32,7 +32,7 @@ fn ps(listing: &str, mut pid: u64, limit: u64) -> Vec<Value> {
     result
 }
 
-fn linux(read: impl Fn(&str) -> Option<String>, mut pid: u64, limit: u64) -> Vec<Value> {
+pub fn linux(read: impl Fn(&str) -> Option<String>, mut pid: u64, limit: u64) -> Vec<Value> {
     let mut result = Vec::new();
     for _ in 0..limit {
         if pid <= 1 { break; }
@@ -89,7 +89,7 @@ pub(crate) fn parent() -> u64 {
 #[cfg(not(any(unix, windows)))]
 pub(crate) fn parent() -> u64 { 0 }
 
-fn windows(listing: &Value, mut pid: u64, limit: u64) -> Vec<Value> {
+pub fn windows(listing: &Value, mut pid: u64, limit: u64) -> Vec<Value> {
     let records = listing.as_array().map(Vec::as_slice).unwrap_or_else(|| std::slice::from_ref(listing));
     let table: BTreeMap<_, _> = records.iter().filter_map(|record| Some((record["pid"].as_u64()?, record))).collect();
     let mut child = None;
@@ -153,22 +153,4 @@ pub(crate) fn system() -> Vec<Value> {
     }
     listing(semio_framework_repo_workspace::spawn_command("ps").args(["-axo", "pid=,ppid=,lstart=,command="]))
         .map_or_else(Vec::new, |output| ps(&String::from_utf8_lossy(&output), parent, limit))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_the_neutral_ancestry_on_all_platforms() {
-        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
-        let chain = &fixture["linuxChain"];
-        assert_eq!(json!(linux(|path| chain["files"][path].as_str().map(str::to_owned), chain["first"].as_u64().unwrap(), 16)), chain["rows"]);
-        let pids = |rows: Vec<Value>| json!(rows.iter().map(|row| &row["pid"]).collect::<Vec<_>>());
-        let chain = &fixture["psListing"];
-        assert_eq!(pids(ps(chain["text"].as_str().unwrap(), chain["first"].as_u64().unwrap(), 16)), chain["pids"]);
-        let chain = &fixture["windows"];
-        assert_eq!(pids(windows(&chain["listing"], chain["first"].as_u64().unwrap(), 16)), chain["pids"]);
-        assert_eq!(pids(windows(&chain["listing"], chain["orphanFirst"].as_u64().unwrap(), 16)), chain["orphanPids"]);
-    }
 }

@@ -1,6 +1,61 @@
 //! 🪪️ Artifact ids of the codebase: the folder kind derivation and the folder, file and section id and uri builders. See [`super`].
 
 use super::*;
+use std::borrow::Cow;
+
+const REQUIRED_MARKERS: [&str; 4] = ["package.json", "pyproject.toml", "go.mod", "Cargo.toml"];
+
+#[derive(Default)]
+pub(super) struct FolderMemo {
+    epoch: u64,
+    kinds: HashMap<String, FolderKind>,
+    ids: HashMap<String, String>,
+    parent_ids: HashMap<String, String>,
+}
+
+impl FolderMemo {
+    pub(super) fn invalidate(&mut self) {
+        *self = Self { epoch: self.epoch.wrapping_add(1), ..Self::default() };
+    }
+}
+
+pub(super) fn id_path(path: &str) -> Cow<'_, str> {
+    if path.starts_with("./") || path.contains('\\') { Cow::Owned(normalize_path(path)) }
+    else { Cow::Borrowed(path) }
+}
+
+fn solution_file(directory: &Path, name: &str, directory_entry: Option<bool>) -> bool {
+    let solution = name.ends_with(".csproj") || name.ends_with(".sln")
+        || name.contains('\\') && matches!(ext_of(name), ".csproj" | ".sln");
+    solution && (directory_entry == Some(false) || !directory.join(name).is_dir())
+}
+
+#[derive(Default)]
+pub(super) struct FolderMarkers {
+    candidates: u8,
+    solution: bool,
+}
+
+impl FolderMarkers {
+    pub(super) fn observe(&mut self, directory: &Path, name: &str, directory_entry: Option<bool>) {
+        if self.solution { return; }
+        if solution_file(directory, name, directory_entry) {
+            self.solution = true;
+            return;
+        }
+        let length = (!name.is_ascii()).then(|| name.chars().count());
+        for (index, marker) in REQUIRED_MARKERS.iter().enumerate() {
+            if length == Some(marker.len()) || name.eq_ignore_ascii_case(marker) {
+                self.candidates |= 1 << index;
+            }
+        }
+    }
+
+    pub(super) fn required(&self, directory: &Path) -> bool {
+        self.solution || REQUIRED_MARKERS.iter().enumerate()
+            .any(|(index, marker)| self.candidates & (1 << index) != 0 && directory.join(marker).exists())
+    }
+}
 
 //#region 🗂️Codebase
 //#region 🪪️Artifact Ids
@@ -10,49 +65,50 @@ impl Codebase {
         if base_of(path).starts_with('.') {
             return FolderKind::Required;
         }
-        if let Some(cached) = self.folder_kinds.lock().expect("folder kind cache").get(path) {
-            return *cached;
-        }
-        let mut kind = FolderKind::Organization;
-        for indicator in ["package.json", "pyproject.toml", "go.mod", "Cargo.toml"] {
-            if self.exists(&format!("{path}/{indicator}")) {
-                kind = FolderKind::Required;
-                break;
-            }
-        }
-        if kind == FolderKind::Organization {
-            for name in read_dir_names(&self.root_dir.join(path), false) {
-                if self.root_dir.join(path).join(&name).is_dir() {
-                    continue;
-                }
-                let extension = ext_of(&name);
-                if extension == ".csproj" || extension == ".sln" {
-                    kind = FolderKind::Required;
-                    break;
-                }
-            }
-        }
-        self.folder_kinds.lock().expect("folder kind cache").insert(path.to_string(), kind);
+        let epoch = {
+            let memo = self.folder_memo.lock().expect("folder memo");
+            if let Some(kind) = memo.kinds.get(path) { return *kind; }
+            memo.epoch
+        };
+        let directory = self.root_dir.join(path);
+        let required = REQUIRED_MARKERS.iter().any(|marker| directory.join(marker).exists())
+            || std::fs::read_dir(&directory).into_iter().flatten().flatten()
+                .any(|entry| solution_file(&directory, &entry.file_name().to_string_lossy(), None));
+        let kind = if required { FolderKind::Required } else { FolderKind::Organization };
+        self.remember_folder_kind(path, kind, epoch);
         kind
+    }
+
+    pub(super) fn folder_memo_epoch(&self) -> u64 {
+        self.folder_memo.lock().expect("folder memo").epoch
+    }
+
+    pub(super) fn remember_folder_kind(&self, path: &str, kind: FolderKind, epoch: u64) {
+        let mut memo = self.folder_memo.lock().expect("folder memo");
+        if memo.epoch == epoch { memo.kinds.entry(path.to_owned()).or_insert(kind); }
     }
 
     /// 🛤️ Builds the id of the folder chain leading to a directory.
     fn resolve_parent_id_from_path(&self, dir_path: &str) -> String {
-        let normalized = normalize_path(dir_path);
+        self.memoized_id(dir_path, |memo| &mut memo.parent_ids, |path| self.compute_parent_id(path))
+    }
+
+    fn compute_parent_id(&self, normalized: &str) -> String {
         if normalized == "." || normalized.is_empty() {
-            return self.bundle_by_path(".").map(|bundle| self.bundle_id(&bundle)).unwrap_or_default();
+            return self.bundle_id_by_path(".").unwrap_or_default();
         }
-        if let Some(bundle) = self.bundle_by_path(&normalized) {
-            let bundle_root = normalize_path(&bundle.root);
+        let inventory = self.technology_inventory();
+        if let Some((bundle_root, id)) = inventory.owner_identity(normalized) {
             if normalized == bundle_root {
-                return self.bundle_id(&bundle);
+                return id.to_owned();
             }
             if let Some(relative) = normalized.strip_prefix(&format!("{bundle_root}/")) {
-                let mut parent_id = self.bundle_id(&bundle);
-                let mut current = bundle_root;
+                let mut parent_id = id.to_owned();
+                let mut current = bundle_root.to_owned();
                 for part in relative.split('/') {
                     current = format!("{current}/{part}");
-                    parent_id = format!("{parent_id}{}{}", folder_kind_emoji(self.derive_folder_kind(&current)), flat(part));
+                    parent_id.push_str(&folder_kind_emoji(self.derive_folder_kind(&current)));
+                    parent_id.push_str(&flat(part));
                 }
                 return parent_id;
             }
@@ -61,67 +117,80 @@ impl Codebase {
         let mut current = String::new();
         for part in normalized.split('/') {
             current = if current.is_empty() { part.to_string() } else { format!("{current}/{part}") };
-            parent_id = format!("{parent_id}{}{}", folder_kind_emoji(self.derive_folder_kind(&current)), flat(part));
+            parent_id.push_str(&folder_kind_emoji(self.derive_folder_kind(&current)));
+            parent_id.push_str(&flat(part));
         }
         parent_id
     }
 
     /// 🔨️ Builds the emoji id of a folder.
     pub fn build_folder_id(&self, path: &str) -> String {
-        let normalized = normalize_path(path);
-        if normalized == "." || normalized.is_empty() {
-            return self.bundle_by_path(".").map(|bundle| self.bundle_id(&bundle)).unwrap_or_default();
-        }
-        let dir = dir_of(&normalized);
-        let name = base_of(&normalized);
-        let bundle = self.bundle_by_path(&normalized);
-        let parent_id = match &bundle {
-            Some(bundle) => {
-                let bundle_root = normalize_path(&bundle.root);
-                if normalized == bundle_root {
-                    return self.bundle_id(bundle);
-                }
-                if dir == bundle_root {
-                    self.bundle_id(bundle)
-                } else {
-                    self.resolve_parent_id_from_path(&dir)
-                }
-            }
-            None if dir != "." && !dir.is_empty() => self.resolve_parent_id_from_path(&dir),
-            None => self.bundle_by_path(".").map(|bundle| self.bundle_id(&bundle)).unwrap_or_default(),
+        self.memoized_id(path, |memo| &mut memo.ids, |path| self.compute_folder_id(path))
+    }
+
+    fn memoized_id(&self, path: &str, ids: fn(&mut FolderMemo) -> &mut HashMap<String, String>, compute: impl FnOnce(&str) -> String) -> String {
+        let path = id_path(path);
+        let epoch = {
+            let mut memo = self.folder_memo.lock().expect("folder memo");
+            if let Some(id) = ids(&mut memo).get(path.as_ref()) { return id.clone(); }
+            memo.epoch
         };
-        let kind = self.derive_folder_kind(&normalized);
+        let id = compute(&path);
+        let mut memo = self.folder_memo.lock().expect("folder memo");
+        if memo.epoch == epoch { ids(&mut memo).entry(path.into_owned()).or_insert_with(|| id.clone()); }
+        id
+    }
+
+    fn compute_folder_id(&self, normalized: &str) -> String {
+        if normalized == "." || normalized.is_empty() {
+            return self.bundle_id_by_path(".").unwrap_or_default();
+        }
+        let dir = dir_of(normalized);
+        let name = base_of(normalized);
+        let inventory = self.technology_inventory();
+        let bundle = inventory.owner_identity(normalized);
+        let parent_id = match bundle {
+            Some((root, id)) if normalized == root => return id.to_owned(),
+            Some((root, id)) if dir == root => id.to_owned(),
+            Some(_) => self.resolve_parent_id_from_path(&dir),
+            None if dir != "." && !dir.is_empty() => self.resolve_parent_id_from_path(&dir),
+            None => self.bundle_id_by_path(".").unwrap_or_default(),
+        };
+        let kind = self.derive_folder_kind(normalized);
         if kind == FolderKind::Root {
-            if let Some(bundle) = &bundle {
-                return self.bundle_id(bundle);
-            }
+            if let Some((_, id)) = bundle { return id.to_owned(); }
         }
         format!("{parent_id}{}{}", folder_kind_emoji(kind), flat(&name))
     }
 
     /// 📄️ Builds the emoji id of a file.
     pub fn build_file_id(&self, path: &str) -> String {
-        let normalized = normalize_path(path);
+        let normalized = id_path(path);
         let name = base_of(&normalized);
         let kind = derive_file_kind(&name);
         let dir = dir_of(&normalized);
-        let bundle = self.bundle_by_path(&normalized);
+        let inventory = self.technology_inventory();
+        let bundle = inventory.owner_identity(&normalized);
         let parent_id = if dir != "." && !dir.is_empty() {
-            match &bundle {
-                Some(bundle) if normalize_path(&bundle.root) == normalize_path(&dir) => self.bundle_id(bundle),
+            match bundle {
+                Some((root, id)) if root == id_path(&dir) => id.to_owned(),
                 _ => self.resolve_parent_id_from_path(&dir),
             }
         } else {
-            bundle.as_ref().map(|bundle| self.bundle_id(bundle)).unwrap_or_default()
+            bundle.map(|(_, id)| id.to_owned()).unwrap_or_default()
         };
-        let extension = ext_of(&name);
-        let stem = name.strip_suffix(&extension).unwrap_or(&name);
+        let extension = ext_of(name);
+        let stem = name.strip_suffix(extension).unwrap_or(name);
         format!("{parent_id}{}{}", file_kind_emoji(kind), flat(stem))
     }
 
     /// 🔗️ The `repo://file/…` uri of a path.
     pub fn file_uri(&self, path: &str) -> String {
-        let id = self.build_file_id(path);
+        Self::file_uri_from_id(&self.build_file_id(path))
+    }
+
+    /// 🔗️ Formats the URI of an already projected file identity.
+    pub fn file_uri_from_id(id: &str) -> String {
         if id.is_empty() {
             return String::new();
         }

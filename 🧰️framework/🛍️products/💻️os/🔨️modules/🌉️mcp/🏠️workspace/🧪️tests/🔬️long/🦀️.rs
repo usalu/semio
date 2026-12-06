@@ -96,13 +96,19 @@ async fn a_headless_commit_propagates_to_a_second_host_on_the_same_folder() {
         .await;
     let mut shell_events = shell_host.subscribe("shared-doc").await;
     let shell_envelope = store::os_store::document_materialize::create_document_envelope::<ProbeSnapshot, ProbeMutation>(PROBE_SCHEMA, "shared-doc", ProbeSnapshot::default(), None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
-    let mut shell_store = ProbeStore::new(shell_envelope).await.expect("shell store");
+    let mut shell_store = ProbeStore::new::<store::os_store::ArtifactSnapshotPublication>(shell_envelope, store::ActorId("shell".into())).await.expect("shell store");
     shell_store.install_document_store_owners_exact(probe_store_owners());
     shell_store.attach_backbone(store::os_store::backbone::Backbones::Channel(shell_channels.channel_backbone)).await.expect("attach");
 
-    agent.ensure_probe_artifact("shared-doc", serde_json::json!({ "from": "agent" }).into()).await.expect("agent commits headlessly");
-
     let storage = store::sync::FolderEventLogStorage::new(dir.path().to_path_buf());
+    let genesis_deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !matches!(storage.read_archive("shared-doc").await, Ok(Some(_))) {
+        assert!(tokio::time::Instant::now() < genesis_deadline, "the shell's genesis document never reached the folder within 5s");
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+
+    agent.ensure_probe_artifact("shared-doc", serde_json::json!({ "from": "agent" }).into()).await.expect("agent commits headlessly on top of the shell's genesis");
+
     let write_deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
     let seeded_archive = loop {
         if let Ok(Some(archive)) = storage.read_archive("shared-doc").await {
@@ -136,7 +142,7 @@ async fn a_headless_commit_propagates_to_a_second_host_on_the_same_folder() {
         }
     }
     shell_store.tick().await.expect("shell ingests the propagated edit");
-    assert_eq!(shell_store.snapshot().expect("shell snapshot").0["from"], "agent", "the shell's own store now sees the agent's headless commit");
+    assert_eq!(shell_store.snapshot().expect("shell snapshot").0["from"].as_str(), Some("agent"), "the shell's own store now sees the agent's headless commit");
 
     agent.apply_probe_mutation("shared-doc", serde_json::json!({ "from": "agent", "revision": 2 }).into()).await.expect("agent commits a second real mutation");
     let second_write_deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -164,7 +170,7 @@ async fn a_headless_commit_propagates_to_a_second_host_on_the_same_folder() {
         }
     }
     shell_store.tick().await.expect("shell ingests the second propagated edit");
-    assert_eq!(shell_store.snapshot().expect("shell snapshot").0["revision"], 2, "the shell observes the agent's second real headless commit too");
+    assert_eq!(shell_store.snapshot().expect("shell snapshot").0["revision"].as_u64(), Some(2), "the shell observes the agent's second real headless commit too");
     shell_host.close("shared-doc");
     close_probe_store_to_terminal(shell_store);
 }
@@ -356,7 +362,7 @@ fn note_mutation_capability_id() -> Option<String> {
 /// in the `spr` sidecar (AP1 §3: 515/223 → 515/612 across a real mutation), so both lanes are
 /// summed and the content is folded, never just `pack.len()`.
 fn document_witness(channel: &mut PluginArtifactChannel, instance: u32) -> String {
-    match exchange_blocking(&mut channel, instance, vec![AppCommand::ReadArtifact]) {
+    match exchange_blocking(channel, instance, vec![AppCommand::ReadArtifact]) {
         Ok(frames) => match frames.first() {
             Some(AppFrame::Artifact { pack, spr }) => {
                 let fold = |bytes: &[u8]| bytes.iter().fold(1469598103934665603u64, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(1099511628211));
@@ -369,7 +375,7 @@ fn document_witness(channel: &mut PluginArtifactChannel, instance: u32) -> Strin
 }
 
 fn history_stamp(channel: &mut PluginArtifactChannel, instance: u32) -> String {
-    match exchange_blocking(&mut channel, instance, vec![AppCommand::ReadHistory]) {
+    match exchange_blocking(channel, instance, vec![AppCommand::ReadHistory]) {
         Ok(frames) => match frames.first() {
             Some(AppFrame::HistorySnapshot(stamp)) => format!("{}@{}", stamp.cursor, stamp.head_edit_id),
             other => format!("<unexpected {other:?}>"),

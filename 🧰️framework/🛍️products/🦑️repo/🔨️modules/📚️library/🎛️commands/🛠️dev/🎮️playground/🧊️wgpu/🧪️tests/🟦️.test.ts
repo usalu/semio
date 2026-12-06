@@ -37,12 +37,15 @@ test("missing generated UI inputs are prepared before rendering any browser entr
 test("renderer publication reuses only a current source witness", async () => {
   using db = new Database(":memory:");
   for (const row of witnessCases) {
-    const oracle = db.query("select not ? as builds, ? as accepted").get(row.witnesses[0], row.witnesses.at(-1)) as { builds: number; accepted: number };
+    const oracle = db.query("select not ? as builds, ? as accepted, ? and not ? and not coalesce(?, 0) as recoveries")
+      .get(row.witnesses[0], row.witnesses.at(-1), row.recovery ?? false, row.witnesses[0], row.witnesses[1] ?? null) as { builds: number; accepted: number; recoveries: number };
     expect(Boolean(oracle.builds)).toBe(Boolean(row.builds)); expect(Boolean(oracle.accepted)).toBe(row.accepted);
-    let builds = 0, checks = 0;
-    const run = ensureWgpuRendererPublicationV1(async () => row.witnesses[checks++] ?? false, async () => { builds++; });
+    expect(oracle.recoveries).toBe(row.recoveries ?? 0);
+    let builds = 0, checks = 0, recoveries = 0;
+    const recover = row.recovery ? async () => { recoveries++; } : undefined;
+    const run = ensureWgpuRendererPublicationV1(async () => row.witnesses[checks++] ?? false, async () => { builds++; }, recover);
     if (row.accepted) await expect(run).resolves.toBeUndefined(); else await expect(run).rejects.toThrow("current renderer Wasm witness");
-    expect(builds).toBe(row.builds); expect(checks).toBe(row.witnesses.length);
+    expect(builds).toBe(row.builds); expect(recoveries).toBe(oracle.recoveries); expect(checks).toBe(row.witnesses.length);
   }
 });
 

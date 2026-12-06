@@ -58,6 +58,25 @@ for(const scenario of corpus.scenarios)test(scenario.name,async()=>{
  }
 },30_000);
 
+test("a Node loader message with a path longer than the usual cause limit is waited for on the live tree, not restarted three times",async()=>{
+ const live=mkdtempSync(join(tmpdir(),"live-"));directories.push(live);
+ const deep=join(live,...Array.from({length:6},(_,index)=>"📥️load-"+String(index).repeat(40)+"💾️"));mkdirSync(deep,{recursive:true});
+ const importer=join(deep,"🟦️.ts"),cause=`Error [ERR_MODULE_NOT_FOUND]: Cannot find module '${join(deep,"🚪️admission","🟨️.mjs")}' imported from ${importer}`;
+ expect(cause.length).toBeGreaterThan(300);writeFileSync(importer,'import "./🚪️admission/🟨️.mjs";\n');
+ const started:number[]=[];
+ const pool=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,heartbeatMilliseconds:corpus.tickMilliseconds/3,
+  restartPolicy:{backoffMilliseconds:[1],settleMilliseconds:60000,progressMilliseconds:60,totalMaximum:100,sameCauseMaximum:3},
+  quietPolicy:{milliseconds:corpus.quietMilliseconds,maximumMilliseconds:60000,totalMaximumMilliseconds:60000,floorMilliseconds:1},
+  lastChange:()=>({at:"2026-12-03T10:00:00.000Z"}),hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,
+  reserve:async({megabytes}:{megabytes:number})=>({megabytes,attach:()=>undefined,release:()=>undefined}),
+  createWorker:()=>{const listeners:Record<string,(value:unknown)=>void>={};started.push(started.length+1);queueMicrotask(()=>listeners.exit?.(75));return{pid:undefined,stderrTail:()=>cause,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
+ const began=Date.now(),outcome=await pool.run({root:live},{onProgress:()=>undefined}).then(()=>({}) as any,reason=>({error:reason}) as any);
+ await pool.close();
+ expect(outcome.error.code,"the pool waited for the replica instead of counting three identical failures").toBe("slice-import-missing");
+ expect(outcome.error.importer).toBe(importer);expect(started.length).toBe(1);
+ expect(Date.now()-began).toBeGreaterThanOrEqual(corpus.quietMilliseconds*0.8);
+},30_000);
+
 const staleRefusal=()=>new PlanRefusedErrorV1({t:"refused",code:"snapshot-stale",retry:"later",fields:{importer:"🎫️gate/🟦️.ts",missing:"🚪️admission/🟦️.ts"},message:renderBothV1("host-slice-snapshot-stale",{importer:"🎫️gate/🟦️.ts",missing:"🚪️admission/🟦️.ts"})});
 
 test("the client says which module in both languages, waits the settle, updates the snapshot and returns it",async()=>{

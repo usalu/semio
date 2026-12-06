@@ -86,7 +86,7 @@ impl WorkbookPostCompare {
                 (left,right)
             };
             let receipt=self.projection.ok_or_else(changed)?.progress;
-            let child=semio_os_kernel::retained_routed!(self.flight,effect,recover,1,child_body,child_maximum,None,work,
+            let child=semio_framework_replication_retained::retained_routed!(self.flight,effect,recover,1,child_body,child_maximum,None,work,
                 |r| self.equality.advance_into(left,right,child_body,child_maximum,effect,r,false),
                 self.equality.advance_into(left,right,child_body,child_maximum,effect,r,true));
             let child_progress=match &child{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()};
@@ -96,7 +96,7 @@ impl WorkbookPostCompare {
             progress.copied_bytes=progress.copied_bytes.checked_add(size_of::<Option<PendingProjection>>()).ok_or_else(changed)?;
             child.map(|_|RetainedCloneStep::Progress(progress)).map_err(|error|RetirementPollExit::Failed(error.with_retained_progress(progress)))
         })();
-        semio_os_kernel::retained_conclude(effect,base,result,work,|step|step.progress(),reply)
+        semio_framework_replication_retained::retained::conclude(effect,base,result,work,|step|step.progress(),reply)
     }
 
     /// ⏳ Reports an exact comparison receipt still awaiting recovery.

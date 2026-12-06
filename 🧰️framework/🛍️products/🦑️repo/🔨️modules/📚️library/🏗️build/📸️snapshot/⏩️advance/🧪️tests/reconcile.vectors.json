@@ -1,0 +1,10 @@
+{
+  "put": {
+    "🧰️framework/a/x.ts": "export const x=9;\n",
+    "🧰️framework/c/new file.ts": "n\n"
+  },
+  "delete": ["🧰️framework/a/y.ts"],
+  "untouched": "package.json",
+  "copied": 2,
+  "removed": 1
+}

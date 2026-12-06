@@ -1,5 +1,5 @@
 //! 🔍️ EN 1990 play app panel — the inspection tab: one computed check in full, chosen by the config's
-//! `selected_check_index` (the only view state a norm app carries).
+//! `selected_check_id` (the only view state a norm app carries).
 
 use semio_s_plugin_norm_compliance::NormHost;
 use crate::En1990Family;
@@ -20,8 +20,8 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-pub fn render(host: &NormHost<En1990Family>, selected_check_index: Option<u32>, locale: semio_ui_locale::Locale, controller_id: Option<&'static str>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    semio_s_plugin_norm_app_surface::render_inspection(host.report(), selected_check_index, locale, controller_id)
+pub fn render(host: &NormHost<En1990Family>, selected_check_id: Option<&str>, locale: semio_ui_locale::Locale, controller_id: Option<&'static str>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    semio_s_plugin_norm_app_surface::render_inspection(host.report(), selected_check_id, locale, controller_id)
 }
 //#endregion 🔖️Render
 

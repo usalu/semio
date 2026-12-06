@@ -48,6 +48,15 @@
         "storageSchema": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json"
       }
     },
+    "PinnedCatalogue": {
+      "const": {
+        "backend": "semio",
+        "admission": {"kind": "all"},
+        "projectAdmission": {"kind": "owners", "exclude": []},
+        "projectAliasPrefixes": ["name:", "directory:"],
+        "reportSubjects": ["graph", "project", "projects", "targets"]
+      }
+    },
     "Request": {
       "type": "object",
       "additionalProperties": false,

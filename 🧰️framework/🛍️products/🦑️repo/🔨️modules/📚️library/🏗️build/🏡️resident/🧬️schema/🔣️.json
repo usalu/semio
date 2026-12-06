@@ -1829,6 +1829,8 @@
     "exitGraceMilliseconds": 60000,
     "supersededIdleConnectionMilliseconds": 300000,
     "predecessorWaitMilliseconds": 7200000,
+    "predecessorStaleMilliseconds": 60000,
+    "launchdBootMilliseconds": 90000,
     "handoverFlushMilliseconds": 2000,
     "reload": {
      "checkMilliseconds": 30000,
@@ -1900,8 +1902,7 @@
     "sliceRestartQuietMaximumMilliseconds": 600000,
     "sliceRestartQuietTotalMaximumMilliseconds": 600000,
     "sliceRestartQuietFloorMilliseconds": 3000,
-    "serviceRevisionFiles": ["🏡️resident/🔌️ports/🧭️plan/🟨️.mjs", "🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🌡️pressure/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🔕️quiet/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs", "🏡️resident/🔐️consent/🟨️.mjs", "🏡️resident/🔐️consent/🔎️sample/🟨️.mjs", "🏡️resident/🏛️service/🧯️failure/🟨️.mjs", "🏡️resident/🏛️service/🌐️host/🟨️.mjs", "🏡️resident/🔄️reload/🟨️.mjs", "🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts", "🧭️invocation/🔄️reload/🟦️.ts", "🏡️resident/🧬️schema/🔣️.json", "🧠️memory/🟨️.mjs", "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/", "🌡️host-capacity/", "🧠️memory/🦶️footprint/🟨️.mjs"],
-    "serviceRevisionFiles": ["🏡️resident/🔌️ports/🧭️plan/🟨️.mjs", "🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs", "📸️snapshot/📌️read/🟦️.ts", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🌡️pressure/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🔕️quiet/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs", "🏡️resident/🔐️consent/🟨️.mjs", "🏡️resident/🔐️consent/🔎️sample/🟨️.mjs", "🏡️resident/🏛️service/🧯️failure/🟨️.mjs", "🏡️resident/🏛️service/🌐️host/🟨️.mjs", "🏡️resident/🔄️reload/🟨️.mjs", "🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts", "🧭️invocation/🔄️reload/🟦️.ts", "🏡️resident/🧬️schema/🔣️.json", "🧠️memory/🟨️.mjs", "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/", "🌡️host-capacity/", "🧠️memory/🦶️footprint/🟨️.mjs"],
+    "serviceRevisionFiles": ["🏡️resident/🔌️ports/🧭️plan/🟨️.mjs", "🕸️graph/🧮️derived-nodes/🎯️task-state/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs", "📸️snapshot/📌️read/🟦️.ts", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️limit/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🌡️pressure/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🔕️quiet/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/🟨️.mjs", "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs", "🏡️resident/🔐️consent/🟨️.mjs", "🏡️resident/🔐️consent/🔎️sample/🟨️.mjs", "🏡️resident/🏛️service/🧯️failure/🟨️.mjs", "🏡️resident/🏛️service/🌐️host/🟨️.mjs", "🏡️resident/🔄️reload/🟨️.mjs", "🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts", "🧭️invocation/🔄️reload/🟦️.ts", "🏡️resident/🧬️schema/🔣️.json", "🧠️memory/🟨️.mjs", "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/", "🌡️host-capacity/", "🧠️memory/🦶️footprint/🟨️.mjs"],
     "sliceHostElasticity": {
      "maximumMegabytes": 8192,
      "hostShareBasisPoints": 7500,
@@ -1909,6 +1910,7 @@
      "hostCapBasisPoints": 4000,
      "minimumMegabytes": 2048,
      "learnedGrowthBasisPoints": 12500,
+     "unmeasuredMegabytes": 4096,
      "measuredBookingBasisPoints": 11500,
      "leanBasisPoints": 4000
     }
@@ -2066,6 +2068,8 @@
       "host-start": "Starting the repo graph service for this host.",
       "host-wait": "Waiting for the repo graph service ({elapsed} ms).",
       "host-wait-phase": "Waiting for the repo graph service ({elapsed} ms); it is in {phase}.",
+      "host-wait-done": "Waiting for the repo graph service ({elapsed} ms); it finished {phase} and has reported no phase since.",
+      "host-wait-activity": "Waiting for the repo graph service ({elapsed} ms); its latest report: {activity}.",
       "host-alive-identify": "The graph service is identifying the workspace graph ({seconds} s).",
       "host-alive-scope": "The graph service is checking which inputs this plan uses ({seconds} s).",
       "host-alive": "The graph service holds this request and is working on it ({seconds} s).",
@@ -2249,6 +2253,8 @@
       "host-start": "Starte den Repo-Graphdienst dieses Rechners.",
       "host-wait": "Warte auf den Repo-Graphdienst ({elapsed} ms).",
       "host-wait-phase": "Warte auf den Repo-Graphdienst ({elapsed} ms); er befindet sich in {phase}.",
+      "host-wait-done": "Warte auf den Repo-Graphdienst ({elapsed} ms); er hat {phase} abgeschlossen und seither keine Phase gemeldet.",
+      "host-wait-activity": "Warte auf den Repo-Graphdienst ({elapsed} ms); seine letzte Meldung: {activity}.",
       "host-alive-identify": "Der Graphdienst ermittelt die Identität des Workspace-Graphen ({seconds} s).",
       "host-alive-scope": "Der Graphdienst prüft die Eingaben dieses Plans ({seconds} s).",
       "host-alive": "Der Graphdienst hält diese Anfrage und arbeitet daran ({seconds} s).",

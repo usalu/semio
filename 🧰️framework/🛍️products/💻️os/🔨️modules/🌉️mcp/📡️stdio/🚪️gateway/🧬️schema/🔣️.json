@@ -61,6 +61,17 @@
         }
       }
     },
+    "NativePrelude": {
+      "description": "A verified workspace frontend may prepare the response to one complete leading legacy initialize request from a finite ready stdin sample. A private inherited stream transfers the exact consumed bytes and the proposed reply. The OS launcher replays all input in order and may write the proposed reply only after its own state and admission would allow the canonical warm response. No client bytes travel through process arguments or environment.",
+      "const": {
+        "workspaceScript": "📜️script.ts",
+        "arguments": ["dev", "mcp", "stdio", "os"],
+        "environment": "SEMIO_OS_MCP_PRELUDE_V1",
+        "maximumBytes": 4096,
+        "server": { "name": "semio", "version": "warming" },
+        "instructionsSuffix": "The semio server is starting. Its tools, resources and prompts appear through list_changed notifications once it is ready; tool requests wait for it."
+      }
+    },
     "WarmDiscovery": {
       "description": "The answers to discovery while no native server can be ready within DiscoveryHold, or once that bound passed: empty lists, because a client bounds discovery by its request timeout and staging can outlast it. The native catalog replaces them through the list_changed notifications the gateway announces once the native server is ready.",
       "const": {

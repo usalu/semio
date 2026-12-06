@@ -1,0 +1,31 @@
+{
+  "domain": "🧰️framework/🔨️modules/🏃️process/🏗️build/📈️metrics",
+  "source": "🦀️.rs",
+  "manifest": "📦️packages/🦀️rust/Cargo.toml",
+  "cases": [
+    {
+      "name": "metrics",
+      "source": null,
+      "releaseSensitive": false,
+      "testRecordsManifest": false
+    },
+    {
+      "name": "active",
+      "source": "pub fn path() -> &'static str { env!(\"CARGO_MANIFEST_DIR\") }\n",
+      "releaseSensitive": true,
+      "testRecordsManifest": true
+    },
+    {
+      "name": "conditional",
+      "source": "#[cfg(feature = \"unknown\")]\npub fn path() -> &'static str { env!(\"CARGO_MANIFEST_DIR\") }\n",
+      "releaseSensitive": true,
+      "testRecordsManifest": false
+    },
+    {
+      "name": "macro",
+      "source": "macro_rules! path { () => { env!(\"CARGO_MANIFEST_DIR\") } }\npub fn path() -> &'static str { path!() }\n",
+      "releaseSensitive": true,
+      "testRecordsManifest": true
+    }
+  ]
+}

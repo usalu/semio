@@ -1,0 +1,5 @@
+🧰️framework/🔨️modules/⚙️runtime/🪶️portable/📄️toml/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🧰️tools/📌️pin/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🦀️cargo-grant/🐍️oracle/🐍️.py
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/📌️pin/🧪️tests/🟦️.test.ts

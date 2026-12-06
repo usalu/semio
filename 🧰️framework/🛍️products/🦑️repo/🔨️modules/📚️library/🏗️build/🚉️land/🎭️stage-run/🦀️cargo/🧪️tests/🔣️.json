@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "live": {
+    "✏️s/ws/Cargo.toml": "[workspace]\nresolver = \"2\"\nmembers = [\"app\", \"core\"]\n",
+    "✏️s/ws/core/Cargo.toml": "[package]\nname = \"ws-core\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n",
+    "✏️s/ws/core/src/lib.rs": "pub fn one() -> u8 { 1 }\n",
+    "✏️s/ws/app/Cargo.toml": "[package]\nname = \"ws-app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nws-core = { path = \"../core\" }\n",
+    "✏️s/ws/app/src/lib.rs": "pub fn first() -> u8 { ws_core::one() }\n"
+  },
+  "cases": [
+    {
+      "name": "a staged source change is visible to cargo check",
+      "stage": {
+        "✏️s/ws/core/src/lib.rs": "pub fn one() -> u8 { 1 }\npub fn two() -> u8 { 2 }\n",
+        "✏️s/ws/app/src/lib.rs": "pub fn first() -> u8 { ws_core::two() }\n"
+      },
+      "arguments": [
+        "check",
+        "--offline",
+        "--manifest-path",
+        "✏️s/ws/Cargo.toml"
+      ],
+      "status": "passed"
+    },
+    {
+      "name": "a staged compile error fails the check",
+      "stage": {
+        "✏️s/ws/core/src/lib.rs": "compile_error!(\"staged marker\");\n"
+      },
+      "arguments": [
+        "check",
+        "--offline",
+        "--manifest-path",
+        "✏️s/ws/Cargo.toml"
+      ],
+      "status": "failed"
+    },
+    {
+      "name": "the live source alone does not satisfy the staged caller",
+      "stage": {
+        "✏️s/ws/app/src/lib.rs": "pub fn first() -> u8 { ws_core::two() }\n"
+      },
+      "arguments": [
+        "check",
+        "--offline",
+        "--manifest-path",
+        "✏️s/ws/Cargo.toml"
+      ],
+      "status": "failed"
+    }
+  ]
+}

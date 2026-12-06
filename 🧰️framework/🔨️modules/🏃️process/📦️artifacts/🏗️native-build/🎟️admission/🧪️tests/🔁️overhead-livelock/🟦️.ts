@@ -1,0 +1,43 @@
+/** 🔁️ Contract: a head unit within the grant of its build waits on no budget that cannot change; it runs once the growth the broker asked for ended, never after a pending growth is renewed for ever.
+ * @see ../../🟦️.ts (`startAdmissionBrokerV1`) */
+import {expect,test} from "bun:test";
+import {createConnection} from "node:net";
+import {startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type GrantGrowthPortV1,type GrowthHostV1,type UnitObservationV1} from "../../🟦️.ts";
+import requests from "../🧫️fixtures/🔣️.json" with {type:"json"};
+import corpus from "./🔣️.json";
+
+const MiB=1<<20,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pass={id:"wasm-release-00",profile:"release",target:"host"};
+const unit=(crate:string):AdmitRequestV1=>({...base,crate,package:crate,crateTypes:["lib"],target:"host",externs:[],pid:1});
+const history=(units:Readonly<Record<string,number>>)=>new Map<string,readonly UnitObservationV1[]>(Object.entries(units).map(([crate,peak])=>{
+ const key=unitKeyV1(unit(crate),pass.profile);
+ return [key,[{v:1,key,peakRssBytes:peak*MiB,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]];
+}));
+const local:GrowthHostV1={origin:"laptop",totalMegabytes:16384,floorMegabytes:2048,interactiveReserveMegabytes:2048,budgetBasisPoints:9000,availableMegabytes:9000};
+const connect=(endpoint:string,request:AdmitRequestV1)=>{
+ const socket=createConnection(endpoint),replies:Record<string,unknown>[]=[],queue:Record<string,unknown>[]=[],readers:((reply:Record<string,unknown>)=>void)[]=[];
+ let partial="";
+ socket.on("error",()=>undefined);
+ socket.on("connect",()=>socket.write(JSON.stringify(request)+"\n"));
+ socket.on("data",chunk=>{partial+=chunk;let next:number;while((next=partial.indexOf("\n"))>=0){const reply=JSON.parse(partial.slice(0,next));partial=partial.slice(next+1);const reader=readers.shift();replies.push(reply);if(reader)reader(reply);else queue.push(reply);}});
+ return {socket,replies,next:()=>queue.length?Promise.resolve(queue.shift()!):new Promise<Record<string,unknown>>(accept=>readers.push(accept))};
+};
+const port=(growth:string,grown:()=>void):GrantGrowthPortV1=>({local:()=>local,fleet:()=>[],acquire:ask=>growth==="short"?(grown(),Promise.resolve({granted:true,release:()=>undefined})):growth==="silent"?new Promise(()=>undefined):new Promise(accept=>setTimeout(()=>accept({granted:false,reason:"timeout"}),ask.waitMilliseconds))});
+
+for(const row of corpus.cases)test(`a unit that fits the grant but not the budget left by the driver overhead runs while nothing runs: ${row.name}`,async()=>{
+ let overhead=corpus.overheadMiB,broker!:Awaited<ReturnType<typeof startAdmissionBrokerV1>>;const clock=Date.now();broker=await startAdmissionBrokerV1({physicalBytes:16*1024*MiB,history:history({onboarding:corpus.peakMiB,mesh:corpus.secondPeakMiB,blocker:corpus.blockerMiB}),parentMemoryAllowanceBytes:corpus.grantMiB*MiB,growth:port(row.growth,()=>{overhead+=300;broker.observe({nonRustcBytes:overhead*MiB,swapOutBytesPerSecond:null});}),now:()=>Math.floor(clock+performance.now()),available:()=>undefined,warden:()=>"calm",cancels:()=>[],waits:{progressMilliseconds:20,publishMilliseconds:20},bounds:{stallMilliseconds:400,growthGraceMilliseconds:20},growthPolicy:{overheadWaitMilliseconds:60}});
+ broker.registerPass(pass);
+ const blocker=connect(broker.endpoint,{...unit("blocker"),pid:3});
+ expect(await blocker.next()).toMatchObject({op:"verdict",admitted:true});
+ const first=connect(broker.endpoint,unit("onboarding")),second=connect(broker.endpoint,{...unit("mesh"),pid:2});
+ expect(await first.next()).toMatchObject({op:"verdict",admitted:false});
+ const keep=setInterval(()=>broker.observe({nonRustcBytes:overhead*MiB,swapOutBytesPerSecond:null}),5);
+ broker.observe({nonRustcBytes:overhead*MiB,swapOutBytesPerSecond:null});
+ blocker.socket.destroy();
+ try{
+  const started=Date.now();
+  while(!first.replies.some(reply=>reply.admitted===true)&&Date.now()-started<3000)await new Promise(done=>setTimeout(done,20));
+  const answer=first.replies.find(reply=>reply.admitted===true);
+  expect(answer,row.name).toMatchObject({op:"verdict",admitted:true});
+  expect(Date.now()-started,row.name).toBeLessThan(2000);
+ }finally{clearInterval(keep);blocker.socket.destroy();first.socket.destroy();second.socket.destroy();await broker.close();}
+});

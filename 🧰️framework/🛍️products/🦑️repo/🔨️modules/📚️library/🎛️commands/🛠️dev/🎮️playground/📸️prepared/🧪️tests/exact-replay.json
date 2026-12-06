@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "stages": [
+    "overlay-open",
+    "catalog-cut",
+    "plan-cut",
+    "prepare-overlay",
+    "locked-batch",
+    "seal-pending",
+    "seal-held",
+    "components",
+    "activate",
+    "browser",
+    "overlay-close"
+  ]
+}

@@ -114,7 +114,7 @@ pub(super) fn fingerprints(bytes: &[u8]) -> Result<impl Iterator<Item = (Cow<'_,
 
 fn project(cancelled: &dyn Fn() -> bool) -> Result<(), i32> {
     let policy = protocol();
-    let request: Request = serde_json::from_slice(&bounded(io::stdin().lock(), policy["maximumRequestBytes"].as_u64().unwrap())?).map_err(|_| 2)?;
+    let request: Request = serde_json::from_slice(&super::snapshot_request_bytes(policy["maximumRequestBytes"].as_u64().unwrap(),policy["maximumMilliseconds"].as_u64().unwrap(),cancelled)?).map_err(|_| 2)?;
     if request.version != 1 || request.used.iter().any(String::is_empty) { return Err(2); }
     match (&request.cut, &request.entries) {
         (None, Some(entries)) if !request.used.is_empty() => {

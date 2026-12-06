@@ -36,3 +36,12 @@ test("ledger launch propagates dry-run and cannot invoke applying collection",as
   for(const row of fixture.cases){expect(validate(row)).toBe(true);writeFileSync(sentinel,"protected");await runLedgerCollectorV1(root,process.env,undefined,10,"dependencies",{},[process.execPath,script],row.dryRun);expect(JSON.parse(readFileSync(receipt,"utf8"))).toEqual(row.args);expect(existsSync(sentinel)).toBe(row.retains);if(row.retains)rmSync(sentinel);}
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("an owned ledger child finishes without starting another collector",async()=>{
+ const {mkdtemp,readFile,rm}=await import("node:fs/promises"),{tmpdir}=await import("node:os"),{join}=await import("node:path");
+ const root=await mkdtemp(join(tmpdir(),"ledger-child-"));
+ try{
+  await runLedgerCollectorV1(root,process.env,undefined,undefined,"dependencies",{},[process.execPath,join(import.meta.dir,"👶️ledger.ts")]);
+  expect(JSON.parse(await readFile(join(root,"finished.json"),"utf8"))).toEqual({arguments:["cache","gc","--area=dependencies"],child:"1"});
+ }finally{await rm(root,{recursive:true,force:true});}
+});

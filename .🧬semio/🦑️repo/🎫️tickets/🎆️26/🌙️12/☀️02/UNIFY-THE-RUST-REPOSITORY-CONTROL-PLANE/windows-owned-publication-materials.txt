@@ -1,0 +1,5 @@
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🦀️.rs
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/owned_file.rs
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🪟️owned-file/🦀️.rs
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/owned_file/tests.rs
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/owned_file/cases.json

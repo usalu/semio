@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "languages": ["en", "de"],
+  "outerMemory": 64,
+  "innerMemory": 32,
+  "cpu": 1,
+  "stdout": "generic-nested-success\n"
+}

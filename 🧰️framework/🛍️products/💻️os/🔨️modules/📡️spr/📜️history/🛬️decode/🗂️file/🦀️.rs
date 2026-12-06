@@ -21,6 +21,8 @@ fn permits(g:RetainedCloneGrant,d:RetirementDemand)->bool{g.maximum_items>0&&g.m
 fn scalar<S:RetainedWireByteSource+?Sized>(source:&S,position:&mut usize,end:usize)->Result<usize,RetainedHistoryOpMetaFault>{let mut value=0u64;for index in 0..10{let byte=source.byte_at(*position).filter(|_|*position<end).ok_or_else(||fault("original History scalar is truncated"))?;if index==9&&byte>1{return Err(fault("original History scalar overflows").into())}*position+=1;value|=u64::from(byte&127)<<(index*7);if byte&128==0{return usize::try_from(value).map_err(|_|fault("original History scalar exceeds platform").into())}}Err(fault("original History scalar is unbounded").into())}
 impl RetainedHistorySourceDecode{
  pub fn phase(&self)->u8{self.phase}
+ /// 🩺️ The decoder owner's frontier on one bounded line: phase, record kind and which retained owners still hold a step.
+ pub fn diagnostic(&self)->String{format!("phase{}/kind{}/ready={}/receipt={}/child={}/validation={}/retiring={}/frames={}/closing={}/closed={}",self.phase,self.kind,self.is_ready(),self.receipt.is_some(),self.child.is_some(),self.validation.is_some(),self.retiring.is_some(),self.frames.is_some(),self.closing,self.closed)}
  semio_framework_value::initialization::original_empty_fields!(EMPTY_METADATA_FIELDS,empty_metadata_demand,initialize_empty_metadata;
   last_work=0,phase=0,kind=0,saw_conflicts=false,conflict_position=0,conflicts_remaining=0,dict_position=0,dict_remaining=0,
   validation_field=0,validation_byte=0,validation_nonwhite=false,validation_index=0,closing=false,closed=false,frame=None,

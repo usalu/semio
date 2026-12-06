@@ -1,0 +1,7 @@
+# Capacity Lane Wait Reporting
+
+The observed gate evaluated a request as globally fitting, then the lane deferred it. Its wait line re-read the unmodified global `fits` decision and cast that admission reason to a wait reason, producing `undefined` and an invalid progress reason. The gate now passes the actual effective wait to the formatter. For lane-only deferral it publishes the existing valid `occupied` reason and keeps the existing specific localized lane message, suppressing the misleading generic duplicate. The admission decision, queue-order reason used internally, budgets and fairness are unchanged. The formatter refuses admission-only reasons when called without an effective wait.
+
+The same observed output said a reservation grew from 2048 MB to 2048 MB. A quiet grant becoming active is a real state change even when its memory and jobs are unchanged; the upgrade now reports activation at the unchanged size in English and German. Larger or partial upgrade paths retain their existing messages. The bilingual wording is in the host-capacity schema.
+
+The neutral lane-wait JSON vectors, SQLite JSON reason check and actual fake-ledger lane integration test cover effective reasons and both languages. Lane, blockers and upgrade gate suites passed 25 tests and 969 assertions; the final focused activation test passed after its fixture was linked. These are scoped tests, not a fresh public release run.

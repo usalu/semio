@@ -21,7 +21,7 @@ test("Puzzle2d optional text candidate changes only first original owner and ret
   for(const pause of fixture.pausePoints)expect({pause,source:before.owners[0]!.value}).toEqual({pause,source:row.before});
  }}finally{db.close()}
  const path=resolve(import.meta.dir,"../🦀️.rs");expect(existsSync(path)).toBe(true);const source=readFileSync(path,"utf8");
- for(const marker of ["Puzzle2dTextCandidateCursor","Puzzle2dTextPreparationCursor","RetainedFieldCursor","ControlledRetirement","displaced","self.snapshot_clone.close_step(grant)","self.preparation.close_step(grant)","RetainedCloneBinding::close_one"])expect(source).toContain(marker);
+ for(const marker of ["Puzzle2dTextCandidateCursor","Puzzle2dTextPreparationCursor","RetainedFieldCursor","ControlledRetirement","displaced","cursor_retire(&mut self.snapshot_clone,effect)","self.preparation.close_step(effect)","RetainedCloneBinding::close_one"])expect(source).toContain(marker);
  expect(source).not.toContain("SnapshotRetirementStep");
  expect(source).not.toMatch(/\.to_string_owner\(|MutationKind::(?:diff|inverse)|\.collect\(|vec!\[/u);
 });

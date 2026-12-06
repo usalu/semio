@@ -7,7 +7,8 @@
 
 use super::model::{group_table, overview_ids, Detail, Freshness, Group, HostName, Point, Policy, Ready, Request, Row, Scope, Series, SeriesKind, Snapshot, StoreState, Totals, WorkerDiagnosis};
 use super::{journal_observations, readiness};
-use semio_framework_process_metrics::{read_available_series, ring_tiers, Point as RingPoint};
+use semio_framework_process_metrics::{read_available_series_until, RingInventory, Point as RingPoint};
+use semio_framework_filesystem_workspace::Workspace;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -72,15 +73,7 @@ pub fn origins_directory(workspace: &Path, explicit: Option<&str>, state: Option
     Some(named.join("v1").join("origins"))
 }
 
-/// 📄️ Reads a bounded record from a regular file, even if it grows while being read.
-pub fn read_record(path: &Path, maximum: u64) -> Option<Vec<u8>> {
-    use std::io::Read;
-    let metadata = std::fs::metadata(path).ok()?;
-    if !metadata.is_file() || metadata.len() > maximum { return None; }
-    let mut bytes = Vec::new();
-    std::fs::File::open(path).ok()?.take(maximum.saturating_add(1)).read_to_end(&mut bytes).ok()?;
-    (bytes.len() as u64 <= maximum).then_some(bytes)
-}
+pub use semio_framework_repo_fleet_readiness::read_record;
 
 fn read_small(path: &Path) -> Option<Vec<u8>> {
     read_record(path, MAXIMUM_FILE_BYTES)
@@ -88,9 +81,18 @@ fn read_small(path: &Path) -> Option<Vec<u8>> {
 
 /// 🗂️ Lists physical origin directories with the caller's naming and scan limits.
 pub fn origin_names(origins: &Path, limit: usize, accept: impl Fn(&str) -> bool) -> std::io::Result<(Vec<String>, bool)> {
+    origin_names_until(origins, limit, accept, || false)
+}
+
+pub(super) fn origin_names_until(origins: &Path, limit: usize, accept: impl Fn(&str) -> bool, cancelled: impl Fn() -> bool) -> std::io::Result<(Vec<String>, bool)> {
+    let check = || if cancelled() { Err(std::io::Error::from(std::io::ErrorKind::Interrupted)) } else { Ok(()) };
+    check()?;
+    let mut entries = std::fs::read_dir(origins)?;
     let mut names = Vec::new();
     let mut complete = true;
-    for (index, entry) in std::fs::read_dir(origins)?.enumerate() {
+    for index in 0.. {
+        check()?;
+        let Some(entry) = entries.next() else { break };
         if index == limit { complete = false; break; }
         let Ok(entry) = entry else { complete = false; continue };
         let Ok(name) = entry.file_name().into_string() else { continue };
@@ -208,9 +210,13 @@ pub struct Bucket {
     pub last: f64,
 }
 
-fn load_samples(directory: &Path, ids: &[String], from: u64, to: u64) -> Option<Samples> {
+fn load_samples(directory: &Path, ids: &[String], from: u64, to: u64, cancelled: &AtomicBool) -> Option<Samples> {
     if ids.is_empty() { return None; }
-    let series = read_available_series(directory, from, to, ids).ok()?;
+    let series = read_available_series_until(directory, from, to, ids, &|| cancelled.load(Ordering::Acquire)).ok()?;
+    samples_of(series)
+}
+
+fn samples_of(series: semio_framework_process_metrics::Series) -> Option<Samples> {
     if series.metrics.is_empty() { return None; }
     let mut tier_ms: Vec<u64> = Vec::new();
     for (_, points) in &series.metrics {
@@ -224,45 +230,57 @@ fn load_samples(directory: &Path, ids: &[String], from: u64, to: u64) -> Option<
 }
 
 /// 🌍️ The series of the fleet-scope metrics among `ids`: each lives in the fleet rings of its catalogue source, `<store>/v1/fleet/metrics/<source>/`; `origins` is the origins folder, so the fleet folder is its sibling.
-fn fleet_samples(origins: &Path, ids: &[String], from: u64, to: u64) -> Option<Samples> {
+fn fleet_samples(origins: &Path, ids: &[String], from: u64, to: u64, cancelled: &AtomicBool) -> Option<Samples> {
     let base = origins.parent()?.join("fleet").join("metrics");
     let mut sources: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for id in ids { if let Some(row) = catalogue().get(id).filter(|row| row.scope == "fleet") { sources.entry(row.source.as_str()).or_default().push(id.clone()); } }
     let mut merged: Option<Samples> = None;
     for (source, wanted) in sources {
-        let Some(found) = load_samples(&base.join(source), &wanted, from, to) else { continue };
+        let Some(found) = load_samples(&base.join(source), &wanted, from, to, cancelled) else { continue };
         match merged.as_mut() { Some(all) => all.merge(found), None => merged = Some(found) }
     }
     merged
 }
 
-fn totals_of(origins: &Path, from: u64, to: u64) -> Option<Totals> {
+fn totals_of(origins: &Path, from: u64, to: u64, cancelled: &AtomicBool) -> Option<Totals> {
     let names = overview_ids();
     let ids: Vec<String> = ["offloadIn", "queueRunning", "queueQueued", "remoteEntries", "remoteBytes"].iter().filter_map(|role| names.get(*role).cloned()).collect();
-    let samples = fleet_samples(origins, &ids, from, to)?;
+    let samples = fleet_samples(origins, &ids, from, to, cancelled)?;
     let name = |role: &str| names.get(role).map_or("", String::as_str);
     Some(Totals { offload_in: samples.total(name("offloadIn")).map(round), queue_running: samples.last(name("queueRunning")).map(round), queue_queued: samples.last(name("queueQueued")).map(round), remote_entries: samples.last(name("remoteEntries")).map(round), remote_bytes: samples.last(name("remoteBytes")).map(round) })
 }
 
 /// 🪜 Folds buckets into `columns` equal time columns of `[from, to)`: min of mins, max of maxes, overlap-weighted mean, last of the latest; a column without data is left out.
 pub fn fold_columns(rows: &[Bucket], from: u64, to: u64, columns: usize) -> Vec<Point> {
+    let end = |row: &Bucket| u128::from(row.start) + u128::from(row.width.max(1));
+    let ordered = rows.windows(2).all(|pair| pair[0].start <= pair[1].start && end(&pair[0]) <= end(&pair[1]));
     let span = u128::from(to.saturating_sub(from).max(1));
     let mut out = Vec::new();
+    let (mut first, mut limit) = (0, 0);
     for column in 0..columns {
         let c0 = u128::from(from) + span * column as u128 / columns as u128;
         let c1 = (u128::from(from) + span * (column as u128 + 1) / columns as u128).max(c0 + 1);
-        let mut inside: Vec<(&Bucket, f64)> = Vec::new();
-        for row in rows {
-            let (start, end) = (u128::from(row.start), u128::from(row.start) + u128::from(row.width.max(1)));
-            let overlap = end.min(c1).saturating_sub(start.max(c0));
-            if overlap > 0 { inside.push((row, overlap as f64)); }
+        let candidates = if ordered {
+            while first < rows.len() && end(&rows[first]) <= c0 { first += 1; }
+            limit = limit.max(first);
+            while limit < rows.len() && u128::from(rows[limit].start) < c1 { limit += 1; }
+            &rows[first..limit]
+        } else { rows };
+        let mut latest: Option<&Bucket> = None;
+        let (mut weight, mut sum) = (0.0, 0.0);
+        let (mut min, mut max) = (f64::INFINITY, f64::NEG_INFINITY);
+        for row in candidates {
+            let overlap = end(row).min(c1).saturating_sub(u128::from(row.start).max(c0)) as f64;
+            if overlap == 0.0 { continue; }
+            weight += overlap;
+            sum += row.mean * overlap;
+            min = min.min(row.min);
+            max = max.max(row.max);
+            if latest.is_none_or(|old| old.start <= row.start) { latest = Some(row); }
         }
-        let Some(latest) = inside.iter().map(|(row, _)| *row).max_by_key(|row| row.start) else { continue };
-        let weight: f64 = inside.iter().map(|(_, overlap)| overlap).sum();
-        let mean = inside.iter().map(|(row, overlap)| row.mean * overlap).sum::<f64>() / weight;
-        let min = inside.iter().map(|(row, _)| row.min).fold(f64::INFINITY, f64::min);
-        let max = inside.iter().map(|(row, _)| row.max).fold(f64::NEG_INFINITY, f64::max);
-        out.push([c0 as f64, (c1 - c0) as f64, round(min), round(max), round(mean), round(latest.last)]);
+        if let Some(last) = latest {
+            out.push([c0 as f64, (c1 - c0) as f64, round(min), round(max), round(sum / weight), round(last.last)]);
+        }
     }
     out
 }
@@ -302,18 +320,16 @@ fn percent_used(free: Option<f64>, total: Option<f64>) -> Option<f64> {
     (total > 0.0).then(|| round(((total - free) / total * 100.0).clamp(0.0, 100.0)))
 }
 
-fn row_of(origins: &Path, origin: &str, from: u64, to: u64, columns: usize) -> Row {
-    let directory = origins.join(origin);
-    let mut row = Row::empty(origin);
-    row.ready = read_json(&directory.join("ready.json")).as_ref().and_then(ready_of);
-    (row.host_name, row.duplicates) = host_name_of(&directory);
+fn read_metrics(row: &mut Row, inventory: &RingInventory, window: (u64, u64, u16), cancelled: &AtomicBool) {
+    let (from, to, columns) = window;
+    let columns = usize::from(columns);
     let names = overview_ids();
     if let Some(platform) = row.ready.as_ref().and_then(|ready| ready.platform.as_deref()) {
         row.unsupported = names.values().filter(|id| !metric_supported(id, platform)).cloned().collect();
         row.unsupported.sort();
     }
     let ids: Vec<String> = names.values().filter(|id| metric_scope(id) == Some(Scope::Origin) && !row.unsupported.contains(id)).cloned().collect();
-    let samples = load_samples(&directory.join("metrics"), &ids, from, to);
+    let samples = inventory.read_available_series_until(from, to, &ids, &|| cancelled.load(Ordering::Acquire)).ok().and_then(samples_of);
     let name = |role: &str| names.get(role).map_or("", String::as_str);
     if let Some(samples) = &samples {
         row.metrics_ms = samples.newest_end();
@@ -327,8 +343,44 @@ fn row_of(origins: &Path, origin: &str, from: u64, to: u64, columns: usize) -> R
         let total = |role: &str| samples.total(name(role)).map(round);
         (row.local_hit, row.local_miss, row.remote_hit, row.remote_miss, row.offload_out) = (total("localHit"), total("localMiss"), total("remoteHit"), total("remoteMiss"), total("offloadOut"));
     }
-    if row.memory.is_none() { row.memory = memory_percent_from_record(&directory); }
-    row
+}
+
+fn refresh_row(directory: &Path, origin: &str, stamp: Stamp, window: (u64, u64, u16), now: u64,
+    read_ready: impl FnOnce() -> Option<Ready>,
+    prior: Option<&Remembered>, cancelled: &AtomicBool) -> Remembered {
+    let fresh = |at| now.checked_sub(at).is_some_and(|age| age < Policy::get().remember_ms);
+    let records = prior.filter(|old| fresh(old.record_read_ms));
+    let ready = match records.filter(|old| old.stamp.readiness == stamp.readiness) {
+        Some(old) => old.row.ready.clone(),
+        None => read_ready(),
+    };
+    let address = match records.filter(|old| old.stamp.addresses == stamp.addresses) {
+        Some(old) => (old.row.host_name, old.row.duplicates),
+        None => host_name_of(directory),
+    };
+    let metrics = prior.filter(|old| fresh(old.metric_read_ms) && old.window == window && old.stamp.inventory == stamp.inventory && old.stamp.rings == stamp.rings
+        && old.row.ready.as_ref().and_then(|r| r.platform.as_ref()) == ready.as_ref().and_then(|r| r.platform.as_ref()));
+    let (mut row, ring_memory, metric_read_ms) = match metrics {
+        Some(old) => {
+            let mut row = old.row.clone();
+            row.ready = ready;
+            (row, old.ring_memory, old.metric_read_ms)
+        }
+        None => {
+            let mut row = Row::empty(origin);
+            row.ready = ready;
+            read_metrics(&mut row, &stamp.inventory, window, cancelled);
+            let memory = row.memory;
+            (row, memory, now)
+        }
+    };
+    (row.host_name, row.duplicates) = address;
+    row.memory = ring_memory.or_else(|| match records.filter(|old| old.ring_memory.is_none() && old.stamp.memory == stamp.memory) {
+        Some(old) => old.row.memory,
+        None => memory_percent_from_record(directory),
+    });
+    classify(&mut row, now);
+    Remembered { stamp, window, row, ring_memory, metric_read_ms, record_read_ms: records.map_or(now, |old| old.record_read_ms) }
 }
 
 fn classify(row: &mut Row, now: u64) {
@@ -349,7 +401,8 @@ struct Stamp {
     readiness: Option<Revision>,
     addresses: Option<Revision>,
     memory: Option<Revision>,
-    rings: Vec<(u16, Revision)>,
+    rings: Vec<Revision>,
+    inventory: RingInventory,
 }
 
 fn file_revision(path: &Path) -> Option<Option<Revision>> {
@@ -370,16 +423,17 @@ fn stamp_of(directory: &Path) -> Option<Stamp> {
     let addresses = file_revision(&directory.join("addresses.json"))?;
     let memory = file_revision(&directory.join("memory.json"))?;
     let metrics = directory.join("metrics");
-    let rings = ring_tiers(&metrics)?.into_iter().map(|tier| {
-        Some((tier, file_revision(&metrics.join(format!("t{tier}.ring")))??))
-    }).collect::<Option<Vec<_>>>()?;
-    Some(Stamp { readiness, addresses, memory, rings })
+    let inventory = RingInventory::observe(&metrics)?;
+    let rings = inventory.tiers().iter().map(|tier| file_revision(&metrics.join(format!("t{tier}.ring")))?).collect::<Option<Vec<_>>>()?;
+    Some(Stamp { readiness, addresses, memory, rings, inventory })
 }
 
 struct Remembered {
     stamp: Stamp,
     window: (u64, u64, u16),
-    read_ms: u64,
+    record_read_ms: u64,
+    metric_read_ms: u64,
+    ring_memory: Option<f64>,
     row: Row,
 }
 
@@ -390,7 +444,15 @@ pub struct Reader {
     rows: BTreeMap<String, Remembered>,
 }
 
-fn detail_of(origins: &Path, row: &Row, from: u64, to: u64, columns: usize, now: u64) -> Option<Detail> {
+#[cfg(test)]
+impl Reader {
+    pub(super) fn metric_read_ms(&self, origin: &str) -> Option<u64> {
+        self.rows.get(origin).map(|row| row.metric_read_ms)
+    }
+}
+
+fn detail_of(origins: &Path, record: &Remembered, from: u64, to: u64, columns: usize, now: u64, cancelled: &AtomicBool) -> Option<Detail> {
+    let row = &record.row;
     let origin = row.origin.as_str();
     let directory = origins.join(origin);
     if !directory.is_dir() { return None; }
@@ -405,20 +467,22 @@ fn detail_of(origins: &Path, row: &Row, from: u64, to: u64, columns: usize, now:
     let table = group_table();
     let platform = row.ready.as_ref().and_then(|ready| ready.platform.as_deref());
     let unsupported = |id: &str| platform.is_some_and(|platform| !metric_supported(id, platform));
-    let ids: Vec<String> = table.iter().flat_map(|(_, _, metrics)| metrics.iter().cloned()).collect();
+    let ids: Vec<String> = table.iter().flat_map(|group| group.metrics.iter().cloned()).collect();
     let own: Vec<String> = ids.iter().filter(|id| metric_scope(id) == Some(Scope::Origin) && !unsupported(id)).cloned().collect();
-    let mut samples = load_samples(&directory.join("metrics"), &own, from, to);
-    if let Some(fleet) = fleet_samples(origins, &ids, from, to) { match samples.as_mut() { Some(all) => all.merge(fleet), None => samples = Some(fleet) } }
-    let groups = table.into_iter().map(|(id, _, metrics)| {
-        let series = metrics.into_iter().filter_map(|metric| {
-            let kind = match catalogue().get(&metric)?.kind.as_str() { "counter" => SeriesKind::Counter, "state" => SeriesKind::State, _ => SeriesKind::Gauge };
-            let unit: String = metric_unit(&metric).unwrap_or("count").into();
-            let scope = metric_scope(&metric).unwrap_or(Scope::Origin);
-            if unsupported(&metric) { return Some(Series { id: metric, kind, unit, scope, unsupported: true, points: Vec::new() }); }
-            let rows = samples.as_ref()?.rows(&metric, kind);
+    let mut samples = if own.is_empty() { None } else {
+        record.stamp.inventory.read_available_series_until(from, to, &own, &|| cancelled.load(Ordering::Acquire)).ok().and_then(samples_of)
+    };
+    if let Some(fleet) = fleet_samples(origins, &ids, from, to, cancelled) { match samples.as_mut() { Some(all) => all.merge(fleet), None => samples = Some(fleet) } }
+    let groups = table.iter().map(|group| {
+        let series = group.metrics.iter().filter_map(|metric| {
+            let kind = match catalogue().get(metric)?.kind.as_str() { "counter" => SeriesKind::Counter, "state" => SeriesKind::State, _ => SeriesKind::Gauge };
+            let unit: String = metric_unit(metric).unwrap_or("count").into();
+            let scope = metric_scope(metric).unwrap_or(Scope::Origin);
+            if unsupported(metric) { return Some(Series { id: metric.clone(), kind, unit, scope, unsupported: true, points: Vec::new() }); }
+            let rows = samples.as_ref()?.rows(metric, kind);
             (!rows.is_empty()).then(|| Series { id: metric.clone(), kind, unit, scope, unsupported: false, points: thin(&rows, columns) })
         }).collect();
-        Group { id, series }
+        Group { id: group.id.clone(), series }
     }).collect();
     Some(Detail { origin: origin.into(), groups, readiness })
 }
@@ -471,18 +535,28 @@ pub fn read_snapshot_with_control(reader: &mut Reader, origins: Option<&Path>, r
         reader.rows.clear();
     }
     let Some(origins) = origins.filter(|_| !cancelled.load(Ordering::Acquire)) else { return snapshot };
-    let Ok((names, complete)) = origin_names(origins, usize::MAX, |name| !name.starts_with('.') && name.len() <= 128) else {
-        reader.rows.clear();
-        return snapshot;
+    let (names, complete) = match origin_names_until(origins, usize::MAX, |name| !name.starts_with('.') && name.len() <= 128, || cancelled.load(Ordering::Acquire)) {
+        Ok(listing) => listing,
+        Err(error) => {
+            if error.kind() != std::io::ErrorKind::Interrupted { reader.rows.clear(); }
+            return snapshot;
+        }
     };
     let wanted: Vec<_> = names.iter().filter(|name| request.origin.as_ref().is_none_or(|origin| origin == *name)).collect();
     let window = (from, to, request.columns);
+    let source = OnceLock::new();
+    let readiness = |origin: &str| {
+        let source = source.get_or_init(|| Workspace::new(origins).ok()).as_ref()?;
+        let mut bytes = Vec::new();
+        source.observe_bytes(&format!("{origin}/ready.json"), MAXIMUM_FILE_BYTES, &|| cancelled.load(Ordering::Acquire), &mut |chunk| bytes.extend_from_slice(chunk)).ok()?;
+        ready_of(&serde_json::from_slice(&bytes).ok()?)
+    };
     if let Some(publish) = preview.filter(|_| request.origin.is_none()) {
         let mut status = Snapshot { store: StoreState::Observing, ..snapshot.clone() };
         let read = |index: usize| {
             let origin = wanted[index];
             let mut row = Row::empty(origin);
-            row.ready = read_json(&origins.join(origin).join("ready.json")).as_ref().and_then(ready_of);
+            row.ready = readiness(origin);
             classify(&mut row, now_ms);
             row
         };
@@ -498,27 +572,23 @@ pub fn read_snapshot_with_control(reader: &mut Reader, origins: Option<&Path>, r
     let mut observed = Vec::new();
     observe_origins(wanted.len(), cancelled, |index| {
         let name = wanted[index];
-        let stamp = stamp_of(&origins.join(name));
+        let directory = origins.join(name);
+        let stamp = stamp_of(&directory);
         if cancelled.load(Ordering::Acquire) { return None; }
-        let kept = previous.get(name).filter(|kept| kept.window == window && stamp.as_ref() == Some(&kept.stamp)
-            && now_ms.checked_sub(kept.read_ms).is_some_and(|age| age < Policy::get().remember_ms));
-        let (mut row, read_ms) = kept.map_or_else(|| (row_of(origins, name, from, to, usize::from(request.columns)), now_ms),
-            |kept| (kept.row.clone(), kept.read_ms));
-        classify(&mut row, now_ms);
-        Some((index, row, stamp, read_ms))
+        let row = stamp.map(|stamp| refresh_row(&directory, name, stamp, window, now_ms, || readiness(name), previous.get(name), cancelled));
+        Some((index, name, row))
     }, |_, row| observed.extend(row));
     if cancelled.load(Ordering::Acquire) { return snapshot; }
     observed.sort_unstable_by_key(|(index, ..)| *index);
     let mut complete = true;
-    for (_, row, stamp, read_ms) in observed {
-        if let Some(stamp) = stamp.filter(|stamp| stamp.readiness.is_some() == row.ready.is_some()) {
-            reader.rows.insert(row.origin.clone(), Remembered { stamp, window, read_ms, row: row.clone() });
+    for (_, name, observed) in observed {
+        if let Some(kept) = observed.filter(|kept| kept.stamp.readiness.is_some() == kept.row.ready.is_some()) {
+            snapshot.rows.push(kept.row.clone());
+            reader.rows.insert(name.clone(), kept);
         } else {
-            reader.rows.remove(&row.origin);
+            reader.rows.remove(name);
             complete = false;
-            continue;
         }
-        snapshot.rows.push(row);
     }
     reader.rows.retain(|name, _| names.binary_search(name).is_ok());
     if !complete {
@@ -533,8 +603,8 @@ pub fn read_snapshot_with_control(reader: &mut Reader, origins: Option<&Path>, r
         return snapshot;
     }
     snapshot.store = StoreState::Available;
-    if request.origin.is_none() { snapshot.fleet = totals_of(origins, from, to); }
-    if let Some(detail) = request.origin.as_ref().and_then(|origin| snapshot.row(origin)).and_then(|row| detail_of(origins, row, from, to, usize::from(request.columns), now_ms)) {
+    if request.origin.is_none() { snapshot.fleet = totals_of(origins, from, to, cancelled); }
+    if let Some(detail) = request.origin.as_ref().and_then(|origin| reader.rows.get(origin)).and_then(|record| detail_of(origins, record, from, to, usize::from(request.columns), now_ms, cancelled)) {
         snapshot.detail = Some(detail);
     }
     if cancelled.load(Ordering::Acquire) { return read_snapshot(None, &request, now_ms); }

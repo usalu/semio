@@ -1,5 +1,6 @@
 import {heldCargoHostRootV1,type HeldCargoHostV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🚪️ingress/⚙️configuration/🟦️.ts";
 
+import {createCargoCapacityObserverV1,settleCargoCapacityV1} from "./⏳️capacity-refusal/🟦️.ts";
 import {nativeImageVolumeUsedBytesSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
 import{normalizeCargoLaunchEnvironmentV1}from"./🍎️sdk-environment/🟦️.ts";
 import{HostWardenCancelledErrorV1,requireNoHostWardenCancelBelowV1,retryAfterHostWardenCancelV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
@@ -23,7 +24,7 @@ import {acquirePooledLaneV1,planPoolAcquireV1,poolBoundsV1,poolOwnerKeyV1,readPo
 import {requireShardsWritableV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts";
 import {crateKeyV1,laneFlavourV1,measureLaneBytesV1,removeLaneV1,workspaceKeyV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts";
 import {rustImageReclaimRuleV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🟦️.ts";
-import {admitImageHeadroomV1,headroomImageMountV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🏦️headroom/🟦️.ts";
+import {admitImageHeadroomV1,headroomImageMountV1,headroomSampleBytesV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🏦️headroom/🟦️.ts";
 import {compilerLaneQuotaBytesV1,compilerLaneStoreBytesV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛤️lane/🟦️.ts";
 import {agentSessionAddressV1,currentAgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import {gcOutOfSpaceV1,hostFreeBytesOfRootV1,measureVolumeV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts";
@@ -36,14 +37,13 @@ import {checkScriptInvocation} from "../../../../../../../🔨️modules/🏃️
 import {scriptInvocationEnvironment,scriptResourceProcessEnvironmentV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {bindHostCapacityWaitMarkerV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {randomBytes} from "node:crypto";
-import {createCargoInvocationObservationV1,publishCargoInvocationObservationV1} from "./🧾️observation/🟦️.ts";
+import {attestCargoInvocationV1,cargoAttestingCommandV1,observeCargoInvocationV1,type CargoObservedInvocationV1} from "../🔬️attestation/🟦️.ts";
 import {withNativeRecheckWindowV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📡️roster/🟦️.ts";
 import {copyFileSync,mkdirSync,readdirSync,rmSync,statfsSync,statSync} from "node:fs";
 import {availableParallelism,constants} from "node:os";
 import {basename,dirname,join,resolve} from "node:path";
 import {checkResourceLeaseControl,acquireResourceLease,retireResourceLeaseV1,type ResourceLease,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {captureOwnedCommandResultV1,runOwnedCommand,OwnedCommandFailure,type OwnedCommandCaptureV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
-import type {BuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import {withCompilerCapacityConsumptionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🪆️scope/🤲️consumption/🟦️.ts";
 import {compileUnitsForHostV1,describeCompileUnitsV1,planFleetJobsV1,requireGrantedCompileUnitsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import {cargoArtifactArgumentsV1,cargoConfigurationArgumentsV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
@@ -54,57 +54,27 @@ import {memoryCountersV1,startTelemetrySamplerV1} from "../../../../../../../�
 import {captureCargoCompilationGraphV1,actualCargoCompilerPlanningPortV1,cargoPlanMemoV1,cargoPlanningOutputBytesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🕸️units/📥️capture/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
 import {fleetIdleSlotsV1} from "../../../🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts";
-import {admitCargoSourceBoundariesV1,actualCargoSourceAdmissionPortV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
+import {admitCargoSourceBoundariesV1,actualCargoSourceAdmissionPortV1,type DeferredCargoSourcesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts";
+import {refuseProcessV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📖️texts/🟦️.ts";
 import {readPhysicalCargoSourceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/📥️source/🎟️admission/📖️read/🟦️.ts";
 import {requireNativeStorageReservationV1,readNativeStorageReservationPolicyV1,type NativeStorageReservationV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
-import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {withRepositoryCompilerStoreV1,type RepositoryCompilerStoreV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
 import {repositoryCargoNetworkV1,withRepositoryCargoInputsV1,withRepositoryCargoResolutionV1} from "../📥️dependencies/🟦️.ts";
 import {admitWarmCargoRetryGraphV1,cargoDependencyDiagnosticV1,failedCompilerArtifactDriftV1,runCargoPassAttemptsV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🔁️failure-churn/🟦️.ts";
 import failureChurn from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🔁️failure-churn/🔣️.json" with {type:"json"};
 import {readPhysicalFileV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
-import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {ensureRepositoryCargoLockV1} from "../../../🗂️workspaces/🦀️cargo/🔒️lock/🟦️.ts";
 import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {CATALOG_LANGUAGES_V1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {createCargoOverheadSamplerV1} from "./📈️overhead/🟦️.ts";
-const authored=schema.definitions.Configuration.const;
-
-/** 🧾️ One admitted ad-hoc Cargo command: its explicit store, build configuration, core share and closed subcommand class. */
-export type RepositoryCargoLaunchV1=Readonly<{version:1;store:"shared"|"isolated";configuration:BuildMode;parallelism:number|"planned";kind:"compile"|"resolve"|"lock";freshLane?:true;cargo:readonly string[]}>;
-/** 🧺️ Names one invocation's private target, build and temporary namespaces inside the issued compiler store. */
-export type RepositoryCargoIsolatedStoreV1=Readonly<{root:string;target:string;build:string;temporary:string}>;
-/** 📐️ The authored launcher policy. */
-export type RepositoryCargoLaunchPolicyV1=Readonly<Omit<typeof authored,"isolatedLifetimeMode"|"isolatedSweepMode">&{isolatedLifetimeMode:"shared";isolatedSweepMode:"exclusive"}>;
-
-/** 🛂️ Validates one value against a named launcher schema definition. */
-function admit<T>(definition:keyof typeof schema.definitions,value:unknown):T{const errors=validateJsonSchemaSubset(schema.definitions[definition],value,schema);if(errors.length)throw Error(`Invalid repository Cargo launch ${definition}: ${errors.join("; ")}`);return value as T;}
-
-/** 📜️ The schema-admitted launcher policy. */
-export const REPOSITORY_CARGO_LAUNCH_POLICY_V1=Object.freeze(admit<RepositoryCargoLaunchPolicyV1>("Policy",authored));
+import {admitRepositoryCargoLaunchV1 as admit, REPOSITORY_CARGO_LAUNCH_POLICY_V1, type RepositoryCargoLaunchV1} from "./📥️request/🟦️.ts";
+export {readRepositoryCargoLaunchV1, REPOSITORY_CARGO_LAUNCH_POLICY_V1, type RepositoryCargoLaunchPolicyV1, type RepositoryCargoLaunchV1} from "./📥️request/🟦️.ts";
 const policy=REPOSITORY_CARGO_LAUNCH_POLICY_V1;
 
-/** 🧭️ Parses `--store=shared|isolated --configuration=prototype|release [--parallelism=<cores>] [--fresh-lane] -- <subcommand> <args…>` without consuming any Cargo argument. `--fresh-lane` (shared store only) runs the call in a lane that is born for it and removed after it: a cold Cargo target with nothing carried over, so a probe measures cold, local-hit and remote-hit honestly; an isolated store is fresh by itself.
- * @see ./🧬️schema/🔣️.json */
-export function readRepositoryCargoLaunchV1(argv:readonly string[],environment:Readonly<Record<string,string|undefined>>):RepositoryCargoLaunchV1{
- const messages=schema.definitions.ArgumentDiagnostics.const;
- const refuse=(key:keyof typeof messages,values:Readonly<Record<string,string>>={})=>Error((["en","de"] as const).map(language=>messages[key][language].replace(/\{([a-z]+)\}/gu,(field,name:string)=>values[name]??field)).join(" / "));
- const delimiter=argv.indexOf(policy.delimiter);if(delimiter<0)throw refuse("missingDelimiter");
- const all=argv.slice(0,delimiter),flagged=all.filter(argument=>argument===policy.options.freshLane).length,head=all.filter(argument=>argument!==policy.options.freshLane),cargo=argv.slice(delimiter+1),selected=new Map<string,string>(),names=Object.values(policy.options).filter(name=>name!==policy.options.freshLane);
- if(flagged>1)throw refuse("repeatedFreshLane");
- for(let index=0;index<head.length;index++){const argument=head[index]!,name=names.find(option=>argument===option||argument.startsWith(option+"="));if(!name||selected.has(name))throw refuse("unknownOption",{option:argument});const value=argument===name?head[++index]:argument.slice(name.length+1);if(!value||value.startsWith("-"))throw refuse("missingValue",{option:name});selected.set(name,value);}
- const store=selected.get(policy.options.store),configuration=selected.get(policy.options.configuration),parallelism=selected.get(policy.options.parallelism);
- if(store===undefined||configuration===undefined)throw refuse("missingOptions",{stores:policy.stores.join("|"),configurations:policy.configurations.join("|")});
- if(environment.SEMIO_BUILD_MODE!==undefined&&environment.SEMIO_BUILD_MODE!==configuration)throw refuse("conflictingConfiguration");
- if(flagged===1&&store!=="shared")throw refuse("isolatedFreshLane");
- if(parallelism!==undefined&&!/^[1-9][0-9]{0,3}$/u.test(parallelism))throw refuse("invalidParallelism");
- const kinds=Object.keys(policy.subcommands) as RepositoryCargoLaunchV1["kind"][],kind=kinds.find(key=>policy.subcommands[key].includes(cargo[0]??""));
- if(!kind)throw refuse("unknownSubcommand",{subcommands:kinds.flatMap(key=>policy.subcommands[key]).join(", ")});
- if(cargo.length>policy.maximumArguments||cargo.some(argument=>argument.length>policy.maximumArgumentLength||argument.includes("\0")))throw refuse("argumentBounds");
- return Object.freeze(admit<RepositoryCargoLaunchV1>("Request",{version:1,store,configuration,parallelism:parallelism===undefined?policy.parallelism:Number(parallelism),kind,...flagged===1?{freshLane:true}:{},cargo:Object.freeze([...cargo])}));
-}
+/** 🧺️ Names one invocation's private target, build and temporary namespaces inside the issued compiler store. */
+export type RepositoryCargoIsolatedStoreV1=Readonly<{root:string;target:string;build:string;temporary:string}>;
 
 /** 🔏️ A live namespace reader excludes maintenance; atomic directory birth admits its unique writer. */
 export async function withRepositoryCargoIsolatedStoreV1<T>(options:Readonly<{storage:NativeStorageReservationV1;base:string;control:ResourceLeaseControl}>,body:(store:RepositoryCargoIsolatedStoreV1)=>Promise<T>):Promise<T>{
@@ -118,7 +88,7 @@ export async function withRepositoryCargoIsolatedStoreV1<T>(options:Readonly<{st
 }
 
 /** 🛤️ One private lane of the pool inside the issued compiler store: a target and build directory held by one process at a time, so no two Cargo processes ever share a build directory and Cargo's unit locks can never form a cycle between processes. The lane of the same crate set is preferred (its incremental state is still warm), a new lane starts empty and fills from the shared content-addressed unit cache, and the idle lanes are trimmed to the pool bounds. */
-export type RepositoryCargoAgentLaneV1=Readonly<{target:string;build:string;lane:Readonly<{id:string;root:string}>;cold?:boolean}>;
+export type RepositoryCargoAgentLaneV1=Readonly<{target:string;build:string;lane:Readonly<{id:string;root:string}>;cold?:boolean;recoverStorage(minimumFreeBytes:number):Promise<boolean>}>;
 type AgentLaneOptionsV1=Readonly<{storage:NativeStorageReservationV1;sharedBuild:string;cacheRoot:string;workspace:string;capacityBytes:number;crates:readonly string[];classes?:readonly string[];fresh?:boolean;minimumFreeBytes?:number;environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl}>;
 
 /** 💽️ Observes occupied bytes on the admitted image volume. */
@@ -129,8 +99,9 @@ function imageUsedBytesV1(root:string):number|null{
  }catch{return null;}
 }
 
-/** 🧮️ Combines lane growth with occupied image growth when the command has exclusive headroom admission throughout both observations. */
-export function commandWriteBytesV1(laneGrownBytes:number,usedBeforeBytes:number|null,usedAfterBytes:number|null,exclusive:boolean=true):number{return Math.max(0,laneGrownBytes,!exclusive||usedBeforeBytes===null||usedAfterBytes===null?0:usedAfterBytes-usedBeforeBytes);}
+/** 🧮️ Combines lane growth with occupied image growth when the command has exclusive headroom admission throughout both observations and ran no longer than the trusted window of the headroom policy.
+ * @see headroomSampleBytesV1 */
+export function commandWriteBytesV1(laneGrownBytes:number,usedBeforeBytes:number|null,usedAfterBytes:number|null,exclusive:boolean=true,wallMs:number=0):number{return headroomSampleBytesV1({laneGrownBytes,usedBeforeBytes,usedAfterBytes,exclusive,wallMs});}
 
 /** 🛌️ Publishes this process's waits to the memory grant it runs under, once: the holder of the grant then sees that its tree only waits at an inner gate (image headroom, lease queue) and lends the reservation instead of idling on it while other runs queue at the door. */
 let waitMarkerBound=false;
@@ -150,12 +121,12 @@ async function withAgentLaneV1<T>(options:AgentLaneOptionsV1,body:(lane:Reposito
   return await withLaneRetentionV1({lane,shared:options.sharedBuild,language,report:line=>{process.stderr.write(line+"\n");}},async()=>{let grown:(()=>number)|undefined,completed=false;
   try{
    for(const path of[lane.paths.target,lane.paths.build])requireNativeStoragePathV1(root,path);
-   const before=measureLaneBytesV1(options.cacheRoot,lane.paths.id),usedBefore=headroom.imageWriteUncontended()?imageUsedBytesV1(options.cacheRoot):null;
+   const startedMs=Date.now(),before=measureLaneBytesV1(options.cacheRoot,lane.paths.id),usedBefore=headroom.imageWriteUncontended()?imageUsedBytesV1(options.cacheRoot):null;
     grown=()=>{
      const laneGrowth=measureLaneBytesV1(options.cacheRoot,lane.paths.id)-before,usedAfter=usedBefore!==null&&headroom.imageWriteUncontended()?imageUsedBytesV1(options.cacheRoot):null;
-     return commandWriteBytesV1(laneGrowth,usedBefore,usedAfter,headroom.imageWriteUncontended());
+     return commandWriteBytesV1(laneGrowth,usedBefore,usedAfter,headroom.imageWriteUncontended(),Date.now()-startedMs);
     };
-   const result=await body(Object.freeze({target:lane.paths.target,build:lane.paths.build,lane:Object.freeze({id:lane.paths.id,root:lane.paths.base}),cold:lane.choice!=="warm"}));completed=true;return result;
+   const result=await body(Object.freeze({target:lane.paths.target,build:lane.paths.build,lane:Object.freeze({id:lane.paths.id,root:lane.paths.base}),cold:lane.choice!=="warm",recoverStorage:(minimumFreeBytes:number)=>lane.recoverStorage(minimumFreeBytes)}));completed=true;return result;
   }finally{const failedGrowth=!completed&&grown?grown():0;await headroom.release(completed?grown:failedGrowth>headroom.reservedBytes?()=>failedGrowth:undefined,lane.choice==="warm"?"warm":"cold");}
   });
  }finally{await headroom.release();if(freshId!==undefined)removeLaneV1(options.cacheRoot,freshId,"lane",Date.now(),paths=>{retainRemovedLaneV1(paths);});}
@@ -245,7 +216,13 @@ export async function launchRepositoryCargoV1<T>(invocation:ScriptInvocation,pha
  if(provenance!==undefined&&!request.cargo.some((argument,index)=>/^--message-format=json(?:-render-diagnostics)?$/u.test(argument)||argument==="--message-format"&&/^json(?:-render-diagnostics)?$/u.test(request.cargo[index+1]??"")))throw Error("Cargo provenance requires JSON compiler messages");
  const generatedPolicy=options.output==="capture"&&options.generated?readRepositoryCargoGeneratedCapturePolicyV1(options.generated):undefined;if(generatedPolicy&&(request.kind!=="compile"||environment.SEMIO_TYPEGEN_OUT!==undefined))throw Error("Generated capture requires compiler execution without an external publication path");
  let launchedMs=Date.now();const args=request.cargo,label="cargo:"+args[0],admission=createRequestedIssuedResourceControlV1(phaseControl,options.maximumMilliseconds);
- const control=admission,network=repositoryCargoNetworkV1(invocation,workspace),configuration=join(workspace,".cargo/config.toml");
+ const control=admission;
+ if(options.output==="stream"&&provenance===undefined&&request.store==="isolated"&&args[0]==="metadata"){
+  const {runIsolatedCargoInspectionV1}=await import("./📥️request/🔍️inspection/🏃️execution/🟦️.ts");
+  const status=await runIsolatedCargoInspectionV1(invocation,control,workspace,request,cwd,environment);
+  if(status!==undefined)return status;
+ }
+ const network=repositoryCargoNetworkV1(invocation,workspace),configuration=join(workspace,".cargo/config.toml");
  const timing=environment.SEMIO_CARGO_TIMING==="1",scope=timing?++cargoTimingSequence:0,started=timing?performance.now():0;let timingEvents=0,resourceEvents=0;
  const clock=()=>{const now=Math.floor(performance.now());let remaining:number|null;try{const value=control.remainingMilliseconds();remaining=value===null?null:Math.max(0,Math.floor(value));}catch{remaining=0;}return{at:now,elapsed:Math.max(0,Math.floor(now-started)),remaining};};
  const emit=(kind:string,event:object)=>{const line="[cargo-timing] "+JSON.stringify({pid:process.pid,scope,command:label,kind,...event})+"\n",bytes=Buffer.byteLength(line);if(bytes>cargoTimingPolicyV1.maximumRecordBytes||bytes>cargoTimingPolicyV1.maximumLogBytes-cargoTimingBytes)return;cargoTimingBytes+=bytes;process.stderr.write(line);};
@@ -254,25 +231,25 @@ export async function launchRepositoryCargoV1<T>(invocation:ScriptInvocation,pha
  return withRepositoryCompilerRuntimeEntriesV1(readNativeCallerAuthorityV1(invocation.capabilities).codeRoot,invocation,phaseControl,()=>withRepositoryCompilerStoreV1(workspace,request.configuration,control,scriptInvocationEnvironment(invocation,{...environment,SEMIO_BUILD_MODE:request.configuration}),async (store,control)=>{
   const leaseDirectory=readNativeStorageReservationPolicyV1(store.storage,store.control).leaseDirectory;
   ledger=join(store.root,"timing","cargo-phases.jsonl");try{requireNativeStoragePathV1(store.root,ledger);appendCargoTimingLedgerV1(ledger,pending.splice(0).join(""));}catch{ledger=undefined;}mark("store","ready");
-  type Observation=Readonly<{observer:ReturnType<typeof createCargoInvocationObservationV1>;args:readonly string[];builtAtMs:number;buildDirectory:string;cargoHome:string}>;
+  const deferred:DeferredCargoSourcesV1=new Map();let admittedGraph:Awaited<ReturnType<typeof captureCargoCompilationGraphV1>>|undefined;
+  type Observation=CargoObservedInvocationV1;
   type Execution=(Readonly<{kind:"capture";result:OwnedCommandCaptureV1}>|Readonly<{kind:"stream";status:number}>)&Readonly<{full:boolean;dependencyDiagnostic:boolean;observation?:Observation}>;
-  const execute=async(command:readonly string[],env:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl):Promise<Execution>=>{
-   checkResourceLeaseControl(control);mark("child","begin");let observation:Observation|undefined;
-   if(provenance){if(!env.CARGO_BUILD_BUILD_DIR||!env.CARGO_HOME)throw Error("Owned Cargo provenance roots required");observation={observer:createCargoInvocationObservationV1(),args:Object.freeze([...command]),builtAtMs:Date.now(),buildDirectory:requireNativeStoragePathV1(store.storage.backing.root,env.CARGO_BUILD_BUILD_DIR),cargoHome:requireNativeStoragePathV1(store.storage.backing.root,env.CARGO_HOME)};}
+  const execute=async(requested:readonly string[],env:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl):Promise<Execution>=>{
+   checkResourceLeaseControl(control);mark("child","begin");let observation:Observation|undefined;const command=provenance===undefined&&deferred.size>0?cargoAttestingCommandV1(requested):requested;
+   if(provenance||deferred.size>0)observation=observeCargoInvocationV1(command,env,store.storage.backing.root);
    if(options.output==="capture"){const result=await captureOwnedCommandResultV1("cargo",command,cwd,{control,env:scriptInvocationEnvironment(invocation,{...env,SEMIO_SCRIPT_POLICY:undefined}),output:options.limits});const success=result.status===0&&result.signal===null;for(const line of observation?result.stdout.split(/\r?\n/u):[])observation!.observer.line(line,"stdout");mark("child",success?"end":"error");return Object.freeze({kind:"capture",result,full:!success&&gcOutOfSpaceV1(result.stderr+"\n"+result.stdout),dependencyDiagnostic:!success&&result.stderr.split("\n").some(cargoDependencyDiagnosticV1),...observation?{observation}:{}});}
-   let status:number,full=false,dependencyDiagnostic=false;try{await runOwnedCommand("cargo",[...command],cwd,label,0,{deadline:control,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(invocation,{...env,SEMIO_SCRIPT_POLICY:undefined})),signal:control.signal,onProgress:line=>{process.stderr.write(line+"\n");},onLine:(line,stream)=>{observation?.observer.line(line,stream);if(!full&&gcOutOfSpaceV1(line))full=true;if(!dependencyDiagnostic&&cargoDependencyDiagnosticV1(line))dependencyDiagnostic=true;}});status=0;}catch(error){mark("child","error");if(!(error instanceof OwnedCommandFailure))throw error;status=error.outcome.status??128+(constants.signals[error.outcome.signal as keyof typeof constants.signals]??0);}if(status===0)mark("child","end");return Object.freeze({kind:"stream",status,full:status!==0&&full,dependencyDiagnostic,...observation?{observation}:{}});
+   let status:number,full=false,dependencyDiagnostic=false;const capacity=createCargoCapacityObserverV1();try{await runOwnedCommand("cargo",[...command],cwd,label,0,{deadline:control,env:scriptResourceProcessEnvironmentV1(control,scriptInvocationEnvironment(invocation,{...env,SEMIO_SCRIPT_POLICY:undefined})),signal:control.signal,onProgress:line=>{process.stderr.write(line+"\n");},onLine:(line,stream)=>{capacity.line(line);observation?.observer.line(line,stream);if(!full&&gcOutOfSpaceV1(line))full=true;if(!dependencyDiagnostic&&cargoDependencyDiagnosticV1(line))dependencyDiagnostic=true;}});status=0;}catch(error){mark("child","error");if(!(error instanceof OwnedCommandFailure))throw error;status=error.outcome.status??128+(constants.signals[error.outcome.signal as keyof typeof constants.signals]??0);}if(status===0)mark("child","end");else{const settled=settleCargoCapacityV1(capacity,status,args[0]??"cargo",resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment).language);if(settled.notice!==undefined)process.stderr.write(settled.notice+"\n");status=settled.status;}return Object.freeze({kind:"stream",status,full:status!==0&&full,dependencyDiagnostic,...observation?{observation}:{}});
   };
   const space=readNativeStorageReservationPolicyV1(store.storage,store.control),spaceRoot=unitCacheRootV1(store.root),spaceBudget=unitCacheCapacityBytesV1(space),spaceLanguage=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],environment).language,spaceReport=(line:string)=>{process.stderr.write(line+"\n");};
   if(request.kind==="compile")await reportMemoryPreflightForCargoV1({workspace,manifest:cargoManifestV1(args,cwd),args,storeRoot:store.root,mode:request.configuration,environment,language:spaceLanguage},spaceReport);
   const retryingFullImage=<Result extends Execution>(run:()=>Promise<Result>,lane:Readonly<{id:string;root:string}>|undefined,verdict:(kind:string)=>void):Promise<Result>=>retryWhenFullV1(run,{collect:()=>collectAfterOutOfSpaceV1({root:spaceRoot,...lane?{writeRoot:lane.root}:{},capacityBytes:spaceBudget,language:spaceLanguage,report:spaceReport}),stillFull:async()=>{reportUnitCacheStillFullV1({root:spaceRoot,...lane?{writeRoot:lane.root}:{},capacityBytes:spaceBudget,language:spaceLanguage,report:spaceReport});if(lane!==undefined)verdict((await reportLaneFullV1({root:spaceRoot,lane:lane.id,language:spaceLanguage,report:spaceReport}))?.kind??"unknown");}});
   const consumeExecution=(execution:Execution,env:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl,beforeConsume:(()=>void)|undefined,generatedFile:string|undefined,reportCancellation?:(error:HostWardenCancelledErrorV1)=>void):Promise<number|T>=>withRequestedIssuedResourceControlV1(control,0,async control=>{
    mark("consume","begin");checkResourceLeaseControl(control);await store.storage.recheck();const success=execution.kind==="capture"?execution.result.status===0&&execution.result.signal===null:execution.status===0;if(success)beforeConsume?.();else if(provenance)throw Error("Successful owned Cargo provenance observation required");else if(reportCancellation){if(captureCargoWardenCancelV1(()=>requireNoHostWardenCancelBelowV1(process.pid,launchedMs),reportCancellation))return 1;}else requireNoHostWardenCancelBelowV1(process.pid,launchedMs);
-   if(provenance){
-    const observed=execution.observation;if(!observed||!success)throw Error("Successful owned Cargo provenance observation required");
-    const receipt=requireNativeStoragePathV1(store.storage.backing.root,join(store.captureDirectory,"cargo-provenance-"+randomBytes(16).toString("hex")+".json"));
-    const [{CurrentPhysicalOwnerV1},{cargoProvenancePhysicalControlV1,writeCompletedCargoInvocationProvenanceV1}]=await Promise.all([import("../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts")]);
-    const physical=()=>new CurrentPhysicalOwnerV1(workspace,cargoProvenancePhysicalControlV1({cancelled:()=>control.signal.aborted,remainingMs:()=>control.remainingMilliseconds(),onProgress:()=>{checkResourceLeaseControl(control);}}));
-    await publishCargoInvocationObservationV1(observed.observer,0,async rows=>{await writeCompletedCargoInvocationProvenanceV1(receipt,{manifest:cargoManifestV1(observed.args,cwd),cwd,command:"cargo",args:observed.args,buildDirectory:observed.buildDirectory,builtAtMs:observed.builtAtMs,status:0,cancelled:false,units:rows.units,buildScripts:rows.buildScripts},new Map(),observed.cargoHome,physical,{signal:control.signal});return receipt;},async path=>{checkResourceLeaseControl(control);await store.storage.recheck();await provenance.consume(path,control);checkResourceLeaseControl(control);});
+   {
+    const observed=execution.observation;if(provenance&&(!observed||!success))throw Error("Successful owned Cargo provenance observation required");
+    if(observed&&success){
+    await attestCargoInvocationV1({observed,manifest:cargoManifestV1(observed.args,cwd),cwd,workspace,captureDirectory:store.captureDirectory,storageRoot:store.storage.backing.root,...admittedGraph?{graph:admittedGraph}:{},deferred,control,recheck:()=>store.storage.recheck(),...provenance?{consume:provenance.consume}:{}});
+    }
    }
    if(execution.kind==="stream"){mark("consume","end");return execution.status;}if(options.output!=="capture")throw Error("Actual captured Cargo consumer required");
    await control.publish({resource:"cargo:consume",mode:"shared",elapsedMs:0});await control.yieldContinuation();const generated=generatedPolicy&&success&&generatedFile?await readPhysicalCargoSourceV1(generatedFile,{expectedBytes:null,version:1,root:store.root,maximumBytes:generatedPolicy.maximumBytes,remainingFiles:1},control):undefined;if(generatedPolicy&&success&&!generated)throw Error("Actual generated Cargo output absent");
@@ -367,7 +344,7 @@ export async function launchRepositoryCargoV1<T>(invocation:ScriptInvocation,pha
     const plan={workspaceRoot:workspace,cwd,program:"cargo",prefix:[],args:compilerArgs,environment:compilerEnvironment,maximumOutputBytes:cargoPlanningOutputBytesV1};
      mark("graph","begin");const graph=await profilePhaseV1("cargo.plan.graph",()=>captureCargoCompilationGraphV1(plan,control,repositoryCargoPlanningPortV1(store)));mark("graph","end");
      const admitSource=async(selectedGraph:typeof graph,sourceControl:ResourceLeaseControl)=>{
-      mark("source","begin");await profilePhaseV1("cargo.plan.source-admission",()=>admitCargoSourceBoundariesV1(selectedGraph,workspace,store.sourceBoundary,sourceControl,actualCargoSourceAdmissionPortV1(compilerEnvironment,cwd,store.storage),repositoryCargoSourceMemoV1(store)));mark("source","end");await store.storage.recheck();
+      mark("source","begin");await profilePhaseV1("cargo.plan.source-admission",()=>admitCargoSourceBoundariesV1(selectedGraph,workspace,store.sourceBoundary,sourceControl,actualCargoSourceAdmissionPortV1(compilerEnvironment,cwd,store.storage),repositoryCargoSourceMemoV1(store),deferred));admittedGraph=selectedGraph;mark("source","end");await store.storage.recheck();
      };
      await admitSource(graph,control);
      const readmit=async(retryControl:ResourceLeaseControl,suffix:string)=>{

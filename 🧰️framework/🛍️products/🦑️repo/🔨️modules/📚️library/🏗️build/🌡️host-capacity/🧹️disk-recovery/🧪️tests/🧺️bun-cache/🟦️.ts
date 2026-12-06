@@ -36,3 +36,23 @@ test("the real writer measures the cache folder of the dependency store and a dr
   expect(await writer.measure()).toBeGreaterThanOrEqual(5);
  }finally{rmSync(workspace,{recursive:true,force:true});}
 });
+
+test("dependency cache recovery launches once for an existing cache directory",async()=>{
+ const vectors=await Bun.file(join(import.meta.dir,"recovery-launch.json")).json() as {entry:string;recoveryChild:boolean;launch:boolean}[];
+ const Ajv=(await import("ajv")).default;
+ const check=new Ajv().compile({type:"object",additionalProperties:false,required:["entry","recoveryChild","launch"],properties:{entry:{enum:["absent","file","directory"]},recoveryChild:{type:"boolean"},launch:{type:"boolean"}},if:{properties:{entry:{const:"directory"},recoveryChild:{const:false}}},then:{properties:{launch:{const:true}}},else:{properties:{launch:{const:false}}}});
+ for(const row of vectors){
+  expect(check(row)).toBe(true);
+  const workspace=mkdtempSync(join(tmpdir(),"bun-relief-"));
+  try{
+   const environment={SEMIO_REPO_BINARY:join(workspace,"missing-collector"),[DISK_RECOVERY_POLICY_V1.environmentChild]:row.recoveryChild?"1":undefined};
+   const writer=realDiskWritersV1({workspace,home:workspace,tmp:workspace,uid:0,environment}).find(item=>item.row.id==="bun-cache")!;
+   mkdirSync(join(writer.root,".."),{recursive:true});
+   if(row.entry==="directory")mkdirSync(writer.root);
+   if(row.entry==="file")writeFileSync(writer.root,"keep");
+   const attempt=writer.collect!({needBytes:1});
+   if(row.launch)await expect(attempt).rejects.toMatchObject({code:"ENOENT"});
+   else expect(await attempt).toBe(0);
+  }finally{rmSync(workspace,{recursive:true,force:true});}
+ }
+});

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "unchanged-cut-live-drift",
+      "cut": "old",
+      "live": "new",
+      "origin": "cut",
+      "accepted": true
+    },
+    {
+      "name": "changed-cut",
+      "cut": "new",
+      "live": "old",
+      "origin": "cut",
+      "accepted": false
+    },
+    {
+      "name": "live-origin",
+      "cut": "old",
+      "live": "old",
+      "origin": "live",
+      "accepted": false
+    }
+  ]
+}

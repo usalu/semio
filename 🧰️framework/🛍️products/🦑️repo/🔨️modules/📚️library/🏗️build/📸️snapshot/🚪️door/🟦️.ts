@@ -5,6 +5,9 @@ import policy from "../🔣️.json" with {type:"json"};
 import {reserveSnapshotTerminalV1,snapshotTerminalRequestOfV1} from "../🧾️terminal/🟦️.ts";
 import {snapshotArgumentPathsV1,snapshotCargoArgumentDirectoryV1} from "../⏩️advance/🟦️.ts";
 import {snapshotEditHealthScopeV1,snapshotScopeOfOperationV1} from "../🧊️frozen/📋️used/🟦️.ts";
+import doorPolicy from "../../🚪️door/🔣️.json" with {type:"json"};
+import {normalizeBuildOptionsV1} from "../../⚙️operations/🔤️options/🟦️.ts";
+import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 import recoverySchema from "../../🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json" with {type:"json"};
 
 /** 🧾️ The request the front door hands to `snapshotRunV1`, with the sources the command is known to use named so the journal is never trusted for them: the command line goes to the child exactly as typed, the leading `repo` of the launcher included, because the child enters the same door and the router behind it dispatches on that first word (`repo`, `build`, `test`); dropping it made the child read `cargo` or `run` as a router command. */
@@ -14,11 +17,26 @@ export function snapshotDoorRequestV1(root:string,typed:readonly string[],operat
  return {root,cwd,operation,mode,entry,arguments:typed,environment,extraPaths:[...new Set([...snapshotArgumentPathsV1(root,cwd,typed),...scope.files])],...directories.length?{extraDirectories:directories}:{},...lane===undefined?{}:{lane},...source?.kind==="snapshot"&&source.outputs.length?{publish:source.outputs}:{}};
 }
 
+/** 🚦️ The capacity and scheduler admission the door waits for before it captures; the real one is `withBuildCapacityV1`, and its body runs once the machine has admitted the command (again after a preemption). */
+export type SnapshotAdmitV1=(args:readonly string[],environment:NodeJS.ProcessEnv,body:(granted:Readonly<{signal?:AbortSignal;handle?:Readonly<{preempted?:AbortSignal}>}>)=>Promise<SnapshotAdmittedV1>,ports:Readonly<{repositoryRoot:string}>)=>Promise<SnapshotAdmittedV1>;
+/** 🤝️ What an admission answers: the capture result, `cancelled`, or the joined answer of a shared invocation that another agent's identical run served (the body never ran here, see `BuildCapacityJoinedV1`). */
+export type SnapshotAdmittedV1=Awaited<ReturnType<typeof snapshotRunV1>>|"cancelled"|import("../../🌡️host-capacity/🟦️.ts").BuildCapacityJoinedV1;
+
+/** 🕰️ Whether a command waits for the capacity gate before its snapshot is captured: a `root` command that takes the full route of the front door (the light commands own their admission), so the tree the child compiles is the tree of its admission and not the tree of the moment it queued. */
+export function snapshotAdmitsFirstV1(operation:readonly string[],mode:string|undefined):boolean{
+ const name=doorPolicy.aliases.find(row=>row.command===operation[0])?.operation??operation[0];
+ return mode==="root"&&name!==undefined&&!doorPolicy.light.some(row=>row.operation===name);
+}
+
 type SnapshotDoorPortsV1=Readonly<{
+ admit?:SnapshotAdmitV1;
  capture?:typeof snapshotRunV1;
  wait?:typeof import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/⏳️wait/🟦️.ts").waitForHealthyTreeV1;
  source?:SnapshotSourceKindV1;
 }>;
+
+/** 🧊️ Loads the modules the capture reaches lazily before the door queues for capacity, so the whole graph comes from one generation of the live tree: a door that waits minutes for its grant otherwise links a capture module edited meanwhile against the older module it holds, and dies on a missing export. */
+export const snapshotWarmCaptureV1=():Promise<unknown>=>Promise.all([import("../🧊️frozen/🟦️.ts"),import("../🧊️frozen/🗂️selection/🟦️.ts"),import("../📜️manifest/🟦️.ts"),import("../📜️manifest/🚪️worker/🟦️.ts"),import("../🪟️copy/🟦️.ts")]);
 
 /** 🧰️ Whether the exact registered owner has no use for the generic front-door digest. */
 async function ownsSourceBoundaryV1(root:string,operation:readonly string[],environment:NodeJS.ProcessEnv):Promise<boolean>{
@@ -29,6 +47,19 @@ async function ownsSourceBoundaryV1(root:string,operation:readonly string[],envi
  const {readNativeRepoRecoveryPlanV1}=await import("../../🚀️bootstrap/⌨️cli/🟦️.ts");
  const plan=readNativeRepoRecoveryPlanV1(root,operation),mode=environment.SEMIO_BUILD_MODE;
  return plan?.kind==="terminal-hook"||plan?.kind==="frontend"&&plan.target===owner.target&&(plan.mode??mode)===owner.mode&&(mode===undefined||mode===owner.mode);
+}
+
+/** 🧾️ The command line the capacity gate reads: the normalized options without the leading launcher word, as the build script hands them to it. */
+export function snapshotAdmissionArgumentsV1(typed:readonly string[]):readonly string[]{
+ const normalized=normalizeBuildOptionsV1(typed);
+ return normalized.slice(normalized[0]==="repo"||normalized[0]==="build"?1:0);
+}
+
+/** 🚏️ The real admission: the agent session is attached first, so the queue orders this command by its agent as the door of its child would, and the grant the body holds reaches the child through the environment (it inherits the grant and the scheduled job and does not queue again). */
+async function snapshotRealAdmitV1(root:string,environment:NodeJS.ProcessEnv):Promise<SnapshotAdmitV1>{
+ const{attachAgentSessionV1}=await import("../../🪪️agent-sessions/🟦️.ts"),{withBuildCapacityV1}=await import("../../🌡️host-capacity/🟦️.ts");
+ attachAgentSessionV1(root,environment);
+ return (args,env,body,ports)=>profilePhaseV1("door.capacity",()=>withBuildCapacityV1<SnapshotAdmittedV1>(args,env,body,ports));
 }
 
 /** 🚪️ The hook of the front door: a command of the snapshot policy runs on a consistent source snapshot of the checkout (see `snapshotRunV1`); the exit code of the command, or nothing when it runs on in this process (a command outside the policy, a capture that failed, `digest` mode). */
@@ -43,13 +74,20 @@ export async function snapshotDoorV1(root:string,typed:readonly string[],operati
  const controller=new AbortController(),interrupt=()=>controller.abort(Error("snapshot-cancelled"));
  process.on("SIGINT",interrupt);process.on("SIGTERM",interrupt);
  try{
-  if(mode==="root"){
-   const scope=()=>snapshotEditHealthScopeV1({root,cwd:process.cwd(),operation});
-   const wait=ports.wait??(await import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/⏳️wait/🟦️.ts")).waitForHealthyTreeV1;
-   const health=await wait({root,environment,operation:operation[0]??"",paths:operation.slice(1).filter(argument=>!argument.startsWith("-")),scope,languages:["en","de"],signal:controller.signal,say:line=>{process.stderr.write(`[edit-health] ${line}\n`);}}).catch(()=>undefined);
-   if(health==="cancelled"||controller.signal.aborted)return 130;
-  }
-  const outcome=await (ports.capture??snapshotRunV1)(snapshotDoorRequestV1(root,typed,operation,environment,mode,process.argv[1]??"",process.cwd(),source),{signal:controller.signal},snapshotSourceLimitsV1(policy as SnapshotPolicyV1,source?.kind==="snapshot"?source.roots:[]));
+  const attempt=async(signal:AbortSignal,stop?:AbortSignal):Promise<SnapshotAdmittedV1>=>{
+   if(mode==="root"){
+    const wait=ports.wait??(await import("../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/⏳️wait/🟦️.ts")).waitForHealthyTreeV1;
+    const health=await wait({root,environment,operation:operation[0]??"",paths:operation.slice(1).filter(argument=>!argument.startsWith("-")),scope:()=>snapshotEditHealthScopeV1({root,cwd:process.cwd(),operation:snapshotAdmissionArgumentsV1(typed)}),languages:["en","de"],signal,say:line=>{process.stderr.write(`[edit-health] ${line}\n`);}}).catch(()=>undefined);
+    if(health==="cancelled"||signal.aborted)return "cancelled";
+   }
+   return (ports.capture??snapshotRunV1)(snapshotDoorRequestV1(root,typed,operation,environment,mode,process.argv[1]??"",process.cwd(),source),{signal,...stop===undefined?{}:{stop}},snapshotSourceLimitsV1(policy as SnapshotPolicyV1,source?.kind==="snapshot"?source.roots:[]));
+  };
+  if(snapshotAdmitsFirstV1(operation,mode))await snapshotWarmCaptureV1();
+  const outcome=snapshotAdmitsFirstV1(operation,mode)
+   ?await (ports.admit??await snapshotRealAdmitV1(root,environment))(snapshotAdmissionArgumentsV1(typed),environment,granted=>attempt(AbortSignal.any([controller.signal,...granted.signal?[granted.signal]:[]]),granted.handle?.preempted),{repositoryRoot:root})
+   :await attempt(controller.signal);
+  if(outcome==="cancelled")return 130;
+  if(outcome.kind==="joined"){const{reportBuildCapacityJoinedV1}=await import("../../🌡️host-capacity/🟦️.ts"),code=reportBuildCapacityJoinedV1(outcome,line=>{process.stderr.write(line+"\n");});return controller.signal.aborted?130:code;}
   if(outcome.kind==="inline"&&outcome.finish)bindFinish?.(outcome.finish);
   return controller.signal.aborted?130:outcome.kind==="spawned"?outcome.code:undefined;
  }catch(error){if(controller.signal.aborted)return 130;throw error;}

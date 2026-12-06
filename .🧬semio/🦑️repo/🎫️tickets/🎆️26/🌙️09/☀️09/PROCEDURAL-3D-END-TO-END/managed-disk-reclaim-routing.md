@@ -1,0 +1,7 @@
+# Managed Disk Reclaim Routing
+
+The current ledger declares both `unit-cache` and `cargo-store` as nested areas managed by owner `cargo`. The cache runner defers selected managed areas to that owner, and the command routes the first selected Cargo area to `collectRustImageV1`; the other is left to avoid collecting the image twice. The requested reclaim bytes reach the collector. Therefore current source does not establish an ownership-routing omission.
+
+The collector checks live compiler and lane custody and visits temporaries, incremental sessions, component runs, stale units and targets. While a compiler runs it retains component runs and avoids destructive rust image detach or retirement; image reclaim may only return blocks online. Earlier React logs explicitly report 4864 build units held and component runs retained. The capacity status shows four host reclaim attempts futile, with the latest exit zero and no host bytes gained, and reports zero reclaimable host bytes for the outer rust image. This does not independently prove which collection phases that particular attempt executed, nor that child sparse image reclaimable-byte estimates are safely reclaimable while owned.
+
+No collector defect was reproduced from current routing and status. A correction requires the actual attempt's owner-delegation and collector output, or a controlled fixture demonstrating a removable unheld entry skipped by the owner; do not infer deletion authority from quota statistics alone.

@@ -83,7 +83,11 @@ def main():
         started = time.time()
         reply = wait(i, deadline)
         attempts = 0
-        while attempts < call.get("attempts", 0) and not (call.get("until") in json.dumps(reply, ensure_ascii=False) if "until" in call else not reply.get("result", {}).get("isError") and "error" not in reply):
+        def final(reply):
+            data = reply_data(reply) if "result" in reply else {}
+            return isinstance(data, dict) and data.get("retryable") is False
+
+        while attempts < call.get("attempts", 0) and not final(reply) and not (call.get("until") in json.dumps(reply, ensure_ascii=False) if "until" in call else not reply.get("result", {}).get("isError") and "error" not in reply):
             attempts += 1
             time.sleep(call.get("interval", 20))
             i2 = 100000 + i * 1000 + attempts

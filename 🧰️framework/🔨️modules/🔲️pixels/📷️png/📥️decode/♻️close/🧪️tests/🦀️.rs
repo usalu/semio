@@ -1,7 +1,7 @@
 //! ♻️ The real PNG inflater adapter forwards independent close work and leaves fixed-header copies zero.
 use super::*;
 use semio_framework_value::retirement::{RetirementCursor,RetirementStep};
-fn observed<T>(step:impl FnOnce()->T)->(T,(usize,usize)){let(output,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(step);assert!(!heap.overflowed,"physical test allocator observation overflow");(output,(heap.requested_bytes,heap.released_bytes))}
+use semio_framework_value_testing_allocator::observe_retirement_allocations as observed;
 #[path="../../../../../🌱️value/♻️retirement/📦️owner/🧪️work/effect.rs"]
 mod effect;
 /// 📏️ Runs one adapter close turn inside one actual original effect with the heap scope around the cursor action only.

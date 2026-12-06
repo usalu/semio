@@ -7,9 +7,10 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {expandProcessTestSuiteV1,processTestSuiteToolsV1,readProcessTestTableV1,type ProcessTestSuiteV1,type ProcessTestTableV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
 import {cargoWorkspaceForManifest,cargoWorkspaceMembers} from "../../🗂️workspaces/🦀️cargo/🟦️.ts";
+import {isRepoErrorV1,type RepoErrorV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "./📖️texts/🟦️.ts";
 import type {TestFileVitestOwnerV1} from "./🧪️vitest/🟦️.ts";
-import {testFileCargoSelectionV1,testFileCargoTargetManifestsV1,testFileDeclarationProblemsV1,testFileDeclaredByPathV1,testFileDeclaredOrRefuseV1,testFileFactsV1,testFileGoSelectionV1,type TestFileCargoIndexV1,type TestFileEnvironmentV1,type TestFileRunnerIdV1,type TestFileSelectionV1} from "./🧭️runner/🟦️.ts";
+import {testFileCodeV1,testFileCargoSelectionV1,testFileCargoTargetManifestsV1,testFileDeclarationProblemsV1,testFileDeclaredByPathV1,testFileDeclaredOrRefuseV1,testFileFactsV1,testFileGoSelectionV1,type TestFileCargoIndexV1,type TestFileEnvironmentV1,type TestFileRunnerIdV1,type TestFileSelectionV1} from "./🧭️runner/🟦️.ts";
 
 /** 📐️ The closed policy of `repo test-file`: the suite tables it routes through, what it strips from and scrubs out of the environment, and its limits.
  * @see ./🧬️schema/🔣️.json */
@@ -157,6 +158,27 @@ export function testFileOracleArgumentsV1(root:string,file:string,text:string,ru
  }
 }
 
+/** 🧬️ Tells whether a source is an in-source Vitest suite: its code (comments and strings removed) reads `import.meta.vitest`, so only a Vitest config that lists the file in `includeSource` can run it. */
+export function testFileInSourceV1(source:string):boolean{return /\bimport\.meta\.vitest\b/u.test(testFileCodeV1(source));}
+
+/** 🧭️ The outcome of routing a batch file by file: the routes of the files that route and the refusal of each file that does not, so one file never hides the routes of the others (a case or oracle route shared by several files appears once). */
+export type TestFileRoutedV1=Readonly<{routes:readonly TestFileRouteV1[];refusals:readonly Readonly<{file:string;error:RepoErrorV1}>[]}>;
+
+/** 🛤️ Routes every file on its own through `routeTestFilesV1` and collects the refusal of each file that cannot be routed instead of failing the batch; the routes keep the order of the files and carry no duplicate. */
+export function routeTestFilesEachV1(root:string,files:readonly string[],tables:ReadonlyMap<string,ProcessTestTableV1>,rules:TestFilePolicyV1=toolPolicy,platform:string=process.platform,read?:(file:string)=>string,vitest:ReadonlyMap<string,TestFileVitestOwnerV1>=new Map()):TestFileRoutedV1{
+ const routes:TestFileRouteV1[]=[],refusals:{file:string;error:RepoErrorV1}[]=[],seen=new Set<string>();
+ for(const file of files)try{
+  for(const route of routeTestFilesV1(root,[file],tables,rules,platform,read,vitest)){
+   const key=[route.file,route.mode,route.table,route.suite].join("\0");
+   if(!seen.has(key)){seen.add(key);routes.push(route);}
+  }
+ }catch(error){
+  if(!isRepoErrorV1(error))throw error;
+  refusals.push({file,error});
+ }
+ return Object.freeze({routes:Object.freeze(routes),refusals:Object.freeze(refusals)});
+}
+
 /** 🗂️ Whether routing assigns this file to a declared suite, before discovering Vitest owners. */
 export function testFileSuiteMembershipV1(file:string,tables:ReadonlyMap<string,ProcessTestTableV1>,rules:TestFilePolicyV1=toolPolicy):boolean{
  if(testFileIsOracleV1(file,rules))return false;
@@ -181,7 +203,7 @@ export function routeTestFilesV1(root:string,files:readonly string[],tables:Read
   if(entry){
    if(!routes.some(route=>route.file===entry.featurePath)){
     const project=testOwnerProjectName(entry.owner),args=["./"+TEST_DOMAIN_REL_PATH+"/📜️script.ts","cases",entry.owner,"quick","--case",entry.case];
-    routes.push({file:entry.featurePath,mode:"case",runner:"repo-case",environment:"native",table:null,suite:"repo-case",owner:entry.owner,typecheck:"none",budgetMs:rules.native.budgetMs,python:false,launcher:null,runsOnHost:true,caseTarget:{project,arguments:args}});
+    routes.push({file:entry.featurePath,mode:"case",runner:"repo-case",environment:"native",table:null,suite:"repo-case",owner:entry.owner,typecheck:"none",budgetMs:rules.native.budgetMs,preparationMs:rules.native.cargo.maximumFundedMs,python:false,launcher:null,runsOnHost:true,caseTarget:{project,arguments:args}});
    }
    continue;
   }
@@ -195,7 +217,9 @@ export function routeTestFilesV1(root:string,files:readonly string[],tables:Read
   const suites:readonly ProcessTestSuiteV1[]=table===undefined?[]:table.suites.filter(suite=>expandProcessTestSuiteV1(suite,[module],table).includes(module));
   const configured=vitest.get(file),text=(()=>{try{return read(file);}catch{return "";}})();
   if(!suites.length){
-   const declared=testFileDeclaredOrRefuseV1(file,testFileFactsV1(text,configured===undefined?"nobody":"config",configured?.environment,rules),rules);
+   const facts=testFileFactsV1(text,configured===undefined?"nobody":"config",configured?.environment,rules);
+   if(configured===undefined&&facts.imported==="none"&&testFileInSourceV1(text))throw refuseTestFileV1("invalid","runner.in-source-unowned",{file});
+   const declared=testFileDeclaredOrRefuseV1(file,facts,rules);
    const base={file,runner:declared.runner,environment:declared.environment,table:null,owner:declared.runner==="vitest"?rules.vitest.owner:rules.plain.owner,typecheck:"none" as const,launcher:null,runsOnHost:true};
    if(declared.runner==="vitest"){
     if(configured!==undefined)routes.push(Object.freeze({...base,mode:"vitest",suite:rules.vitest.id,budgetMs:rules.vitest.budgetMs,python:false,vitestRoot:configured.root,vitestConfig:configured.config}));

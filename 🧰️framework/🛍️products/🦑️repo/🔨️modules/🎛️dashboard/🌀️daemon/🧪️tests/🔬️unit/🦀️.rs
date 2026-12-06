@@ -713,6 +713,22 @@ fn every_scenario_of_the_daemon_features_is_proved_by_a_test() {
 
 // #region 🔖️Fleet
 #[test]
+fn control_frames_preserve_bytes_and_encoded_size_limits() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🌀️control-plane/control-frames.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let expected = case["frameHex"].as_str().unwrap();
+        let actual = ipc::control_frame(&case["value"]).unwrap();
+        let hex = actual.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        assert_eq!(hex, expected, "{}", case["name"]);
+    }
+    let bound = fixture["maximumBodyBytes"].as_u64().unwrap() as usize;
+    let mut value = "x".repeat(bound - 3);
+    assert_eq!(ipc::control_frame(&value).unwrap().len(), bound + 4);
+    value.push('x');
+    assert_eq!(ipc::control_frame(&value).unwrap_err().to_string(), "frame exceeds limit");
+}
+
+#[test]
 fn fleet_messages_round_trip_on_the_wire_and_validate_their_request() {
     use dashboard_fleet::{Range, Request};
     let watch = ClientMsg::FleetWatch { request: Request { range: Range::Hours24, columns: 32, origin: Some("g1-m01".into()) } };

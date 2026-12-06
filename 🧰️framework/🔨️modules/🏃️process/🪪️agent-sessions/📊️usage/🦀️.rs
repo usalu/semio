@@ -35,52 +35,7 @@ fn registry_root(env: Environment<'_>, variable: &str, fallback: &str) -> PathBu
     env(variable).filter(|path| !path.is_empty()).map_or_else(|| cache(env).join(fallback), PathBuf::from)
 }
 
-#[cfg(target_os="linux")]
-pub(crate) fn process_start(pid:u64)->Option<u64>{
-    use std::sync::OnceLock;
-    static BOOT:OnceLock<u64>=OnceLock::new();
-    unsafe extern "C"{fn sysconf(name:i32)->std::ffi::c_long;}
-    let stat=fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    let (_,fields)=stat.rsplit_once(')')?;
-    let start=fields.split_whitespace().nth(19)?.parse::<u64>().ok()?;
-    let hertz=u64::try_from(unsafe{sysconf(2)}).ok().filter(|&value|value>0)?;
-    let epoch=*BOOT.get_or_init(||fs::read_to_string("/proc/stat").ok().and_then(|text|text.lines().find_map(|line|line.strip_prefix("btime ")?.parse().ok())).unwrap_or_default());
-    (epoch>0).then(||epoch*1000+start*1000/hertz)
-}
-
-#[cfg(target_os="macos")]
-pub(crate) fn process_start(pid:u64)->Option<u64>{
-    use std::ffi::c_void;
-    #[repr(C)]
-    struct Process { ids:[u32;12],names:[u8;48],groups:[u32;6],seconds:u64,microseconds:u64 }
-    unsafe extern "C"{fn proc_pidinfo(pid:i32,flavor:i32,arg:u64,buffer:*mut c_void,size:i32)->i32;}
-    let mut process=Process{ids:[0;12],names:[0;48],groups:[0;6],seconds:0,microseconds:0};
-    let size=size_of::<Process>() as i32;
-    let read=unsafe{proc_pidinfo(i32::try_from(pid).ok()?,3,0,(&mut process as *mut Process).cast(),size)};
-    (read==size&&process.seconds>0).then(||process.seconds*1000+process.microseconds/1000)
-}
-
-#[cfg(windows)]
-pub(crate) fn process_start(pid: u64) -> Option<u64> {
-    use std::ffi::c_void;
-    #[repr(C)]
-    struct FileTime { low: u32, high: u32 }
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn OpenProcess(access: u32, inherit: i32, id: u32) -> *mut c_void;
-        fn GetProcessTimes(process: *mut c_void, creation: *mut FileTime, exit: *mut FileTime,
-            kernel: *mut FileTime, user: *mut FileTime) -> i32;
-        fn CloseHandle(handle: *mut c_void) -> i32;
-    }
-    let handle = unsafe { OpenProcess(0x1000, 0, u32::try_from(pid).ok()?) };
-    if handle.is_null() { return None; }
-    let mut times: [FileTime; 4] = unsafe { std::mem::zeroed() };
-    let [creation, exit, kernel, user] = &mut times;
-    let status = unsafe { GetProcessTimes(handle, creation, exit, kernel, user) };
-    unsafe { CloseHandle(handle); }
-    if status == 0 { return None; }
-    ((u64::from(creation.high) << 32 | u64::from(creation.low)) / 10_000).checked_sub(11_644_473_600_000)
-}
+pub(crate) use semio_framework_process_identity::process_start;
 
 fn holder_live(row: &Value, read: &mut impl FnMut(u64) -> Option<u64>) -> bool {
     let pid = number(&row["pid"]);

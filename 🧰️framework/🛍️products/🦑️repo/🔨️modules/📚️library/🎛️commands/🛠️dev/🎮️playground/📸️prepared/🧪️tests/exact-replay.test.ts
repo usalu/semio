@@ -1,0 +1,49 @@
+import {test,expect} from "bun:test";
+import {Database} from "bun:sqlite";
+import {readFileSync} from "node:fs";
+import {isAbsolute,join,relative,sep} from "node:path";
+import ts from "typescript";
+import fixture from "./exact-replay.json" with {type:"json"};
+
+test("exact replay holds a cut-owned Cargo overlay through the browser child",async()=>{
+ const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("prepared.ts",source,ts.ScriptTarget.Latest,true);
+ const owner=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="withPreparedPlaygroundCutChildV1");
+ if(!owner)throw Error("Actual prepared playground owner required");
+ const code=ts.transpileModule(owner.getText(tree).replace("export async function","async function")+";return withPreparedPlaygroundCutChildV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const stages:string[]=[],record=(event:string)=>stages.push(event);
+ const invocation={},control={},leaseControl={},phase={leaseControl},cut={sourceRoot:"/cut",sourceDigest:fixture.digest},overlay={root:"/overlay"},argv=["dev","playground","gis2d","react","prototype","--source-cut="+fixture.digest];
+ const held=[{}],batch={},pending={},proof={},selection=new Set(["gis","stdio"]);
+ const ports={
+   isAbsolute,join,relative,sep,requireIssuedResourceControlInvocationV1:()=>{},sameWorkspaceCheckoutV1:()=>true,
+   rootDevPlaygroundRequestV1:()=>({variant:"gis2d",renderer:"react",profile:"prototype",sourceCut:true,sourceCutDigest:fixture.digest}),
+   readOwnedBuildInvocationV1:()=>({buildMode:"prototype",codeRoot:"/code"}),
+   preparedRendererRequestV1:()=>false,descriptorEmitterPreparedSelectionV1:()=>undefined,
+   playgroundComponentClosureV1:()=>selection,
+   withRetainedPlaygroundPreparationOverlayV1:async(workspace:string,original:unknown,args:unknown,body:Function)=>{
+     expect([workspace,original,args]).toEqual(["/live",invocation,argv]);record("overlay-open");
+     try{return await body(cut,overlay,control);}finally{record("overlay-close");}
+   },
+   retainedPlaygroundCatalogRootV1:async(root:string)=>{expect(root).toBe(cut.sourceRoot);record("catalog-cut");return "/cut/catalog";},
+   componentSnapshotPlanV1:(_workspace:string,root:string)=>{expect(root).toBe(cut.sourceRoot);record("plan-cut");return {passes:[{manifest:"/live/Cargo.toml",packages:[{name:"component"}]}]};},
+   scriptInvocationEnvironment:()=>({}),repositoryCargoPreparationStorageV1:()=>({}),
+   withRepositoryCargoPreparationV1:(workspace:string,root:string,_invocation:unknown,actual:unknown,_environment:unknown,body:Function)=>{
+     expect([workspace,root,actual]).toEqual(["/live",overlay.root,control]);record("prepare-overlay");return body({},phase);
+   },
+   withPreparedNativeCargoBatchV1:async(_workspace:string,selections:unknown,_invocation:unknown,_storage:unknown,actual:unknown,body:Function,retained:unknown)=>{
+     expect([selections,actual,retained]).toEqual([[{manifest:"Cargo.toml",packages:["component"]}],phase,{cut,overlay}]);record("locked-batch");return body(held,batch);
+   },
+   prepareComponentCutSealV1:async(...args:unknown[])=>{expect(args).toEqual([invocation,cut,leaseControl,held,batch,selection,overlay]);record("seal-pending");return pending;},
+   sealPreparedComponentCutV1:(...args:unknown[])=>{expect(args).toEqual([pending,invocation,leaseControl,control]);record("seal-held");return proof;},
+   requirePreparedComponentCutV1:(candidate:unknown)=>expect(candidate).toBe(proof),
+   preflightOwnedPlaygroundSourceOverlayV1:async()=>{},
+   SupportScript:class{async runWithPreparedComponentCutV1(){}},
+   repositoryCargoNetworkV1:()=>({}),buildComponentClosureV1:async()=>record("components"),publishPreparedFontArtifactV1:async()=>{},
+   publishPreparedPlaygroundActivationV1:async()=>record("activate"),
+   withPreparedComponentDemandV1:(_invocation:unknown,_cut:unknown,_control:unknown,_proof:unknown,_plugins:unknown,body:Function)=>body({}),
+   withOwnedPlaygroundOverlayChildV1:async(_invocation:unknown,_cut:unknown,actual:unknown)=>{expect(actual).toBe(overlay);record("browser");return {value:{status:0,signal:null}};}
+ };
+ const run=new Function(...Object.keys(ports),code)(...Object.values(ports));
+ await run("/live",invocation,argv,control,{});
+ const db=new Database(":memory:");
+ try{expect(db.query("select group_concat(value,'|') from json_each(?)").values(JSON.stringify(stages))[0]![0]).toBe(fixture.stages.join("|"));}finally{db.close();}
+});

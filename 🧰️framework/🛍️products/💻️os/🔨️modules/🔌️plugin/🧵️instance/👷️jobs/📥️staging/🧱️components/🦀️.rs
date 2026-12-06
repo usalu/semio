@@ -361,6 +361,8 @@ impl<A: ArtifactApp> ToolOperations<A> {
     pub fn app_registrations(&self)->impl Iterator<Item=(&String,&ArtifactToolRegistration)>{self.app_tool_registrations.iter().chain(self.declared_tools.as_ref().and_then(DeclaredToolCatalogAlias::catalog).into_iter().flat_map(|catalog|catalog.app.iter().map(|(key,row)|(key,row))))}
     pub fn framework_registrations(&self)->impl Iterator<Item=(&String,&ArtifactToolRegistration)>{self.framework_tool_registrations.iter().chain(self.declared_tools.as_ref().and_then(DeclaredToolCatalogAlias::catalog).into_iter().flat_map(|catalog|catalog.framework.iter().map(|(key,row)|(key,row))))}
     pub fn app_registration(&self,id:&str)->Option<&ArtifactToolRegistration>{self.app_registrations().find_map(|(key,row)|(key==id).then_some(row))}
+    /// 🔭️ Whether the registry declares `id` as an action, so command drivers ask the tools instead of reading the registry themselves.
+    pub fn has_action(&self,id:&str)->bool{self.registry.get(id).is_some()}
     pub fn framework_registration(&self,id:&str)->Option<&ArtifactToolRegistration>{self.framework_registrations().find_map(|(key,row)|(key==id).then_some(row))}
     pub fn bounded_proof(&self,id:&str)->Option<&QualifiedBoundedFirstStepProof>{self.bounded_tool_proofs.get(id).or_else(||self.declared_tools.as_ref().and_then(DeclaredToolCatalogAlias::catalog).and_then(|catalog|catalog.bounded(id)))}
     pub fn bounded_contracts(&self)->impl Iterator<Item=&ArtifactToolPublicContract>{self.bounded_tool_contracts.iter().chain(self.declared_tools.as_ref().and_then(DeclaredToolCatalogAlias::catalog).into_iter().flat_map(|catalog|catalog.bounded_contracts.iter()))}

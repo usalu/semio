@@ -67,7 +67,7 @@ semio_plugin::app_commands! {
     /// id and the kebab `#[dsl(key)]` wire keyword respectively â both written out explicitly,
     /// never derived from one another.
     pub enum En1990Command for En1990Snapshot, En1990Mutation, NoConfig, NoConfigMutation {
-        "setSelectedCheckIndex" as "selected-check" => selected_check::SetSelectedCheckIndex,
+        "setSelectedCheckId" as "selected-check" => selected_check::SetSelectedCheckId,
         "setField" as "set-field" => set_field::SetField,
         "insertItem" as "insert-item" => insert_item::InsertItem,
         "removeItem" as "remove-item" => remove_item::RemoveItem,
@@ -152,7 +152,7 @@ impl ArtifactEditor for En1990PlayApp {
         factory: "En1990BoundedCommandJobFactory",
         factory_type: En1990BoundedCommandJobFactory,
         contract: semio_s_plugin_norm_app_surface::norm_bounded_contract(),
-        tools: ["setSelectedCheckIndex", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"]
+        tools: ["setSelectedCheckId", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities"]
     }
 
     /// 📎️ Norm application config and presence facets are both empty; Results windows register their own config.
@@ -234,10 +234,10 @@ impl ArtifactEditor for En1990PlayApp {
 
 //#region 🪄️LiveRender
 fn render_body(body_key: &str, doc: &ArtifactView<'_, En1990Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, picked: &[String], frame: &semio_s_plugin_norm_app_surface::LaneFrame) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-    let live = semio_s_plugin_norm_app_surface::LiveView::<En1990Family>::with_lanes(doc.snapshot.clone(), semio_s_plugin_norm_results_config::current::<checks::ChecksWindowConfigOwner>(cfg).selected_check_index, picked, &frame.transient);
+    let live = semio_s_plugin_norm_app_surface::LiveView::<En1990Family>::with_lanes(doc.snapshot.clone(), semio_s_plugin_norm_results_config::current::<checks::ChecksWindowConfigOwner>(cfg).selected_check_id.as_deref(), picked, &frame.transient);
     let host = &live.host;
     let selection = &live.selection;
-    let selected = selection.checks_selected();
+    let selected = live.inspected_check();
     let focus = live.focus.clone();
     let worst = live.worst.as_deref();
     let selected_check = selection.check.and_then(|index| host.report().checks.get(index));
@@ -250,7 +250,7 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1990Snapshot>, cfg: &Con
         checks::BODY_CHECKS => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, checks::BODY_CHECKS), view_state.locale, CONTROLLER_ID, checks::INTERACTION_DOMAIN),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1990PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE)).and_then(|panel| semio_s_plugin_norm_app_surface::with_case_browser::<semio_s_artifact_norm_en1990_checks::catalogue::En1990Cases>(panel, &host.document().cases, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE))),
-        inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected, view_state.locale, Some(CONTROLLER_ID)),
+        inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
     }
     .map(semio_plugin::built_to_component_tree)
@@ -296,14 +296,14 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1990PlayApp {
 
     fn selected_check_window_mutation(command: &En1990Command) -> Option<semio_s_plugin_norm_results_config::NormResultsWindowConfigMutation> {
         match command {
-            En1990Command::SetSelectedCheckIndex(payload) => Some(selected_check::window_mutation(payload)),
+            En1990Command::SetSelectedCheckId(payload) => Some(selected_check::window_mutation(payload)),
             _ => None,
         }
     }
 
     fn check_focus_effects(command: &En1990Command, document: &En1990Snapshot) -> Vec<semio_plugin::Effect> {
         match command {
-            En1990Command::SetSelectedCheckIndex(payload) => semio_s_plugin_norm_app_surface::live_check_focus_effects::<Self>(document, payload.index, checks::INTERACTION_DOMAIN),
+            En1990Command::SetSelectedCheckId(payload) => semio_s_plugin_norm_app_surface::live_check_focus_effects::<Self>(document, payload.id.as_deref(), checks::INTERACTION_DOMAIN),
             _ => Vec::new(),
         }
     }
@@ -378,8 +378,8 @@ pub fn create_en1990_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(catalogue_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .view_action("setSelectedCheckIndex", LocalizedLabel::native("Set Selected Check", "Ausgewählte Prüfung setzen"))
-            .action_interactive_job("setSelectedCheckIndex", InteractiveJobClassification::Migrated)
+            .view_action("setSelectedCheckId", LocalizedLabel::native("Set Selected Check", "Ausgewählte Prüfung setzen"))
+            .action_interactive_job("setSelectedCheckId", InteractiveJobClassification::Migrated)
             
             .command(
                 semio_plugin::CommandDefinition::new_catalog("setField", LocalizedLabel::native("Set Field", "Feld setzen"), "document", semio_plugin::ActionKind::Mutation)
@@ -492,7 +492,7 @@ pub fn create_en1990_app() -> semio_plugin::AppDefinition {
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .keybinding("escape", "clearPreview")
-            .action_describe("setSelectedCheckIndex", LocalizedLabel::native("Points the inspection panel at one computed check by its index in the checks list; only the view changes.", "Richtet das Inspektionspanel anhand seines Index in der Nachweisliste auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."))
+            .action_describe("setSelectedCheckId", LocalizedLabel::native("Points the inspection panel at one computed check by its stable check id; only the view changes.", "Richtet das Inspektionspanel anhand seiner stabilen Nachweis-Kennung auf einen berechneten Nachweis aus; nur die Ansicht ändert sich."))
             .action_describe("setFields", LocalizedLabel::native("Writes several document fields as one undoable edit; a handle gesture only edits the document on release or Enter.", "Schreibt mehrere Dokumentfelder als eine rückgängig machbare Änderung; eine Griffgeste ändert das Dokument erst beim Loslassen oder mit Enter."))
             .action_describe("previewRemedy", LocalizedLabel::native("Shows what a remedy, or an inserted element at the cursor, would change as a ghost; the document is not changed.", "Zeigt als Vorschau, was eine Abhilfe oder ein am Cursor eingefügtes Element ändern würde; das Dokument ändert sich nicht."))
             .action_describe("clearPreview", LocalizedLabel::native("Discards the drag and ghost previews without a trace.", "Verwirft die Zieh- und Geistervorschau spurlos."))

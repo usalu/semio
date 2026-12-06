@@ -15,6 +15,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
     /// are only ever READ here, so a snapshot avoids an aliasing conflict against `&mut self`.
     pub async fn render(&mut self, body_key: &str, snapshot_override_json: Option<&str>, view_state: &ViewModel,cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<()>,semio_framework_job::OriginalTurnFailure> {
         if self.pending.receive_render_failure(cx)?||cx.should_yield(){return Ok(None)}
+        if self.pending.pending_render_source.as_ref().is_some_and(|source| source.is_closing()) && self.pending.pending_render_tree.is_none() {
+            match cx.with_original_retirement(|cx| self.pending.close_pending_render_work_on_original(cx)) {
+                Ok(Some(true)) => self.pending.pending_render_tree_identity = None,
+                Ok(_) => {}
+                Err(failure) => return self.pending.retain_render_failure(semio_plugin_ownership::sdk_fault::OriginalRenderFailure::Original(failure), cx),
+            }
+            return Ok(None);
+        }
         if self.pending.pending_render_source.is_none()&&self.pending.pending_render_work.is_none()&&self.pending.pending_render_tree.is_none()&&self.pending.pending_render_tree_close.is_none()&&self.pending.pending_render_tree_ready{self.pending.pending_render_tree_identity=None;self.pending.pending_render_tree_ready=false;}
         if let Some(identity)=self.pending.pending_render_tree_identity.as_mut(){identity.validate(cx)?;}else{self.pending.pending_render_tree_identity=Some(OriginalRenderTreeIdentity::capture(cx)?);}
         if self.pending.pending_render_tree.is_some(){
@@ -105,8 +113,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             if A::uses_render_work(body_key){
                 let identity=self.pending.pending_render_tree_identity.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render source has no original identity"))?;
                 if let Some(retained)=self.pending.pending_render_source.as_mut(){
-                    let retained=retained.original(identity,cx)?.and_then(|lease|lease.0.as_ref()).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render source alias is unavailable"))?;
-                    if !std::sync::Arc::ptr_eq(retained,source){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render query cannot replace its original snapshot source").into())}
+                    let snapshot=retained.original(identity,cx)?.and_then(|lease|lease.0.as_ref()).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render source alias is unavailable"))?;
+                    if !std::sync::Arc::ptr_eq(snapshot, source) {
+                        retained.begin_close(identity, cx)?;
+                        if let Some(work) = self.pending.pending_render_work.as_mut() { work.begin_close(identity, cx)?; }
+                        return Ok(None);
+                    }
                 }else{
                     let grant=cx.retained_grant();
                     let bytes=std::mem::size_of::<std::sync::Arc<A::Snapshot>>();

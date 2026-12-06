@@ -83,7 +83,7 @@ fn mounted_owned_child_original_preparation_preserves_actual_operation_schema() 
     let schema = emit.owned_child_emits[0].metadata().unwrap().op_schema.0.clone();
     while !emit.owned_child_emits.is_empty() || emit.owned_child_emits.capacity() != 0 {
         let demand=emit.child_close_demands(262144).expect("original child retirement quote").expect("pending original child close");
-        let turn=semio_plugin_ownership::bounded_ownership::plugin_demand_grant(demand);let step=emit.close_child_one(turn).unwrap();if let Some(PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress))=step{assert!(progress.fits(turn));}
+        let turn=semio_plugin_ownership::bounded_ownership::plugin_demand_grant(demand);let step=semio_framework_value::testing::fx(turn,|effect|emit.close_child_original(effect)).unwrap();if let Some(PluginLifecycleStep::Progress(progress)|PluginLifecycleStep::Complete(progress))=step{assert!(progress.fits(turn));}
     }
     assert_eq!(schema, "count.set-count", "owned typed source carries its first original operation's authored schema before mounted publication");
 }
@@ -115,9 +115,9 @@ async fn mounted_owned_child_actual_publisher_commits_original_parent_and_childr
         for (mutation, original) in mutations.iter().zip(&expected) {
             let semantics = protocol::SemanticMutation::semantics(original);
             assert_eq!(mutation.diff.schema.0, format!("{}.{}", semantics.entity, semantics.kind));
-            assert_eq!(<TestMutation as protocol::OpBinary>::decode_op(&mutation.diff.payload).unwrap(), *original);
+            assert_eq!(<TestMutation as protocol::OpBinary>::decode_op(&mutation.diff.payload.to_vec_owner()).unwrap(), *original);
             assert!(!mutation.id.0.is_empty());
-            let inverses = protocol::decode_ops_vec(&mutation.inverse.inverse_diff.payload).unwrap();
+            let inverses = protocol::decode_ops_vec(&mutation.inverse.inverse_diff.payload.to_vec_owner()).unwrap();
             assert!(!inverses.is_empty());
             for inverse in inverses { assert!(<TestMutation as protocol::OpBinary>::decode_op(&inverse).is_ok()); }
         }

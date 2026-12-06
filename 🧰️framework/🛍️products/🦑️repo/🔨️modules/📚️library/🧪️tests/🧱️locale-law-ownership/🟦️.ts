@@ -1,7 +1,8 @@
 /** 🌐️ Keeps the retained history-label law under its Kernel consumer with neutral localized inputs. */
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import Ajv from "ajv";
@@ -26,10 +27,12 @@ function includes(source: ts.SourceFile, property = "include"): string[] {
   return result;
 }
 
+const isolatedRoots: string[] = [];
+afterAll(() => { for (const path of isolatedRoots) rmSync(path, { recursive: true, force: true }); });
+
 test("the unchanged general Kernel suite executes with all product directories absent", () => {
-  const isolated = join(root, ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️11/CLEAN-ARCHITECTURE-LAYERING-ENFORCEMENT/🗑️generated/goal-strict-boundary/locale-general-absent");
-  rmSync(isolated, { recursive: true, force: true });
-  mkdirSync(isolated, { recursive: true });
+  const isolated = mkdtempSync(join(tmpdir(), "general-absent-"));
+  isolatedRoots.push(isolated);
   const visited = new Set<string>();
   const copy = (path: string): void => {
     const absolute = resolve(root, path);

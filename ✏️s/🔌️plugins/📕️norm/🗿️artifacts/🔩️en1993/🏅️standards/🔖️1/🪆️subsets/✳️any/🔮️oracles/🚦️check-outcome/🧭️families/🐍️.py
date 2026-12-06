@@ -493,7 +493,7 @@ def joint_rows(doc, j, params, combos):
         k = min(j["columnFlangeThickness"] / j["plateThickness"] * fy_f / fy_p, 1.0)
         b_eff = min(j["columnWebThickness"] + 2 * s_leg + 7 * k * j["columnFlangeThickness"], j["plateWidth"])
         out.append((f"en1993.1-8.4.11.beff.{jid}", fy_p / j["plateFu"] * j["plateWidth"] / b_eff, ["ndp.en1993.v-413.1"]))
-    weld_par, weld_perp = (abs(j["weldForceLongitudinal"]) if j["weldForceLongitudinal"] != 0 else shear), j["weldForceTransverse"]
+    weld_par, weld_perp = (abs(j["weldForceLongitudinal"]) if j["weldForceLongitudinal"] != 0 else shear), (abs(j["weldForceTransverse"]) if j["weldForceTransverse"] != 0 else tension)
     if j["kind"] == "Welded" and (weld_par != 0 or weld_perp != 0) and j["weldThroat"] > 0 and j["weldLength"] > 0:
         beta = 0.8 if j["weldGrade"].startswith("S235") else 0.85 if j["weldGrade"].startswith("S275") else 0.9 if j["weldGrade"].startswith("S355") else 1.0
         sigma, tau_perp, tau_par = throat_stresses(weld_par, weld_perp, j["weldThroat"] * j["weldLength"])

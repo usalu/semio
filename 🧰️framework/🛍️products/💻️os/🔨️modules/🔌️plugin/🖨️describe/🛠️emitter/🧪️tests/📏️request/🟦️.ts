@@ -147,7 +147,12 @@ test("the prerequisite rebuilds only an absent selected publication before the r
  expect(prerequisite).toBeGreaterThan(pinned);
  expect(store).toBeGreaterThan(prerequisite);
  expect(run.slice(0,guard)).toContain("await ensurePinnedDescriptorEmitterV1(repoRoot,options.invocation,options.control,selectedEmitterPin)");
- expect(run.slice(store)).toContain("checkDescriptorEmitterCapabilitiesV1(repoRoot,options.invocation,store,control,selectedEmitterPin)");
+ const tree=ts.createSourceFile("driver.ts",driver,ts.ScriptTarget.ES2022,true),calls:import("typescript").CallExpression[]=[];
+ const visit=(node:import("typescript").Node)=>{if(ts.isCallExpression(node)&&node.expression.getText(tree)==="checkDescriptorEmitterCapabilitiesV1")calls.push(node);node.forEachChild(visit);};
+ visit(tree);
+ expect(calls).toHaveLength(1);
+ expect(calls[0]!.getStart(tree)).toBeGreaterThan(driver.indexOf(run)+store);
+ expect(calls[0]!.arguments.map(argument=>argument.getText(tree))).toEqual(["repoRoot","options.invocation","store","control","selectedEmitterPin","options.retainedEmitter?requireRetainedReleaseDescriptorEmitterRequestV1(options.retainedEmitter,options.invocation,control,sourceRoot):undefined"]);
  expect(driver).not.toContain("ensureDescriptorEmitterV1");
  expect(source).not.toContain("requireFreshDescriptorEmitterV1");
 });

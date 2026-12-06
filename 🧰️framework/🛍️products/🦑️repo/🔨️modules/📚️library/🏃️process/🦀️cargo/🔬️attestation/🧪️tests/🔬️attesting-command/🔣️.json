@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "name": "a plain test command gains JSON compiler messages before the separator", "command": ["test", "-p", "crate", "--", "lock_queue"], "expected": ["test", "-p", "crate", "--message-format=json-render-diagnostics", "--", "lock_queue"] },
+    { "name": "a plain build command gains JSON compiler messages at its end", "command": ["build", "-p", "crate"], "expected": ["build", "-p", "crate", "--message-format=json-render-diagnostics"] },
+    { "name": "the repo test runner build command already carries JSON compiler messages and is kept", "command": ["test", "--manifest-path", "/w/Cargo.toml", "-p", "crate", "--test", "suite", "--no-run", "--locked", "--profile", "dev", "--message-format=json", "--offline"], "expected": ["test", "--manifest-path", "/w/Cargo.toml", "-p", "crate", "--test", "suite", "--no-run", "--locked", "--profile", "dev", "--message-format=json", "--offline"] },
+    { "name": "JSON compiler messages in joined form are kept", "command": ["test", "--message-format=json"], "expected": ["test", "--message-format=json"] },
+    { "name": "JSON compiler messages in separate form are kept", "command": ["check", "--message-format", "json-render-diagnostics"], "expected": ["check", "--message-format", "json-render-diagnostics"] },
+    { "name": "a message format after the separator belongs to the test binary", "command": ["test", "--", "--message-format=short"], "expected": ["test", "--message-format=json-render-diagnostics", "--", "--message-format=short"] },
+    { "name": "a human-readable format cannot attest", "command": ["build", "--message-format=short"], "refused": "short" },
+    { "name": "a human-readable format in separate form cannot attest", "command": ["build", "--message-format", "human"], "refused": "human" }
+  ]
+}

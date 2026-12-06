@@ -4,7 +4,7 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {createSlicePoolV1} from "../../🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs";
-import {olderBusyServiceV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+import {olderBusyServiceV1,reapStalePredecessorV1,supersededDrainDueV1} from "../../🏛️service/🌐️host/🟨️.mjs";
 import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
 import fixture from "./🔣️.json";
 
@@ -32,10 +32,10 @@ test("the older busy generation is the live earlier descriptor with running read
   db.run("create table service(name text, startedAt integer, busy integer, pid integer, alive integer)");
   for(const row of fixture.descriptors)db.query("insert into service values (?,?,?,?,?)").run(row.name,row.startedAt,row.busy,row.pid,Number(row.alive));
   const oracle=db.query("select pid from service where name glob 'host-[0-9a-f]*.json' and name <> ?1 and startedAt < ?2 and busy > 0 and alive = 1 order by name limit 1").get("host-"+fixture.tag+".json",fixture.since) as {pid:number};
-  const found=olderBusyServiceV1({directory:"/unused",tag:fixture.tag,since:fixture.since,identity,list:()=>fixture.descriptors.map(row=>row.name),read:name=>({...fixture.descriptors.find(row=>row.name===name)!,identity}),alive:pid=>fixture.descriptors.find(row=>row.pid===pid)!.alive});
+  const found=olderBusyServiceV1({directory:"/unused",tag:fixture.tag,since:fixture.since,nowMs:fixture.since,identity,list:()=>fixture.descriptors.map(row=>row.name),read:name=>({...fixture.descriptors.find(row=>row.name===name)!,identity}),alive:pid=>fixture.descriptors.find(row=>row.pid===pid)!.alive});
   expect(oracle.pid).toBe(fixture.expectedPid);
   expect(found?.pid).toBe(fixture.expectedPid);
-  expect(olderBusyServiceV1({directory:"/unused",tag:fixture.tag,since:0,identity,list:()=>fixture.descriptors.map(row=>row.name),read:name=>({...fixture.descriptors.find(row=>row.name===name)!,identity}),alive:()=>true})).toBeUndefined();
+  expect(olderBusyServiceV1({directory:"/unused",tag:fixture.tag,since:0,nowMs:0,identity,list:()=>fixture.descriptors.map(row=>row.name),read:name=>({...fixture.descriptors.find(row=>row.name===name)!,identity}),alive:()=>true})).toBeUndefined();
  }finally{db.close();}
 });
 
@@ -52,10 +52,10 @@ test("a handover refuses the queued load with the typed error and leaves the run
 test("an older generation whose pid was reused by another process is not alive: the identity is pid and start time",()=>{
  const descriptors=[{name:"host-aaaaaaaaaaaa.json",pid:41,startMs:5000,startedAt:1,busy:2,identity}],seen:[number,number|undefined][]=[];
  const list=()=>descriptors.map(row=>row.name),read=(name:string)=>descriptors.find(row=>row.name===name)!;
- const found=olderBusyServiceV1({directory:"/unused",tag:"bbbbbbbbbbbb",since:10,identity,list,read,alive:(pid,startMs)=>{seen.push([pid,startMs]);return startMs===5000&&pid===41;}});
+ const found=olderBusyServiceV1({directory:"/unused",tag:"bbbbbbbbbbbb",since:10,nowMs:10,identity,list,read,alive:(pid,startMs)=>{seen.push([pid,startMs]);return startMs===5000&&pid===41;}});
  expect(found?.pid).toBe(41);expect(seen).toEqual([[41,5000]]);
- expect(olderBusyServiceV1({directory:"/unused",tag:"bbbbbbbbbbbb",since:10,identity,list,read,alive:(_pid,startMs)=>startMs!==5000})).toBeUndefined();
- expect(olderBusyServiceV1({directory:"/unused",tag:"bbbbbbbbbbbb",since:10,identity:{root:"/other",state:""},list,read,alive:()=>true}),"a busy service of another checkout is not waited for").toBeUndefined();
+ expect(olderBusyServiceV1({directory:"/unused",tag:"bbbbbbbbbbbb",since:10,nowMs:10,identity,list,read,alive:(_pid,startMs)=>startMs!==5000})).toBeUndefined();
+ expect(olderBusyServiceV1({directory:"/unused",tag:"bbbbbbbbbbbb",since:10,nowMs:10,identity:{root:"/other",state:""},list,read,alive:()=>true}),"a busy service of another checkout is not waited for").toBeUndefined();
 });
 
 test("a younger generation stops waiting for an older busy one after the declared bound and starts its worker (a held old generation never blocks it)",async()=>{
@@ -104,4 +104,16 @@ test("held and predecessor heartbeats are not observed work, but a worker event 
    worker.emit("message",{type:"done",graph:{ok:true}});await run;
   }finally{await workerFixture.pool.close();}
  }finally{db.close();}
+});
+
+test("a busy predecessor whose progress stamp stopped advancing is declared dead within the stale bound, reaped by identity, and no longer waited for",()=>{
+ expect(HOST_POLICY_V1.predecessorStaleMilliseconds).toBeLessThanOrEqual(60000);
+ const row={name:"host-aaaaaaaaaaaa.json",pid:41,startMs:5000,startedAt:1,busy:1,identity},now=1_000_000,killed:number[]=[],removed:string[]=[],reaped:string[]=[];
+ const list=()=>[row.name],alive=(pid:number,startMs?:number)=>pid===41&&startMs===5000;
+ const reap=(other:Record<string,unknown>,name:string)=>{reapStalePredecessorV1(other,name,{directory:"/d",alive,kill:pid=>killed.push(pid),remove:file=>removed.push(file),log:(_event,detail)=>reaped.push(detail)});};
+ expect(olderBusyServiceV1({directory:"/d",tag:"bbbbbbbbbbbb",since:10,identity,list,read:()=>({...row,progressAt:now-30000}),alive,nowMs:now,reap})?.pid,"fresh progress keeps the wait").toBe(41);
+ expect(killed).toEqual([]);
+ expect(olderBusyServiceV1({directory:"/d",tag:"bbbbbbbbbbbb",since:10,identity,list,read:()=>({...row,progressAt:now-61000}),alive,nowMs:now,reap}),"a silent busy host is stale").toBeUndefined();
+ expect(killed).toEqual([41]);expect(removed).toEqual(["/d/host-aaaaaaaaaaaa.json"]);expect(reaped).toEqual(["41"]);
+ expect(olderBusyServiceV1({directory:"/d",tag:"bbbbbbbbbbbb",since:10,identity,list,read:()=>({...row,startedAt:now-61000}),alive,nowMs:now}),"no stamp at all counts from the start time").toBeUndefined();
 });

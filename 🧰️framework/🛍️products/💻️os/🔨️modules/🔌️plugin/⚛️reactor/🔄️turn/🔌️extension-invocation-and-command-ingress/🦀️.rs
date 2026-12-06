@@ -1,6 +1,17 @@
-//! 🔌️ Extension invocation and command ingress of the reactor turn: the retained extension invocation with its receive and advance steps and the retained command ingress with its owner cursor, retirement, park and close steps. See [`super`].
+//! 🔌️ Extension invocation and command ingress of the reactor turn: the retained extension invocation with its receive and advance steps and the retained command ingress with its owner cursor, retirement, park and close steps. 
 
-use super::*;
+extern crate semio_os_kernel as store;
+use semio_framework::kernel::{Effect, MessageEndpoint};
+use semio_plugin_actor_host::requests;
+use semio_plugin_extension::extension_invocation_failure::{ExtensionInvocationCause, RetainedExtensionFaultReply};
+use semio_plugin_reactor_lifecycle::{instance_lifetime, life_reactor_close::reactor_close_fault};
+use std::cell::{Cell, RefCell};
+
+thread_local!{
+    #[doc(hidden)]
+    pub static RETAINED_EXTENSION_INVOCATIONS:RefCell<semio_framework_async::LazySlots<RetainedExtensionInvocation,{requests::REQUEST_SLOTS}>>=const{RefCell::new(semio_framework_async::LazySlots::new())};
+    static RETAINED_EXTENSION_CURSOR:Cell<usize>=const{Cell::new(0)};
+}
 fn retired<T:semio_framework_value::RetireOwned>(cx:&mut semio_framework_job::StepContext<'_>,closing:&mut semio_framework_value::retirement::controlled::ControlledRetirement<T>)->Result<semio_framework_job::InteractiveJobCloseStep,semio_framework_job::OriginalTurnFailure>{let bytes=cx.retained_grant().maximum_copy_bytes;let demand=closing.selected_demand(bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|closing.step(bytes,effect))}
 
 #[doc(hidden)]
@@ -53,7 +64,7 @@ pub fn retained_extension_invocation_occupancy()->usize{
     RETAINED_EXTENSION_INVOCATIONS.with(|owners|owners.borrow().resident_slots().iter().filter(|owner|owner.is_some()).count())
 }
 
-pub(super) async fn advance_retained_extension_invocation(cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Effect>,semio_framework_job::OriginalTurnFailure>{
+pub async fn advance_retained_extension_invocation(cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Effect>,semio_framework_job::OriginalTurnFailure>{
     let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(None)}
     let start=RETAINED_EXTENSION_CURSOR.get();let selected=RETAINED_EXTENSION_INVOCATIONS.with(|owners|owners.borrow_mut().take_next_occupied_slot(start));
     let Some((index,mut owner))=selected else{return Ok(None)};let result=owner.step(cx).await;RETAINED_EXTENSION_CURSOR.set((index+1)%requests::REQUEST_SLOTS);
@@ -89,8 +100,8 @@ pub struct RetainedCommandIngress {
     pub state: Option<CommandIngressOwner>,
 }
 
-pub(super) struct IngressLane {
- pub(super) slot:instance_lifetime::OriginalActorReturnSlot<Box<RetainedCommandIngress>>,
+pub struct IngressLane {
+ pub slot:instance_lifetime::OriginalActorReturnSlot<Box<RetainedCommandIngress>>,
  donor:Option<Box<RetainedCommandIngress>>,
  acquired:bool,
 }
@@ -105,21 +116,21 @@ pub struct ReactorTurnState {
 }
 impl ReactorTurnState {
  pub const fn new()->Self{Self{lanes:[const{RefCell::new(IngressLane::new())};2],_pinned:std::marker::PhantomPinned}}
- pub(super) fn checkout(self:std::pin::Pin<&Self>,index:usize)->Result<PinnedIngressLoan<'_>,semio_framework_job::OriginalTurnFailure>{
+ pub fn checkout(self:std::pin::Pin<&Self>,index:usize)->Result<PinnedIngressLoan<'_>,semio_framework_job::OriginalTurnFailure>{
   let lane=self.get_ref().lanes[index].try_borrow_mut().map_err(|_|reactor_close_fault("command ingress lane is busy"))?;
   Ok(PinnedIngressLoan{lane})
  }
- pub(super) fn settle(self:std::pin::Pin<&Self>,index:usize,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+ pub fn settle(self:std::pin::Pin<&Self>,index:usize,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
   self.get_ref().lanes[index].try_borrow_mut().map_err(|_|reactor_close_fault("command ingress lane is busy"))?.slot.settle_step(cx)
  }
  pub fn terminal_is_empty(self:std::pin::Pin<&Self>)->bool{self.get_ref().lanes.iter().all(|lane|lane.try_borrow().is_ok_and(|lane|lane.slot.terminal_is_empty()))}
 }
-pub(super) struct PinnedIngressLoan<'a>{pub(super) lane:std::cell::RefMut<'a,IngressLane>}
+pub struct PinnedIngressLoan<'a>{pub lane:std::cell::RefMut<'a,IngressLane>}
 impl PinnedIngressLoan<'_>{
- pub(super) fn lend(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{let lane=&mut*self.lane;lane.slot.lend_step(&mut lane.donor,&mut lane.acquired,cx)}
+ pub fn lend(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{let lane=&mut*self.lane;lane.slot.lend_step(&mut lane.donor,&mut lane.acquired,cx)}
 }
 impl Drop for PinnedIngressLoan<'_>{fn drop(&mut self){let lane=&mut*self.lane;if lane.acquired{lane.slot.return_owner(&mut lane.donor).expect("pinned ingress donor retains its preissued return");lane.acquired=false;}}}
-pub(super) fn close_exchange_owner<T:semio_framework_value::RetireOwned>(owner:&mut Option<T>,closing:&mut Option<semio_framework_value::retirement::controlled::ControlledRetirement<T>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+pub fn close_exchange_owner<T:semio_framework_value::RetireOwned>(owner:&mut Option<T>,closing:&mut Option<semio_framework_value::retirement::controlled::ControlledRetirement<T>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
  if owner.is_none()&&closing.is_none(){return Ok(true)}let bytes=cx.retained_grant().maximum_copy_bytes;let demand=semio_plugin_ownership::bounded_ownership::plugin_typed_owner_demand(owner,closing,bytes)?;cx.with_original_retirement(|cx|semio_framework_job::close_original_effect_step(cx,demand,|effect|semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(owner,closing,effect)).map(|_|()))?;Ok(owner.is_none()&&closing.is_none())
 }
 fn close_presence_construction(construction:&mut semio_framework_job::OriginalConstructionAdmission,failure:&mut Option<semio_framework_job::OriginalConstructionFailure>,active:&mut Option<Box<dyn store::ErasedSnapshotRetirement>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
@@ -129,17 +140,17 @@ fn close_presence_construction(construction:&mut semio_framework_job::OriginalCo
  if !construction.terminal_is_empty(){construction.close_step(cx)?;return Ok(false)}Ok(true)
 }
 
-pub(super) type CommandIngressLoan<'a>=PinnedIngressLoan<'a>;
+pub type CommandIngressLoan<'a>=PinnedIngressLoan<'a>;
 impl PinnedIngressLoan<'_>{
- pub(super) fn restore(&mut self)->Result<(),semio_framework_job::OriginalTurnFailure>{let lane=&mut*self.lane;if lane.acquired{lane.slot.return_owner(&mut lane.donor)?;lane.acquired=false}Ok(())}
- pub(super) fn state(&self)->Option<&CommandIngressOwner>{self.lane.donor.as_ref().and_then(|entry|entry.state.as_ref())}
- pub(super) fn state_mut(&mut self)->Option<&mut CommandIngressOwner>{self.lane.donor.as_mut().and_then(|entry|entry.state.as_mut())}
- pub(super) fn state_slot(&mut self)->Option<&mut Option<CommandIngressOwner>>{self.lane.donor.as_mut().map(|entry|&mut entry.state)}
- pub(super) fn take_state(&mut self)->Option<CommandIngressOwner>{self.lane.donor.as_mut().and_then(|entry|entry.state.take())}
- pub(super) fn put_state(&mut self,state:Option<CommandIngressOwner>){if let Some(entry)=self.lane.donor.as_mut(){entry.state=state}else{assert!(state.is_none(),"command state retains its admitted entry")}}
- pub(super) fn key(&self)->Option<instance_lifetime::NativeCloseKey>{self.lane.donor.as_ref().map(|entry|entry.key)}
- pub(super) fn admit_entry(&mut self,key:instance_lifetime::NativeCloseKey,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if let Some(entry)=self.lane.donor.as_ref(){return Ok(entry.key==key)}let bytes=std::mem::size_of::<Option<Box<RetainedCommandIngress>>>();let grant=cx.retained_grant();if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}self.lane.donor=Some(Box::new(RetainedCommandIngress{key,state:None}));cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)}
- pub(super) fn clear_empty_entry(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{if self.lane.donor.as_ref().is_none_or(|entry|entry.state.is_some()){return Ok(())}let bytes=std::mem::size_of::<Option<Box<RetainedCommandIngress>>>();let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(())}self.lane.donor.take();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(())}
+ pub fn restore(&mut self)->Result<(),semio_framework_job::OriginalTurnFailure>{let lane=&mut*self.lane;if lane.acquired{lane.slot.return_owner(&mut lane.donor)?;lane.acquired=false}Ok(())}
+ pub fn state(&self)->Option<&CommandIngressOwner>{self.lane.donor.as_ref().and_then(|entry|entry.state.as_ref())}
+ pub fn state_mut(&mut self)->Option<&mut CommandIngressOwner>{self.lane.donor.as_mut().and_then(|entry|entry.state.as_mut())}
+ pub fn state_slot(&mut self)->Option<&mut Option<CommandIngressOwner>>{self.lane.donor.as_mut().map(|entry|&mut entry.state)}
+ pub fn take_state(&mut self)->Option<CommandIngressOwner>{self.lane.donor.as_mut().and_then(|entry|entry.state.take())}
+ pub fn put_state(&mut self,state:Option<CommandIngressOwner>){if let Some(entry)=self.lane.donor.as_mut(){entry.state=state}else{assert!(state.is_none(),"command state retains its admitted entry")}}
+ pub fn key(&self)->Option<instance_lifetime::NativeCloseKey>{self.lane.donor.as_ref().map(|entry|entry.key)}
+ pub fn admit_entry(&mut self,key:instance_lifetime::NativeCloseKey,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if let Some(entry)=self.lane.donor.as_ref(){return Ok(entry.key==key)}let bytes=std::mem::size_of::<Option<Box<RetainedCommandIngress>>>();let grant=cx.retained_grant();if cx.should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(false)}self.lane.donor=Some(Box::new(RetainedCommandIngress{key,state:None}));cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)}
+ pub fn clear_empty_entry(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{if self.lane.donor.as_ref().is_none_or(|entry|entry.state.is_some()){return Ok(())}let bytes=std::mem::size_of::<Option<Box<RetainedCommandIngress>>>();let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(())}self.lane.donor.take();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(())}
 }
 
 /// 📥️ The cursor the retained owner is holding, whatever shape it holds it in — the one answer
@@ -159,7 +170,7 @@ pub fn command_ingress_while_owned(status: semio_framework::kernel::CommandIngre
     }
 }
 
-pub(super) fn command_ingress_owner_cursor(owner: &CommandIngressOwner) -> semio_framework::kernel::CommandPageCursor {
+pub fn command_ingress_owner_cursor(owner: &CommandIngressOwner) -> semio_framework::kernel::CommandPageCursor {
     match owner {
         CommandIngressOwner::Presence { cursor, pending_page, .. } => pending_page.as_ref().map_or_else(||cursor.clone(),|(pending,_)|pending.clone()),
         CommandIngressOwner::ClosingPresencePage { cursor, .. }
@@ -170,7 +181,7 @@ pub(super) fn command_ingress_owner_cursor(owner: &CommandIngressOwner) -> semio
     }
 }
 
-pub(super) fn retire_command_ingress(slot:&mut Option<CommandIngressOwner>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
+pub fn retire_command_ingress(slot:&mut Option<CommandIngressOwner>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
     if matches!(slot,Some(CommandIngressOwner::GenericAssembly{..})){
         let bytes=std::mem::size_of::<Option<CommandIngressOwner>>();let p=semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()};if cx.retirement_should_yield()||cx.fuel_remaining()==0||cx.retained_grant().maximum_depth==0||!p.fits(cx.retained_grant()){return Ok(())}cx.retained_progress().checked_add(p)?;
         let Some(CommandIngressOwner::GenericAssembly{cursor,pages})=slot.take()else{unreachable!()};*slot=Some(CommandIngressOwner::ClosingAssembly{cursor,pages:Some(pages),retirement:None});let posted=cx.consume_retained(p);cx.consume_fuel(1);posted?;return Ok(())
@@ -242,8 +253,8 @@ fn retire_command_slot(state:std::pin::Pin<&ReactorTurnState>,index:usize,cx:&mu
  if let Some(owner)=loan.state_slot(){retire_command_ingress(owner,cx)?;}
  loan.clear_empty_entry(cx)?;loan.restore()
 }
-pub(super) fn retiring_command_ingress_is_free(state:std::pin::Pin<&ReactorTurnState>)->bool{state.get_ref().lanes[COMMAND_INGRESS_RETIRING_SLOT].try_borrow().is_ok_and(|lane|lane.slot.peek().is_none())}
-pub(super) fn park_retiring_command_ingress(state:std::pin::Pin<&ReactorTurnState>,key:instance_lifetime::NativeCloseKey,owner:&mut Option<CommandIngressOwner>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+pub fn retiring_command_ingress_is_free(state:std::pin::Pin<&ReactorTurnState>)->bool{state.get_ref().lanes[COMMAND_INGRESS_RETIRING_SLOT].try_borrow().is_ok_and(|lane|lane.slot.peek().is_none())}
+pub fn park_retiring_command_ingress(state:std::pin::Pin<&ReactorTurnState>,key:instance_lifetime::NativeCloseKey,owner:&mut Option<CommandIngressOwner>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
  let mut loan=state.checkout(COMMAND_INGRESS_RETIRING_SLOT)?;
  if loan.lane.slot.return_is_pending()&&!loan.lane.slot.settle_step(cx)?{return Ok(false)}
  if loan.lane.slot.peek().is_some(){return Ok(false)}if !loan.lend(cx)?||!loan.admit_entry(key,cx)?{return Ok(false)}
@@ -283,7 +294,7 @@ pub fn retained_command_ingress_occupancy(state:std::pin::Pin<&ReactorTurnState>
 /// bundle answers the bundle's own typed refusal (`extension.inactive`/
 /// `extension.missing`), never silence: dropping the event stranded every caller's
 /// parked request forever (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
-pub(super) async fn drive_extension_turn<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, effects: &mut Vec<Effect>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+pub async fn drive_extension_turn<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, effects: &mut Vec<Effect>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
     if let Some(effect)=advance_retained_extension_invocation(cx).await?{effects.push(effect);}
     let original_extension_grant = runtime.mounted_owner_policy().close;
     let remaining=cx.retained_grant();

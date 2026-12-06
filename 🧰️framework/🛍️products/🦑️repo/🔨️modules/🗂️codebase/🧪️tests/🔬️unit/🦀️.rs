@@ -603,6 +603,43 @@ fn an_empty_context_projects_nothing_but_the_repository_fallback_bundle() {
 //#endregion 🧱️Aggregates
 
 #[test]
+fn structural_inventory_respects_source_opacity() {
+    let source = fixture("source-opacity.json");
+    let repository = Repository::new("source-opacity");
+    let codebase = Codebase::new(repository.0.clone());
+    for (field, expected) in [("excluded", true), ("included", false)] {
+        for path in strings(&source, field) {
+            assert_eq!(codebase.is_repo_excluded_path(&path), expected, "{path}");
+        }
+    }
+}
+
+#[test]
+fn inventory_honors_ordered_ignore_rescues() {
+    let source = fixture("ordered-inventory.json");
+    let repository = Repository::new("ordered-inventory");
+    let root = repository.0.join("inventory");
+    for path in strings(&source, "files") {
+        let path = root.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "").unwrap();
+    }
+    std::fs::write(root.join(".gitignore"), strings(&source, "ignore").join("\n")).unwrap();
+    let codebase = Codebase::new(root);
+    let expected = strings(&source, "visible");
+    let mut files = Vec::new();
+    codebase.visit_tree_paths("", true, &mut || true, &mut |path, directory| {
+        if !directory { files.push(path.to_owned()); }
+        true
+    });
+    assert_eq!(files, expected);
+    files.clear();
+    codebase.visit_considered_source_files(&mut || true, &mut |path| { files.push(path.to_owned()); true });
+    assert_eq!(files, expected);
+    assert_eq!(codebase.glob_by_extension("**/*", &["rs"], &[], true), expected);
+}
+
+#[test]
 fn cursors_cancel_and_prune_physical_scope_inventory() {
     let source = fixture("path-inventory.json");
     let repository = Repository::new("cursor-inventory");
@@ -627,4 +664,84 @@ fn cursors_cancel_and_prune_physical_scope_inventory() {
     codebase.visit_scope_folders_after("", "a", &mut || true, &mut |path| { folders.push(path.to_owned()); true });
     assert_eq!(folders, ["a/nested", "b"]);
     assert!(!codebase.visit_scope_files_after("", "", &mut || false, &mut |_| panic!("cancelled visit")));
+    for row in rows(&source, "treeCases") {
+        let mut only_folders = Vec::new();
+        assert!(codebase.visit_tree_paths(text(row, "scope"), false, &mut || true, &mut |path, directory| {
+            assert!(directory);
+            only_folders.push(path.to_owned());
+            true
+        }));
+        assert_eq!(only_folders, strings(row, "folders"), "{row}");
+        let (mut folders, mut files) = (Vec::new(), Vec::new());
+        assert!(codebase.visit_tree_paths(text(row, "scope"), true, &mut || true, &mut |path, directory| {
+            if directory { folders.push(path.to_owned()); } else { files.push(path.to_owned()); }
+            true
+        }));
+        assert_eq!(folders, strings(row, "folders"), "{row}");
+        assert_eq!(files, strings(row, "files"), "{row}");
+    }
+    let mut visits = 0;
+    assert!(!codebase.visit_tree_paths("a", true, &mut || true, &mut |_, _| { visits += 1; false }));
+    assert_eq!(visits, 1);
+    assert!(!codebase.visit_tree_paths("a/z.rs", true, &mut || false, &mut |_, _| panic!("cancelled tree visit")));
+}
+
+#[test]
+fn folder_hints_and_memoization_preserve_physical_indicators() {
+    let fixture = fixture("path-inventory.json");
+    let repository = Repository::new("folder-indicators");
+    let root = repository.0.join("indicators");
+    std::fs::create_dir(&root).unwrap();
+    for row in rows(&fixture, "folderIndicators") {
+        let name = text(row, "name");
+        let directory = root.join(name);
+        std::fs::create_dir(&directory).unwrap();
+        std::fs::write(directory.join("item.rs"), "").unwrap();
+        if let Some(file) = row["file"].as_str() { std::fs::write(directory.join(file), "").unwrap(); }
+        if let Some(folder) = row["directory"].as_str() { std::fs::create_dir(directory.join(folder)).unwrap(); }
+        if let Some(link) = row["link"].as_str() {
+            #[cfg(unix)] {
+                let target = row["target"].as_str().unwrap_or("missing");
+                if row["target"].is_string() { std::fs::create_dir(directory.join(target)).unwrap(); }
+                std::os::unix::fs::symlink(target, directory.join(link)).unwrap();
+            }
+            #[cfg(not(unix))] { let _ = link; continue; }
+        }
+        let expected = row["lookup"].as_str().map(|lookup| {
+            if directory.join(lookup).exists() { "required" } else { "organization" }
+        }).unwrap_or_else(|| text(row, "kind"));
+        let projected = Codebase::new(&root);
+        let reference = Codebase::new(&root);
+        assert!(projected.visit_tree_paths(name, true, &mut || true, &mut |_, _| true));
+        assert_eq!(projected.derive_folder_kind(name).as_str(), expected, "{row}");
+        assert_eq!(reference.derive_folder_kind(name).as_str(), expected, "{row}");
+        let file = format!("{name}/item.rs");
+        assert_eq!(projected.build_folder_id(name), reference.build_folder_id(name), "{row}");
+        assert_eq!(projected.build_file_id(&file), reference.build_file_id(&file), "{row}");
+    }
+
+    let directory = root.join("changing");
+    std::fs::create_dir(&directory).unwrap();
+    std::fs::write(directory.join("item.rs"), "").unwrap();
+    let codebase = Codebase::new(&root);
+    let folder_before = codebase.build_folder_id("changing");
+    let file_before = codebase.build_file_id("changing/item.rs");
+    std::fs::write(directory.join("Cargo.toml"), "").unwrap();
+    codebase.invalidate_technology_cache();
+    assert!(codebase.visit_tree_paths("changing", true, &mut || true, &mut |_, _| true));
+    let reference = Codebase::new(&root);
+    assert_ne!(codebase.build_folder_id("changing"), folder_before);
+    assert_ne!(codebase.build_file_id("changing/item.rs"), file_before);
+    assert_eq!(codebase.build_folder_id("changing"), reference.build_folder_id("changing"));
+    assert_eq!(codebase.build_file_id("changing/item.rs"), reference.build_file_id("changing/item.rs"));
+}
+
+#[test]
+fn repository_relative_paths_preserve_root_boundaries_and_spelling() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/relative-paths.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let codebase = Codebase::new(row["root"].as_str().unwrap());
+        let path = row["path"].as_str().unwrap();
+        assert_eq!(codebase.normalize_repo_path(path), row["relative"].as_str().unwrap(), "{row}");
+    }
 }

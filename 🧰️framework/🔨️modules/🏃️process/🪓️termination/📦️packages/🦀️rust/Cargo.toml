@@ -1,0 +1,20 @@
+[package]
+name = "semio-framework-process-owned-child"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../../../.."
+rust-version.workspace = true
+description = "Owns the physical lifetime and cancellation of registered child processes."
+
+[package.metadata.semio]
+role = "framework"
+id = "process-owned-child"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+serde_json = { workspace = true }

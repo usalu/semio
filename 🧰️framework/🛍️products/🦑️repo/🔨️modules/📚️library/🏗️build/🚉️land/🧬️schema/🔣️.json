@@ -121,7 +121,7 @@
             "inputs": {"description": "Files and folders below the root that tests read and no cloned root holds (a pin file or setup script of the tool table, the dev container definition): copied into the overlay, never linked, so a staged write never reaches the live tree. A declared input that is absent from the live tree is not copied; the law test of the overlay inputs names it.", "type": "array", "items": {"type": "string", "minLength": 1}},
             "cacheDirectory": {"type": "string", "minLength": 1},
             "variable": {"type": "string", "minLength": 1},
-            "retain": {"description": "Whether the scratch overlay of a lane stays between runs and is brought up to date in place (only the files whose size or modification time differ from the live tree are cloned again, files the live tree no longer holds are removed) instead of being removed after a run and cloned whole at the next one. A whole clone and a whole removal write one file system event per file (about 95 thousand for the cloned roots), which the system event daemon keeps in memory and never gives back; the in-place update writes only the difference. false restores the clone per run.", "type": "boolean"},
+            "retain": {"description": "Whether the scratch overlay of a lane stays between runs and is brought up to date in place (only the files whose size or modification time differ from the live tree are cloned again, files the live tree no longer holds are removed) instead of being removed after a run and cloned whole at the next one. A whole clone and a whole removal write one file system event per file (about 95 thousand for the cloned roots), which the system event daemon keeps in memory and never gives back; the in-place update writes only the difference. A build that dies keeps the marker of a warm overlay, because the in-place update is safe to repeat and a cold clone of the whole tree and its removal are the events the daemon never gives back; only a cold build that dies leaves the overlay cold. With a change journal the in-place update replays only the journalled changes of the live tree and the folders the journal never reports (see the refresh policy under the overlay); a journal that cannot vouch leads to the walk. false restores the clone per run.", "type": "boolean"},
             "removal": {
               "description": "How the removal of a scratch overlay treats a late child: a mounted image still being detached or a test process still closing its files holds a folder busy for a moment, so a refusal whose code is in retryCodes is tried again up to `attempts` times with `retryMilliseconds` between them; the last refusal is reported and never thrown.",
               "type": "object",
@@ -216,8 +216,10 @@
         "status": {"enum": ["passed", "failed", "skipped", "unverified"]},
         "seconds": {"type": "number", "minimum": 0},
         "detail": {"type": "array", "items": {"type": "string"}},
+        "verdict": {"description": "The one typed verdict of a gate that ran: passed, caused (failed because of the stage, or too large to verify), live-red (passed, every red fails on the live tree too) or unverified (an infrastructure cause, see cause); a skipped gate has none.", "enum": ["passed", "caused", "live-red", "unverified"]},
+        "cause": {"description": "Why an unverified gate is unverified: capacity (test files waited past the capacity bound), baseline (the baseline of the live tree did not complete), fleet (no fleet worker verified it and this machine did not either) or host (the host budget or machinery ended the run).", "enum": ["capacity", "baseline", "fleet", "host"]},
         "notVerified": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-        "reason": {"description": "Why an unverified gate is unverified when it is not its host budget: its test files waited past the capacity bound and did not run (retry later), or its Rust scope exceeds the crate cap (too-large: split the stage).", "enum": ["capacity", "too-large"]},
+        "reason": {"description": "Why an unverified gate is unverified when it is not its host budget: its test files waited past the capacity bound and did not run (retry later), its Rust scope exceeds the crate cap (too-large: split the stage), or the baseline of the live tree for its reds did not complete (baseline: no red is proven to be the stage's, retry later without restaging).", "enum": ["capacity", "too-large", "baseline"]},
         "ran": {"description": "Where the gate ran: on a fleet worker (the detail names it) or on this machine (the detail names why no worker verified it, empty when no worker was asked); absent for a gate that is always local or skipped.", "type": "object", "additionalProperties": false, "required": ["kind", "detail"], "properties": {"kind": {"enum": ["fleet", "local"]}, "detail": {"type": "string"}}}
       }
     },
@@ -239,7 +241,9 @@
         "rollback": {"type": "string"},
         "landings": {"type": "boolean"},
         "reason": {"type": "string"},
-        "deferred": {"type": "array", "items": {"type": "string"}}
+        "deferred": {"type": "array", "items": {"type": "string"}},
+        "refusal": {"description": "Why a failed landing was refused: caused (a gate failed because of the stage: restage it) or infrastructure (every gate that did not pass is unverified for a cause of the host, the fleet or the capacity: nothing was judged against the stage, requeue it as it is without a restage).", "enum": ["caused", "infrastructure"]},
+        "causes": {"description": "The causes of an infrastructure refusal, sorted, each once.", "type": "array", "items": {"enum": ["capacity", "baseline", "fleet", "host"]}}
       }
     },
     "BatchResult": {

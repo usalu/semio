@@ -1,0 +1,82 @@
+{
+  "host": {
+    "version": 1,
+    "atMs": 100000,
+    "platform": "darwin",
+    "cores": 8,
+    "totalMegabytes": 10000,
+    "availableMegabytes": 4000,
+    "pressure": "normal",
+    "swapUsedMegabytes": 0,
+    "swapOutMegabytesPerSecond": 0,
+    "load": 0,
+    "openFiles": null,
+    "openFilesMaximum": null,
+    "attachedImages": null
+  },
+  "owner": {
+    "pid": 85173,
+    "bootAtMs": 1000,
+    "startMs": 5000
+  },
+  "scope": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "otherScope": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "readings": [
+    2200,
+    2100
+  ],
+  "cases": [
+    {
+      "name": "identical named process-tree observations",
+      "second": "same",
+      "unmanaged": 3800,
+      "headroom": 1960,
+      "drained": 4160,
+      "unrealized": 0
+    },
+    {
+      "name": "reused PID birth is independent",
+      "second": "birth",
+      "unmanaged": 1700,
+      "headroom": 1540,
+      "drained": 5840,
+      "unrealized": 0
+    },
+    {
+      "name": "other boot is independent",
+      "second": "boot",
+      "unmanaged": 1700,
+      "headroom": 1540,
+      "drained": 5840,
+      "unrealized": 0
+    },
+    {
+      "name": "different selection is independent",
+      "second": "scope",
+      "unmanaged": 1700,
+      "headroom": 1540,
+      "drained": 5840,
+      "unrealized": 0
+    },
+    {
+      "name": "missing proof is independent",
+      "second": "unknown",
+      "unmanaged": 1700,
+      "headroom": 1540,
+      "drained": 5840,
+      "unrealized": 0
+    },
+    {
+      "name": "both independent reservations still count",
+      "second": "same",
+      "bookings": [
+        3000,
+        1000
+      ],
+      "unmanaged": 3800,
+      "headroom": 160,
+      "drained": 4160,
+      "unrealized": 1800
+    }
+  ]
+}

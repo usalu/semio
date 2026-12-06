@@ -1,6 +1,10 @@
 #!/usr/bin/env repo
+import {requireReceivedPlaygroundCutControlV1,requireReceivedPlaygroundExecutionRootV1,type PlaygroundSourceCutV1} from "../../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+import {sourceCutProductsRootV1} from "../../../../../🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🟦️.ts";
+import {rendererWasmPublicationV1} from "../🏗️compiler/🌐️wasm/📦️publication/🟦️.ts";
+import type {ResourceLeaseControl} from "@semio-tech/process/leases";
 import {scriptCompilerAdmissionControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
-import {frameworkOsViteArtifactInputsV1} from "../../../../../🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts";
+import {frameworkOsViteArtifactInputsV1,frameworkOsViteArtifactPathsV1} from "../../../../../🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts";
 import { repositoryCachePartitionRootV1 } from "../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import {readBuildMode} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { receiveScriptProcessInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
@@ -13,16 +17,29 @@ import { isMainModuleV1 } from "../../../../../../../../🔨️modules/⚙️run
 
 /** 🌐️ Owns one browser listener consuming build-completed WGPU artifacts. */
 export class ServeScript extends BundleScript {
-  async run([variant, profile, ...args]: string[]): Promise<void> {
+  async run(args: string[]): Promise<void> { return this.serve(args); }
+
+  async runWithPreparedCutV1(args: string[], cut: PlaygroundSourceCutV1, control: ResourceLeaseControl): Promise<void> {
+    requireReceivedPlaygroundCutControlV1(this.invocation, cut, control);
+    const executionRoot = requireReceivedPlaygroundExecutionRootV1(this.invocation, cut);
+    const capabilities = this.invocation.capabilities as {workspaceRoot?: unknown};
+    if (typeof capabilities.workspaceRoot !== "string" || resolve(capabilities.workspaceRoot) !== resolve(this.repoRoot)) throw Error("Exact original WGPU products workspace required");
+    await this.serve(args, { cut, control, executionRoot });
+    requireReceivedPlaygroundCutControlV1(this.invocation, cut, control);
+  }
+
+  private async serve([variant, profile, ...args]: string[], prepared?: {cut: PlaygroundSourceCutV1; control: ResourceLeaseControl; executionRoot: string}): Promise<void> {
     if (variant === undefined || (profile !== "prototype" && profile !== "release")) throw new Error("serve <variant> <prototype|release> [--port <port>] [--host <host>]");
-    let composition = process.env.SEMIO_WGPU_COMPOSITION_PATH === undefined ? join(import.meta.dirname, "🎚️config/🟦️.ts") : resolve(this.repoRoot, playgroundCompositionPathV1(process.env.SEMIO_WGPU_COMPOSITION_PATH));
+    if (prepared && resolve(import.meta.dirname, "../../../../../../../../..") !== prepared.executionRoot) throw Error("Exact held WGPU overlay server required");
+    const sourceWorkspace = prepared?.executionRoot ?? this.repoRoot;
+    let composition = process.env.SEMIO_WGPU_COMPOSITION_PATH === undefined ? join(import.meta.dirname, "🎚️config/🟦️.ts") : resolve(sourceWorkspace, playgroundCompositionPathV1(process.env.SEMIO_WGPU_COMPOSITION_PATH));
     let port = Number(process.env.S_OS_PORT), host = process.env.DEVCONTAINER === "true" ? "0.0.0.0" : "127.0.0.1";
     for (let index = 0; index < args.length; index += 2) {
       const value = args[index + 1];
       if (!value) throw new Error("Missing browser server option value");
       if (args[index] === "--port") port = Number(value);
       else if (args[index] === "--host") host = value;
-      else if (args[index] === "--composition") composition = resolve(this.repoRoot, playgroundCompositionPathV1(value));
+      else if (args[index] === "--composition") composition = resolve(sourceWorkspace, playgroundCompositionPathV1(value));
       else throw new Error("Unknown browser server option: " + args[index]);
     }
     if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error("Select an explicit browser listener port");
@@ -34,11 +51,24 @@ export class ServeScript extends BundleScript {
     process.once("SIGINT", cancel);
     process.once("SIGTERM", cancel);
     try {
-      await serveVite({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: readBuildMode(profile), artifactInputs: frameworkOsViteArtifactInputsV1(repositoryCachePartitionRootV1(this.repoRoot, "products"), {version:1,mode:readBuildMode(profile),renderer:"wgpu",command:"serve",engines:"none"}), root: import.meta.dirname, config: composition, configLoader: "native", compilerPolicy: "projected-no-optimizer", projectArtifactConfig: async capture => {
-        const { createCapturedWgpuConfigurationV1 } = await import(pathToFileURL(composition).href);
-        if (typeof createCapturedWgpuConfigurationV1 !== "function") throw Error("WGPU composition must project its admitted artifact roots");
-        return createCapturedWgpuConfigurationV1(capture, variant);
-      }, host, port, signal: AbortSignal.any([this.invocation.control.signal, controller.signal]), ready: url => console.log("WGPU browser ready: " + url + "?plugin=" + variant) });
+      const products = repositoryCachePartitionRootV1(this.repoRoot, "products"), mode = readBuildMode(profile);
+      const inputs = frameworkOsViteArtifactInputsV1(products, {version:1,mode,renderer:"wgpu",command:"serve",engines:"none"});
+      const paths = frameworkOsViteArtifactPathsV1(products, mode);
+      const identity = prepared && {version:1 as const,sourceDigest:prepared.cut.sourceDigest};
+      const fonts = identity && frameworkOsViteArtifactPathsV1(sourceCutProductsRootV1(products, identity), mode).fonts;
+      const renderer = identity && rendererWasmPublicationV1(products, {version:1,owner:"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📦️packages/🦀️rust",mode,sourceDigest:identity.sourceDigest}).directory;
+      if (prepared && (inputs.length !== 2 || !inputs.some(row => row.path === paths.fonts) || !inputs.some(row => row.path === paths.renderer.directory))) throw Error("Exact WGPU artifact inputs required");
+      const artifactInputs = prepared ? inputs.map(row => ({...row,path:row.path === paths.fonts ? fonts! : row.path === paths.renderer.directory ? renderer! : row.path})) : inputs;
+      await serveVite({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode, artifactInputs, root: import.meta.dirname, config: composition, configLoader: "native", compilerPolicy: "projected-no-optimizer", projectArtifactConfig: async capture => {
+        const module = await import(pathToFileURL(composition).href);
+        if (prepared) {
+          requireReceivedPlaygroundCutControlV1(this.invocation, prepared.cut, prepared.control);
+          if (typeof module.createPreparedWgpuConfigurationV1 !== "function") throw Error("WGPU composition must project the held source cut");
+          return module.createPreparedWgpuConfigurationV1(capture, variant, {workspace:this.repoRoot,executionRoot:prepared.executionRoot,sourceDigest:identity!.sourceDigest,fontsRoot:fonts!,rendererRoot:renderer!});
+        }
+        if (typeof module.createCapturedWgpuConfigurationV1 !== "function") throw Error("WGPU composition must project its admitted artifact roots");
+        return module.createCapturedWgpuConfigurationV1(capture, variant);
+      }, host, port, signal: AbortSignal.any([this.invocation.control.signal, controller.signal,...prepared ? [prepared.control.signal] : []]), ready: url => console.log("WGPU browser ready: " + url + "?plugin=" + variant) });
     } finally { process.off("SIGINT", cancel); process.off("SIGTERM", cancel); }
   }
 }

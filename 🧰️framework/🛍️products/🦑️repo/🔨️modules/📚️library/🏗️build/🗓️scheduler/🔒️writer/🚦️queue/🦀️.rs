@@ -12,9 +12,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-pub(super) struct Holder { pub(super) pid: u64, pub(super) operation: String, pub(super) command: String, pub(super) since: u64, pub(super) heartbeat: u64, pub(super) alive: bool, token: String }
+pub struct Holder { pub pid: u64, pub operation: String, pub command: String, pub since: u64, pub heartbeat: u64, pub alive: bool, pub token: String }
 
-pub(super) struct Decision { pub(super) action: &'static str, pub(super) key: Option<&'static str>, pub(super) values: Value }
+pub struct Decision { pub action: &'static str, pub key: Option<&'static str>, pub values: Value }
 
 /// 🚨️ A live holder that has shown no sign of life for longer than the silence bound; it is never stopped.
 #[derive(Debug)]
@@ -34,7 +34,27 @@ static COMMAND: LazyLock<String> = LazyLock::new(|| {
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 static OWN: LazyLock<String> = LazyLock::new(|| start_token(u64::from(std::process::id())).unwrap_or_else(|| "unknown".into()));
 
-fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64) }
+/// 🎟️ The scheduler ticket uses the Warden birth token; the lock queue has its own platform token.
+pub fn own_start()->Option<&'static str>{
+    static TICKET:LazyLock<Option<String>>=LazyLock::new(||ticket_start(u64::from(std::process::id())));
+    TICKET.as_deref()
+}
+
+fn ticket_start(pid:u64)->Option<String>{
+    #[cfg(any(target_os="macos",target_os="linux"))]
+    {
+        let locale=if cfg!(target_os="macos"){"en_US.UTF-8"}else{"C.UTF-8"};
+        let output=Command::new("ps").env("LC_ALL",locale).args(["-o","lstart=","-p",&pid.to_string()]).output().ok()?;
+        let token=std::str::from_utf8(&output.stdout).ok()?.trim();
+        (output.status.success()&&!token.is_empty()).then(||token.to_owned())
+    }
+    #[cfg(windows)]
+    { semio_framework_process_identity::observe(pid).map(|owner|owner.start_ms.to_string()) }
+    #[cfg(not(any(target_os="macos",target_os="linux",windows)))]
+    { let _=pid; None }
+}
+
+pub fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64) }
 
 fn start_token(pid: u64) -> Option<String> {
     if cfg!(target_os = "linux") {
@@ -69,7 +89,7 @@ fn probe(pid: u64) -> Option<String> {
 }
 
 /// 🧬️ Whether the process a record names is still the same process: no process is dead, a different start token is a reused pid.
-pub(super) fn owner_alive(record: &str, probe: Option<&str>) -> bool {
+pub fn owner_alive(record: &str, probe: Option<&str>) -> bool {
     probe.is_some_and(|token| token == record || token == "unknown" || record == "unknown")
 }
 
@@ -78,7 +98,7 @@ fn alive(pid: u64, token: &str) -> bool {
 }
 
 /// 🚶️ First come, first served: the names to drop (dead waiters) and the position of `own` among the living ones.
-pub(super) fn plan_queue(entries: &[(String, bool)], own: &str) -> (Vec<String>, usize) {
+pub fn plan_queue(entries: &[(String, bool)], own: &str) -> (Vec<String>, usize) {
     let mut sorted = entries.to_vec();
     sorted.sort();
     let drop = sorted.iter().filter(|(name, alive)| !alive && name != own).map(|(name, _)| name.clone()).collect();
@@ -87,7 +107,7 @@ pub(super) fn plan_queue(entries: &[(String, bool)], own: &str) -> (Vec<String>,
 }
 
 /// ⚖️ What a waiter does after it tried the lock: take it (reclaiming a record a dead holder left), wait with a progress line, or report a live holder that is silent.
-pub(super) fn decide(now: u64, silence: u64, locked: bool, position: usize, holder: Option<&Holder>, pause: Option<warden_pause::Pause>) -> Decision {
+pub fn decide(now: u64, silence: u64, locked: bool, position: usize, holder: Option<&Holder>, pause: Option<warden_pause::Pause>) -> Decision {
     let mut values = json!({
         "pid": holder.map_or(json!("?"), |row| json!(row.pid)),
         "operation": holder.map_or("?", |row| row.operation.as_str()),
@@ -136,7 +156,7 @@ fn list(directory: &Path) -> io::Result<Vec<(String, bool)>> {
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-pub(super) fn queued_ticket_owners(directory: &Path) -> std::collections::HashSet<u64> {
+pub fn queued_ticket_owners(directory: &Path) -> std::collections::HashSet<u64> {
     let Ok(entries) = fs::read_dir(directory.join(text(&store_protocol()["queue"]))) else { return Default::default(); };
     entries.filter_map(|entry| {
         let entry = entry.ok()?;
@@ -150,14 +170,16 @@ pub(super) fn queued_ticket_owners(directory: &Path) -> std::collections::HashSe
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-pub(super) fn queued_ticket_owners(_: &Path) -> std::collections::HashSet<u64> { Default::default() }
+pub fn queued_ticket_owners(_: &Path) -> std::collections::HashSet<u64> { Default::default() }
 
-pub(super) fn ticket_owner(queued: &std::collections::HashSet<u64>, subject: &Value) -> super::super::tick::Owner {
+pub fn ticket_owner(queued: &std::collections::HashSet<u64>, subject: &Value) -> super::super::tick::Owner {
     use super::super::tick::Owner;
     let Some(pid) = subject["pid"].as_u64().filter(|pid| *pid > 0 && *pid <= u32::MAX as u64) else { return Owner::Unknown; };
     let Some(expected) = subject["start"].as_str().filter(|start| !start.is_empty()) else { return Owner::Unknown; };
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    { let _ = (queued, pid, expected); Owner::Unknown }
+    let classify=|actual:&str|{
+        if actual!=expected{Owner::Gone}else if queued.contains(&pid){Owner::Queued}else{Owner::Alive}
+    };
+    if pid==u64::from(std::process::id()){return own_start().map_or(Owner::Unknown,classify);}
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     {
         unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
@@ -165,23 +187,16 @@ pub(super) fn ticket_owner(queued: &std::collections::HashSet<u64>, subject: &Va
         if unsafe { kill(pid as i32, 0) } != 0 {
             match io::Error::last_os_error().raw_os_error() { Some(3) => return Owner::Gone, Some(1) => {}, _ => return Owner::Unknown }
         }
-        let locale = if cfg!(target_os = "macos") { "en_US.UTF-8" } else { "C.UTF-8" };
-        let output = Command::new("ps").env("LC_ALL", locale).args(["-o", "lstart=", "-p", &pid.to_string()]).output();
-        let Ok(output) = output else { return Owner::Unknown; };
-        if !output.status.success() { return Owner::Unknown; }
-        let actual = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-        if actual.is_empty() { return Owner::Unknown; }
-        if actual != expected { return Owner::Gone; }
-        if queued.contains(&pid) { Owner::Queued } else { Owner::Alive }
     }
+    ticket_start(pid).as_deref().map_or(Owner::Unknown,classify)
 }
 
 fn leave(directory: &Path, name: &str) { let _ = fs::remove_file(directory.join(text(&store_protocol()["queue"])).join(name)); }
 
-struct Entry<'a> { directory: &'a Path, name: String }
+pub struct Entry<'a> { directory: &'a Path, name: String }
 
 impl<'a> Entry<'a> {
-    fn join(directory: &'a Path, operation: &str) -> io::Result<Self> {
+    pub fn join(directory: &'a Path, operation: &str) -> io::Result<Self> {
         fs::create_dir_all(directory.join(text(&store_protocol()["queue"])))?;
         let pid = u64::from(std::process::id());
         let name = format!("{:013}-{:010}-{:06}.json", now_ms(), pid, COUNTER.fetch_add(1, Ordering::Relaxed));
@@ -253,77 +268,4 @@ pub(super) fn wait_turn<'a>(directory: &'a Path, lock: &PhysicalLock, operation:
             }
         }
     }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use super::super::super::snapshot::say;
-
-    fn fixture() -> Value { serde_json::from_str(include_str!("../../🧪️tests/🔒️lock-queue/🔣️.json")).unwrap() }
-
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
-    #[test]
-    fn ticket_owner_requires_original_identity_and_verified_queue_entry() {
-        let root = std::env::temp_dir().join(format!("scheduler-owner-{}-{}", std::process::id(), now_ms()));
-        fs::create_dir_all(&root).unwrap();
-        let pid = u64::from(std::process::id());
-        let locale = if cfg!(target_os = "macos") { "en_US.UTF-8" } else { "C.UTF-8" };
-        let output = Command::new("ps").env("LC_ALL", locale).args(["-o", "lstart=", "-p", &pid.to_string()]).output().unwrap();
-        let start = String::from_utf8(output.stdout).unwrap().trim().to_owned();
-        let subject = json!({"pid":pid,"start":start});
-        assert_eq!(ticket_owner(&queued_ticket_owners(&root), &subject), super::super::super::tick::Owner::Alive);
-        assert_eq!(ticket_owner(&queued_ticket_owners(&root), &json!({"pid":pid,"start":"different"})), super::super::super::tick::Owner::Gone);
-        assert_eq!(ticket_owner(&queued_ticket_owners(&root), &json!({"pid":pid})), super::super::super::tick::Owner::Unknown);
-        let entry = Entry::join(&root, "test").unwrap();
-        assert_eq!(ticket_owner(&queued_ticket_owners(&root), &subject), super::super::super::tick::Owner::Queued);
-        drop(entry);
-        fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn lock_queue_decisions_match_the_neutral_fixture() {
-        let fixture = fixture();
-        let silence = fixture["silenceMs"].as_u64().unwrap();
-        assert_eq!(silence, number(&policy()["heartbeatTimeoutMs"]) / number(&store_protocol()["holderSilenceDivisor"]));
-        for row in fixture["owner"].as_array().unwrap() {
-            assert_eq!(owner_alive(row["recordToken"].as_str().unwrap(), row["probe"].as_str()), row["alive"], "{}", row["name"]);
-        }
-        for row in fixture["queue"].as_array().unwrap() {
-            let entries: Vec<(String, bool)> = row["entries"].as_array().unwrap().iter().map(|entry| (entry["name"].as_str().unwrap().into(), entry["alive"].as_bool().unwrap())).collect();
-            let (drop, position) = plan_queue(&entries, row["self"].as_str().unwrap());
-            assert_eq!(json!({"drop":drop,"position":position}), row["expected"], "{}", row["name"]);
-        }
-        for row in fixture["lock"].as_array().unwrap() {
-            let holder = row["holder"].as_object().map(|holder| Holder {
-                pid: holder["pid"].as_u64().unwrap(), operation: holder["operation"].as_str().unwrap().into(), command: holder["command"].as_str().unwrap().into(),
-                since: holder["since"].as_u64().unwrap(), heartbeat: holder["heartbeat"].as_u64().unwrap(), alive: holder["alive"].as_bool().unwrap(),
-                token: holder.get("token").and_then(Value::as_str).unwrap_or_default().into(),
-            });
-            let decision = decide(row["now"].as_u64().unwrap(), silence, row["locked"].as_bool().unwrap(), row["position"].as_u64().unwrap() as usize, holder.as_ref(), None);
-            let expected = &row["expected"];
-            assert_eq!(decision.action, expected["action"], "{}", row["name"]);
-            assert_eq!(decision.key.map_or(Value::Null, Value::from), expected["key"], "{}", row["name"]);
-            assert_eq!(decision.values, expected["values"], "{}", row["name"]);
-            if let Some(key) = decision.key {
-                let pairs: Vec<(&str, String)> = decision.values.as_object().unwrap().iter().map(|(name, value)| (name.as_str(), value.as_str().map_or_else(|| value.to_string(), str::to_owned))).collect();
-                for language in ["en", "de"] { assert_eq!(say(language, key, &pairs), expected[language], "{}", row["name"]); }
-            }
-        }
-    }
-    #[test]
-    fn paused_lock_holder_matches_the_neutral_fixture() {
-        let suite: Value = serde_json::from_str(include_str!("../../🧪️tests/⏸️pause/🧫️.json")).unwrap();
-        let seen = suite["lastSeen"].as_u64().unwrap();
-        let silence = suite["lock"]["silence"].as_u64().unwrap();
-        assert_eq!(silence, number(&policy()["heartbeatTimeoutMs"]) / number(&store_protocol()["holderSilenceDivisor"]));
-        let holder = Holder { pid: 12345, operation: "heartbeat".into(), command: "repo run".into(), since: seen, heartbeat: seen,
-            alive: true, token: "verified".into() };
-        for row in suite["lock"]["cases"].as_array().unwrap() {
-            let pause = warden_pause::timing(&row["pause"]);
-            let decision = decide(row["at"].as_u64().unwrap(),silence,row["locked"]==true,1,Some(&holder),pause);
-            assert_eq!(decision.action, row["action"], "{}", row["name"]);
-        }
-    }
-
 }

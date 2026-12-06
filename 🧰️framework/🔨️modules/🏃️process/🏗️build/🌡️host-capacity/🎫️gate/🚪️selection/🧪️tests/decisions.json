@@ -1,0 +1,58 @@
+[
+  {
+    "name": "batch waits behind the independent interactive lane reserve",
+    "priority": "batch",
+    "operation": "command",
+    "heldOperation": "command",
+    "held": 27000,
+    "heldAge": 1000,
+    "wanted": 1024,
+    "result": "lane",
+    "now": 1000000,
+    "total": 32768,
+    "available": 32256,
+    "adjustReserve": true
+  },
+  {
+    "name": "interactive fits in the dedicated lane reserve",
+    "priority": "interactive",
+    "operation": "command",
+    "heldOperation": "command",
+    "held": 27000,
+    "heldAge": 1000,
+    "wanted": 1024,
+    "result": "admit",
+    "now": 1000000,
+    "total": 32768,
+    "available": 32256,
+    "adjustReserve": true
+  },
+  {
+    "name": "ordinary request alone cannot borrow a batch reservation",
+    "priority": "batch",
+    "operation": "command",
+    "heldOperation": "command",
+    "held": 19968,
+    "heldAge": 700000,
+    "wanted": 768,
+    "result": "memory",
+    "now": 1000000,
+    "total": 32768,
+    "available": 32256,
+    "adjustReserve": false
+  },
+  {
+    "name": "a theoretical interactive idle loan requires its physical owner",
+    "priority": "interactive",
+    "operation": "command",
+    "heldOperation": "command",
+    "held": 19968,
+    "heldAge": 700000,
+    "wanted": 768,
+    "result": "loan",
+    "now": 1000000,
+    "total": 32768,
+    "available": 32256,
+    "adjustReserve": false
+  }
+]

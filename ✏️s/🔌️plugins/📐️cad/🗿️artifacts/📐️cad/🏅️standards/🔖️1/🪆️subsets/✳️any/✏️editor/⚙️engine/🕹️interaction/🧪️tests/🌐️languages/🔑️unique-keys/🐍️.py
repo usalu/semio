@@ -6,7 +6,7 @@ import sys
 
 SUBSET = pathlib.Path(__file__).resolve().parents[6]
 ASSETS = next(SUBSET.glob("*/*/*modelDefinitions"))
-EXPECTED_INTERACTIONS = 60
+EXPECTED_INTERACTIONS = 63
 defects = []
 owned = {}
 by_id = {}

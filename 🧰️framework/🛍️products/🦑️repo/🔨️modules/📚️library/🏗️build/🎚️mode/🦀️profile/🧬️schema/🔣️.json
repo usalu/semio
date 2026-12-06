@@ -423,55 +423,41 @@
           "browser-canvas": "browser",
           "browser-module": "browser"
         },
-        "leanCompositions": {
-          "prototype": [
-            "semio-hub-bim-component",
-            "semio-hub-draw-component",
-            "semio-hub-flow-component",
-            "semio-hub-gis-component",
-            "semio-hub-norm-component",
-            "semio-hub-norm-energy-component",
-            "semio-hub-norm-eurocode-component",
-            "semio-hub-norm-eurocode-materials-component",
-            "semio-hub-norm-eurocode-structural-component",
-            "semio-hub-playbook-component",
-            "semio-hub-procedural-component",
-            "semio-hub-raster-component",
-            "semio-hub-sourcing-component",
-            "semio-hub-space-component",
-            "semio-hub-stdio-bim-component",
-            "semio-hub-stdio-component",
-            "semio-hub-stdio-office-component",
-            "semio-hub-stdio-pdf-component",
-            "semio-hub-stdio-pdf-1-4-component",
-            "semio-hub-stdio-pdf-1-7-editors-component",
-            "semio-hub-stdio-pdf-1-7-viewers-component",
-            "semio-hub-stdio-text-component",
-            "semio-s-plugin-sourcing-beams-component",
-            "semio-s-plugin-sourcing-slabs-component",
-            "semio-s-plugin-sourcing-windows-component"
-          ],
-          "release": [
-            "semio-hub-cad-component",
-            "semio-hub-demonstrator-component",
-            "semio-hub-energy-component",
-            "semio-hub-fem-component",
-            "semio-hub-flow-component",
-            "semio-hub-gis-component",
-            "semio-hub-norm-component",
-            "semio-hub-norm-energy-component",
-            "semio-hub-norm-eurocode-component",
-            "semio-hub-norm-eurocode-materials-component",
-            "semio-hub-norm-eurocode-structural-component",
-            "semio-hub-playbook-component",
-            "semio-hub-procedural-component",
-            "semio-hub-process-component",
-            "semio-hub-puzzle-component",
-            "semio-hub-sourcing-component",
-            "semio-hub-space-component",
-            "semio-hub-stdio-component",
-            "semio-hub-stdio-text-component"
-          ]
+        "componentLinks": {
+          "release": {
+            "default": "lean",
+            "thin": []
+          },
+          "prototype": {
+            "default": "thin",
+            "lean": [
+              "semio-hub-bim-component",
+              "semio-hub-draw-component",
+              "semio-hub-flow-component",
+              "semio-hub-gis-component",
+              "semio-hub-norm-component",
+              "semio-hub-norm-energy-component",
+              "semio-hub-norm-eurocode-component",
+              "semio-hub-norm-eurocode-materials-component",
+              "semio-hub-norm-eurocode-structural-component",
+              "semio-hub-playbook-component",
+              "semio-hub-procedural-component",
+              "semio-hub-raster-component",
+              "semio-hub-sourcing-component",
+              "semio-hub-space-component",
+              "semio-hub-stdio-bim-component",
+              "semio-hub-stdio-component",
+              "semio-hub-stdio-office-component",
+              "semio-hub-stdio-pdf-component",
+              "semio-hub-stdio-pdf-1-4-component",
+              "semio-hub-stdio-pdf-1-7-editors-component",
+              "semio-hub-stdio-pdf-1-7-viewers-component",
+              "semio-hub-stdio-text-component",
+              "semio-s-plugin-sourcing-beams-component",
+              "semio-s-plugin-sourcing-slabs-component",
+              "semio-s-plugin-sourcing-windows-component"
+            ]
+          }
         },
         "browserLeanCanvasManifests": [
           "🧰️framework/🔨️modules/🗺️surface/🧩️component/📦️packages/🦀️rust/Cargo.toml",
@@ -596,6 +582,11 @@
           ]
         ],
         "nativeReleaseCodegenOverrides": [
+          {
+            "owner": "🌎️hub/Cargo.toml",
+            "package": "semio-hub",
+            "codegenUnits": 8
+          },
           {
             "owner": "🌎️hub/Cargo.toml",
             "package": "semio-s-artifact-stdio-txt-tests",

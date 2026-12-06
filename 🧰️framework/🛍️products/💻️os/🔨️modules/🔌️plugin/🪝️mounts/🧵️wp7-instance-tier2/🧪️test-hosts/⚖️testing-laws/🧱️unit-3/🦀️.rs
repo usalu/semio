@@ -36,7 +36,7 @@ use semio_plugin_decl_emission::TransactionPhase;
 use semio_framework::kernel::UiDirtyScope;
 use store::os_store::document_materialize::create_document_envelope;
 #[cfg(any(test, feature = "artifact-app-testing"))]
-use semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission;
+use crate::app_testing::artifact_app_laws::settle_framework_reserved_admission;
 use semio_plugin_time_travel as time_travel;
 use semio_ui_contract::*;
 use std::future::Future;

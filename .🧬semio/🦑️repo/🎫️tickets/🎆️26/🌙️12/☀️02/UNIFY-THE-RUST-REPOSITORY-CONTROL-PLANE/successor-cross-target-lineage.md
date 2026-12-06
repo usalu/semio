@@ -1,0 +1,9 @@
+# Cargo source identity across successive release checkouts
+
+Both successor source files physically contain the new metrics API. The Linux build tried to use a retained metrics library compiled from the preceding source. Cargo’s binary dependency record names the previous checkout, which still exists while other consumers hold it. Cargo can therefore report that old input as current. This explains the missing exports even though they are present in the new source. A neutral two-checkout build independently reproduced the stale path dependency.
+
+The Windows private target also retained a metrics fingerprint naming a0b748869965. The old metrics source lacks RingInventory and the successor source contains it. The b9a28 Windows build had already reused 25 first-party artifacts when inspected. I interrupted that specific Cargo child before publication. The previous a0b74 Windows run has stronger independent evidence. It compiled all 376 first-party artifact events afresh, with all package paths under its expected source, and processed 41 external artifacts. The older Linux build log records compilation of the previous cut’s metrics crate. Its log format does not expose a complete fresh/reused count. The macOS successor recompiled the metrics crate under its separate managed build owner.
+
+Cross-platform qualification will pair local package rebuilds with validated cache identity before accepting either successor across release cuts. The earlier Windows compilation and the Linux guest receipts remain available. Native Windows execution requires an eligible enrolled worker. The latest signed scheduler query returned no Windows workers.
+
+[Previous Windows compiler evidence](🗑️generated/routes/a0b74-windows-cut-lineage.json) · [Artifact auditor](verify-cargo-cut-artifacts.py) · [Windows enrolment query](🗑️generated/routes/windows-worker-dashboard-fold.log)

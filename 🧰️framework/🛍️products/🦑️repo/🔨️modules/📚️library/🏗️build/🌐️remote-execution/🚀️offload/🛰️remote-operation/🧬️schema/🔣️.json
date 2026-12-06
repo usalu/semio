@@ -4,6 +4,7 @@
   "title": "Remote catalogue operation",
   "description": "A requester hands one catalogue operation of `repo` (its catalogue id and typed arguments, never a shell string) to a named fleet worker or to any idle worker that has the capability and the memory headroom. It travels as the one input file of the same scheduler action as a checkout test (`@checkout-test:v1`, `checkout-test/request.json`, told apart by `kind: operation`), optionally on the replica plus the changeset delta of the checkout test overlay (`checkout-test/overlay/<digest>` input files). The worker runs it only when its own catalogue marks the operation `remote.mode: allowed`, builds the command line from the declared prefix and the declared argument kinds, runs it with the budget of the request, streams its output as the live pieces of the checkout test stream, records its pids so a cancel stops the whole tree, and answers on the standard output of the action with `Result`: a structured result or a typed bilingual fault. A sealed graph generation is never copied through the answer: the worker publishes it to the fleet store and answers its head (`adoption`), the requester adopts it by that digest.",
   "definitions": {
+    "SafeSchedulerRefusal": {"type": "string", "pattern": "^No compatible worker can accept this action \\(\\d+ workers, \\d+ compatible \\(pinned to ([A-Za-z0-9._-]{1,64})\\), \\d+ with headroom, \\d+ eligible\\)$"},
     "Policy": {
       "type": "object",
       "additionalProperties": false,
@@ -207,7 +208,7 @@
     "registry": {"directory": "f/remote-operations", "maximumAgeSeconds": 172800, "watchKind": "remote-operation"},
     "clean": {"namePattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$", "maximumNames": 32},
     "capabilities": ["graph", "tools", "doctor", "leases", "cache", "typecheck", "test", "clean"],
-    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "fleet-store-full", "unavailable"]
+    "faults": ["refused-operation", "refused-argument", "refused-overlay", "no-capability", "no-headroom", "not-ready", "behind", "base", "failed", "result-identity", "cancelled", "timeout", "too-large", "adoption", "upload-timeout", "fleet-store-full", "unavailable", "worker-observation-missing", "worker-observation-timeout", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed"]
   },
   "messages": {
     "en": {
@@ -226,6 +227,16 @@
       "fault.too-large": "the result is larger than {maximum} bytes",
       "fault.adoption": "the sealed generation could not be adopted: {detail}",
       "fault.fleet-store-full": "The fleet content store has insufficient storage. {detail}",
+      "fault.worker-observation-missing": "scheduler status is unavailable for {worker}",
+      "fault.upload-timeout": "The action upload timed out after {seconds} seconds. Worker execution did not start.",
+      "line.upload-timeout": "Action upload timed out.",
+      "fault.worker-observation-timeout": "scheduler status timed out for {worker}",
+      "fault.worker-registration-missing": "scheduler has no registration for {worker}",
+      "fault.worker-registration-ambiguous": "scheduler has multiple registrations for {worker}",
+      "fault.worker-platform-invalid": "scheduler platform for {worker} is incomplete, ambiguous or unsupported",
+      "fault.worker-checkout-unavailable": "no ready checkout candidate for {worker}",
+      "fault.worker-claimed": "{worker} is already claimed by this request group",
+      "detail.content-http": "The content store returned HTTP {status} for {address}",
       "fault.unavailable": "no worker could take the operation: {detail}",
       "line.accepted": "{operation} accepted by {worker}.",
       "line.progress": "{operation} on {worker}: {done} of {total}{rate}{eta}",
@@ -258,6 +269,16 @@
       "fault.too-large": "das Ergebnis ist größer als {maximum} Bytes",
       "fault.adoption": "die versiegelte Generation konnte nicht übernommen werden: {detail}",
       "fault.fleet-store-full": "Der Flotten-Inhaltsspeicher hat nicht genügend Speicherplatz. {detail}",
+      "fault.worker-observation-missing": "Schedulerstatus für {worker} ist nicht verfügbar",
+      "fault.upload-timeout": "Das Hochladen des Auftrags wurde nach {seconds} Sekunden abgebrochen. Die Ausführung auf dem Worker wurde nicht gestartet.",
+      "line.upload-timeout": "Zeitüberschreitung beim Hochladen des Auftrags.",
+      "fault.worker-observation-timeout": "Zeitüberschreitung beim Schedulerstatus für {worker}",
+      "fault.worker-registration-missing": "Scheduler hat keine Registrierung für {worker}",
+      "fault.worker-registration-ambiguous": "Scheduler hat mehrere Registrierungen für {worker}",
+      "fault.worker-platform-invalid": "Scheduler-Plattform für {worker} ist unvollständig, mehrdeutig oder nicht unterstützt",
+      "fault.worker-checkout-unavailable": "Kein bereiter Checkout-Kandidat für {worker}",
+      "fault.worker-claimed": "{worker} ist in dieser Auftragsgruppe bereits reserviert",
+      "detail.content-http": "Der Inhaltsspeicher meldete HTTP {status} für {address}",
       "fault.unavailable": "kein Worker konnte die Operation übernehmen: {detail}",
       "line.accepted": "{operation} von {worker} angenommen.",
       "line.progress": "{operation} auf {worker}: {done} von {total}{rate}{eta}",

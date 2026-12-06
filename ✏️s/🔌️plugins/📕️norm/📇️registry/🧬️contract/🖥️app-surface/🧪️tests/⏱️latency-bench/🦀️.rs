@@ -23,7 +23,7 @@ pub fn touch_drag_budget_ms() -> f64 {
 const DRAG_TICKS: usize = 120;
 const COMMITS: usize = 30;
 const REPORT_DIR_ENV: &str = "SEMIO_LATENCY_REPORT_DIR";
-const TICKET_REPORT_DIR: &str = ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️01/NORM-COMPLETE-VISUAL-EUROCODE-PLUGINS/🗑️generated/realtime-qa";
+const FALLBACK_REPORT_DIR: &str = "semio-realtime-qa";
 
 /// 📊️ Order statistics of one series of timings in milliseconds.
 #[derive(Clone, Debug, PartialEq)]
@@ -147,8 +147,7 @@ impl LatencyReport {
 
     /// 💾️ Writes `<variant>.json` into the report directory; an unwritable directory is skipped, never fatal.
     pub fn write(&self) {
-        let directory = std::env::var_os(REPORT_DIR_ENV).map(std::path::PathBuf::from).or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|root| root.join(".🧬semio").is_dir()).map(|root| root.join(TICKET_REPORT_DIR)));
-        let Some(directory) = directory else { return };
+        let directory = std::env::var_os(REPORT_DIR_ENV).map(std::path::PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join(FALLBACK_REPORT_DIR));
         let json = semio_framework_pack_json::to_json_string(&self.value(&self.failures()));
         let _ = std::fs::create_dir_all(&directory).and_then(|()| std::fs::write(directory.join(format!("{}.json", self.variant)), json));
     }

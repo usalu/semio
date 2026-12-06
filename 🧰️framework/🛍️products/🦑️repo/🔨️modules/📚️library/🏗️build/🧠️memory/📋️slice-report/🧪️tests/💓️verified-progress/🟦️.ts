@@ -24,3 +24,9 @@ test("verified records move the progress line while taken stands, nothing moving
   expect(counter.observe([line(1,told[2]!)])).toBe(true);expect(counter.snapshot()).toBe(52);
  }finally{stop();remove();}
 });
+
+test("inference scalar samples continue while the ledger is stationary",async()=>{
+ const summaries:any[]=[],progress:any[]=[],inference={active:2,longestSeconds:18,listed:10,looks:9,present:3,fetched:1,stale:2,incomplete:1,miss:1,fault:1,inferredListed:4};
+ const remove=registerSliceReportSourceV1("owners",()=>({ledger:{done:2,total:10},inference})),stop=startSliceProgressV1({emit:event=>progress.push(event),onInference:value=>summaries.push(value),milliseconds:10});
+ try{await pause(60);expect(summaries.length).toBeGreaterThan(1);expect(summaries[0]).toEqual(inference);expect(progress).toHaveLength(1);}finally{stop();remove();}
+});

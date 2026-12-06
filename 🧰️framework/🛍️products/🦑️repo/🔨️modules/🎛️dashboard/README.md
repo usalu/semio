@@ -15,25 +15,15 @@ registry command (below); the interactive view and its native command-line clien
 through the same workspace daemon, so a task started in one is the task the other shows. Choose **New Task**
 to select a declared command, fill its typed form and inspect the preview before starting.
 
-Start with `repo dashboard`; it builds and installs the native executable `semio` when needed.
-Commands, typed parameters, arguments, environment, output, progress and
-cancellation are controlled through the dashboard. No IDE workspace, solution, task, launch or IDE MCP configuration is generated or required.
-Headless agent client files are derived from registered dashboard declarations by
-`workspace:agents-write`. The first start builds and installs the executable once. Installation builds and
-publishes an immutable executable with visible progress and cancellation (`Ctrl+C`), and records beside it
-a digest of the sources it was built from: names, filesystem identity, sizes and nanosecond timestamps below the
-dashboard module and the modules of every path dependency of its crate (tests, fixtures, build output and
-`node_modules` excluded), plus each dependency's exact Cargo workspace manifest, the selected binary's
-workspace `Cargo.lock`, root `rust-toolchain.toml` and `.cargo/config.toml`, and the Cargo profile policy (profile schema and
-package constraints) that renders the compile's profile. Inherited dependencies resolve through their actual
-workspace. Ordinary startup reads the small installation record and recomputes the digest from file metadata
-without reading source contents. It verifies and starts the immutable executable under the tooling and
-artifact reader leases; a current installation needs no compilation or build graph. When the digest
-differs, the start first rebuilds and reinstalls with the same visible progress and says why; a failed or
-cancelled rebuild stops the start instead of running an outdated executable, except for the verbs that only observe or
-end what already runs (`tasks`, `logs`, `stop`, `kill`, `open`, `daemon stop`, `daemon status`): a broken working
-tree must never keep a developer from stopping the daemon. `repo run @semio-tech/repo-dashboard-rs:build --exclude-dependencies --skip-cache --output=stream` republishes on demand and
-prints the executable path for direct native invocation.
+Start with `repo dashboard`. The installed Rust `repo` executable runs the terminal view directly
+for the selected workspace. **New Task** uses the command registry. Task output, progress and
+cancellation go through the workspace daemon, so a developer can reconnect to a running task.
+
+Tasks also shows read-only activity observed from the native Repo MCP server for the same workspace and operating-system user. The agent client owns those operations and their controls; the dashboard does not stop or restart them. Activity is retained for the daemon lifetime and can become stale when observations stop.
+
+The standalone `semio` executable and the `repo dashboard` entry share the same Rust command
+dispatcher. Packaging the standalone executable is a separate build operation. Headless agent
+client files are generated from registered dashboard declarations by `workspace:agents-write`.
 
 The first view immediately shows task controls. Dark appearance, native terminology,
 React and tabbed output are opinionated defaults; the language is the one the repository language protocol names (`SEMIO_LANGUAGE`, which `repo` exports with its choice,
@@ -70,6 +60,7 @@ an owner target or typed dashboard declaration.
 | Inspect a failure | **Task overview** (`Ctrl+B h`) | Filter by task or status with `Ctrl+B i`, then select the task to see its status, exit code and retained output. Restore a hidden output view with `Ctrl+B s`. |
 | Retry or cancel | Selected task in the overview or its output | **Restart** (`Ctrl+B r`), **Stop** (`Ctrl+B c`) or **Kill** (`Ctrl+B k`) controls the task and descendants. Closing its view keeps it running. |
 | Monitor workers | **Fleet** (`Ctrl+B W`) | Filter origins by name or readiness with `Ctrl+B i`. Enter shows the selected worker's refusal, attempt count and recent stage outcomes alongside its metrics. Esc returns to the same selection and filter. |
+| Diagnose a fleet cache refusal | **New Task**, search **Show the remote build cache** (`tool:workspace/build-remote-cache-status`) | Read the server response, protocol authorization and, when reported, the content store’s free space and reserve. Worker readiness appears separately in **Fleet**. |
 | Set up native debugging | `@semio-tech/repo-developer-tools:setup-debugger` | **Set Up Native Debugger** verifies LLDB and its Python runtime before installing anything, then repairs the fixed host packages when required. |
 | Debug interactively | `@semio-tech/repo-developer-tools:debug` | Check `debuggers` for installed tools, then select Node.js Inspector, Python Pdb, GDB or LLDB, a workspace program, working directory and literal program argument list. Toggle task input with `Ctrl+B t` to set breakpoints and step; stop or restart with the task menu. Node uses a fresh local inspector port. Windows GDB currently accepts ASCII target and working-directory paths; use verified LLDB for Unicode native targets. |
 | Inspect repository changes | `@semio-tech/repo-developer-tools:git-status`, `git-diff`, `git-history` | Choose path, change area or revision in the form; staged diffs take one base revision. |
@@ -392,8 +383,7 @@ and a kernel job object; Unix a private per-user socket directory and process gr
 - `📦️installation` — the installation record, the immutable executable publication and the
   native launch the build runner bootstrap wrapper takes for `run`, `daemon` and `preferences`
 
-The repo command line and the repo MCP server (`⌨️cli`) do not depend on this crate, so a compile
-break in the dashboard or the terminal UI never reaches them.
+The Rust `repo` executable depends on the dashboard crate for its native dashboard entry and for publishing MCP build activity. The MCP framework keeps its build observer optional, so the protocol can also be embedded without a dashboard publisher.
 
 The crate is a family of producer crates, one per layer, each rooted at the folder that states what it is; every folder keeps its
 own `📦️packages/🦀️rust` package. From the bottom: `🧱️invocation-catalog` (the invocation, the plugin and playground catalog, the dev environment and the

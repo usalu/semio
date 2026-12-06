@@ -1,0 +1,39 @@
+{
+  "directories": [
+    "crates/foo-live",
+    "crates/foo-skip",
+    "crates/nested/a/member",
+    "crates/nested/a/skip",
+    "crates/nested/b/member",
+    "crates/nested/blocked/member",
+    "crates/unrelated"
+  ],
+  "regeneration": {"workspace": "✏️s/w", "member": "crates/foo-live", "before": "0.1.0", "after": "0.2.0"},
+  "cases": [
+    {
+      "name": "affixed wildcard and nested segments",
+      "members": ["crates/foo-*", "crates/nested/*/member"],
+      "exclude": [],
+      "expected": ["crates/foo-live", "crates/foo-skip", "crates/nested/a/member", "crates/nested/b/member", "crates/nested/blocked/member"]
+    },
+    {
+      "name": "exclude strings with wildcard syntax are literal",
+      "members": ["crates/foo-*", "crates/nested/*/member"],
+      "exclude": ["crates/foo-s*", "crates/nested/blocked/*"],
+      "expected": ["crates/foo-live", "crates/foo-skip", "crates/nested/a/member", "crates/nested/b/member", "crates/nested/blocked/member"]
+    },
+    {
+      "name": "literal ancestor excludes discovered children and explicit member wins",
+      "members": ["crates/**/member", "crates/nested/a/skip"],
+      "exclude": ["crates/nested/blocked", "crates/nested/a/skip"],
+      "expected": ["crates/nested/a/member", "crates/nested/a/skip", "crates/nested/b/member"]
+    },
+    {
+      "name": "character class and root package",
+      "rootPackage": true,
+      "members": ["crates/nested/[ab]/member"],
+      "exclude": [],
+      "expected": [".", "crates/nested/a/member", "crates/nested/b/member"]
+    }
+  ]
+}

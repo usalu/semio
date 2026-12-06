@@ -27,12 +27,21 @@ export function validateReactInstall(install, activation, owner, route) {
 export function reactEvidence(id, directory, summary, hover, started, modified, now) {
   return started?.id === id && started.firstComplete === true && Number.isFinite(started.started) && Number.isFinite(started.deadline) && now <= started.deadline && modified >= started.started && directory.startsWith(`probe-canonical-react-${id}-`) && summary?.label === `canonical-react-${id}` && summary.ok === true && hover?.graphToPreview === true && hover?.previewToGraph === true && hover?.cleared === true && !hover.error;
 }
+export function reactFixtureDrawnV1({ surfaceRevision, drawRevision, vertices }) {
+  return typeof surfaceRevision === "string" && surfaceRevision.length > 0 && surfaceRevision === drawRevision && Number.isFinite(vertices) && vertices > 0;
+}
+
 export function reactJourneyEvidence(rows, examples, generationError, failureLines) {
   if (!Array.isArray(failureLines) || failureLines.length || generationError || examples.length === 0 || !rows.every(row => row.converged === true)) return false;
   const labels = new Set(rows.map(row => row.label));
   const required = ["boot", "generate-mode", "generate-added", "back-to-edit", "viewer-role"];
   for (const example of ["No example", ...examples]) required.push(`edit:${example}`, `view:${example}`);
-  return required.every(label => labels.has(label));
+  if (!required.every(label => labels.has(label))) return false;
+  return examples.every(example => ["edit", "view"].every(role => {
+    const row = rows.find(item => item.label === `${role}:${example}`);
+    const surface = role === "edit" ? "window:procedural-preview" : "window:procedural-view-preview";
+    return Array.isArray(row?.draws) && row.draws.some(draw => draw.surfaceId === surface && reactFixtureDrawnV1(draw));
+  }));
 }
 export function wgpuEvidence(boot, rows, only, failureLines) {
   if (!Array.isArray(failureLines) || failureLines.length || !boot?.booted || !Array.isArray(rows) || rows.some(row => row.verdict !== "pass" &&

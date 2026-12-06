@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "ordinary",
+      "prepared": false,
+      "retained": false,
+      "expected": "live"
+    },
+    {
+      "id": "forged-playground",
+      "prepared": true,
+      "retained": false,
+      "expected": "forged"
+    },
+    {
+      "id": "forged-retained",
+      "prepared": false,
+      "retained": true,
+      "expected": "forged"
+    },
+    {
+      "id": "mixed",
+      "prepared": true,
+      "retained": true,
+      "expected": "exclusive"
+    }
+  ],
+  "build": [
+    {
+      "retained": false,
+      "emitter": false,
+      "mode": "prototype",
+      "facet": "browser",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": true
+    },
+    {
+      "retained": true,
+      "emitter": true,
+      "mode": "release",
+      "facet": "model",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": true
+    },
+    {
+      "retained": true,
+      "emitter": true,
+      "mode": "release",
+      "facet": "browser",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": false
+    },
+    {
+      "retained": true,
+      "emitter": true,
+      "mode": "prototype",
+      "facet": "model",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": false
+    },
+    {
+      "retained": true,
+      "emitter": false,
+      "mode": "release",
+      "facet": "model",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": false
+    },
+    {
+      "retained": false,
+      "emitter": true,
+      "mode": "release",
+      "facet": "model",
+      "emitterHeld": false,
+      "emitterPin": false,
+      "accepted": false
+    },
+    {
+      "retained": true,
+      "emitter": true,
+      "mode": "release",
+      "facet": "model",
+      "emitterHeld": true,
+      "emitterPin": false,
+      "accepted": false
+    },
+    {
+      "retained": true,
+      "emitter": true,
+      "mode": "release",
+      "facet": "model",
+      "emitterHeld": false,
+      "emitterPin": true,
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "pin":"worker-a",
+  "workers":[{"name":"a","origin":"worker-a","headroom":false},{"name":"b","origin":"worker-b","headroom":true}],
+  "candidates":0,
+  "summary":"2 workers, 2 compatible (pinned to worker-a), 1 with headroom, 0 eligible"
+}

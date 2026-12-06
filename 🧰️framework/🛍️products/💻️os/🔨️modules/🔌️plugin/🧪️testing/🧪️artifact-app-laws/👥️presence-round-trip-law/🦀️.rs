@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// 🫂️ Publishes one roster through the real peer-roster ingress of `app` (reserve, admit, push the remaining pages) and funds one maintenance step per pending turn under `close_loan` until the roster reaches its ordered outcome, whose fault (if any) is returned.
+/// 🫂️ Publishes one roster through the real peer-roster ingress of `app` (reserve, admit, push the remaining pages) and funds one maintenance step per pending turn, each on a renewed turn of `close_loan`, until the roster reaches its ordered outcome, whose fault (if any) is returned.
 pub async fn publish_fixture_presence_roster<P:PluginApp>(app:&mut P,seq:u64,own_color:Option<u8>,peers:&[protocol::PresencePeer],now_ms:i64,cx:&mut semio_framework_job::StepContext<'_>,close_loan:RetainedCloneGrant)->Option<semio_framework::Fault>{
     let mut pages=Vec::with_capacity(peers.len());
     for peer in peers{pages.push(protocol::encode_presence_peer(peer).await);}
@@ -17,6 +17,7 @@ pub async fn publish_fixture_presence_roster<P:PluginApp>(app:&mut P,seq:u64,own
             let page=semio_framework::kernel::FixedCommandPage::try_copy_from(bytes).expect("fixture roster page is fixed authority");
             if app.push_presence_ingress(generation,next as u32,page).is_ok(){next+=1}
         }
+        fixture_renew_turn(cx,OriginalFixtureCaller::turn_fuel(),close_loan).expect("fixture roster turn renews");
         if app.maintenance_step(cx,close_loan).is_err(){panic!("fixture roster maintenance step refused")}
         if let Some(outcome)=app.take_presence_outcome(){return outcome.fault}
     }

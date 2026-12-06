@@ -128,18 +128,25 @@ export async function inspectStableTreePairV1<T>(left:WalkPortV1,right:WalkPortV
 }
 
 /** 🔒️ Observes the trees under `roots` as ONE state: lists them, consumes every file exactly once (a file whose identity did not change since an earlier attempt keeps its value), lists them again and requires both listings to agree to the byte of every stamp, and waits out entries edited within the settle window before a third listing confirms. A difference is a concurrent edit of the `snapshot` layer, so the whole observation runs again as the churn policy declares (bounded, EN/DE announced, cancellable); a raw filesystem error of a vanished entry is classified by the same policy. A run that consumes the returned values never mixes two tree states. */
-export async function observeStableTreeV1<T>(roots:readonly string[],consume:(path:string)=>Promise<T>,options:StableTreeOptionsV1={}):Promise<StableTreeV1<T>>{
+export async function observeStableTreeV1<T>(roots:readonly string[]|(()=>Promise<readonly string[]>),consume:(path:string)=>Promise<T>,options:StableTreeOptionsV1&Readonly<{leaf?:(path:string)=>boolean;prepareRetry?:(roster:StableTreeRosterV1)=>Promise<void>}>={}):Promise<StableTreeV1<T>>{
  const settle=options.settleMilliseconds??churnProtocolV1().settleMilliseconds,concurrency=options.concurrency??protocol.concurrency,now=options.now??Date.now;
  const kept=new Map<string,Readonly<{stamp:string;settled:boolean;value:T}>>();
+ let previouslyObserved=false;
+ const inspect=async()=>walk(typeof roots==="function"?await roots():roots,options,concurrency,options.leaf);
  return retryOnConcurrentEditV1("snapshot",async attempt=>{
-  const first=await walk(roots,options,concurrency),values=new Map<string,T>(),paths=[...first.files.keys()].sort();
+  const first=await inspect(),values=new Map<string,T>(),paths=[...first.files.keys()].sort();
+  if(previouslyObserved){
+   for(const path of kept.keys())if(!first.files.has(path))kept.delete(path);
+   await options.prepareRetry?.({entries:first.files,directories:new Set(first.directories.keys())});
+  }
+  previouslyObserved=true;
   for(let at=0;at<paths.length;at+=concurrency)await finishBatch(paths.slice(at,at+concurrency).map(async path=>{
    options.signal?.throwIfAborted();
    const entry=first.files.get(path)!,prior=kept.get(path);
    if(prior&&prior.stamp===entry.stamp&&prior.settled){values.set(path,prior.value);return;}
    const value=await consume(path);values.set(path,value);kept.set(path,{stamp:entry.stamp,settled:entry.newestMs<now()-settle,value});
   }));
-  await confirmWalk(first,()=>walk(roots,options,concurrency),options);
+  await confirmWalk(first,inspect,options);
   return Object.freeze({files:new Map(paths.map(path=>[path,values.get(path)!])),directories:Object.freeze([...first.directories.keys()].sort()),attempts:attempt});
  },options);
 }

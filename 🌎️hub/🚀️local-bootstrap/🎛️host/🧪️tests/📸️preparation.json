@@ -8,6 +8,6 @@
     "--bin",
     "os-hub"
   ],
-  "before": "captureCheckoutSnapshotV1",
+  "before": "withCheckoutSnapshotV1",
   "prepare": "prepareCargoWorkspaceInvocation"
 }

@@ -71,3 +71,50 @@ fn render_snapshot_loan_obeys_neutral_original_identity_cases() {
         caller.finish();other.finish();
     }
 }
+
+#[test]
+fn superseded_render_retires_original_before_latest_snapshot() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("superseded-cases.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut caller = OriginalWorkFixture::new();
+        let mut foreign = OriginalWorkFixture::new();
+        let mut identity = caller.turn(grant(), |cx| OriginalRenderTreeIdentity::capture(cx).map_err(Into::into)).unwrap();
+        let versions: Vec<_> = case["versions"].as_array().unwrap().iter().map(|value| std::sync::Arc::new(value.as_str().unwrap().to_string())).collect();
+        let old = &versions[0];
+        let latest = versions.last().unwrap();
+        let mut work = OriginalRenderWork::retain(String::from("partially completed original work"));
+        let mut source = OriginalRenderWork::retain(semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::clone(old)));
+        assert!(caller.turn(grant(), |cx| source.snapshot_loan(&mut identity, old.as_ref(), cx).map(|_| ())).is_ok());
+        assert!(caller.turn(grant(), |cx| source.snapshot_loan(&mut identity, latest.as_ref(), cx).map(|_| ())).is_err());
+        assert!(foreign.turn(grant(), |cx| work.begin_close(&mut identity, cx)).is_err());
+        assert!(!work.is_closing());
+        caller.turn(grant(), |cx| { work.begin_close(&mut identity, cx)?; source.begin_close(&mut identity, cx) }).unwrap();
+        assert!(work.is_closing() && source.is_closing());
+        assert!(caller.turn(grant(), |cx| work.original(&mut identity, cx).map(|_| ())).is_err());
+        assert!(work.query_demand(|_| Ok(Default::default())).is_err());
+        assert!(caller.turn(grant(), |cx| source.snapshot_loan(&mut identity, latest.as_ref(), cx).map(|_| ())).is_err());
+        for axis in 0..case["deniedCuts"].as_u64().unwrap() {
+            let mut denied = grant();
+            match axis { 0 => denied.maximum_items = 0, 1 => denied.maximum_copy_bytes = 0, 2 => denied.maximum_capacity_bytes = 0, 3 => denied.maximum_release_bytes = 0, _ => denied.maximum_depth = 0 }
+            let demand = work.demand(4096).unwrap();
+            if denied.maximum_items == 0 || demand.copy_bytes > denied.maximum_copy_bytes || demand.capacity_bytes > denied.maximum_capacity_bytes || demand.release_bytes > denied.maximum_release_bytes || demand.depth > denied.maximum_depth {
+                assert_eq!(caller.turn(denied, |cx| work.close(&mut identity, cx)).unwrap(), None);
+                assert!(!work.terminal_is_empty());
+            }
+        }
+        for _ in 0..1024 { if caller.turn(grant(), |cx| work.close(&mut identity, cx)).unwrap() == Some(true) { break; } }
+        assert!(work.terminal_is_empty());
+        assert_eq!(std::sync::Arc::strong_count(old), 2);
+        for _ in 0..1024 { if caller.turn(grant(), |cx| source.close(&mut identity, cx)).unwrap() == Some(true) { break; } }
+        assert!(source.terminal_is_empty());
+        assert_eq!(std::sync::Arc::strong_count(old), 1);
+        let mut next_identity = caller.turn(grant(), |cx| OriginalRenderTreeIdentity::capture(cx).map_err(Into::into)).unwrap();
+        let mut next = OriginalRenderWork::retain(semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::clone(latest)));
+        assert!(caller.turn(grant(), |cx| next.snapshot_loan(&mut next_identity, latest.as_ref(), cx).map(|_| ())).is_ok());
+        assert_eq!(latest.as_str(), case["expected"].as_str().unwrap());
+        assert_eq!(versions.len() - 1, case["expectedIndex"].as_u64().unwrap() as usize);
+        for _ in 0..1024 { if caller.turn(grant(), |cx| next.close(&mut next_identity, cx)).unwrap() == Some(true) { break; } }
+        assert!(next.terminal_is_empty());
+        caller.finish(); foreign.finish();
+    }
+}

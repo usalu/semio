@@ -1,0 +1,17 @@
+import { chromium } from "playwright";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { APPS } from "./apps.mjs";
+import { Ctx, sleep } from "./lib.mjs";
+const out = process.argv[2]; mkdirSync(`${out}/shots`, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const a = APPS["3d"]; const x = new Ctx(a, browser, { out, shots: `${out}/shots` }); await x.init(); await x.boot(300000);
+await x.solved(300000);
+const T0 = Date.now(); const note = s => console.log(`${((Date.now() - T0) / 1000).toFixed(1)}s ${s}`);
+await x.selectRow(a.rows.element, { group: "Elements" }); const e0 = await x.groupCount("Elements"); note(`elements ${e0}`);
+const mark = x.mark();
+const c = await x.runAction("copy", {}); note(`copy: ${c.pass} ${c.observed}`);
+note(`console after copy ${JSON.stringify(x.consoleSince(mark))}`);
+const p = await x.runAction("paste", {}, { verify: { pre: async () => 0, post: async () => (await x.groupCount("Elements")) === e0 + 1 }, timeout: 120000 });
+note(`paste: ${p.pass} ${p.observed}`); note(`elements ${await x.groupCount("Elements")}`);
+writeFileSync(`${out}/console.json`, JSON.stringify(x.logs.filter(l => l.type !== "debug").map(l => `${l.type} ${l.text}`), null, 1));
+await browser.close();

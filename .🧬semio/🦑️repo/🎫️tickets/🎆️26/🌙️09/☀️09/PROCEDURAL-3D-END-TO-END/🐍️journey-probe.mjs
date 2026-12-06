@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { gradeMeshes, meshStatsScript, oracleForLabel, ORACLES_BY_LABEL } from "./🐍️example-oracle.mjs";
 import { CONVERGENCE_BUDGET_V1, convergenceVerdictV1 } from "./🐍️convergence-budget.mjs";
 
-import { reactJourneyEvidence, journeyFailureLines } from "./🔍️watch-evidence.mjs";
+import { reactFixtureDrawnV1, reactJourneyEvidence, journeyFailureLines } from "./🔍️watch-evidence.mjs";
 
 const url = process.env.SEMIO_PROBE_URL ?? "http://127.0.0.1:6018/?plugin=generation3d";
 const outDir = join(import.meta.dir, "🗑️generated", process.env.SEMIO_PROBE_OUT ?? "journey");
@@ -53,7 +53,11 @@ const domSnap = () => page.evaluate(() => {
     const fx = parse(el.getAttribute("data-host-snapshot-json") ?? el.getAttribute("data-fixture-json"));
     const authored = fx && Array.isArray(fx.widgets) ? fx.widgets.map((w) => { const inner = w && typeof w === "object" ? Object.values(w)[0] : null; return (w && w.id) ?? (inner && inner.id) ?? null; }).filter(Boolean) : undefined;
     const widgetIds = painted ?? authored;
-    return { surfaceId: el.getAttribute("data-surface-id"), meshes, instances, phase: st?.phase, ratio: st?.progress?.ratio, computing: st?.computing ?? null, cancellable: st?.cancellable ?? null, cancelAction: st?.cancelAction ?? null, statusKeys: st && typeof st === "object" && st.phase ? Object.keys(st) : undefined, meshesLen: st?.debug?.meshesLen, fault: st?.fault?.code ?? null, nodeStatuses, widgetIds, w: el.offsetWidth, h: el.offsetHeight };
+    const canvas = el.querySelector("canvas");
+    const surfaceRevision = el.getAttribute("data-world-geometry-revision");
+    const drawRevision = canvas?.dataset.worldGeometryRevision ?? null;
+    const vertices = Number(canvas?.dataset.worldGeometryVertices) || 0;
+    return { surfaceId: el.getAttribute("data-surface-id"), surfaceRevision, drawRevision, vertices, meshes, instances, phase: st?.phase, ratio: st?.progress?.ratio, computing: st?.computing ?? null, cancellable: st?.cancellable ?? null, cancelAction: st?.cancelAction ?? null, statusKeys: st && typeof st === "object" && st.phase ? Object.keys(st) : undefined, meshesLen: st?.debug?.meshesLen, fault: st?.fault?.code ?? null, nodeStatuses, widgetIds, w: el.offsetWidth, h: el.offsetHeight };
   });
   const sel = document.querySelector("select");
   const combo = document.querySelector('[role="combobox"]');
@@ -125,7 +129,7 @@ const converged = (s, expectWidgets, expectLabel, oracle, expectSurface) => {
   // `delivery.meshes` meshes and instances, the delivery triangle/edge floors, and an extent inside
   // the fixture's own bounding box. Requiring only `settled()` let four viewer-role rows converge on
   // an empty canvas (`🗑️generated/react-verify/scoreboard.json`, 2026-09-14 15:18).
-  if (oracle && previews.some((h) => !gradeMeshes(oracle, h.stats).ok)) return false;
+  if (oracle && previews.some((h) => !gradeMeshes(oracle, h.stats).ok || !reactFixtureDrawnV1(h))) return false;
   if (!main) return true;
   const nodes = main.nodeStatuses ?? [];
   const nodesOk = nodes.every((st) => st === "ok" || st === "error") && (nodes.length > 0 || (expectWidgets !== undefined && expectWidgets.length === 0));
@@ -164,6 +168,7 @@ const waitMeshes = async (label, seconds, expectWidgets, expectLabel, expectMesh
   const meshGrades = oracle ? previews.map((h) => ({ surfaceId: h.surfaceId, ...gradeMeshes(oracle, h.stats) })) : [];
   const row = { label, t: Date.now() - t0, seconds: (Date.now() - start) / 1000, converged: verdict.verdict === "converged", verdict, samples, expectSurface: expectSurface ?? null, expectWidgets: expectWidgets ?? null, expectLabel: expectLabel ?? null, meshes: last.meshes, example: last.example, hosts: last.hosts, windows: last.windows, modes: last.modes, roles: last.roles, faults: last.faults,
     oracle: oracle ? { slug: oracle.slug, previewMeshId: oracle.previewMeshId, meshes: oracle.meshes, minTriangles: oracle.minTriangles, minEdgeSegments: oracle.minEdgeSegments, boundingBoxMin: oracle.boundingBoxMin, boundingBoxMax: oracle.boundingBoxMax, boundingBoxTolerance: oracle.boundingBoxTolerance } : null,
+    draws: previews.map(({ surfaceId, surfaceRevision, drawRevision, vertices }) => ({ surfaceId, surfaceRevision, drawRevision, vertices })),
     measured: previews.map((h) => ({ surfaceId: h.surfaceId, meshCount: h.stats?.meshCount ?? 0, instanceCount: h.stats?.instanceCount ?? 0, meshIds: h.stats?.meshIds ?? [], preview: h.stats?.preview ?? null })),
     meshOk: oracle ? meshGrades.length > 0 && meshGrades.every((g) => g.ok) : null, meshReasons: meshGrades.flatMap((g) => g.reasons.map((r) => `${g.surfaceId}: ${r}`)) };
   results.push(row);

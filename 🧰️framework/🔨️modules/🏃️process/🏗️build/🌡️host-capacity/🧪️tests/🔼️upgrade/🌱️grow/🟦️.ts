@@ -12,9 +12,9 @@ import fixture from "./🧫️fixtures/🔣️.json";
 const policy=readHostCapacityPolicyV1({...decisionFixture.policy,memory:{...decisionFixture.policy.memory,maximumQuiet:4}});
 const sample=(available:number,over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:1_000_000,platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10,...over});
 const floor=evaluateHostCapacityV1(policy,sample(20000),[],[],0).floorMegabytes;
-const running:HostGrantV1={id:"runningaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:3584,admittedAtMs:0,observedMegabytes:3000,pid:5,bootAtMs:1};
+const running:HostGrantV1={id:"runningaaa1",operation:"run",jobs:1,cpu:1,reservedMegabytes:3584,admittedAtMs:0,observedMegabytes:3000,pid:5,startMs:1,bootAtMs:1};
 const growth:HostRequestV1={id:"runningaaa1",operation:"run",priority:"batch",minimumJobs:2,preferredJobs:8,fixedMegabytes:1536,perJobMegabytes:2048,cpuPerJob:1};
-const grow:HostWaiterV1={request:growth,arrivedAtMs:0,pid:5,upgrade:true,grow:true};
+const grow:HostWaiterV1={request:growth,arrivedAtMs:0,pid:5,startMs:1,upgrade:true,grow:true};
 const fresh=(id:string,fixed:number,arrivedAtMs=900_000):HostWaiterV1=>({request:{id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:fixed,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs,pid:6});
 const decide=(free:number,grant:HostGrantV1=running,others:readonly HostWaiterV1[]=[],over:Partial<HostSampleV1>={})=>evaluateHostCapacityV1(policy,sample(floor+free,over),[grant],[grow,...others],1_000_000).decisions;
 const mine=(decisions:ReturnType<typeof decide>)=>decisions.find(row=>row.id===growth.id)!;
@@ -54,8 +54,8 @@ test("A run admitted with 1 of 8 jobs grows to the jobs whose memory fits with o
 });
 
 test("g38 replay: another command's reservation counts in full while it ramps and then by the memory its process tree holds, so a holder that holds nothing (a sleep) stops holding memory after its ramp and a holder that pins its memory keeps it",()=>{
- const hold=(observed:number):HostGrantV1=>({id:"holderaaaa1",operation:"command",jobs:1,cpu:1,reservedMegabytes:15620,admittedAtMs:0,observedMegabytes:observed,pid:7,bootAtMs:1});
- const course:HostWaiterV1={request:{id:"courseaaaa1",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1740,perJobMegabytes:0,cpuPerJob:1,quiet:true},arrivedAtMs:15_000,pid:8};
+ const hold=(observed:number):HostGrantV1=>({id:"holderaaaa1",operation:"command",jobs:1,cpu:1,reservedMegabytes:15620,admittedAtMs:0,observedMegabytes:observed,pid:7,startMs:1,bootAtMs:1});
+ const course:HostWaiterV1={request:{id:"courseaaaa1",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1740,perJobMegabytes:0,cpuPerJob:1,quiet:true},arrivedAtMs:15_000,pid:8,startMs:1};
  const at=(nowMs:number,observed:number)=>evaluateHostCapacityV1(policy,sample(21095-(observed-20),{atMs:nowMs}),[hold(observed)],[course],nowMs).decisions[0]!;
  const ramp=policy.memory.rampMilliseconds;
  expect([at(45_000,20).verdict,at(45_000,20).reason],"inside its ramp the holder's 15620 MB count: the course waits beside 21095 MB available").toEqual(["wait","memory"]);

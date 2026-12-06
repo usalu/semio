@@ -26,7 +26,7 @@ fn product_authority_fixture() -> (MountedProductReplayAuthority, MountedProduct
     let route =
         JobReplayRoute { plugin: [1; 32], package: [2; 32], controller: request.controller, tool: request.tool, window: 5, artifact: [6; 32], request_schema: request.schema, request_version: request.version, request_digest: request.digest };
     let operation = JobOperation { operation: 11, base_revision: 13, generation: 17, preview_sequence: 0, seed: 19 };
-    let turn = JobTurn { job: 7, operation, step_sequence: 23 };
+    let turn = JobTurn { job: 7, operation, step_sequence: 23, crossings: 0 };
     let terminal = JobReplayRecordHeader {
         actor: ActorId(29),
         turn,

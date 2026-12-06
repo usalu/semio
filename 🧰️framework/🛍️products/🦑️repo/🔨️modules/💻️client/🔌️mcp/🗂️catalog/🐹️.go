@@ -218,6 +218,7 @@ type PolicyPositional struct {
 	Enum        []string `json:"enum"`
 	Optional    bool     `json:"optional"`
 	Argv        bool     `json:"argv"`
+	AllowEmpty  bool     `json:"allowEmpty"`
 }
 
 type PolicyTool struct {
@@ -469,12 +470,18 @@ func Derive(catalogue Catalogue, policy Policy) ([]BuildTool, error) {
 			return nil
 		}
 		for _, positional := range spec.Positional {
+			if positional.AllowEmpty && !positional.Argv {
+				return nil, fmt.Errorf("mcp: tool %q allows an empty word for non-argv input %q", name, positional.Name)
+			}
 			input := Input{Name: positional.Name, Positional: true, Kind: InputString, Required: !positional.Optional, Suffix: positional.Suffix, Description: positional.Description.Bilingual()}
 			schema := Schema{Description: input.Description}
 			switch {
 			case positional.Argv:
 				input.Kind = InputArgv
 				schema.Type, schema.Items, schema.MinItems, schema.MaxItems = "array", &Schema{Type: "string", MinLength: 1}, 1, policy.Limits.MaxArguments
+				if positional.AllowEmpty {
+					schema.Items.MinLength = 0
+				}
 			case len(positional.Enum) > 0:
 				input.Kind, input.Items = InputEnum, positional.Enum
 				schema.Type, schema.Enum = "string", positional.Enum
@@ -877,17 +884,18 @@ func (tool BuildTool) Plan(raw json.RawMessage) (Invocation, error) {
 			}
 			trailing = append(trailing, words...)
 		case input.Positional && input.Kind == InputArgv:
-			var words []string
+			var words []*string
 			if err := json.Unmarshal(value, &words); err != nil || len(words) == 0 || len(words) > tool.Limits.MaxArguments {
 				return Invocation{}, refuse("%s must be an array of 1 to %d strings", input.Name, tool.Limits.MaxArguments)
 			}
+			item := tool.Schema.InputSchema.Properties[input.Name].Items
+			trailing = append(trailing, "--")
 			for _, word := range words {
-				if err := checkWord(word, tool.Limits.MaxArgumentBytes); err != nil || word == "" {
+				if word == nil || (*word == "" && item.MinLength > 0) || checkWord(*word, tool.Limits.MaxArgumentBytes) != nil {
 					return Invocation{}, refuse("%s holds an empty or unsafe argument", input.Name)
 				}
+				trailing = append(trailing, *word)
 			}
-			trailing = append(trailing, "--")
-			trailing = append(trailing, words...)
 		case input.Positional:
 			text, err := decodeText(value, input, tool.Limits.MaxArgumentBytes)
 			if err != nil {

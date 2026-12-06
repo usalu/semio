@@ -10,6 +10,11 @@ import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
 import constraints from"../📋️constraints/🔣️.json"with{type:"json"};
 const compile=(name:keyof typeof schema.definitions)=>new Ajv({strict:true}).compile({...schema,$ref:"#/definitions/"+name});
+const links=schema.definitions.PolicyProtocol.const.componentLinks;
+const leanOracle=(db:Database,mode:string,compositions:readonly string[])=>{
+ const exceptions=mode==="release"?(links.release.thin as readonly {package:string}[]).map(row=>row.package):links.prototype.lean,base=mode==="release"?links.release.default:links.prototype.default;
+ return (db.query("select case when ?1='lean' then (case when exists(select 1 from json_each(?2) c join json_each(?3) t on t.value=c.value) then 'thin' else 'off' end) else (case when exists(select 1 from json_each(?2) c where not exists(select 1 from json_each(?3) a where a.value=c.value)) then 'thin' else 'off' end) end lto").get(base,JSON.stringify(compositions),JSON.stringify(exceptions)) as {lto:string}).lto;
+};
 function browserPackages():string[]{const directory="🧰️framework/🔨️modules/🖱️ui/🖌️render/🏗️build/🕸️browser",data=JSON.parse(readFileSync(join(process.cwd(),directory,"🔣️.json"),"utf8")),schema=JSON.parse(readFileSync(join(process.cwd(),directory,"🧬️schema/🔣️.json"),"utf8"));if(!new Ajv({strict:true}).validate<{hotPackages:string[]}>(schema,data))throw Error("Authored closed browser package constraints required");return data.hotPackages;}
 
 
@@ -34,7 +39,7 @@ test("neutral derived producer roles preserve authored package constraints and s
 });
 
 test("component vectors agree with SQLite's independent composition selection",async()=>{
- const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),db=new Database(":memory:");try{for(const row of corpus.policyCases.filter(row=>row.name.includes("pdf")||row.name.includes("stdio-bim")||row.name.includes("raster")||row.name.includes("playbook"))){const request=row.request,allowed=schema.definitions.PolicyProtocol.const.leanCompositions[request.mode as "prototype"|"release"],oracle=db.query("select case when exists(select 1 from json_each(?1) c where not exists(select 1 from json_each(?2) a where a.value=c.value)) then 'thin' else 'off' end lto").get(JSON.stringify(request.compositions),JSON.stringify(allowed))as{lto:string};expect<unknown>(oracle.lto,row.name).toBe(row.lto);expect<unknown>(planCargoProfilePolicyV1(request,{kind:"repository",owner:"🌎️hub/Cargo.toml"}).target.lto,row.name).toBe(oracle.lto);}}finally{db.close();}
+ const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),db=new Database(":memory:");try{for(const row of corpus.policyCases.filter(row=>row.name.includes("pdf")||row.name.includes("stdio-bim")||row.name.includes("raster")||row.name.includes("playbook"))){const request=row.request,oracle={lto:leanOracle(db,request.mode,request.compositions!)};expect<unknown>(oracle.lto,row.name).toBe(row.lto);expect<unknown>(planCargoProfilePolicyV1(request,{kind:"repository",owner:"🌎️hub/Cargo.toml"}).target.lto,row.name).toBe(oracle.lto);}}finally{db.close();}
 });
 
 test("neutral current authored package rows remain complete across growing workspace owners",async()=>{
@@ -76,14 +81,14 @@ test("neutral local LTO fixtures retain false as distinct from disabled LTO",asy
 test("the energy component final links under the lean release row: no thin LTO over the bitcode of its whole Energy closure",async()=>{
  const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),request=(compositions:string[])=>({version:1,mode:"release",target:"wasm32-wasip2",producer:"wasm-component",operation:"build",compositions}),settings=schema.definitions.PolicyProtocol.const.settings,owner={kind:"repository",owner:"🌎️hub/Cargo.toml"} as const;
  const plan=planCargoProfilePolicyV1(request(["semio-hub-energy-component"]),owner);
- expect<unknown>(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.leanCompositions.release).toContain("semio-hub-energy-component");
- expect(planCargoProfilePolicyV1(request(["semio-hub-energy-component","semio-hub-bim-component"]),owner).target.lto).toBe("thin");
+ expect<unknown>(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.componentLinks.release.default).toBe("lean");
+ expect(planCargoProfilePolicyV1(request(["semio-hub-energy-component","semio-hub-bim-component"]),owner).target.lto).toBe("off");
 });
 
 test("every norm component final links under the lean prototype row: no thin LTO over its 800-unit closure, and a component off the list keeps the prototype row",async()=>{
  const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),request=(compositions:string[])=>({version:1,mode:"prototype",target:"wasm32-wasip2",producer:"wasm-component",operation:"build",compositions}),settings=schema.definitions.PolicyProtocol.const.settings,owner={kind:"repository",owner:"🌎️hub/Cargo.toml"} as const;
  const norms=["semio-hub-norm-component","semio-hub-norm-energy-component","semio-hub-norm-eurocode-component","semio-hub-norm-eurocode-materials-component","semio-hub-norm-eurocode-structural-component"];
- for(const name of norms){const plan=planCargoProfilePolicyV1(request([name]),owner);expect<unknown>(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.leanCompositions.prototype).toContain(name);}
+ for(const name of norms){const plan=planCargoProfilePolicyV1(request([name]),owner);expect<unknown>(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.componentLinks.prototype.lean).toContain(name);}
  expect(planCargoProfilePolicyV1(request(norms),owner).target as unknown).toEqual(settings["component-lean"]);
  expect(planCargoProfilePolicyV1(request(["semio-hub-cad-component"]),owner).target as unknown).toEqual(settings["prototype-component"]);
  expect(planCargoProfilePolicyV1(request(["semio-hub-norm-component","semio-hub-cad-component"]),owner).target as unknown).toEqual(settings["prototype-component"]);
@@ -91,13 +96,12 @@ test("every norm component final links under the lean prototype row: no thin LTO
 
 test("large Norm release links select the existing component profile without LTO", async () => {
  const { renderCargoProfileConfigurationV1 } = await import("../🟦️.ts");
- const allowed = schema.definitions.PolicyProtocol.const.leanCompositions.release;
  const db = new Database(":memory:");
  try {
   for (const { compositions, lto } of corpus.normReleaseLinks) {
    const request = { version: 1, mode: "release", target: "wasm32-wasip2", producer: "wasm-component", operation: "build", compositions };
    expect(compile("PolicyRequest")(request)).toBe(true);
-   const oracle = db.query("select case when exists(select value from json_each(?1) except select value from json_each(?2)) then 'thin' else 'off' end as lto").get(JSON.stringify(compositions), JSON.stringify(allowed)) as { lto: string };
+   const oracle = { lto: leanOracle(db, "release", compositions) };
    expect(oracle.lto).toBe(lto);
    const { selectors } = renderCargoProfileConfigurationV1(request, "🌎️hub/Cargo.toml", "repository");
    expect(TOML.parse(selectors.join("\n"))).toMatchObject({ profile: { release: { lto, "opt-level": "s", "codegen-units": 16 } } });
@@ -127,9 +131,13 @@ test("neutral authored profiles carry no debuginfo, so rustc keeps no codegen ob
 });
 
 
+test("native Hub release verifies the authored binary codegen setting",async()=>{const {renderCargoProfileConfigurationV1,verifyCargoProfileConfigurationV1}=await import("../🟦️.ts"),fixture=JSON.parse(readFileSync(join(import.meta.dir,"🔣️hub-release-codegen.json"),"utf8"));for(const row of fixture.cases){const request={version:1,mode:row.mode,target:row.target,producer:row.producer,operation:"build"},rendered=renderCargoProfileConfigurationV1(request,row.owner,row.kind),document=rendered.selectors.join("\n"),actual=Bun.TOML.parse(document) as any;expect(actual).toEqual(TOML.parse(document));expect(actual.profile[row.mode].package?.[fixture.package]?.["codegen-units"]).toBe(row.selected?fixture.units:undefined);expect(compile("PolicyPlan")(rendered.plan)).toBe(true);verifyCargoProfileConfigurationV1(rendered,actual);if(row.selected){expect(actual.profile.release["opt-level"]).toBe(3);expect(actual.profile.release.lto).toBe("thin");expect(actual.profile.release["codegen-units"]).toBe(1);actual.profile.release.package[fixture.package]["codegen-units"]=1;expect(()=>verifyCargoProfileConfigurationV1(rendered,actual)).toThrow();}}});
+
+test("the actual Hub manifest resolves its native release override owner",async()=>{const {cargoWorkspaceForManifest}=await import("@semio-tech/repo-lib/cargo/workspaces/cargo"),{renderCargoProfileConfigurationV1}=await import("../🟦️.ts"),owner=cargoWorkspaceForManifest(process.cwd(),"🌎️hub/📦️packages/🦀️rust/Cargo.toml").manifest,plan=renderCargoProfileConfigurationV1({version:1,mode:"release",target:"aarch64-apple-darwin",producer:"artifact",operation:"build"},owner,"repository");expect(owner).toBe("🌎️hub/Cargo.toml");expect(Bun.TOML.parse(plan.selectors.join("\n"))).toEqual(TOML.parse(plan.selectors.join("\n")));expect(plan.selectors).toContain('profile.release.package."semio-hub".codegen-units=8');});
+
 test("native Hub release verifies the authored TXT and Map Editor codegen settings",async()=>{
  const{renderCargoProfileConfigurationV1,verifyCargoProfileConfigurationV1}=await import("../🟦️.ts"),fixture=JSON.parse(readFileSync(join(import.meta.dir,"🔣️release-codegen.json"),"utf8"));
- for(const row of fixture.cases){const request={version:1,mode:row.mode,target:row.target,producer:row.producer,operation:"build"},rendered=renderCargoProfileConfigurationV1(request,row.owner,row.kind),document=rendered.selectors.join("\n"),actual=Bun.TOML.parse(document)as any;expect(actual).toEqual(TOML.parse(document));expect(actual.profile[row.mode].package?.[fixture.package]?.["codegen-units"]).toBe(row.selected?fixture.units:undefined);expect(actual.profile[row.mode].package?.[fixture.mapPackage]?.["codegen-units"]).toBe(row.selected?fixture.units:undefined);expect(compile("PolicyPlan")(rendered.plan)).toBe(true);verifyCargoProfileConfigurationV1(rendered,actual);if(row.selected){expect(Object.keys(actual.profile.release.package).sort()).toEqual([fixture.package,fixture.mapPackage].sort());expect(actual.profile.release.package[fixture.mapPackage]["codegen-units"]).toBe(fixture.units);const tampered=structuredClone(actual);tampered.profile.release.package[fixture.mapPackage]["codegen-units"]=1;expect(()=>verifyCargoProfileConfigurationV1(rendered,tampered)).toThrow();expect(actual.profile.release["opt-level"]).toBe(3);expect(actual.profile.release.lto).toBe("thin");expect(actual.profile.release["codegen-units"]).toBe(1);actual.profile.release.package[fixture.package]["codegen-units"]=1;expect(()=>verifyCargoProfileConfigurationV1(rendered,actual)).toThrow();}}
+ for(const row of fixture.cases){const request={version:1,mode:row.mode,target:row.target,producer:row.producer,operation:"build"},rendered=renderCargoProfileConfigurationV1(request,row.owner,row.kind),document=rendered.selectors.join("\n"),actual=Bun.TOML.parse(document)as any;expect(actual).toEqual(TOML.parse(document));expect(actual.profile[row.mode].package?.[fixture.package]?.["codegen-units"]).toBe(row.selected?fixture.units:undefined);expect(actual.profile[row.mode].package?.[fixture.mapPackage]?.["codegen-units"]).toBe(row.selected?fixture.units:undefined);expect(compile("PolicyPlan")(rendered.plan)).toBe(true);verifyCargoProfileConfigurationV1(rendered,actual);if(row.selected){expect(Object.keys(actual.profile.release.package).sort()).toEqual([fixture.package,fixture.mapPackage,"semio-hub"].sort());expect(actual.profile.release.package[fixture.mapPackage]["codegen-units"]).toBe(fixture.units);const tampered=structuredClone(actual);tampered.profile.release.package[fixture.mapPackage]["codegen-units"]=1;expect(()=>verifyCargoProfileConfigurationV1(rendered,tampered)).toThrow();expect(actual.profile.release["opt-level"]).toBe(3);expect(actual.profile.release.lto).toBe("thin");expect(actual.profile.release["codegen-units"]).toBe(1);actual.profile.release.package[fixture.package]["codegen-units"]=1;expect(()=>verifyCargoProfileConfigurationV1(rendered,actual)).toThrow();}}
 });
 
 test("native MCP release uses the authored bounded codegen setting",async()=>{const {renderCargoProfileConfigurationV1,verifyCargoProfileConfigurationV1}=await import("../🟦️.ts"),fixture=JSON.parse(readFileSync(join(import.meta.dir,"🔣️mcp-release-codegen.json"),"utf8"));for(const row of fixture.cases){const request={version:1,mode:row.mode,target:row.target,producer:row.producer,operation:"build"},rendered=renderCargoProfileConfigurationV1(request,row.owner,row.kind),document=rendered.selectors.join("\n"),actual=Bun.TOML.parse(document) as any;expect(actual).toEqual(TOML.parse(document));expect(actual.profile[row.mode].package?.[fixture.package]?.["codegen-units"]).toBe(row.selected?fixture.units:undefined);expect(compile("PolicyPlan")(rendered.plan)).toBe(true);verifyCargoProfileConfigurationV1(rendered,actual);if(row.selected){expect(actual.profile.release["opt-level"]).toBe(3);expect(actual.profile.release.lto).toBe("thin");expect(actual.profile.release["codegen-units"]).toBe(1);actual.profile.release.package[fixture.package]["codegen-units"]=1;expect(()=>verifyCargoProfileConfigurationV1(rendered,actual)).toThrow();}}});

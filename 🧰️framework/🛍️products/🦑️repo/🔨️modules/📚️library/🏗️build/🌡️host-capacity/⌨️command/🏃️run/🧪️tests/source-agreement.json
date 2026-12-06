@@ -1,0 +1,30 @@
+{
+  "source": "{\"active\":1,\"note\":\"a\"}",
+  "cases": [
+    {
+      "live": "{\"active\":1,\"note\":\"a\"}",
+      "accepted": true,
+      "compared": false
+    },
+    {
+      "live": "{ \"note\":\"a\", \"active\":1 }",
+      "accepted": true,
+      "compared": true
+    },
+    {
+      "live": "{\"active\":1,\"note\":\"b\"}",
+      "accepted": true,
+      "compared": true
+    },
+    {
+      "live": "{\"active\":2,\"note\":\"a\"}",
+      "accepted": false,
+      "compared": true
+    },
+    {
+      "live": "[}",
+      "accepted": false,
+      "compared": false
+    }
+  ]
+}

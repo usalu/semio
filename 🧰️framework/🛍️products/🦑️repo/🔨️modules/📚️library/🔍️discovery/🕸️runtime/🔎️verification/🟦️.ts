@@ -102,16 +102,53 @@ function compilerResourceInputs(observation:RuntimeCargoObservationV1,resource:R
 
 
 /** 🎞️ Accepts the selected compiler profile and every persistent transformation at its exact current mount. */
-export async function runtimeWasmObservationCurrentV1(receipt:RuntimeWasmObservationV1,context:{readonly root:string;readonly codeRoot:string;readonly profile:string;readonly manifest:string;readonly workspaceManifest:string;readonly outputDirectory:string;readonly owner:string;readonly physical:CurrentPhysicalPortV1;readonly compilerCurrent:(observation:RuntimeCargoObservationV1,physical:CurrentPhysicalPortV1)=>Promise<boolean>}):Promise<RuntimeCargoObservationV1|undefined>{
- if(!runtimeWasmObservationAdmittedV1(receipt)||receipt.profile!==context.profile||resolve(receipt.manifest)!==resolve(context.manifest)||resolve(receipt.outputDirectory)!==resolve(context.outputDirectory)||resolve(receipt.owner.path)!==resolve(context.owner)||!Number.isFinite(receipt.builtAtMs)||!Number.isFinite(receipt.observedAtMs)||receipt.observedAtMs<receipt.builtAtMs)return;
+export async function runtimeWasmObservationCurrentV1(receipt:RuntimeWasmObservationV1,context:{readonly root:string;readonly codeRoot:string;readonly profile:string;readonly manifest:string;readonly workspaceManifest:string;readonly outputDirectory:string;readonly owner:string;readonly physical:CurrentPhysicalPortV1;readonly sourceCut?:Readonly<{kind:"owned"|"received";invocation:ScriptInvocation;cut:unknown;control:ResourceLeaseControl;compiler:Readonly<{buildDirectory:string;cargoHome:string;buildOwned?:(directory:string)=>boolean;fixtureCollections?:readonly string[]}>}>;readonly compilerCurrent:(observation:RuntimeCargoObservationV1,physical:CurrentPhysicalPortV1,sourceRoot?:string)=>Promise<boolean>}):Promise<RuntimeCargoObservationV1|undefined>{
+ context.sourceCut?.control.signal.throwIfAborted();
+ if(!runtimeWasmObservationAdmittedV1(receipt)||Boolean(receipt.sourceCut)!==Boolean(context.sourceCut))return;
+ let sourceRoot=context.root,manifest=context.manifest,workspaceManifest=context.workspaceManifest,recheckCut:()=>Promise<boolean>=async()=>true;
+ if(context.sourceCut){
+  const selected=context.sourceCut;
+  selected.control.signal.throwIfAborted();
+  if(selected.kind!=="owned"&&selected.kind!=="received")return;
+  const {requireOwnedPlaygroundSourceCutControlV1,requireReceivedPlaygroundCutControlV1,requireReceivedPlaygroundCutV1}=await import("../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts");
+  const {requireCheckoutSnapshotRootV1,checkoutSnapshotPathV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts");
+  const {readNativeCallerAuthorityV1,sameCallerCheckoutV1}=await import("../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts");
+  const {repositoryCachePartitionRootDataV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts");
+  const {rendererWasmPublicationV1}=await import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🌐️wasm/📦️publication/🟦️.ts");
+  const issued=()=>{requireIssuedResourceControlInvocationV1(selected.control,selected.invocation);if(selected.kind==="owned")return requireOwnedPlaygroundSourceCutControlV1(selected.invocation,selected.cut,selected.control);requireReceivedPlaygroundCutControlV1(selected.invocation,selected.cut,selected.control);return requireReceivedPlaygroundCutV1(selected.invocation,selected.cut);};
+  let cut:ReturnType<typeof issued>;
+  try{cut=issued();const authority=readNativeCallerAuthorityV1(selected.invocation.capabilities);if(!sameCallerCheckoutV1(authority.original,context.root)||!receipt.sourceCut||resolve(receipt.sourceCut.root)!==resolve(cut.sourceRoot)||receipt.sourceCut.digest!==cut.sourceDigest)return;}catch(error){selected.control.signal.throwIfAborted();return;}
+  const local=(path:string)=>{const part=relative(context.root,resolve(path));return part!==""&&!isAbsolute(part)&&part.split(/[\\/]/u)[0]!=="..";};
+  if(![context.manifest,context.workspaceManifest,context.owner].every(local))return;
+  if(resolve(context.owner)!==resolve(dirname(context.manifest),"../../../🏗️compiler/🌐️wasm/📜️script.ts"))return;
+  sourceRoot=cut.sourceRoot;
+  manifest=checkoutSnapshotPathV1({root:sourceRoot,origin:context.root},context.manifest);
+  workspaceManifest=checkoutSnapshotPathV1({root:sourceRoot,origin:context.root},context.workspaceManifest);
+  const owner=relative(context.root,resolve(dirname(context.owner),"../../📦️packages/🦀️rust")).replaceAll("\\","/");
+  let expected:string;try{expected=rendererWasmPublicationV1(repositoryCachePartitionRootDataV1(context.root,"products"),{version:1,owner,mode:context.profile,sourceDigest:cut.sourceDigest}).directory;}catch{return;}
+  if(resolve(context.outputDirectory)!==expected)return;
+  recheckCut=async()=>{selected.control.signal.throwIfAborted();try{const current=issued(),snapshot=await requireCheckoutSnapshotRootV1(current.sourceRoot,context.root);selected.control.signal.throwIfAborted();return current===cut&&snapshot.digest===cut.sourceDigest;}catch(error){selected.control.signal.throwIfAborted();return false;}};
+  if(!await recheckCut())return;
+ }
+ if(receipt.profile!==context.profile||resolve(receipt.manifest)!==resolve(manifest)||resolve(receipt.outputDirectory)!==resolve(context.outputDirectory)||resolve(receipt.owner.path)!==resolve(context.owner)||!Number.isFinite(receipt.builtAtMs)||!Number.isFinite(receipt.observedAtMs)||receipt.observedAtMs<receipt.builtAtMs)return;
  const digests=new Map<string,string|undefined>();for(const file of[receipt.owner,receipt.compiler,receipt.raw,...receipt.transformations.flatMap(stage=>[stage.tool,stage.input,...stage.outputs]),...receipt.outputs]){await context.physical.checkpoint();if(!digests.has(file.path))digests.set(file.path,await context.physical.digest(file.path));if(digests.get(file.path)!==file.sha256)return;}
  const text=await context.physical.read(receipt.compiler.path);if(text===undefined)return;let observation:RuntimeCargoObservationV1|undefined;try{[observation]=runtimeCargoProvenanceV1(typeof text==="string"?text:new TextDecoder("utf-8",{fatal:true}).decode(text));}catch{return;}if(!observation||resolve(observation.manifest)!==resolve(receipt.manifest)||observation.builtAtMs<receipt.builtAtMs||observation.observedAtMs>receipt.observedAtMs)return;
- let selection:ReturnType<typeof runtimeCargoInvocationV1>;try{selection=runtimeCargoInvocationV1(observation,context.root);}catch{return;}if(selection.target!=="wasm32-unknown-unknown"||!selection.defaults||selection.features.length||selection.packages.length||selection.allFeatures||!["--locked","--offline","--frozen"].every(value=>observation!.args.includes(value)))return;
- const source=await context.physical.read(receipt.manifest),workspaceSource=await context.physical.read(context.workspaceManifest),lockSource=await context.physical.read(join(context.codeRoot,"Cargo.lock"));if(source===undefined||workspaceSource===undefined||lockSource===undefined)return;
+ if(context.sourceCut){
+  if(resolve(observation.cwd)!==resolve(sourceRoot))return;
+  const inputs=new Map((observation.invocationInputs??[]).map(input=>[resolve(input.path),input.sha256]));
+  for(const path of[manifest,workspaceManifest,join(sourceRoot,"Cargo.lock"),join(sourceRoot,".cargo/config.toml"),join(sourceRoot,".cargo/config")]){
+   await context.physical.checkpoint();const key=resolve(path);if(!inputs.has(key)||(await context.physical.digest(key)??null)!==inputs.get(key))return;
+   if((key===resolve(manifest)||key===resolve(workspaceManifest)||key===resolve(sourceRoot,"Cargo.lock"))&&inputs.get(key)===null)return;
+  }
+ }
+ let selection:ReturnType<typeof runtimeCargoInvocationV1>;try{selection=runtimeCargoInvocationV1(observation,sourceRoot);}catch{return;}if(selection.target!=="wasm32-unknown-unknown"||!selection.defaults||selection.features.length||selection.packages.length||selection.allFeatures||!["--locked","--offline","--frozen"].every(value=>observation!.args.includes(value)))return;
+ const source=await context.physical.read(receipt.manifest),workspaceSource=await context.physical.read(workspaceManifest),lockSource=await context.physical.read(join(context.sourceCut?sourceRoot:context.codeRoot,"Cargo.lock"));if(source===undefined||workspaceSource===undefined||lockSource===undefined)return;
  let name:string,kind:"repository"|"isolated",bindingVersion:string;try{const decode=(value:string|Uint8Array)=>typeof value==="string"?value:new TextDecoder("utf-8",{fatal:true}).decode(value),manifest=runtimeParseTomlV1(decode(source))as{package?:{name?:string}},workspace=runtimeParseTomlV1(decode(workspaceSource))as{workspace?:{metadata?:{semio?:{repository?:unknown}}}},lock=runtimeParseTomlV1(decode(lockSource))as{package?:{name:string;version:string}[]},versions=[...new Set(lock.package?.filter(row=>row.name==="wasm-bindgen").map(row=>row.version))];if(!manifest.package?.name||!workspace.workspace||versions.length!==1)return;name=manifest.package.name;bindingVersion=versions[0]!;kind=workspace.workspace.metadata?.semio?.repository===undefined?"isolated":"repository";}catch{return;}
- if(!observation.invocationInputs?.some(input=>resolve(input.path)===resolve(context.workspaceManifest))||!runtimeWasmCargoProfileV1(observation.args,receipt.profile,relative(context.root,context.workspaceManifest).replaceAll("\\","/"),kind))return;
- const rosters=await runtimeWasmPhysicalRostersV1(receipt,context.physical);if(!rosters)return;const artifacts=observation.units.filter(unit=>resolve(unit.message.manifest_path??"")===resolve(receipt.manifest)&&!unit.message.profile.test).flatMap(unit=>unit.artifacts).filter(artifact=>artifact.stagedPath===receipt.raw.path&&artifact.sha256===receipt.raw.sha256);if(artifacts.length!==1||runtimeWasmTransformationsV1(receipt,name,{bindgen:bindingVersion,binaryen:binaryenReleaseSchema.definitions.Release.const.version},path=>digests.get(path),rosters).length||!await context.compilerCurrent(observation,context.physical))return;
- await context.physical.recheck();return observation;
+ if(!observation.invocationInputs?.some(input=>resolve(input.path)===resolve(workspaceManifest))||!runtimeWasmCargoProfileV1(observation.args,receipt.profile,relative(sourceRoot,workspaceManifest).replaceAll("\\","/"),kind))return;
+ const rosters=await runtimeWasmPhysicalRostersV1(receipt,context.physical);if(!rosters)return;const artifacts=observation.units.filter(unit=>resolve(unit.message.manifest_path??"")===resolve(receipt.manifest)&&!unit.message.profile.test).flatMap(unit=>unit.artifacts).filter(artifact=>artifact.stagedPath===receipt.raw.path&&artifact.sha256===receipt.raw.sha256);if(artifacts.length!==1||runtimeWasmTransformationsV1(receipt,name,{bindgen:bindingVersion,binaryen:binaryenReleaseSchema.definitions.Release.const.version},path=>digests.get(path),rosters).length)return;
+ if(context.sourceCut){const compiler=context.sourceCut.compiler;if(!compiler||typeof compiler.buildDirectory!=="string"||typeof compiler.cargoHome!=="string")return;if(!await runtimeCargoObservationCurrentV1(observation,{...compiler,root:sourceRoot,cwd:sourceRoot,outDirectory:"",physical:context.physical}))return;}
+ if(!await context.compilerCurrent(observation,context.physical,context.sourceCut?sourceRoot:undefined))return;
+ await context.physical.recheck();if(!await recheckCut())return;return observation;
 }
 
 /** ⚙️ Binds the actual Wasm compiler query to the transformed bytes served at their mount. */

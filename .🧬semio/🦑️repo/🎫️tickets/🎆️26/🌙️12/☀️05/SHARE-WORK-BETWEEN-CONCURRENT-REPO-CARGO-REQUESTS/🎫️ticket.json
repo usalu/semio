@@ -1,0 +1,73 @@
+{
+  "title": "Share Work Between Concurrent Repo Cargo Requests",
+  "emoji": "🤝",
+  "status": "closed",
+  "description": "Make concurrent `repo cargo` requests on one host share work: requests whose crate closures overlap and whose snapshot generation matches are merged into one cargo invocation (or share in-flight compiled units) instead of each agent rebuilding the same 600-1000 dependency crates in parallel under memory pressure. Add `repo test-rust \u003ccrate\u003e::\u003cmodule\u003e::\u003ctest\u003e` that runs a single Rust test with the minimal crate and filter. Area: build door, scheduler, host-capacity, unit cache. Done: measured fewer duplicate unit compiles and lower peak memory in a two-agent scenario, with tests. Follow-up of 26/12/04/OPTIMIZE-DRAW-PLUGIN-INTERACTION-LATENCY-END-TO-END items 2 and 3.",
+  "summary": "Concurrent `repo cargo` requests now share work through scheduler merge groups. A request joins the queued job of its group, one invocation serves every part, and per-ticket exits come back, with `split` sending a part to run alone. New `repo test-rust \u003ccrate\u003e::\u003cmodule\u003e::\u003ctest\u003e` runs one Rust test with the smallest selection (package, --lib or --test, exact filter) and merges concurrent requests into one cargo test.\n\nTests: scheduler 40/40 (including the Python oracle with merge groups), test-rust 8/8, type check passed for this ticket's files (pre-existing errors elsewhere), a real end-to-end test passed, cancellation is clean.\n\nTwo-agent measurement (merged vs separate): 1 vs 2 cargo invocations and lanes, 8 vs 22 cargo processes (-64%), 103 vs 201 unit executions (-49%), 0 vs 5 crates compiled in both lanes, peak RSS 1466 vs 1605 MB (-9%).\n\nDiagnosis: identical unit keys are already shared in flight. Duplicates come from key divergence: profile and frame divergence (about half), feature unification, and lane, snapshot and root leakage into unit keys (535 of 535 same-shape cross-lane pairs differ). Lane-neutral keys are proposed as a separate session. See 📓️report.md and 📓️design.md.",
+  "goal": "🎯aioptimizedrepo",
+  "sessions": [
+    "db988ead-d260-45f4-b309-51827d9e2bb3"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-05 20:06:54",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Make concurrent `repo cargo` requests on one host share work: requests whose crate closures overlap and whose snapshot generation matches are merged into one cargo invocation (or share in-flight compiled units) instead of each agent rebuilding the same 600-1000 dependency crates in parallel under memory pressure. Add `repo test-rust \u003ccrate\u003e::\u003cmodule\u003e::\u003ctest\u003e` that runs a single Rust test with the minimal crate and filter. Area: build door, scheduler, host-capacity, unit cache. Done: measured fewer duplicate unit compiles and lower peak memory in a two-agent scenario, with tests. Follow-up of 26/12/04/OPTIMIZE-DRAW-PLUGIN-INTERACTION-LATENCY-END-TO-END items 2 and 3.",
+      "llm": "opus-5-5"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-06 03:07:18",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "summary": "Concurrent `repo cargo` requests now share work through scheduler merge groups. A request joins the queued job of its group, one invocation serves every part, and per-ticket exits come back, with `split` sending a part to run alone. New `repo test-rust \u003ccrate\u003e::\u003cmodule\u003e::\u003ctest\u003e` runs one Rust test with the smallest selection (package, --lib or --test, exact filter) and merges concurrent requests into one cargo test.\n\nTests: scheduler 40/40 (including the Python oracle with merge groups), test-rust 8/8, type check passed for this ticket's files (pre-existing errors elsewhere), a real end-to-end test passed, cancellation is clean.\n\nTwo-agent measurement (merged vs separate): 1 vs 2 cargo invocations and lanes, 8 vs 22 cargo processes (-64%), 103 vs 201 unit executions (-49%), 0 vs 5 crates compiled in both lanes, peak RSS 1466 vs 1605 MB (-9%).\n\nDiagnosis: identical unit keys are already shared in flight. Duplicates come from key divergence: profile and frame divergence (about half), feature unification, and lane, snapshot and root leakage into unit keys (535 of 535 same-shape cross-lane pairs differ). Lane-neutral keys are proposed as a separate session. See 📓️report.md and 📓️design.md.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🚪️door⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️⌨️command🗃️🧭️selection⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🚪️door💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️⚡️caching⚙️📋️project"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🗂️suites⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🗓️scheduler🗃️🧪️tests💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🧭️invocation🗃️🗓️schedule💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️⚙️operations🗃️🧬️schema⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🗓️scheduler🗃️🧪️tests💻🐍️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🗓️scheduler🗃️🧬️schema⚙️🔣️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️⚙️operations⚙️🔣️catalog"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🗓️scheduler🗃️🎟️ticket💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏗️build🗃️🗓️scheduler💻🟦️"
+        }
+      ]
+    }
+  ]
+}

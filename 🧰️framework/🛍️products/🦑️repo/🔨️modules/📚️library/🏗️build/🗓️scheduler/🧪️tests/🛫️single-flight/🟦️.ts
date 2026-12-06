@@ -11,7 +11,7 @@ import {SCHEDULER_POLICY_V1,schedulerTextV1,type SchedulerPolicyV1} from "../../
 import {createFileSchedulerStoreV1} from "../../💾️store/🟦️.ts";
 import {runRepoInvocationV1} from "../../../🧭️invocation/🏃️run/🟦️.ts";
 import {runCapacityCommandV1} from "../../../🌡️host-capacity/⌨️command/🟦️.ts";
-import {withBuildCapacityV1} from "../../../🌡️host-capacity/🟦️.ts";
+import {buildCapacityJoinedExitV1,reportBuildCapacityJoinedV1,withBuildCapacityV1} from "../../../🌡️host-capacity/🟦️.ts";
 import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import {privateRepositoryWorkspaceV1} from "../../../../🧪️testing/🧫️private-repository/🟦️.ts";
 
@@ -68,9 +68,30 @@ test("two launchers of one build with different languages and tree revisions run
   const a=runScheduledInvocationV1({args:["run","core:build","--lang=en"],fingerprint:"f".repeat(64),workspace:"w",environment:{...environment},write:line=>first.push(line),work,store});
   await new Promise(resolve=>setTimeout(resolve,30));
   const b=runScheduledInvocationV1({args:["run","core:build","--lang","en","--json"],fingerprint:"f".repeat(64),workspace:"w",environment:{...environment},write:line=>second.push(line),work,store});
-  expect(await Promise.all([a,b])).toEqual([{exit:"ok",shared:false},{exit:"ok",shared:true}]);
+  expect(await Promise.all([a,b])).toMatchObject([{exit:"ok",shared:false,ticket:expect.any(String)},{exit:"ok",shared:true,ticket:expect.any(String)}]);
   expect(runs).toBe(1);
   expect(second[0]).toBe(schedulerTextV1("en","joined"));expect(second.join("\n")).toContain(schedulerTextV1("en","watchProgress",{phase:"compile",done:1,total:3}));expect(first).toEqual([]);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a joined launcher takes the numeric exit code and the output location the finished run recorded",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"single-flight-code-")),policyOf:SchedulerPolicyV1={...SCHEDULER_POLICY_V1,pollMs:5,heartbeatTimeoutMs:60000};
+ try{
+  const store=createFileSchedulerStoreV1(directory,policyOf,{host:()=>({budgetMegabytes:100000})}),environment={HOME:directory,SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv;
+  const ask=(work:()=>Promise<{code:number;output:string}>,extra:readonly string[])=>runScheduledInvocationV1({args:["run","core:build",...extra],fingerprint:"e".repeat(64),workspace:"w",environment:{...environment},write:()=>undefined,work,store});
+  const slow=async()=>{await new Promise(resolve=>setTimeout(resolve,200));return{code:2,output:"/tmp/run-out"};};
+  const [first,second]=await Promise.all([ask(slow,["--lang=en"]),(async()=>{await new Promise(resolve=>setTimeout(resolve,30));return ask(slow,["--lang=en","--json"]);})()]);
+  expect(first).toMatchObject({shared:false,code:2,output:"/tmp/run-out"});
+  expect(second).toMatchObject({shared:true,exit:"ok",code:2,output:"/tmp/run-out"});
+  const joined={kind:"joined" as const,exit:second.exit,code:second.code,output:second.output,jobId:second.jobId};
+  const lines:string[]=[];
+  expect(buildCapacityJoinedExitV1(joined)).toBe(2);
+  expect(reportBuildCapacityJoinedV1(joined,line=>lines.push(line))).toBe(2);
+  expect(lines.join("\n")).toContain("/tmp/run-out");expect(lines.join("\n")).toContain(schedulerTextV1("de","sharedOutput",{code:2,output:"/tmp/run-out"}));
+  const failing=async()=>{await new Promise(resolve=>setTimeout(resolve,200));throw Object.assign(Error("exit 3"),{code:3});};
+  const [lost,watcher]=await Promise.allSettled([ask(failing as never,["--lang=en","--x"]),(async()=>{await new Promise(resolve=>setTimeout(resolve,30));return ask(failing as never,["--lang=en","--x","--json"]);})()]);
+  expect(lost.status).toBe("rejected");expect(watcher.status).toBe("fulfilled");
+  expect((watcher as PromiseFulfilledResult<{exit:string;code?:number}>).value).toMatchObject({exit:"failed",code:3});
  }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
@@ -160,10 +181,10 @@ test("two scripted `repo cargo` invocations of the same directory share one run,
   const graph=materialize(work,{});
   const ask=(fail:boolean,cwd:string=work)=>withBuildCapacityV1(["cargo","--store=shared","--","check","--workspace"],gate.environment(),async()=>{bodies++;await new Promise(resolve=>setTimeout(resolve,400));if(fail)throw new Error("compile error");return"done";},{directory:join(directory,"gate"),store:gate.store,cwd,repositoryRoot:work,cargoGraph:graph,strip:()=>["tools"],write:()=>undefined} as never);
   const[first,second]=await Promise.all([ask(false),(async()=>{await new Promise(resolve=>setTimeout(resolve,50));return ask(false,join(work,"crates"));})()]);
-  expect([bodies,first]).toEqual([1,"done"]);expect(second).toBeUndefined();
+  expect([bodies,first]).toEqual([1,"done"]);expect(second).toMatchObject({kind:"joined",exit:"ok"});expect(buildCapacityJoinedExitV1(second as never)).toBe(0);
   bodies=0;
   const[failed,shared]=await Promise.allSettled([ask(true),(async()=>{await new Promise(resolve=>setTimeout(resolve,50));return ask(true);})()]);
-  expect(bodies).toBe(1);expect(failed.status).toBe("rejected");expect(shared.status).toBe("rejected");expect(String((shared as PromiseRejectedResult).reason)).toContain(schedulerTextV1("en","sharedFailed"));
+  expect(bodies).toBe(1);expect(failed.status).toBe("rejected");expect(shared.status).toBe("fulfilled");const joined=(shared as PromiseFulfilledResult<unknown>).value as never;expect(joined).toMatchObject({kind:"joined",exit:"failed"});expect(buildCapacityJoinedExitV1(joined)).toBe(1);const lines:string[]=[];expect(reportBuildCapacityJoinedV1(joined,line=>lines.push(line))).toBe(1);expect(lines.join("\n")).toContain(schedulerTextV1("en","sharedFailed"));expect(lines.join("\n")).toContain(schedulerTextV1("de","sharedFailed"));
  }finally{rmSync(directory,{recursive:true,force:true});}
 },30000);
 test("concurrent cargo tests with different declared runtime input values each run",async()=>{

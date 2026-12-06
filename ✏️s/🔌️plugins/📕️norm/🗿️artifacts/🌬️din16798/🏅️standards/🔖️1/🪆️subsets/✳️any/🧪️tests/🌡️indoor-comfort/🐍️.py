@@ -111,3 +111,20 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def adapter():
+    import importlib.util
+
+    root = next(parent / "🔮️oracles" / "🥒️steps" / "🐍️.py" for parent in pathlib.Path(__file__).resolve().parents if (parent / "🔮️oracles" / "🥒️steps" / "🐍️.py").is_file())
+    spec = importlib.util.spec_from_file_location("norm_steps", root)
+    steps = importlib.util.module_from_spec(spec)
+    sys.modules["norm_steps"] = steps
+    spec.loader.exec_module(steps)
+    document = vectors()
+
+    def answer(vector, quantity):
+        row = steps.section_row(document, vector)
+        return float(row["lower"] is not None) if quantity == "boundsPresent" else steps.dig(row, quantity)
+
+    return steps.norm_adapter(steps.Binding(oracle_vector=answer))

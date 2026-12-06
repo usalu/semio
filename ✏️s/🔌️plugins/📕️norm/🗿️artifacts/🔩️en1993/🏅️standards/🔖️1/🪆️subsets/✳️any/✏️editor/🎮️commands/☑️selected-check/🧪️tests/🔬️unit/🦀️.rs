@@ -6,9 +6,9 @@ use semio_s_artifact_norm_en1993_model::En1993Snapshot;
 async fn handle_emits_only_a_config_operation() {
     let projection = En1993Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     let config = NoConfig::default();
-    let emit = handle(&SetSelectedCheckIndex { index: Some(4) }, &ArtifactView::new(&projection, &HistoryView::empty()), &ConfigView { snapshot: &config, window: None }).expect("handle");
+    let emit = handle(&SetSelectedCheckId { id: Some("c4".into()) }, &ArtifactView::new(&projection, &HistoryView::empty()), &ConfigView { snapshot: &config, window: None }).expect("handle");
     assert!(emit.artifact_mutations.is_empty(), "a view action must never emit document operations");
     assert!(emit.config_mutations.is_empty());
     assert!(emit.window_config_mutations.is_empty());
-    assert_eq!(window_mutation(&SetSelectedCheckIndex { index: Some(4) }), semio_s_plugin_norm_results_config::mutations::change_selected_check_index::ChangeSelectedCheckIndex { index: Some(4) }.into());
+    assert_eq!(window_mutation(&SetSelectedCheckId { id: Some("c4".into()) }), semio_s_plugin_norm_results_config::mutations::change_selected_check_id::ChangeSelectedCheckId { id: Some("c4".into()) }.into());
 }

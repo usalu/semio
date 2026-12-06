@@ -9,7 +9,7 @@ Two modes, both stdin/stdout only:
 
 The oracle does not transliterate the Rust. It uses third-party numerics where a library covers the physics
 (scipy.stats Gumbel quantiles for the return-period factors, scipy.integrate for the view factor, the admittance
-functions and the Janssen force balance as an ODE, scipy.constants for sigma) and otherwise a different formulation
+functions and the Janssen force balance as an ODE, sigma = 5,67e-8 of EN 1991-1-2 3.1, asserted against scipy.constants) and otherwise a different formulation
 (piecewise tables with numpy.interp, closed forms against dense sampling).
 """
 from __future__ import annotations
@@ -23,6 +23,8 @@ import numpy as np
 from scipy import constants, integrate, optimize, stats
 
 KN = 1000.0
+SIGMA_EN1991_1_2 = 5.67e-8
+assert abs(SIGMA_EN1991_1_2 - constants.Stefan_Boltzmann) / constants.Stefan_Boltzmann < 1e-4
 REGISTRY = next(parent / "⚖️compliance" / "📜️annex-and-tables" / "🔖️ndp" / "🔣️.json" for parent in Path(__file__).resolve().parents if (parent / "⚖️compliance" / "📜️annex-and-tables" / "🔖️ndp" / "🔣️.json").is_file())
 _NDP: dict = {}
 
@@ -229,7 +231,7 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
         out.update({"L_f": lf, "z_0": z0, "theta": min(900.0, 20 + 0.25 * (0.8 * q) ** (2 / 3) * (z - z0) ** (-5 / 3)) + 273.15})
     elif entry == "E12.06":
         tg, tm = n["theta_g_c"] + 273.15, n["theta_m_c"] + 273.15
-        out["h_net"] = n.get("alpha_c", 25.0) * (tg - tm) + 1.0 * n.get("eps_m", 0.8) * 1.0 * constants.Stefan_Boltzmann * (tg ** 4 - tm ** 4)
+        out["h_net"] = n.get("alpha_c", 25.0) * (tg - tm) + 1.0 * n.get("eps_m", 0.8) * 1.0 * SIGMA_EN1991_1_2 * (tg ** 4 - tm ** 4)
     elif entry == "E12.07":
         out["eta_fi"] = (n["g_k"] + n["psi"] * n["q_k"]) / (n.get("gamma_g", 1.35) * n["g_k"] + n.get("gamma_q", 1.5) * n["q_k"])
     elif entry == "E12.09":
@@ -460,7 +462,7 @@ def ev_more(entry: str, annex: str, n: dict, s: dict, v: dict) -> dict:
     elif entry == "E13.11":
         out["gamma"] = SNOW_WEIGHT[s["state"]] * KN
     elif entry == "E12.08":
-        out["flux"] = constants.sigma * (n["t_f_c"] + 273.15) ** 4
+        out["flux"] = SIGMA_EN1991_1_2 * (n["t_f_c"] + 273.15) ** 4
     elif entry == "E12.10":
         out["theta_g"] = float(np.interp(n["t_min"], v["times_min"], v["temps_c"])) + 273.15
     elif entry == "E14.04":

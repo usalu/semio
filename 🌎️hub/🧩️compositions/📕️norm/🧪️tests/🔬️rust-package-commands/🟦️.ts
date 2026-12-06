@@ -153,7 +153,7 @@ function validateUniqueTaxonomy(value: MutationLeafTaxonomy): boolean {
   }
   return true;
 }
-function configBinaryFixtureOracle(hex: string): number | null | undefined {
+function configBinaryFixtureOracle(hex: string): string | null | undefined {
   const bytes = Buffer.from(hex, "hex");
   let cursor = 0;
   const integer = (): bigint | undefined => {
@@ -167,11 +167,30 @@ function configBinaryFixtureOracle(hex: string): number | null | undefined {
     return undefined;
   };
   if (bytes[cursor++] !== 1 || integer() !== 0n || integer() !== 0n) return undefined;
+  const symbolCount = integer();
+  if (symbolCount === undefined || symbolCount > 1n) return undefined;
+  let symbol: string | undefined;
+  if (symbolCount === 1n) {
+    const length = integer();
+    if (length === undefined || length > BigInt(bytes.length - cursor)) return undefined;
+    try {
+      symbol = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(cursor, cursor + Number(length)));
+    } catch {
+      return undefined;
+    }
+    cursor += Number(length);
+  }
   const count = integer();
-  if (count === 0n) return cursor === bytes.length ? null : undefined;
-  if (count !== 1n || integer() !== 0n || bytes[cursor++] !== 4) return undefined;
-  const index = integer();
-  return index !== undefined && index <= 4294967295n && cursor === bytes.length ? Number(index) : undefined;
+  if (count === 0n) return symbolCount === 0n && cursor === bytes.length ? null : undefined;
+  if (count !== 1n || symbol === undefined || integer() !== 0n || bytes[cursor++] !== 6 || integer() !== 0n) return undefined;
+  return cursor === bytes.length ? symbol : undefined;
+}
+function textLiteral(body: string): string | undefined {
+  try {
+    return JSON.parse(`"${body}"`) as string;
+  } catch {
+    return undefined;
+  }
 }
 type SurfaceRow = { variant: string; role: "editor" | "viewer"; appId: string; bodyKeys: string[] };
 type SurfaceFixture = { contractId: "semio.norm.surface-render/v1"; rows: SurfaceRow[] };
@@ -235,7 +254,7 @@ export function runResultsWindowConfigSourceScript(context: Readonly<{ root: str
   }
   const declarations = filesBelow(configRoot).filter((path) => path.endsWith(".rs")).flatMap((path) => [...readFileSync(path, "utf8").matchAll(/pub struct NormResultsWindowConfig\b/g)].map(() => path));
   if (declarations.length !== 1 || declarations[0] !== join(configRoot, "🧬️schema", "🦀️.rs")) throw new Error("NormResultsWindowConfig must have one schema-owned Rust declaration");
-  const schema = JSON.parse(readFileSync(join(configRoot, "🧬️schema", "🧬️mutations", "☑️change-selected-check-index", "🧬️schema", "🔣️.json"), "utf8"));
+  const schema = JSON.parse(readFileSync(join(configRoot, "🧬️schema", "🧬️mutations", "☑️change-selected-check-id", "🧬️schema", "🔣️.json"), "utf8"));
   const fixture = JSON.parse(readFileSync(join(configRoot, "🧪️tests/🧫️fixtures/🔣️.json"), "utf8"));
   const aggregate = JSON.parse(readFileSync(join(configRoot, "🧬️schema", "🧬️mutations", "🔣️.json"), "utf8"));
   const ajv = new Ajv({ allErrors: true, strict: true });
@@ -243,27 +262,27 @@ export function runResultsWindowConfigSourceScript(context: Readonly<{ root: str
   const module = JSON.parse(readFileSync(join(context.repoRoot, PLUGIN_OWNER, "🧬️schema", "🔣️.json"), "utf8")) as { $id: string };
   ajv.addSchema(module);
 
-  if (aggregate.oneOf[0].properties.ChangeSelectedCheckIndex.$ref !== schema.$id) throw new Error("config aggregate schema does not reference its owned payload by $id");
+  if (aggregate.oneOf[0].properties.ChangeSelectedCheckId.$ref !== schema.$id) throw new Error("config aggregate schema does not reference its owned payload by $id");
   ajv.addKeyword("x-semio-ui");
   ajv.addSchema(schema);
   const validate = ajv.getSchema(schema.$id)!;
   const validateMutation = ajv.compile(aggregate);
   for (const test of fixture.cases) {
-    if (!validate(test.payload) || !validateMutation({ ChangeSelectedCheckIndex: test.payload })) throw new Error(`config fixture ${test.id} failed AJV: ${JSON.stringify(validate.errors ?? validateMutation.errors)}`);
-    if ((test.payload.index ?? null) !== test.after || (test.before === test.after) !== test.warning) throw new Error(`config fixture ${test.id} has inconsistent results`);
+    if (!validate(test.payload) || !validateMutation({ ChangeSelectedCheckId: test.payload })) throw new Error(`config fixture ${test.id} failed AJV: ${JSON.stringify(validate.errors ?? validateMutation.errors)}`);
+    if ((test.payload.id ?? null) !== test.after || (test.before === test.after) !== test.warning) throw new Error(`config fixture ${test.id} has inconsistent results`);
   }
   for (const payload of fixture.invalid) if (validate(payload) || validateMutation(payload)) throw new Error("AJV accepted a hostile config mutation payload");
-  for (const mutation of [{ Snapshot: {} }, { SetSelectedCheckIndex: { index: 1 } }, { index: 1, unknown: true }, { index: "5" }]) if (validateMutation(mutation)) throw new Error("AJV accepted an undeclared config mutation");
+  for (const mutation of [{ Snapshot: {} }, { SetSelectedCheckId: { id: "en1992.a" } }, { id: "en1992.a", unknown: true }, { id: 5 }]) if (validateMutation(mutation)) throw new Error("AJV accepted an undeclared config mutation");
   for (const rows of [fixture.text, fixture.binary]) if (new Set(rows.map((row: { id: string }) => row.id)).size !== rows.length) throw new Error("config wire fixture has duplicate vector identities");
   for (const row of fixture.text) {
-    const match = /^\s*change-selected-check-index(?:\s+index\s*=\s*([0-9]+))?\s*$/.exec(row.wire);
-    const after = match ? (match[1] === undefined ? null : Number(match[1])) : undefined;
-    const accepted = after !== undefined && validate({ index: after });
+    const match = /^\s*change-selected-check-id(?:\s+id\s*=\s*"((?:[^"\\]|\\.)*)")?\s*$/u.exec(row.wire);
+    const after = match ? (match[1] === undefined ? null : textLiteral(match[1])) : undefined;
+    const accepted = after !== undefined && validate({ id: after });
     if (accepted !== row.accepted || (accepted && after !== row.after)) throw new Error(`independent text oracle disagrees with ${row.id}`);
   }
   for (const row of fixture.binary) {
     const after = configBinaryFixtureOracle(row.hex);
-    const accepted = after !== undefined && validate({ index: after });
+    const accepted = after !== undefined && validate({ id: after });
     if (accepted !== row.accepted || (accepted && after !== row.after)) throw new Error(`independent byte oracle disagrees with ${row.id}`);
   }
   const operationRoot = join(configRoot, "🧬️schema", "🧬️mutations");
@@ -293,7 +312,7 @@ export function runResultsWindowConfigSourceScript(context: Readonly<{ root: str
     return !source.includes("pub fn window_mutation") || !source.includes("NormResultsWindowConfigMutation") || !source.includes("Ok(Emit::default())");
   })) throw new Error("all fifteen selection commands must leave app/document lanes empty and expose the Results-window mutation");
   const inspections = filesBelow(artifactRoot).filter((path) => path.endsWith("/✏️editor/📌️panels/🔍️inspection/🦀️.rs"));
-  if (inspections.length !== 15 || inspections.some((path) => !readFileSync(path, "utf8").includes("render_inspection(host.report(), selected_check_index, locale, controller_id)"))) {
+  if (inspections.length !== 15 || inspections.some((path) => !readFileSync(path, "utf8").includes("render_inspection(host.report(), selected_check_id, locale, controller_id)"))) {
     throw new Error("all fifteen Inspection panels must consume the exact Results-window selection supplied by the editor");
   }
   const test = join(configRoot, "🧪️tests", "🔬️window-ownership", "🟦️.ts");

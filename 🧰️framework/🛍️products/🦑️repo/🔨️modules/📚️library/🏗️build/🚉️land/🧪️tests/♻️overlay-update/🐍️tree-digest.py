@@ -7,6 +7,6 @@ def rows(root):
             path=os.path.join(base,name);rel=os.path.relpath(path,root)
             if os.path.islink(path):out.append([rel,"link",os.readlink(path)])
             elif os.path.isdir(path):out.append([rel,"dir",""])
-            else:out.append([rel,"file",hashlib.sha256(open(path,"rb").read()).hexdigest()])
+            else:out.append([rel,"file",hashlib.sha256(open(path,"rb").read()).hexdigest(),os.stat(path).st_mode & 0o777])
     return sorted(out)
 print(json.dumps(rows(sys.argv[1])))

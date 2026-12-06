@@ -3,7 +3,8 @@ import {spawnSync} from "node:child_process";
 import {existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {landCloneTreeV1,landSpawnWaitV1,landUpdateTreeV1} from "../../🪟️overlay/🟦️.ts";
+import {landBuildOverlayV1,landCloneTreeV1,landOverlayMarkerV1,landSpawnWaitV1,landUpdateTreeV1} from "../../🪟️overlay/🟦️.ts";
+import {readLandPolicyV1} from "../../🟦️.ts";
 
 const oracle=join(import.meta.dir,"🐍️tree-digest.py");
 const digest=(folder:string):string=>spawnSync("python3",["-I",oracle,folder],{encoding:"utf8"}).stdout.trim();
@@ -70,4 +71,28 @@ test("aborting an owned clone process waits until it is no longer alive",scratch
  abort.abort();
  expect(await terminal).toBeInstanceOf(Error);
  expect(()=>process.kill(pid,0)).toThrow();
+}));
+
+const markerOracle=join(import.meta.dir,"🐍️overlay-marker.py"),markerFixture=join(import.meta.dir,"🔣️overlay-marker.json");
+
+test("a build that dies keeps a warm overlay warm and leaves a cold one cold, and the next build converges (fixture and python oracle)",scratch(async directory=>{
+ const cases=(await Bun.file(markerFixture).json()).cases as readonly Readonly<{events:readonly string[];rows:readonly Readonly<{mode:string;marker:boolean}>[]}>[];
+ expect(JSON.parse(spawnSync("python3",["-I",markerOracle,markerFixture],{encoding:"utf8",maxBuffer:1<<26}).stdout)).toEqual(cases);
+ const live=join(directory,"live"),base=join(directory,"base"),limits=readLandPolicyV1(),policy={...limits,overlay:{...limits.overlay,retain:true,roots:["lib"],rustRoots:[],rootFiles:[],links:[],inputs:[],mirrors:{}}} as unknown as typeof limits;
+ put(live,"lib/b/c.ts","c\n",1000);
+ for(const [index,row] of cases.entries()){
+  const overlay=join(base,"lane"+index),seen:{mode:string;marker:boolean}[]=[];
+  for(const [step,event] of row.events.entries()){
+   const modes:string[]=[],text=`a${index}${step}\n`;
+   put(live,"lib/a.ts",text,2000+index*10+step);
+   const ports={
+    update:async(source:string,target:string,signal?:AbortSignal)=>{modes.push("warm");if(event==="die")throw new Error("died");await landUpdateTreeV1(source,target,signal);},
+    clone:async(source:string,target:string,signal?:AbortSignal)=>{modes.push("cold");if(event==="die")throw new Error("died");await landCloneTreeV1(source,target,signal);},
+   };
+   await landBuildOverlayV1(live,overlay,{entries:[],bytes:new Map()} as never,ports,policy).then(()=>undefined,()=>undefined);
+   seen.push({mode:modes[0]!,marker:existsSync(join(overlay,landOverlayMarkerV1))});
+   if(event==="ok")expect(readFileSync(join(overlay,"lib/a.ts"),"utf8")).toBe(text);
+  }
+  expect(seen,row.events.join()).toEqual(row.rows as never);
+ }
 }));

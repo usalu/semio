@@ -4,7 +4,9 @@
 import { withTrustedCatalogCleanupV1 } from "../../🧹️settlement/🟦️.ts";
 import { trustedCargoCompilationPlanV1 } from "../../📦️cargo/🟦️.ts";
 import { readCompletedCargoPublicationReferenceV1, type CompletedCargoPublicationReferenceV1 } from "@semio-tech/process/artifacts/native-build/receipt/retention/reference";
-import { withTrustedCargoCompilationPacketsV1 } from "../../📦️cargo/📥️reading/🟦️.ts";
+import { withTrustedCargoCompilationPacketsV1,type TrustedCargoCompilationViewV1 } from "../../📦️cargo/📥️reading/🟦️.ts";
+import {runtimeCargoObservationCurrentV1,inspectRuntimeGraphV1,runtimeActorChildImportV1,runtimeFixturePathV1} from "@semio-tech/repo-lib/inventory";
+import {readCheckoutSnapshotRowsV1} from "../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import { withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
 import { withRepositoryArtifactDestinationV1, stageRepositoryArtifacts } from "@semio-tech/repo-lib/artifacts";
 import { checkResourceLeaseControl } from "@semio-tech/process/leases";
@@ -15,40 +17,106 @@ import { trustedCatalogByteClaimV1, createTrustedCatalogProvenanceDirectoryV1, t
 import { observePhysicalFileV1 } from "@semio-tech/framework-filesystem/observation";
 import { buildBudgetMs } from "@semio-tech/process/budget";
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, renameSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, readdirSync, rmSync } from "node:fs";
+import { isAbsolute,join,relative,resolve,sep } from "node:path";
+import {withActorCargoExpectationV1,runtimeActorCargoSelectionV1} from "../../../🎭️actors/🟦️.ts";
+import {trustedCargoActorUnitV1} from "../../📦️cargo/🎯️selection/🟦️.ts";
+import {runtimeActorCargoArgumentsV1} from "@semio-tech/repo-lib/inventory";
+import * as descriptorOwner from "@semio-tech/framework-plugin/describe/component-build";
 import { decodePackValue, packValueToExactJson } from "@semio-tech/framework-os";
 import { DOCUMENT_EXECUTION_TARGET_COMPONENT_MAX_BYTES } from "@semio-tech/framework-os/modules/directory/schema/document-open";
 import { DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES } from "@semio-tech/framework/directory/schema";
 import { produceFreshComponentV1 } from "@semio-tech/framework-plugin/describe/fresh-component";
 import { type FreshComponentReceiptV1 } from "@semio-tech/framework-plugin/describe/source-epoch";
 import { buildClosedBrowserActorArtifactV1, type ClosedBrowserActorArtifactV1 } from "@semio-tech/framework-plugin/browser-bundle/script";
-import { type LocalHubHostV1, withLocalHubHostTaskV1 } from "../../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
-import { captureTrustedBootstrapCodecsV1, type TrustedBootstrapBundleV1, trustedBootstrapFileObservationControlV1, trustedBootstrapFsyncDirectory, trustedBootstrapGenerationReceipt, trustedBootstrapHubOpenTargetsV1, type TrustedBootstrapMaterializationV1, trustedBootstrapPluginModuleV1, trustedBootstrapVerifyGeneration, trustedBootstrapWriteNew, UNLIMITED_TRUSTED_BUILD_DEADLINE_MS } from "../../🗃️bootstrap-bundle/🟦️.ts";
+import { type LocalHubHostV1, withLocalHubHostTaskV1, withRetainedLocalHubSourceV1 } from "../../../../🚀️local-bootstrap/🏃️execution/🟦️.ts";
+import { captureTrustedBootstrapCodecsV1, type TrustedBootstrapBundleV1, trustedBootstrapFileObservationControlV1, trustedBootstrapFsyncDirectory, trustedBootstrapGenerationReceipt, trustedBootstrapHubOpenTargetsV1, type TrustedBootstrapMaterializationV1, trustedBootstrapPluginModuleV1, withTrustedBootstrapFontV1, withRetainedHubPluginModuleAssetsV1, trustedBootstrapVerifyGeneration, trustedBootstrapWriteNew, UNLIMITED_TRUSTED_BUILD_DEADLINE_MS } from "../../🗃️bootstrap-bundle/🟦️.ts";
+import {withRetainedHubFreshComponentV1} from "../📸️retained-component/🟦️.ts";
+import {withRetainedHubClosedBrowserActorV1,withRetainedHubBrowserActorVerificationV1,requireRetainedHubBrowserActorVerificationV1} from "../📸️retained-actor/🟦️.ts";
+import {validateAndPublishTrustedStdioGisCandidate} from "../🟦️.ts";
+import type {ScriptInvocation} from "@semio-tech/process/routing";
 import { canonicalPhaseJsonV1, runResumablePhasesV1, type PhaseDeclarationV1 } from "../../♻️phase-receipts/🟦️.ts";
 import { diskPhaseStoreV1 } from "../../♻️phase-receipts/💾️disk-store/🟦️.ts";
 import { phaseRunSummaryV1 } from "../../♻️phase-receipts/🌐️messages/🟦️.ts";
 import { sourceClosureDigestV1 } from "../../♻️phase-receipts/🔏️source-closure/🟦️.ts";
-import { CATALOG_HUB_PHASE_V1, catalogGenerationIdV1, catalogPackagePhaseV1, catalogPhaseDeclarationsV1, decodeCatalogPackageStateV1, type CatalogPackagePhaseV1, verifyCatalogPackageFilesV1, witnessCatalogFilesV1, type CatalogPackageStateV1 } from "../../♻️phase-receipts/🧱️trusted-catalog/🟦️.ts";
+import { CATALOG_HUB_PHASE_V1, catalogGenerationIdV1, catalogRetainedGenerationIdV1, catalogPackagePhaseV1, catalogPhaseDeclarationsV1, decodeCatalogPackageStateV1, type CatalogPackagePhaseV1, verifyCatalogPackageFilesV1, witnessCatalogFilesV1, type CatalogPackageStateV1 } from "../../♻️phase-receipts/🧱️trusted-catalog/🟦️.ts";
 import { trustedBootstrapBrowserActorV1, type TrustedBootstrapBrowserActorV1, trustedBootstrapClosureEncoding, type TrustedBootstrapCodec, trustedBootstrapDescriptorClaims, type TrustedBootstrapDescriptorClaimsV1, type TrustedBootstrapOpenTargetV1, type TrustedBootstrapPluginModuleRecordV1, trustedBootstrapProfileEncoding, trustedBootstrapResolveClosure, trustedBootstrapTupleOrder } from "../../🧮️bootstrap-claims/🟦️.ts";
 import { trustedBootstrapComponentCodecRowsV1, trustedBootstrapDescriptorKindsV1, trustedBootstrapHostedKindsV1, trustedBootstrapLinkedUnownedKindsV1, type TrustedBootstrapPackageSpecV1, trustedBootstrapCommittedClaimsV1, trustedBootstrapPreflightDescriptorsV1, trustedBootstrapProfileIdV1, trustedBootstrapReadRegular } from "../../🧭️bootstrap-selection/🟦️.ts";
 
 /** 🏗️ Produces one immutable closed N-package generation without loading or registering codecs. */
 
 export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl)=>Promise<T>):Promise<T> {
+  return withMaterializedTrustedCatalogStrategyV1(host,phaseControl,selection,consume);
+}
+
+/** 🔏️ Lends a retained materialization only through its verified publication operation. */
+export function withRetainedMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,publish:()=>Promise<void>)=>Promise<T>):Promise<T>{
+  if(typeof consume!=="function")throw Error("Actual retained catalog publication consumer required");
+  return withRetainedMaterializedTrustedCatalogProductionV1(host,phaseControl,selection,(receipt,phase)=>withRetainedCatalogPublicationV1(host,phase,receipt,consume));
+}
+
+async function withRetainedCatalogPublicationV1<T>(host:LocalHubHostV1,phase:CompilerAdmissionControl,receipt:TrustedBootstrapMaterializationV1,consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl,publish:()=>Promise<void>)=>Promise<T>):Promise<T>{
+  let live=true,publication:Promise<void>|undefined;
+  const publish=()=>{if(!live||publication)throw Error("One live retained catalog publication required");publication=validateAndPublishTrustedStdioGisCandidate(host,phase,receipt).then(()=>{});return publication;};
+  try{const result=await consume(receipt,phase,publish);if(!publication)throw Error("Retained catalog publication was not requested");await publication;return result;}
+  catch(error){if(publication)try{await publication;}catch(failure){if(failure!==error)throw new AggregateError([error,failure],"Retained catalog publication failed");}throw error;}
+  finally{live=false;}
+}
+
+type RetainedModuleScopeV1=Parameters<Parameters<typeof withRetainedHubPluginModuleAssetsV1>[2]>;
+type RetainedCatalogStrategyV1=Readonly<{sourceRoot:string;module:RetainedModuleScopeV1[0];assets:RetainedModuleScopeV1[1];withActor<T>(bytes:Uint8Array,control:CompilerAdmissionControl,consume:(actor:ClosedBrowserActorArtifactV1)=>Promise<T>):Promise<T>}>;
+type RetainedActorVerificationRowV1=Readonly<{observation:Parameters<typeof withRetainedHubBrowserActorVerificationV1>[2];importInterfaces:readonly string[]}>;
+async function verifyRetainedCatalogPacketSourcesV1(sourceRoot:string,packets:readonly TrustedCargoCompilationViewV1[]):Promise<void>{
+  if(!packets.length)throw Error("Actual retained catalog compiler packets required");
+  for(const packet of packets){const origin=packet.index.origin;if(resolve(origin.workspace)!==resolve(sourceRoot)||resolve(origin.cwd)!==resolve(sourceRoot)||resolve(packet.observation.cwd)!==resolve(sourceRoot))throw Error("Exact retained catalog compiler source required");await packet.recheck();if(!await runtimeCargoObservationCurrentV1(packet.observation,{root:sourceRoot,cwd:sourceRoot,outDirectory:"",buildDirectory:origin.buildDirectory,cargoHome:origin.cargoHome,physical:packet.physical}))throw Error("Retained catalog compiler inputs differ from the selected cut");await packet.recheck();}
+}
+function verifyRetainedCatalogActorGraphV1(sourceRoot:string,generationRoot:string,observationRoot:string,rows:readonly Readonly<{actorPath:string;actorSha256:string;compilerPath:string;compilerSha256:string;inputs:readonly Readonly<{path:string}>[]}>[],snapshotRows:ReadonlyMap<string,string>,check:()=>void):void{
+  if(!rows.length)return;const roots=[sourceRoot,generationRoot,observationRoot].map(root=>realpathSync(root)),inside=(root:string,path:string)=>{const part=relative(root,path);return part!==""&&!isAbsolute(part)&&part!==".."&&!part.startsWith(".."+sep);};
+  const read=(path:string):string|undefined=>{check();let physical:string;try{physical=realpathSync(resolve(sourceRoot,path));}catch{return;}if(!roots.some(root=>inside(root,physical)))return;const stat=lstatSync(physical);if(!stat.isFile()||stat.isSymbolicLink()||stat.size<1||stat.size>134217728)return;const text=readFileSync(physical,"utf8");if(inside(roots[0]!,physical)&&snapshotRows.get(relative(roots[0]!,physical).split(sep).join("/"))!==createHash("sha256").update(text).digest("hex"))throw Error("Retained actor graph source differs from snapshot receipt");return text;};
+  const configText=read("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔣️.json"),taxonomyText=read("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json");if(!configText||!taxonomyText)throw Error("Retained actor graph configuration required");const config=JSON.parse(configText),taxonomy=JSON.parse(taxonomyText),child=config.actorChildOwner;if(typeof child!=="string"||isAbsolute(child)||child.split(/[\\/]/u).includes(".."))throw Error("Retained actor child source required");
+  const fixtureCollections=["fixtures","test-tube-fixtures"].flatMap(id=>["fixtures","examples"].filter(slug=>new RegExp(taxonomy.semanticDirectoryKinds[id].slugPattern,"u").test(slug)).map(slug=>taxonomy.semanticDirectoryKinds[id].emoji+slug)),childSource=read(child);if(!childSource||runtimeFixturePathV1(child,fixtureCollections))throw Error("Retained actor child source required");
+  for(const row of rows){check();if(!inside(roots[1]!,realpathSync(row.actorPath))||!inside(roots[2]!,realpathSync(row.compilerPath)))throw Error("Retained actor graph owner escaped");const actor=read(row.actorPath),compiler=read(row.compilerPath),path=(value:string)=>relative(sourceRoot,value).replaceAll("\\","/");if(row.inputs.some(input=>runtimeFixturePathV1(path(realpathSync(input.path)),fixtureCollections))||!actor||!compiler||createHash("sha256").update(actor).digest("hex")!==row.actorSha256||createHash("sha256").update(compiler).digest("hex")!==row.compilerSha256||!runtimeActorChildImportV1(childSource,child,path(row.actorPath),row.actorSha256))throw Error("Exact retained actor graph inputs required");const graph=inspectRuntimeGraphV1([path(row.actorPath),path(row.compilerPath)],{read,fixtureCollections,productionTests:"excluded",workingDirectory:".",checkCancellation:check});if(graph.findings.length)throw Error("Retained actor graph has unresolved edges: "+JSON.stringify(graph.findings));}
+}
+async function verifyRetainedCatalogPackageSelectionsV1(sourceRoot:string,requests:readonly Readonly<{pluginId:string;cargoPackage:string}>[],receipts:ReadonlyMap<string,FreshComponentReceiptV1>,references:ReadonlyMap<string,readonly CompletedCargoPublicationReferenceV1[]>,packets:readonly TrustedCargoCompilationViewV1[],context:Parameters<typeof withActorCargoExpectationV1>[4]):Promise<void>{
+  for(const request of requests){const receipt=receipts.get(request.pluginId),refs=references.get(request.pluginId);if(!receipt||!refs?.length)throw Error("Actual retained package compiler selection required");const selected=refs.map(reference=>{const matches=packets.filter(packet=>JSON.stringify(packet.reference)===JSON.stringify(reference));if(matches.length!==1)throw Error("Exact retained package compiler packet required");return matches[0]!;});let components=0,emitters=0;
+    for(const packet of selected){const observation=packet.observation;if(observation.units.some(unit=>unit.message.features.some(feature=>["mutation-testing","artifact-app-testing"].includes(feature))))throw Error("Retained production compiler features required");
+      await withActorCargoExpectationV1(sourceRoot,request.cargoPackage,"component",observation,context,async expected=>{if(trustedCargoActorUnitV1(observation,{cargoPackage:request.cargoPackage,componentSha256:receipt.component.sha256,componentByteLength:receipt.component.byteLength},packet.reference,{root:sourceRoot,expected,read:context.read}))components++;});
+      await withActorCargoExpectationV1(sourceRoot,descriptorOwner.CRATE_NAME,"descriptor-emitter",observation,context,async expected=>{const binding=packet.reference.originalArtifact;if(packet.reference.kind==="emitter"&&packet.reference.mode===expected.mode&&binding&&resolve(observation.cwd)===resolve(sourceRoot)&&resolve(observation.manifest)===resolve(expected.packageManifest)&&JSON.stringify(observation.args)===JSON.stringify(runtimeActorCargoArgumentsV1(expected))&&observation.units.some(unit=>resolve(unit.message.manifest_path!)===resolve(expected.packageManifest)&&!unit.message.profile.test&&unit.message.target.kind.includes("bin")&&(Bun.TOML.parse(String(context.read(unit.message.manifest_path!)))as{package:{name:string}}).package.name===descriptorOwner.CRATE_NAME&&unit.artifacts.some(artifact=>artifact.path===binding.path&&artifact.sha256===binding.sha256)))emitters++;});
+    }if(components!==1||emitters!==1)throw Error("Exact retained package component and emitter selections required");
+  }
+}
+async function withVerifiedRetainedCatalogActorsV1<T>(host:LocalHubHostV1,control:CompilerAdmissionControl,invocation:ScriptInvocation,sourceDigest:string,rows:readonly RetainedActorVerificationRowV1[],consume:(phase:CompilerAdmissionControl)=>Promise<T>):Promise<T>{
+  const next=async(index:number,phase:CompilerAdmissionControl):Promise<T>=>{
+    if(index===rows.length)return consume(phase);
+    const row=rows[index]!;return withRetainedHubBrowserActorVerificationV1(host,phase,row.observation,async(proof,actual)=>{
+      const check=()=>{const facts=requireRetainedHubBrowserActorVerificationV1(proof,invocation,actual),admitted=new Set(facts.importInterfaces);if(facts.sourceDigest!==sourceDigest||new Set(row.importInterfaces).size!==row.importInterfaces.length||row.importInterfaces.some(name=>!admitted.has(name)))throw Error("Exact retained catalog actor verification required");};
+      check();const result=await next(index+1,actual);check();return result;
+    });
+  };return next(0,control);
+}
+async function withRetainedMaterializedTrustedCatalogProductionV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl)=>Promise<T>):Promise<T>{
+  return withRetainedLocalHubSourceV1(host,phaseControl,source=>withRetainedHubPluginModuleAssetsV1(host,phaseControl,(module,assets)=>{
+    if(assets.sourceDigest!==source.digest)throw Error("Exact retained catalog asset source required");
+    return withMaterializedTrustedCatalogStrategyV1(host,phaseControl,selection,consume,{sourceRoot:source.root,module,assets,withActor:(bytes,control,body)=>withRetainedHubClosedBrowserActorV1(host,control,bytes,body)});
+  }));
+}
+async function withMaterializedTrustedCatalogStrategyV1<T>(host:LocalHubHostV1,phaseControl:CompilerAdmissionControl,selection:readonly TrustedBootstrapPackageSpecV1[],consume:(receipt:TrustedBootstrapMaterializationV1,phase:CompilerAdmissionControl)=>Promise<T>,retained?:RetainedCatalogStrategyV1):Promise<T> {
   if(typeof consume!=="function")throw Error("Actual retained trusted catalog consumer required");
   selection=Object.freeze(selection.map(spec=>Object.freeze({...spec})));
   return withLocalHubHostTaskV1(host,phaseControl,context=>{
   const {invocation,workspace:repoRoot,dataRoot,binaryPath:hubBinary}=context;
+  const sourceRoot=retained?.sourceRoot??repoRoot;
   const budget=buildBudgetMs(),limit=budget>0?Math.min(budget,UNLIMITED_TRUSTED_BUILD_DEADLINE_MS):UNLIMITED_TRUSTED_BUILD_DEADLINE_MS;
   return withRequestedIssuedResourceControlV1(context.control,limit,async compiler=>{
-  trustedBootstrapPreflightDescriptorsV1(repoRoot, selection);
+  trustedBootstrapPreflightDescriptorsV1(sourceRoot, selection);
   const trustedRoot = join(dataRoot, "trusted-catalog");
   mkdirSync(trustedRoot, { recursive: true, mode: 0o700 });
   if (lstatSync(trustedRoot).isSymbolicLink() || !lstatSync(trustedRoot).isDirectory()) throw new Error("trusted catalog root must be a regular private directory");
   if (process.platform !== "win32") chmodSync(trustedRoot, 0o700);
   const nonce = randomBytes(16).toString("hex");
-  const resumeKey = catalogGenerationIdV1(selection);
+  if (!existsSync(hubBinary) || !lstatSync(hubBinary).isFile()) throw new Error("Actual Host binary required for catalog phases");
+  const hostSha256=createHash("sha256").update(readFileSync(hubBinary)).digest("hex");
+  const resumeKey = retained?createHash("sha256").update(canonicalPhaseJsonV1({scope:catalogRetainedGenerationIdV1(selection,retained.assets,hostSha256),nonce})).digest("hex"):catalogGenerationIdV1(selection);
   const workRoot = join(trustedRoot, "phase-work", resumeKey.slice(0, 32));
   const buildRoot = join(workRoot, "build");
   const stageRoot = join(workRoot, "staging");
@@ -63,7 +131,7 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
   };
   const observationControl=trustedBootstrapFileObservationControlV1(control);
   return withTrustedCatalogCleanupV1(async()=>{
-    const { codecs: linkedCodecs, gisVersion } = captureTrustedBootstrapCodecsV1(repoRoot, () => {
+    const { codecs: linkedCodecs, gisVersion } = captureTrustedBootstrapCodecsV1(sourceRoot, () => {
       if (control.cancelled() || control.remainingMs() <= 0) throw new Error("trusted codec capture cancelled");
       control.checkpoint("capture-codecs", 0, 8);
     });
@@ -79,16 +147,17 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
     const openTargets: TrustedBootstrapOpenTargetV1[] = [];
     const declaredOpenTargets = new Map<string, (codecs: readonly TrustedBootstrapCodec[], unowned: ReadonlySet<string>, unbound: ReadonlySet<string>) => Promise<readonly TrustedBootstrapOpenTargetV1[]>>();
     const unownedKinds = new Map<string, ReadonlySet<string>>();
-    const closureInputs = new Map(trustedBootstrapCommittedClaimsV1(repoRoot, selection).map((row) => [row.spec.pluginId, row] as const));
-    const lockfilePath = join(repoRoot, "Cargo.lock"), optionalSha256 = (path: string) => createHash("sha256").update(existsSync(path) ? readFileSync(path) : "").digest("hex");
-    const common = { recipe: "release/model/v1", lockfileSha256: optionalSha256(lockfilePath), toolchain: `rust-toolchain-${optionalSha256(join(repoRoot, "rust-toolchain.toml"))}`, target: "wasm32-wasip2" };
+    const closureInputs = new Map(trustedBootstrapCommittedClaimsV1(sourceRoot, selection).map((row) => [row.spec.pluginId, row] as const));
+    const lockfilePath = join(sourceRoot, "Cargo.lock"), optionalSha256 = (path: string) => createHash("sha256").update(existsSync(path) ? readFileSync(path) : "").digest("hex");
+    const common = { recipe: "release/model/v1", lockfileSha256: optionalSha256(lockfilePath), toolchain: `rust-toolchain-${optionalSha256(join(sourceRoot, "rust-toolchain.toml"))}`, target: "wasm32-wasip2" };
+    const fontSha256=retained?.assets.fontSha256??await withTrustedBootstrapFontV1(repoRoot,invocation,compiler,async(_font,digest)=>digest);
     const packagePhase = (request: (typeof requests)[number]): CatalogPackagePhaseV1 => {
       const spec = selection.find((candidate) => candidate.pluginId === request.pluginId)!, committed = closureInputs.get(request.pluginId)!;
       const stage = join(stageRoot, "packages", request.pluginId), target = join(buildRoot, `${request.pluginId}-target`);
       return {
         pluginId: request.pluginId,
         dependencies: committed.claims.directDependencies.map((dependency) => dependency.pluginId),
-        inputHashes: [sourceClosureDigestV1(repoRoot, join(committed.cratePath, "Cargo.toml"), "Cargo.lock", checkBuild).digest, optionalSha256(join(repoRoot, committed.cratePath, "..", "..", "🛂️.descriptor.semio")), optionalSha256(join(repoRoot, "bun.lock")), createHash("sha256").update(canonicalPhaseJsonV1({ spec, codecs: spec.linkedCodecRegistry ? linkedCodecs[request.pluginId as "gis" | "stdio"] ?? [] : [] })).digest("hex")],
+        inputHashes: [fontSha256,sourceClosureDigestV1(sourceRoot, join(committed.cratePath, "Cargo.toml"), "Cargo.lock", checkBuild).digest, optionalSha256(join(sourceRoot, committed.cratePath, "..", "..", "🛂️.descriptor.semio")), optionalSha256(join(sourceRoot, "bun.lock")), createHash("sha256").update(canonicalPhaseJsonV1({ spec, codecs: spec.linkedCodecRegistry ? linkedCodecs[request.pluginId as "gis" | "stdio"] ?? [] : [] })).digest("hex")],
         features: [],
         verify: async (state) => {
           const reason = verifyCatalogPackageFilesV1(stageRoot, state), compiler = (state.parts.actorProducer as { compilerName?: string } | null)?.compilerName;
@@ -102,7 +171,7 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
       for (const dependency of prerequisites.values()) codecs[dependency.pluginId] = dependency.parts.codecs as readonly TrustedBootstrapCodec[];
       let derivedActor: ClosedBrowserActorArtifactV1 | undefined;
       try {
-        const {receipt,derived:componentSha256}=await produceFreshComponentV1(repoRoot,request,stage,control,async(lease,evidence)=>lease.consume(async component=>{
+        const derive=async(lease:Parameters<Parameters<typeof produceFreshComponentV1>[4]>[0],evidence:Parameters<Parameters<typeof produceFreshComponentV1>[4]>[1])=>lease.consume(async component=>{
           const digest=createHash("sha256").update(component).digest("hex"),retained:CompletedCargoPublicationReferenceV1[]=[];
           for(const row of evidence.observations)await evidence.withCompilation(row.kind,row.pass,async view=>{
             if(view.observationSha256!==row.sha256||createHash("sha256").update(row.bytes).digest("hex")!==row.sha256||view.observation!==new TextDecoder("utf-8",{fatal:true}).decode(row.bytes))throw Error("Exact unchanged completed compiler observation required");
@@ -114,7 +183,9 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
           });
           if(retained.filter(row=>row.kind==="component"&&row.originalArtifact?.sha256===digest).length!==1||retained.filter(row=>row.kind==="emitter"&&row.originalArtifact!==null).length!==1)throw Error("One actual bound component and emitter completion required");
           compilerInvocations.set(request.pluginId,Object.freeze(retained));return digest;
-        }));
+        });
+        const finish=async({receipt,derived:componentSha256}:Readonly<{receipt:FreshComponentReceiptV1;derived:string}>,retainedEmitter?:Parameters<Parameters<typeof withRetainedHubFreshComponentV1>[6]>[1])=>{
+        if(retained&&!retainedEmitter)throw Error("Actual retained component emitter required");
         if (componentSha256 !== receipt.component.sha256 || (derivedActor && derivedActor.componentSha256 !== componentSha256)) throw new Error(`fresh ${request.pluginId} derivation differs from its verified component`);
         if (receipt.pluginId !== request.pluginId || receipt.packageId !== request.componentPackageId) throw new Error(`fresh ${request.pluginId} receipt identity changed after production`);
         const descriptor = trustedBootstrapReadRegular(join(stage, "descriptor.semio"), DOCUMENT_EXECUTION_TARGET_DESCRIPTOR_MAX_BYTES, "fresh compiled descriptor protocol", checkBuild);
@@ -144,22 +215,17 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
           codecs[request.pluginId] = [];
           unownedKinds.set(request.pluginId, hostedKinds.unowned);
         } else {
-          const answered=await withDescriptorEmitterV1(repoRoot,invocation,control.compiler,emitter=>withDescriptorEmitterTaskV1(emitter,invocation,async tool=>{const result=await trustedBootstrapComponentCodecRowsV1(invocation,tool.control,repoRoot,tool.path,join(stage,"component.wasm"),join(target,"component-codecs.json"),manifestKinds);await tool.recheck();return result;}));
+          const answer=async(tool:NonNullable<typeof retainedEmitter>)=>{const result=await trustedBootstrapComponentCodecRowsV1(invocation,tool.control,sourceRoot,tool.path,join(stage,"component.wasm"),join(target,"component-codecs.json"),manifestKinds);await tool.recheck();return result;};
+          const answered=retainedEmitter?await answer(retainedEmitter):await withDescriptorEmitterV1(repoRoot,invocation,control.compiler,emitter=>withDescriptorEmitterTaskV1(emitter,invocation,answer));
           codecs[request.pluginId] = answered.rows;
           unownedKinds.set(request.pluginId, answered.unowned);
         }
         const openTargetsForPackage=declaredOpenTargets.get(request.pluginId);if(!openTargetsForPackage)throw Error("Actual retained descriptor answer required");
         for(const declared of await openTargetsForPackage([...codecs[request.pluginId]!,...hostedKinds.rows],unownedKinds.get(request.pluginId)??new Set(),hostedKinds.unbound))openTargets.push(declared);
         const pluginOpensDocuments = openTargets.some((declared) => declared.pluginId === request.pluginId);
-        if (pluginOpensDocuments) {
-          const componentBytes = trustedBootstrapReadRegular(join(stage, "component.wasm"), DOCUMENT_EXECUTION_TARGET_COMPONENT_MAX_BYTES, `fresh ${request.pluginId} component for closed actor`, checkBuild);
-          try {
-            derivedActor = await buildClosedBrowserActorArtifactV1(componentBytes, invocation, control.compiler, { cancelled: () => control.cancelled() || control.remainingMs() <= 0, progress: (phase, completed, total) => control.checkpoint(`actor-${phase}`, completed, total) });
-          } finally {
-            componentBytes.fill(0);
-          }
-          if (derivedActor.componentSha256 !== componentSha256) throw new Error(`fresh ${request.pluginId} closed actor source differs from its verified component`);
-        }
+        const completeActor=async(result?:ClosedBrowserActorArtifactV1)=>{
+        derivedActor=result;
+        if (derivedActor&&derivedActor.componentSha256 !== componentSha256) throw new Error(`fresh ${request.pluginId} closed actor source differs from its verified component`);
         const actor = trustedBootstrapBrowserActorV1(
           derivedActor
             ? {
@@ -192,11 +258,21 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
 
         }
         browserActors.set(request.pluginId, actor);
-        pluginModules.set(request.pluginId, await trustedBootstrapPluginModuleV1(repoRoot, request, stage, stageRoot, target, receipt, control, checkBuild));
+        pluginModules.set(request.pluginId, retained?await retained.module(request,stage,stageRoot,target,receipt,control,checkBuild):await trustedBootstrapPluginModuleV1(repoRoot, request, stage, stageRoot, target, receipt, control, checkBuild, fontSha256));
         receipts.set(request.pluginId, receipt);
         const moduleBlobs = (JSON.parse(readFileSync(join(stage, "plugin-module.json"), "utf8")).files as readonly { sha256: string }[]).map((file) => file.sha256);
         const files = witnessCatalogFilesV1(stageRoot, [`packages/${request.pluginId}/component.wasm`, `packages/${request.pluginId}/descriptor.semio`, `packages/${request.pluginId}/plugin-module.json`, ...(derivedActor ? [`packages/${request.pluginId}/browser/closed-actor.mjs`] : []), ...moduleBlobs.map((sha256) => `plugin-modules/${sha256}`)]);
         return { schema: "semio.hub.catalog-package-state/v1" as const, pluginId: request.pluginId, parts: { receipt, compilerInvocations: compilerInvocations.get(request.pluginId)!, actorProducer: actorProducers.get(request.pluginId) ?? null, browserActor: actor, pluginModule: pluginModules.get(request.pluginId)!, codecs: codecs[request.pluginId]!, openTargets: openTargets.filter((declared) => declared.pluginId === request.pluginId), moduleBlobs }, files };
+        };
+        if(!pluginOpensDocuments)return completeActor();
+        const componentBytes=trustedBootstrapReadRegular(join(stage,"component.wasm"),DOCUMENT_EXECUTION_TARGET_COMPONENT_MAX_BYTES,`fresh ${request.pluginId} component for closed actor`,checkBuild);
+        try{
+          if(retained)return await retained.withActor(componentBytes,control.compiler,completeActor);
+          return await completeActor(await buildClosedBrowserActorArtifactV1(componentBytes,invocation,control.compiler,{cancelled:()=>control.cancelled()||control.remainingMs()<=0,progress:(phase,completed,total)=>control.checkpoint(`actor-${phase}`,completed,total)}));
+        }finally{componentBytes.fill(0);}
+        };
+        if(retained)return await withRetainedHubFreshComponentV1(host,control.compiler,request,stage,control,derive,(produced,tool)=>finish(produced,tool));
+        return await finish(await produceFreshComponentV1(repoRoot,request,stage,control,derive));
       } finally {
         derivedActor?.bytes.fill(0);
         derivedActor?.producer.compiler.bytes.fill(0);
@@ -206,13 +282,14 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
     };
     const packages = requests.map(packagePhase);
     const hubPhase: PhaseDeclarationV1 = {
-      phase: CATALOG_HUB_PHASE_V1, needs: [], inputHashes: [sourceClosureDigestV1(repoRoot, "🌎️hub/📦️packages/🦀️rust/Cargo.toml", "Cargo.lock", checkBuild).digest], features: [], ...common, target: `${process.platform}-${process.arch}`,
+      phase: CATALOG_HUB_PHASE_V1, needs: [], inputHashes: [sourceClosureDigestV1(sourceRoot, "🌎️hub/📦️packages/🦀️rust/Cargo.toml", "Cargo.lock", checkBuild).digest], features: [], ...common, target: `${process.platform}-${process.arch}`,
       verify: async (output) => { const witness = JSON.parse(new TextDecoder().decode(output)) as { sha256: string }; return !existsSync(hubBinary) ? "missing-output" : optionalSha256(hubBinary) === witness.sha256 ? null : "output-witness-mismatch"; },
       run: async () => new TextEncoder().encode(canonicalPhaseJsonV1({ schema: "semio.hub.hub-build/v1", sha256: optionalSha256(hubBinary) })),
     };
-    const declarations: readonly PhaseDeclarationV1[] = [hubPhase, ...catalogPhaseDeclarationsV1(common, packages)];
+    const declarations: readonly PhaseDeclarationV1[] = [hubPhase, ...catalogPhaseDeclarationsV1(common, packages, hostSha256)];
     let produced: { value: T } | undefined;
     const resume = await runResumablePhasesV1(phaseStore, resumeKey, declarations, async (_receiptIds, outputs) => {
+    if (!existsSync(hubBinary) || optionalSha256(hubBinary) !== hostSha256) throw new Error("Host binary changed during catalog phases");
     const states = new Map(selection.map((spec) => [spec.pluginId, decodeCatalogPackageStateV1(outputs.get(catalogPackagePhaseV1(spec.pluginId))!)] as const));
     for (const map of [receipts, compilerInvocations, actorProducers, descriptorClaims, browserActors, pluginModules, descriptorJson, unownedKinds] as readonly Map<string, unknown>[]) map.clear();
     openTargets.length = 0;
@@ -330,21 +407,29 @@ export async function withMaterializedTrustedCatalogBundleV1<T>(host:LocalHubHos
     const bundleSha256 = createHash("sha256").update(bundleBytes).digest("hex");
     const observationParent = join(trustedRoot,"provenance","generations",generationId); createTrustedCatalogProvenanceDirectoryV1(dataRoot,observationParent);
     const observationRoot = join(observationParent,nonce); renameSync(observationStage,observationRoot);
-    const packageProducers: PackageProducerV1[] = [];
+    const packageProducers: PackageProducerV1[] = [],actorVerifications:RetainedActorVerificationRowV1[]=[],actorGraphs:{actorPath:string;actorSha256:string;compilerPath:string;compilerSha256:string;inputs:readonly Readonly<{path:string}>[]}[]=[];
     for(const identity of selectedClosure){
       const request=requests.find(row=>row.pluginId===identity.pluginId)!,target=join(buildRoot,`${identity.pluginId}-target`),packageRoot=join(generationRoot,"packages",identity.pluginId),metadataRoot=join(observationRoot,"packages",identity.pluginId);
       const invocations=compilerInvocations.get(identity.pluginId);if(!invocations?.length)throw Error("Captured actual compiler observations required");
       const cargoInvocations=invocations;
       let browserActor: PackageProducerV1["browserActor"] = null;
       const actor=actorProducers.get(identity.pluginId);
-      if(actor){const {compilerName,...record}=actor;const actorRecord:ActorProducerV1={...record,compiler:await observePhysicalFileV1(join(observationRoot,"compilers",compilerName),observationControl)};const actorPath=join(metadataRoot,"browser-producer.json");trustedBootstrapWriteNew(actorPath,Buffer.from(JSON.stringify(actorRecord)+"\n"),checkBuild);browserActor=await observePhysicalFileV1(actorPath,observationControl);}
+      if(actor){const {compilerName,...record}=actor;const actorRecord:ActorProducerV1={...record,compiler:await observePhysicalFileV1(join(observationRoot,"compilers",compilerName),observationControl)};const selected=browserActors.get(identity.pluginId);if(!selected||selected.kind!=="closed-browser-actor")throw Error("Exact retained actor package required");actorVerifications.push({observation:{policyCanonical:actorRecord.policyCanonical,policySha256:actorRecord.policySha256,runtime:actorRecord.runtime,compiler:actorRecord.compiler,inputs:actorRecord.inputs},importInterfaces:selected.importInterfaces});actorGraphs.push({actorPath:join(generationRoot,actorRecord.actor.relativePath),actorSha256:actorRecord.actor.sha256,compilerPath:actorRecord.compiler.path,compilerSha256:actorRecord.compiler.sha256,inputs:actorRecord.inputs});const actorPath=join(metadataRoot,"browser-producer.json");trustedBootstrapWriteNew(actorPath,Buffer.from(JSON.stringify(actorRecord)+"\n"),checkBuild);browserActor=await observePhysicalFileV1(actorPath,observationControl);}
       packageProducers.push({pluginId:identity.pluginId,packageId:identity.packageId,cargoPackage:request.cargoPackage,component:await trustedCatalogByteClaimV1(generationRoot,join(packageRoot,"component.wasm"),observationControl),descriptor:await trustedCatalogByteClaimV1(generationRoot,join(packageRoot,"descriptor.semio"),observationControl),cargoInvocations,browserActor});
     }
     const producer:GenerationProducerV1={schema:"semio.hub.trusted-catalog-producer/v1",profileId:profileSummary.id,generationId,bundle:await trustedCatalogByteClaimV1(generationRoot,join(generationRoot,"trusted-catalog.json"),observationControl),packages:packageProducers};
     const producerPath=join(observationRoot,"producer.json");trustedBootstrapWriteNew(producerPath,Buffer.from(JSON.stringify(producer)+"\n"),checkBuild);trustedBootstrapFsyncDirectory(observationRoot);
     const materialized={ profileId: profileSummary.id, generationId, bundleSha256, bundlePath: join(generationRoot, "trusted-catalog.json"), producerPath };
     for(const packet of packets)await packet.recheck();
-    const result=await consume(materialized,actualPhase);
+    const retainedRows=retained?await readCheckoutSnapshotRowsV1(sourceRoot):undefined;
+    const verifyRetained=async()=>{
+      await verifyRetainedCatalogPacketSourcesV1(sourceRoot,packets);const root=realpathSync(sourceRoot),read=(path:string):string|undefined=>{try{const physical=realpathSync(resolve(root,path)),part=relative(root,physical);if(!part||isAbsolute(part)||part===".."||part.startsWith(".."+sep))throw Error("Retained catalog package source escaped");return readFileSync(physical,"utf8");}catch{return undefined;}};
+      await verifyRetainedCatalogPackageSelectionsV1(sourceRoot,requests,receipts,compilerInvocations,packets,{phaseControl:actualPhase,read,selectArguments:runtimeActorCargoSelectionV1(sourceRoot,checkBuild,observationControl)});
+      if(!retainedRows)throw Error("Actual retained catalog source rows required");verifyRetainedCatalogActorGraphV1(sourceRoot,generationRoot,observationRoot,actorGraphs,retainedRows,checkBuild);
+    };
+    if(retained)await verifyRetained();
+    const result=retained?await withVerifiedRetainedCatalogActorsV1(host,actualPhase,invocation,retained.assets.sourceDigest,actorVerifications,phase=>consume(materialized,phase)):await consume(materialized,actualPhase);
+    if(retained)await verifyRetained();
     for(const packet of packets)await packet.recheck();
     return result;
     })};

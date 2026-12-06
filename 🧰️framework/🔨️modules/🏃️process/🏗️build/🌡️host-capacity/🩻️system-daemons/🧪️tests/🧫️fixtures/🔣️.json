@@ -1,0 +1,186 @@
+{
+  "top": [
+    {
+      "name": "the coordinator on 2026-12-05: Spotlight and FSEvents above everything else, names with spaces kept",
+      "text": "Processes: 812 total, 4 running, 808 sleeping, 5390 threads\nDisks: 13189668652/100T read, 2525439303/53T written.\n\nPID    MEM   COMMAND         \n34110  273G  mds_stores      \n31607  57G   fseventsd       \n37316  4007M bun             \n98278  2006M Claude Helper (R\n64626  1185M bun             \n95162  859M  claude          \n",
+      "rows": [
+        {
+          "pid": 34110,
+          "megabytes": 279552,
+          "name": "mds_stores"
+        },
+        {
+          "pid": 31607,
+          "megabytes": 58368,
+          "name": "fseventsd"
+        },
+        {
+          "pid": 37316,
+          "megabytes": 4007,
+          "name": "bun"
+        },
+        {
+          "pid": 98278,
+          "megabytes": 2006,
+          "name": "Claude Helper (R"
+        },
+        {
+          "pid": 64626,
+          "megabytes": 1185,
+          "name": "bun"
+        },
+        {
+          "pid": 95162,
+          "megabytes": 859,
+          "name": "claude"
+        }
+      ]
+    },
+    {
+      "name": "every unit, a growth or shrink mark and a fraction round down to whole megabytes",
+      "text": "PID MEM COMMAND\n10 1.5G+ mds\n11 512K mdworker_shared\n12 3T- fseventsd\n13 2048B tiny\n14 7M bun\n",
+      "rows": [
+        {
+          "pid": 10,
+          "megabytes": 1536,
+          "name": "mds"
+        },
+        {
+          "pid": 11,
+          "megabytes": 0,
+          "name": "mdworker_shared"
+        },
+        {
+          "pid": 12,
+          "megabytes": 3145728,
+          "name": "fseventsd"
+        },
+        {
+          "pid": 13,
+          "megabytes": 0,
+          "name": "tiny"
+        },
+        {
+          "pid": 14,
+          "megabytes": 7,
+          "name": "bun"
+        }
+      ]
+    },
+    {
+      "name": "lines before the header and lines that are no rows yield nothing",
+      "text": "PID 1 2G looks like a row\nPID    MEM   COMMAND\nnot a row\n0  5G  kernel_task\n20 12X fseventsd\n21 3G\n22 4G  mds_stores\n",
+      "rows": [
+        {
+          "pid": 22,
+          "megabytes": 4096,
+          "name": "mds_stores"
+        }
+      ]
+    },
+    {
+      "name": "no header, no rows",
+      "text": "top: failure\n",
+      "rows": []
+    }
+  ],
+  "runaway": [
+    {
+      "name": "the coordinator: both daemons runaway, largest first, other processes never",
+      "rows": [
+        {
+          "pid": 34110,
+          "megabytes": 279552,
+          "name": "mds_stores"
+        },
+        {
+          "pid": 31607,
+          "megabytes": 58368,
+          "name": "fseventsd"
+        },
+        {
+          "pid": 37316,
+          "megabytes": 40007,
+          "name": "bun"
+        }
+      ],
+      "runaway": [
+        {
+          "pid": 34110,
+          "megabytes": 279552,
+          "name": "mds_stores"
+        },
+        {
+          "pid": 31607,
+          "megabytes": 58368,
+          "name": "fseventsd"
+        }
+      ]
+    },
+    {
+      "name": "exactly the bound counts, one below does not",
+      "rows": [
+        {
+          "pid": 5,
+          "megabytes": 4096,
+          "name": "mds"
+        },
+        {
+          "pid": 6,
+          "megabytes": 4095,
+          "name": "fseventsd"
+        }
+      ],
+      "runaway": [
+        {
+          "pid": 5,
+          "megabytes": 4096,
+          "name": "mds"
+        }
+      ]
+    },
+    {
+      "name": "ties order by pid",
+      "rows": [
+        {
+          "pid": 9,
+          "megabytes": 5000,
+          "name": "mdworker_shared"
+        },
+        {
+          "pid": 3,
+          "megabytes": 5000,
+          "name": "mdworker_shared"
+        }
+      ],
+      "runaway": [
+        {
+          "pid": 3,
+          "megabytes": 5000,
+          "name": "mdworker_shared"
+        },
+        {
+          "pid": 9,
+          "megabytes": 5000,
+          "name": "mdworker_shared"
+        }
+      ]
+    },
+    {
+      "name": "a calm machine has none",
+      "rows": [
+        {
+          "pid": 31607,
+          "megabytes": 6,
+          "name": "fseventsd"
+        },
+        {
+          "pid": 34110,
+          "megabytes": 220,
+          "name": "mds_stores"
+        }
+      ],
+      "runaway": []
+    }
+  ]
+}

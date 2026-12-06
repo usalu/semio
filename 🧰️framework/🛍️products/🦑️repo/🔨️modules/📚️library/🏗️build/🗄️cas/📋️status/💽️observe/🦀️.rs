@@ -131,6 +131,13 @@ fn partition(path: &Path, role: &Role) -> Result<Option<Partition>, ()> {
     })).transpose()
 }
 
+pub(super) fn disk_admission_partition(path: &Path, now: u64) -> Result<Option<super::DiskAdmissionPartition>, ()> {
+    let path = normalized(path).ok_or(())?;
+    partition(&path, live_role(&path, now)?).map(|row| row.map(|row| super::DiskAdmissionPartition {
+        mount: row.partition, total_bytes: row.total_bytes, free_bytes: row.free_bytes,
+    }))
+}
+
 fn output(request: &Request, root: &Path, now: u64) -> Result<String, ()> {
     let absolute = normalized(root).ok_or(())?;
     let role = live_role(&absolute, now)?;

@@ -24,16 +24,18 @@ export class RemoteExecutionContentErrorV1 extends Error{
  readonly code:number;
  readonly missingOutput?:string|undefined;
  readonly status?:number|undefined;
- constructor(code:number,message:string,missingOutput?:string,status?:number){
+ readonly refusal?:Readonly<{address:string;reason:string}>|undefined;
+ constructor(code:number,message:string,missingOutput?:string,status?:number,refusal?:Readonly<{address:string;reason:string}>){
   super(message);
   this.code=code;
   this.missingOutput=missingOutput;
   this.status=status;
+  this.refusal=refusal;
  }
 }
 
 /** ⚙️ How to reach the shared store over its HTTP protocol (`/<instance>/cas/<sha256>`, `/<instance>/ac/<sha256>`, bearer token). */
-export type RemoteExecutionHttpContentOptionsV1=Readonly<{endpoint:string;token?:string|undefined;fetch?:typeof fetch;concurrency?:number;timeoutSeconds?:number;retries?:number;retryAfterCapMilliseconds?:number}>;
+export type RemoteExecutionHttpContentOptionsV1=Readonly<{endpoint:string;onWriteRefused?:(instance:string)=>void;token?:string|undefined;fetch?:typeof fetch;concurrency?:number;timeoutSeconds?:number;retries?:number;retryAfterCapMilliseconds?:number}>;
 
 const CONTENT_REFUSAL_CODES=new Map<number,number>([
  [400,GRPC_CODES_V1.INVALID_ARGUMENT],[401,GRPC_CODES_V1.UNAUTHENTICATED],[403,GRPC_CODES_V1.PERMISSION_DENIED],
@@ -58,6 +60,39 @@ async function* chunksOf(body:ReadableStream<Uint8Array>):AsyncGenerator<Uint8Ar
  try{for(;;){const {done,value}=await reader.read();if(done)return;yield value;}}finally{await reader.cancel().catch(()=>{});}
 }
 
+async function refusalPreview(response:Response,signal?:AbortSignal):Promise<{text:string;complete:boolean}>{
+ signal?.throwIfAborted();
+ if(!response.body)return {text:"",complete:true};
+ const reader=response.body.getReader(),decoder=new TextDecoder(),limit=response.status===507?512:200;
+ let remaining=8192,text="",space=false,complete=false;
+ const cancel=()=>{void reader.cancel().catch(()=>{});};
+ signal?.addEventListener("abort",cancel,{once:true});
+ try{
+  while(remaining>0&&text.length<limit){
+   const {done,value}=await reader.read();
+   signal?.throwIfAborted();
+   const bytes=value?.subarray(0,remaining);
+   const chunk=decoder.decode(bytes,{stream:!done});
+   remaining-=bytes?.length??0;
+   for(const character of chunk){
+    if(/\s/u.test(character)){space=text.length>0;continue;}
+    if(space){text+=" ";space=false;}
+    text+=character;
+    if(text.length>=limit)break;
+   }
+   if(done){complete=true;break;}
+  }
+  return {text:text.slice(0,limit),complete};
+ }catch{
+  signal?.throwIfAborted();
+  return {text:"",complete:false};
+ }finally{
+  signal?.removeEventListener("abort",cancel);
+  if(!complete)cancel();
+  reader.releaseLock();
+ }
+}
+
 /** 🌐️ The store of the repository's own cache server (and any server speaking Bazel's HTTP cache protocol), as `RemoteExecutionContentV1`. Retries transient failures, bounds parallel existence checks, sends the declared length of every blob and streams large blobs in both directions. */
 export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentOptionsV1):RemoteExecutionContentV1{
  const base=options.endpoint.replace(/\/+$/u,""),limit=options.concurrency??32,retries=options.retries??3,retryAfterCap=options.retryAfterCapMilliseconds??5000,timeout=(options.timeoutSeconds??60)*1000,headers=(extra:Record<string,string>={}):Record<string,string>=>({...(options.token?{authorization:`Bearer ${options.token}`}:{}),...extra});
@@ -79,12 +114,16 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
   }
   throw new RemoteExecutionContentErrorV1(14,`Content store unreachable: ${base}: ${last instanceof Error?last.message:String(last)}`);
  };
- const reasonOf=async(response:Response):Promise<string>=>{try{return (await response.text()).replace(/\s+/gu," ").trim().slice(0,response.status===507?512:200);}catch{return "";}};
- const settle=async(response:Response,what:string):Promise<void>=>{if(response.status===200){await response.body?.cancel();return;}refuse(response,what,await reasonOf(response));};
- const refuse=(response:Response,what:string,reason=""):never=>{
+ const settle=async(instance:string,response:Response,what:string,signal?:AbortSignal):Promise<void>=>{
+  if(response.status===507)options.onWriteRefused?.(instance);
+  if(response.status===200){await response.body?.cancel();return;}
+  const preview=await refusalPreview(response,signal);
+  refuse(response,what,preview.text,preview.complete);
+ };
+ const refuse=(response:Response,what:string,reason="",complete=true):never=>{
   const code=CONTENT_REFUSAL_CODES.get(response.status)??GRPC_CODES_V1.UNAVAILABLE;
-  const missingOutput=response.status===400&&what.startsWith("ac/")?/^Invalid action result: (?:blob|tree) ([0-9a-f]{64})(?: of tree [0-9a-f]{64})? is not in the content store$/u.exec(reason)?.[1]:undefined;
-  throw new RemoteExecutionContentErrorV1(code,`Content store answered ${response.status} for ${what}${reason===""?"":": "+reason}`,missingOutput,response.status);
+  const missingOutput=complete&&response.status===400&&what.startsWith("ac/")?/^Invalid action result: (?:blob|tree) ([0-9a-f]{64})(?: of tree [0-9a-f]{64})? is not in the content store$/u.exec(reason)?.[1]:undefined;
+  throw new RemoteExecutionContentErrorV1(code,`Content store answered ${response.status} for ${what}${reason===""?"":": "+reason}`,missingOutput,response.status,{address:what,reason});
  };
  const content:RemoteExecutionContentV1={
   async has(instance,hash,signal,intent){
@@ -133,9 +172,9 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
   async write(instance,digest,source,signal,intent){
    if(digest.size===0&&digest.hash===EMPTY)return;
    const target=url(instance,"cas",digest.hash),request={"content-length":String(digest.size),"content-type":"application/octet-stream",...intent===undefined?{}:{[CAS_LEASE_HEADER_V1]:intent}};
-   if(source instanceof Uint8Array){const response=await send("PUT",target,signal,{body:source as unknown as BodyInit,headers:request});await settle(response,`cas/${digest.hash}`);return;}
+   if(source instanceof Uint8Array){const response=await send("PUT",target,signal,{body:source as unknown as BodyInit,headers:request});await settle(instance,response,`cas/${digest.hash}`,signal);return;}
    const iterator=source[Symbol.asyncIterator](),body=new ReadableStream<Uint8Array>({async pull(controller){const next=await iterator.next();if(next.done)controller.close();else controller.enqueue(next.value);},cancel(){void iterator.return?.();}});
-   const response=await send("PUT",target,signal,{body,headers:request,duplex:"half"} as RequestInit,false);await settle(response,`cas/${digest.hash}`);
+   const response=await send("PUT",target,signal,{body,headers:request,duplex:"half"} as RequestInit,false);await settle(instance,response,`cas/${digest.hash}`,signal);
   },
   async readActionResult(instance,hash,signal){
    const response=await send("GET",url(instance,"ac",hash),signal);
@@ -148,7 +187,7 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
    await Promise.all(Array.from({length:Math.min(limit,hashes.length)},async()=>{for(;;){const index=next++;if(index>=hashes.length)return;const hash=hashes[index]!;if(hash===EMPTY)continue;const response=await send("DELETE",url(instance,"cas",hash),signal,{headers:{[CAS_LEASE_HEADER_V1]:intent}});await response.body?.cancel();}}));
   },
   async writeActionResult(instance,hash,bytes,signal){
-   const response=await send("PUT",url(instance,"ac",hash),signal,{body:bytes as unknown as BodyInit,headers:{"content-length":String(bytes.length),"content-type":"application/octet-stream"}});await settle(response,`ac/${hash}`);
+   const response=await send("PUT",url(instance,"ac",hash),signal,{body:bytes as unknown as BodyInit,headers:{"content-length":String(bytes.length),"content-type":"application/octet-stream"}});await settle(instance,response,`ac/${hash}`,signal);
   },
  };
  return Object.freeze(content);

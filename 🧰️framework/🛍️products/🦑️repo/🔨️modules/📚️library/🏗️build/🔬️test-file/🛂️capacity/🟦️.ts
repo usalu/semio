@@ -51,7 +51,7 @@ export function prepareTestFileCapacityV1(suite:string,environment:NodeJS.Proces
  if(nestedArguments?.[0]==="run"){
   const {minimumMegabytes:graphFloor,hostCapBasisPoints,maximumMegabytes}=HOST_POLICY_V1.sliceHostElasticity;
   const ceiling=sliceCeilingMegabytesV1({hostMegabytes:host.totalMegabytes,hostCapBasisPoints,maximumMegabytes});
-  const graphPeak=Math.max(graphFloor,HOST_POLICY_V1.sliceUnlearnedMegabytes,learnedHostSlicePeakV1(environment,ceiling,now));
+  const learnedTasks=learnedHostSlicePeakV1(environment,ceiling,now,undefined,"tasks"),graphPeak=Math.max(graphFloor,HOST_POLICY_V1.sliceUnlearnedMegabytes,learnedTasks>0?learnedTasks:HOST_POLICY_V1.sliceHostElasticity.unmeasuredMegabytes);
   minimumMegabytes=minimum+graphFloor;
   fixedMegabytes=Math.max(megabytes,minimum+graphPeak);
  }else if(nestedArguments!==undefined){

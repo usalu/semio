@@ -55,6 +55,30 @@
           ]
         }
       }
+    },
+    {
+      "id": "din18599-1-cross-check",
+      "kind": "third-party-library",
+      "ecosystem": "python",
+      "package": "mpmath",
+      "version": "1.3.0",
+      "capabilities": [
+        "din18599-1-cross-check"
+      ],
+      "comparisonProfiles": [
+        "numerical-v1"
+      ],
+      "license": "BSD-3-Clause",
+      "testOnly": true,
+      "homepage": "https://mpmath.org",
+      "rationale": "🧮️ mpmath at 50 digits (utilisation factor) and the EN ISO 13790 monthly method with calendar month hours compute the vectors of `../🧪️tests/🧫️fixtures/🔮️cross-checks/🔣️.json` in `🌐️cross-checks/🐍️.py`; the vectors are blessed from that script, never from the Rust. National Annex and kernel parameters are inputs of the vectors.",
+      "engine": {
+        "family": "mpmath",
+        "implementation": "mpmath arbitrary-precision arithmetic (50 digits) on NumPy closed forms",
+        "version": "1.3.0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
     }
   ],
   "noOracleDecisions": [],
@@ -1703,6 +1727,20 @@
           ]
         }
       ]
+    }
+  ],
+  "subjectHostPackages": [
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-din18599-checks",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📦️packages/🦀️rust",
+      "rationale": "🧮️ The vectors are evaluated by the production DIN V 18599 monthly balance the checks crate owns."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-din18599-model",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+      "rationale": "🧱️ The balance takes the snapshot documents the model crate owns."
     }
   ]
 }

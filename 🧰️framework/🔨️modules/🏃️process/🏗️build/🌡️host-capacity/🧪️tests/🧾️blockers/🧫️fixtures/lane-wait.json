@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "effectiveReason": "occupied",
+  "en": "another reservation holds this resource",
+  "de": "eine andere Reservierung hält diese Ressource",
+  "activation": {
+    "megabytes": 500,
+    "en": "reservation activated at 500 MB",
+    "de": "unverändert 500 MB aktiviert"
+  }
+}

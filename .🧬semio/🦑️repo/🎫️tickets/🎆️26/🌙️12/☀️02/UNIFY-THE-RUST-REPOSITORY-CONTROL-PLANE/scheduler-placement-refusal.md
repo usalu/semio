@@ -1,0 +1,5 @@
+# Fleet placement refusals
+
+The installed fleet command tried four hosts. One accepted the request and later declined it. The final message reported both “No other machine has headroom” and one worker with headroom. Headroom alone counts every worker, including workers that cannot execute a pinned job. [Installed command](🗑️generated/routes/a0b748869965-installed-fleet-transfer.log)
+
+A two-worker fixture reproduced the contradiction. The pinned worker had no room. A second worker had room but lacked the requested pin. A SQLite query independently computed zero eligible workers. The scheduler now counts the intersection explicitly and reuses the same placement view for its decision, event, refusal detail and retry estimate. The existing capacity protocol code and worker selection are preserved. The scheduler and offload failure suites passed 35 tests and 271 assertions. Server deployment remains outstanding. [Before](🗑️generated/routes/mixed-headroom-scheduler-red.log) · [After](🗑️generated/routes/mixed-headroom-scheduler-final.log)

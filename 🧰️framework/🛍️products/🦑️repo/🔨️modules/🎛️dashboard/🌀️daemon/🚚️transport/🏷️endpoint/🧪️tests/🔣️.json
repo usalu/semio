@@ -1,0 +1,137 @@
+{
+  "workspace": {
+    "key": "0123456789abcdef",
+    "device": "42",
+    "index": "18446744073709551614"
+  },
+  "cases": [
+    {
+      "name": "current checked workspace",
+      "record": {
+        "version": 1,
+        "workspace": {
+          "key": "0123456789abcdef",
+          "device": "42",
+          "index": "18446744073709551614"
+        },
+        "endpoint": "/tmp/semio-example/0123456789abcdef.sock"
+      },
+      "valid": true,
+      "accepted": true
+    },
+    {
+      "name": "relocated workspace",
+      "record": {
+        "version": 1,
+        "workspace": {
+          "key": "1123456789abcdef",
+          "device": "42",
+          "index": "18446744073709551614"
+        },
+        "endpoint": "/tmp/semio-example/0123456789abcdef.sock"
+      },
+      "valid": true,
+      "accepted": false
+    },
+    {
+      "name": "same pathname replacement",
+      "record": {
+        "version": 1,
+        "workspace": {
+          "key": "0123456789abcdef",
+          "device": "42",
+          "index": "18446744073709551615"
+        },
+        "endpoint": "/tmp/semio-example/0123456789abcdef.sock"
+      },
+      "valid": true,
+      "accepted": false
+    },
+    {
+      "name": "different filesystem identity",
+      "record": {
+        "version": 1,
+        "workspace": {
+          "key": "0123456789abcdef",
+          "device": "43",
+          "index": "18446744073709551614"
+        },
+        "endpoint": "/tmp/semio-example/0123456789abcdef.sock"
+      },
+      "valid": true,
+      "accepted": false
+    },
+    {
+      "name": "unsupported version",
+      "record": {
+        "version": 2,
+        "workspace": {
+          "key": "0123456789abcdef",
+          "device": "42",
+          "index": "18446744073709551614"
+        },
+        "endpoint": "/tmp/semio-example/0123456789abcdef.sock"
+      },
+      "valid": false,
+      "accepted": false
+    },
+    {
+      "name": "missing endpoint content",
+      "record": {
+        "version": 1,
+        "workspace": {
+          "key": "0123456789abcdef",
+          "device": "42",
+          "index": "18446744073709551614"
+        },
+        "endpoint": ""
+      },
+      "valid": false,
+      "accepted": false
+    },
+    {
+      "name": "numeric file identity",
+      "record": {
+        "version": 1,
+        "workspace": {
+          "key": "0123456789abcdef",
+          "device": "42",
+          "index": 77
+        },
+        "endpoint": "/tmp/semio-example/0123456789abcdef.sock"
+      },
+      "valid": false,
+      "accepted": false
+    },
+    {
+      "name": "unknown top-level field",
+      "record": {
+        "version": 1,
+        "workspace": {
+          "key": "0123456789abcdef",
+          "device": "42",
+          "index": "18446744073709551614"
+        },
+        "endpoint": "/tmp/semio-example/0123456789abcdef.sock",
+        "authority": true
+      },
+      "valid": false,
+      "accepted": false
+    },
+    {
+      "name": "unknown workspace field",
+      "record": {
+        "version": 1,
+        "workspace": {
+          "key": "0123456789abcdef",
+          "device": "42",
+          "index": "18446744073709551614",
+          "root": "other"
+        },
+        "endpoint": "/tmp/semio-example/0123456789abcdef.sock"
+      },
+      "valid": false,
+      "accepted": false
+    }
+  ]
+}

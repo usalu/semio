@@ -1,1 +1,116 @@
-{"directories":["a","a/b"],"file":"a/b/source","contents":"one physical source","aliases":{"alias":"a","a/alias":"b","leaf":"a/b/source"},"refused":["alias/b/source","a/alias/source","leaf"]}
+{
+  "directories": [
+    "a",
+    "a/b"
+  ],
+  "file": "a/b/source",
+  "contents": "one physical source",
+  "aliases": {
+    "alias": "a",
+    "a/alias": "b",
+    "leaf": "a/b/source"
+  },
+  "refused": [
+    "alias/b/source",
+    "a/alias/source",
+    "leaf"
+  ],
+  "owned": [
+    {
+      "name": "same-volume",
+      "change": "none",
+      "maximum": 24,
+      "expected": "present",
+      "offered": true
+    },
+    {
+      "name": "bounded",
+      "change": "none",
+      "maximum": 1,
+      "expected": "TooLarge",
+      "offered": false
+    },
+    {
+      "name": "missing",
+      "change": "missing",
+      "maximum": 24,
+      "expected": "missing",
+      "offered": false
+    },
+    {
+      "name": "hard-link",
+      "change": "alias",
+      "maximum": 24,
+      "expected": "Boundary",
+      "offered": false
+    },
+    {
+      "name": "alternate-volume",
+      "change": "wrongDevice",
+      "maximum": 24,
+      "expected": "Boundary",
+      "offered": false
+    },
+    {
+      "name": "cancelled",
+      "change": "cancel",
+      "maximum": 24,
+      "expected": "Cancelled",
+      "offered": false
+    },
+    {
+      "name": "changed-during-streaming",
+      "change": "append",
+      "maximum": 24,
+      "expected": "Conflict",
+      "offered": true
+    },
+    {
+      "name": "same-bytes-new-identity",
+      "change": "replace",
+      "maximum": 24,
+      "expected": "Conflict",
+      "expectedOnWindows": "present",
+      "offered": true
+    },
+    {
+      "name": "cancelled-after-delivery",
+      "change": "cancelAfter",
+      "maximum": 24,
+      "expected": "Cancelled",
+      "offered": true
+    }
+  ],
+  "openedRecordLengths": [
+    {
+      "initial": 0,
+      "append": 0,
+      "expected": "present"
+    },
+    {
+      "initial": 0,
+      "append": 1,
+      "expected": "Conflict"
+    },
+    {
+      "initial": 1,
+      "append": 1,
+      "expected": "Conflict"
+    },
+    {
+      "initial": 16384,
+      "append": 0,
+      "expected": "present"
+    },
+    {
+      "initial": 16384,
+      "append": 1,
+      "expected": "Conflict"
+    },
+    {
+      "initial": 32768,
+      "append": 1,
+      "expected": "Conflict"
+    }
+  ]
+}

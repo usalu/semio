@@ -2,7 +2,7 @@
  *
  * @see ../🟦️.ts — the brepjs kernel module, kept ONLY as a vitest differential oracle
  */
-import { box, bsplineApprox, circle, cone, curveEndPoint, curveStartPoint, cut, cylinder, face, intersect, loft, sweep as sweepAlongSpine, initializeOwnedOpenCascade, isOk, isSolid, isValidSolid, line, measureArea, measureDistance, measureLength, measureVolume, offsetFace, fuseAll, sphere, threePointArc, unwrap, vertex as brepVertex, wireLoop, type OwnedBrepSolid as ValidSolid, type OwnedBrepWire as Wire } from "@semio-tech/cad-engine-ts/brepjs";
+import { box, bsplineApprox, rotate, circle, cone, curveEndPoint, curveStartPoint, cut, cylinder, face, intersect, loft, sweep as sweepAlongSpine, initializeOwnedOpenCascade, isOk, isSolid, isValidSolid, line, measureArea, measureDistance, measureLength, measureVolume, offsetFace, fuseAll, sphere, threePointArc, unwrap, vertex as brepVertex, wireLoop, type OwnedBrepSolid as ValidSolid, type OwnedBrepWire as Wire } from "@semio-tech/cad-engine-ts/brepjs";
 import { isEmptyModelDiff, type ModelDiff } from "@semio-tech/s-spatial-kernel-ts/spatial";
 import { Model } from "@semio-tech/s-spatial-kernel-ts/geometry/model";
 import { emptyMeshTransfer, kernelGeometry, type EdgeCurve, type MeshTransfer, type Vec3 } from "@semio-tech/framework-3d-js";
@@ -71,7 +71,7 @@ export class BrepjsWasmEngine {
     await this.initPromise;
   }
 
-  private solidFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number }): ValidSolid {
+  private solidFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): ValidSolid {
     const ax = Math.min(input.cornerA[0], input.cornerB[0]);
     const ay = Math.min(input.cornerA[1], input.cornerB[1]);
     const bx = Math.max(input.cornerA[0], input.cornerB[0]);
@@ -82,10 +82,12 @@ export class BrepjsWasmEngine {
     const minZ = Math.min(input.cornerA[2], input.cornerB[2]);
     const cx = (ax + bx) / 2;
     const cy = (ay + by) / 2;
-    return box(w, d, h, { at: [cx, cy, minZ + h / 2], centered: true });
+    const placed = box(w, d, h, { at: [cx, cy, minZ + h / 2], centered: true });
+    const yaw = input.yaw ?? 0;
+    return Math.abs(yaw) <= 1e-12 ? placed : (rotate(placed, (yaw * 180) / Math.PI, { axis: [0, 0, 1], at: [ax, ay, minZ] }) as ValidSolid);
   }
 
-  async createBoxFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number }): Promise<SolidRef> {
+  async createBoxFromCorners(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): Promise<SolidRef> {
     await this.ensureInit();
     const solid = this.solidFromCorners(input);
     const ref = kernelGeometry.solidRef(`brepjs-solid-${++this.seq}`);
@@ -593,7 +595,7 @@ export class BrepjsWasmEngine {
     return { diff: { faces: { added: [f] } } };
   }
 
-  async createBoxFromCornersDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }> {
+  async createBoxFromCornersDiff(input: { cornerA: Vec3; cornerB: Vec3; height: number; yaw?: number }): Promise<{ readonly diff: ModelDiff; readonly solid: SolidRef }> {
     const solid = await this.createBoxFromCorners(input);
     const diff = boxModelDiff(input, solid);
     return { diff, solid };

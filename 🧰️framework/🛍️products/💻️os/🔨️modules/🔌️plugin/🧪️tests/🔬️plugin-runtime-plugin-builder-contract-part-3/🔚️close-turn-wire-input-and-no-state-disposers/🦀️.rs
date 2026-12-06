@@ -53,9 +53,10 @@
         fn close_root<T: Send + Sync + 'static>(factory: std::sync::Arc<dyn store::SnapshotRetirementFactory<T>>, root: T) {
             let page = store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_PAGE_BYTES;
             let admission = semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy().preparation;
-            let (mut retirement, born) = match store::SnapshotRetirementFactory::retire(factory.as_ref(), std::sync::Arc::new(root), admission) {
+            let mut original = Some(semio_framework_value::factory::SharedOriginalStorage::from_cold(root));
+            let (mut retirement, born) = match semio_framework_value::testing::settled(semio_framework_value::testing::fx(admission, |effect| semio_framework_value::factory_retire_snapshot(factory.as_ref(), &mut original, effect))).result {
                 Ok(admitted) => admitted,
-                Err((error, _)) => panic!("no-state root retirement constructor refused its page grant: {error:?}"),
+                Err(error) => panic!("no-state root retirement constructor refused its page grant: {error:?}"),
             };
             assert!(born.fits(admission));
             for _ in 0..4 {
@@ -64,9 +65,9 @@
                 }
                 let copy = store::ErasedSnapshotRetirement::next_copy_byte_demand(retirement.as_ref()).expect("quoted copy demand");
                 let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: store::ErasedSnapshotRetirement::next_capacity_byte_demand(retirement.as_ref(), copy).expect("quoted capacity demand"), maximum_release_bytes: store::ErasedSnapshotRetirement::next_release_byte_demand(retirement.as_ref()).expect("quoted release demand"), maximum_depth: store::ErasedSnapshotRetirement::next_depth_demand(retirement.as_ref()).expect("quoted depth demand").max(1) };
-                let unfunded = store::ErasedSnapshotRetirement::close_step(retirement.as_mut(), RetainedCloneGrant { maximum_items: 0, ..grant }).expect("zero-item turn yields");
+                let unfunded = semio_framework_value::testing::settled(semio_framework_value::testing::fx(RetainedCloneGrant { maximum_items: 0, ..grant }, |effect| store::ErasedSnapshotRetirement::close_step(retirement.as_mut(), copy, effect))).result.expect("zero-item turn yields");
                 assert_eq!(unfunded.progress(), RetainedCloneProgress::default());
-                let step = store::ErasedSnapshotRetirement::close_step(retirement.as_mut(), grant).expect("bounded root retirement");
+                let step = semio_framework_value::testing::settled(semio_framework_value::testing::fx(grant, |effect| store::ErasedSnapshotRetirement::close_step(retirement.as_mut(), copy, effect))).result.expect("bounded root retirement");
                 assert!(step.progress().fits(grant));
                 if matches!(step, store::RetainedCloneStep::Complete(_)) {
                     assert!(store::ErasedSnapshotRetirement::terminal_is_empty(retirement.as_ref()));

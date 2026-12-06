@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "owned-cancel", "mode": "cancel", "result": 130},
+    {"name": "disk-io-error", "mode": "error", "result": "EIO"}
+  ]
+}

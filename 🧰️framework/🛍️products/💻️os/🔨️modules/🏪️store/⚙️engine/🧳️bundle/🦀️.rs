@@ -97,7 +97,9 @@ fn authored<R>(grant:ArtifactStoreOneItemGrant,run:impl FnOnce(&mut semio_framew
 pub fn advance_apply_batch<P,Mutation>(store:&mut StoreParts<'_,P,Mutation>,publication:&mut ArtifactStoreBatchPublication<P,Mutation>,body:usize,grant:ArtifactStoreOneItemGrant,turn_ceiling:RetainedCloneGrant,receiving:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<ArtifactStoreOneItemAdvance,VcsError>
 where P:semio_os_spr::StoreState,Mutation:semio_os_spr::StoreMutationFor<P>{
     publication.turn_work=0;let before=receiving.actual_work();
+    if batch_diagnostics_enabled(){BATCH_BLOCK_SITE.with(|site|site.set(None));}
     let result=advance_apply_batch_inner(store,publication,body,grant,turn_ceiling,receiving);
+    if batch_diagnostics_enabled()&&matches!(&result,Ok(ArtifactStoreOneItemAdvance::Blocked)){let site=BATCH_BLOCK_SITE.with(|site|site.get());BATCH_LAST_BLOCK.with(|last|{let key=(publication.phase,site);if last.get()!=Some(key){last.set(Some(key));let minimum=publication.preparation.as_ref().map(|owner|owner.minimum_advance_items(body));eprintln!("batch publication blocked: phase={:?} site={site:?} body={body} grant={grant:?} ceiling={turn_ceiling:?} minimum_items={minimum:?}",publication.phase);}});}
     let observed=u64::try_from(receiving.actual_work().saturating_sub(before)).unwrap_or(u64::MAX);
     let coordination=match &result{Ok(ArtifactStoreOneItemAdvance::Blocked|ArtifactStoreOneItemAdvance::AwaitingAck(_)|ArtifactStoreOneItemAdvance::Complete)=>0,Ok(_)=>1,Err(_)=>0};
     let reported=publication.turn_work;publication.turn_work=reported.max(observed).max(coordination);
@@ -1063,7 +1065,11 @@ where
 //#endregion 🪞️BundleHelpers
 
 
-/// 🩺️ Answers `Blocked` and names, once per process, the call site that did; compiled out of tests.
+thread_local!{static BATCH_BLOCK_SITE:std::cell::Cell<Option<u32>>=const{std::cell::Cell::new(None)};static BATCH_LAST_BLOCK:std::cell::Cell<Option<(ArtifactStoreOneItemPublicationPhase,Option<u32>)>>=const{std::cell::Cell::new(None)};}
+fn batch_diagnostics_enabled()->bool{static ENABLED:std::sync::OnceLock<bool>=std::sync::OnceLock::new();*ENABLED.get_or_init(||matches!(std::env::var("SEMIO_RUNTIME_DIAGNOSTICS").ok().as_deref().map(str::trim),Some("1"|"true"|"on"|"yes")))}
+/// 🩺️ Records the original blocked branch for the bounded native diagnostic.
+#[track_caller]
 fn blocked_here() -> ArtifactStoreOneItemAdvance {
+    if batch_diagnostics_enabled(){BATCH_BLOCK_SITE.with(|site|site.set(Some(std::panic::Location::caller().line())));}
     ArtifactStoreOneItemAdvance::Blocked
 }

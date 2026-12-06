@@ -2,7 +2,7 @@
   "title": "Public build command catalogue and default execution routes",
   "type": "object",
   "additionalProperties": false,
-  "definitions": {"Flags":{"type":"array","uniqueItems":true,"items":{"type":"string","pattern":"^--"}}},
+  "definitions": {"Requires":{"enum":["none","dependencies"]},"Flags":{"type":"array","uniqueItems":true,"items":{"type":"string","pattern":"^--"}}},
   "required": ["version", "globalFlags", "examples", "operations"],
   "properties": {
     "version": {"const": 1},
@@ -10,9 +10,11 @@
     "examples":{"type":"array","description":"Concrete argument vectors and their selected kernels under the default environment.","items":{"type":"object","additionalProperties":false,"required":["args","kind"],"properties":{"args":{"type":"array","items":{"type":"string"}},"kind":{"type":"string","minLength":1}}}},
     "operations": {"type": "array", "items": {
       "type": "object", "additionalProperties": false,
-      "required": ["operation", "kernel", "module", "nativeHandlers", "nativeGraphRequests", "readsGraph", "memoryCapped", "flags", "subcommands", "dryRun", "progress", "cancellable"],
+      "required": ["operation", "requires", "kernel", "module", "nativeHandlers", "nativeGraphRequests", "readsGraph", "memoryCapped", "flags", "subcommands", "dryRun", "progress", "cancellable"],
       "properties": {
         "operation": {"type": "string", "minLength": 1},
+        "requires": {"$ref":"#/definitions/Requires"},
+        "toolRequirements": {"type":"object","minProperties":1,"propertyNames":{"pattern":"^[a-z][a-z0-9-]{0,31}$"},"additionalProperties":{"$ref":"#/definitions/Requires"}},
         "kernel": {"type": "string", "minLength": 1,"description":"Declared fallback kernel before argument and environment refinements."},
         "module": {"type": "string", "minLength": 1},
         "flags":{"$ref":"#/definitions/Flags"},
@@ -20,7 +22,7 @@
         "dryRun":{"type":"boolean"},
         "progress":{"type":"boolean"},
         "cancellable":{"type":"boolean"},
-        "nativeGraphRequests": {"type": "array", "uniqueItems": true, "items": {"enum": ["current-graph", "current-catalogue", "pinned-inputs", "pinned-task-plan"]}},
+        "nativeGraphRequests": {"type": "array", "uniqueItems": true, "items": {"enum": ["current-graph", "current-catalogue", "pinned-inputs", "pinned-task-plan", "pinned-catalogue", "pinned-graph"]}},
         "nativeHandlers": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*::[a-z][a-z0-9_]*$"}},
         "readsGraph": {"type": "boolean"},
         "memoryCapped": {"type": "boolean"}

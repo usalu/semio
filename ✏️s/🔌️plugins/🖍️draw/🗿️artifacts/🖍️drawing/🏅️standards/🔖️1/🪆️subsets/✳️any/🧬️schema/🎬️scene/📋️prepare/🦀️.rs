@@ -47,7 +47,7 @@ use crate::trace::DocumentTraceLimits;
 #[derive(Clone,Copy,Debug)]
 pub struct DocumentSceneLimits{pub max_nodes:usize,pub max_depth:usize,pub max_segments:usize,pub max_references:usize,pub max_source_bytes:usize}
 impl Default for DocumentSceneLimits{fn default()->Self{Self{max_nodes:1024,max_depth:32,max_segments:65536,max_references:32768,max_source_bytes:268439552}}}
-#[derive(Clone,Debug,semio_framework_value::RetireOwned)]
+#[derive(Clone,Debug,PartialEq,semio_framework_value::RetireOwned)]
 pub enum DocumentSceneContent{
  Path{segments:Vec<PathSegment>,fill_rule:FillRule,fill:Option<FillStyle>,stroke:Option<StrokeStyle>},
  Image{asset:String,width:f64,height:f64},Group{children:Vec<String>,isolation:bool},
@@ -60,7 +60,7 @@ impl DocumentSceneContent{
  fn paint(&mut self)->Option<(&mut Option<FillStyle>,&mut Option<StrokeStyle>)>{match self{Self::Path{fill,stroke,..}|Self::Glyphs{fill,stroke,..}|Self::Text{fill,stroke,..}|Self::Boolean{fill,stroke,..}|Self::Trace{fill,stroke,..}=>Some((fill,stroke)),_=>None}}
  fn children(&self)->&[String]{match self{Self::Group{children,..}|Self::Boolean{children,..}=>children,_=>&[]}}
 }
-#[derive(Clone,Debug,semio_framework_value::RetireOwned)]
+#[derive(Clone,Debug,PartialEq,semio_framework_value::RetireOwned)]
 pub struct DocumentSceneNode{pub source_path:Vec<u16>,pub locked_ancestors:u32,pub id:String,pub groups:Vec<DrawingSceneGroup>,pub transform:[f64;6],pub opacity:f64,pub blend_mode:String,pub visible:bool,pub content:DocumentSceneContent}
 #[derive(Clone,Debug,Default,semio_framework_value::RetireOwned)]
 pub struct DocumentScenePlan{pub assets:Vec<RasterSceneAsset>,pub nodes:Vec<DocumentSceneNode>}
@@ -92,6 +92,8 @@ pub trait DrawingSceneSource{
  fn asset_at(&self,index:usize)->Option<(&dyn Utf8Text,&semio_s_artifact_draw_drawing_model::DrawingImageAsset)>;
  fn asset(&self,key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>;
  fn root_visible(&self,_index:usize)->bool{true}
+ /// 🧭️ The index a root has in the complete document when this source shows only a subset of it.
+ fn root_origin(&self,index:usize)->usize{index}
 }
 impl DrawingSceneSource for DrawingSnapshot{
  fn root_count(&self)->usize{self.layers.len()}
@@ -286,7 +288,7 @@ impl DocumentSceneCursor{
     };if !complete{return Ok(semantic);}if complete&&work.can_step(){self.transition(match phase{"nodeIdentity"=>"nodeBlend","nodeBlend"=>"nodeContent",_=>"nodeAddress"});}
    },
    "nodeAddress"=>{
-    let node=self.node.as_mut().ok_or_else(DocumentSceneError::held)?;if let Some(index)=self.path.get(node.source_path.len()).filter(|_|node.source_path.len()<self.depth){let value=u16::try_from(*index).map_err(|_|preparation_invalid("Scene source index exceeds limit"))?;if !scene_vector_slot(&mut node.source_path,work,effect)?{return Ok(false);}work.vec_push(&mut node.source_path,value).map_err(|(error,_)|preparation_invalid(error))?;}else if work.can_step(){self.transition("nodeGroups");}
+    let node=self.node.as_mut().ok_or_else(DocumentSceneError::held)?;if let Some(index)=self.path.get(node.source_path.len()).filter(|_|node.source_path.len()<self.depth).map(|index|if node.source_path.is_empty(){document.root_origin(*index)}else{*index}){let value=u16::try_from(index).map_err(|_|preparation_invalid("Scene source index exceeds limit"))?;if !scene_vector_slot(&mut node.source_path,work,effect)?{return Ok(false);}work.vec_push(&mut node.source_path,value).map_err(|(error,_)|preparation_invalid(error))?;}else if work.can_step(){self.transition("nodeGroups");}
    },
    "nodeGroups"=>{
     if self.group_at==self.parent.group_count{if work.can_step(){self.transition("paint");}return Ok(true);}
@@ -459,10 +461,29 @@ enum DocumentVectorSource<'a>{Borrowed(&'a DrawingSnapshot),SnapshotRead(store::
 impl DocumentVectorSource<'_>{fn document(&self)->&DrawingSnapshot{match self{Self::Borrowed(document)=>document,Self::SnapshotRead(read)=>read.get()}}}
 #[derive(semio_framework_value::RetireOwned)]
 enum VectorChildRetirement{Preparation(DocumentSceneRetirement),Trace(DocumentTraceRetirement),Text(DocumentTextRetirement),Boolean(DocumentBooleanRetirement)}
+/// 🎯️ A strictly ascending subset of at most 1024 roots held inline.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct SceneRootMask([u64;16]);
+impl SceneRootMask{
+ /// 🎯️ Admits only strictly ascending root indices below 1024.
+ pub fn new(roots:&[usize])->Option<Self>{let mut bits=[0u64;16];let mut previous=None;for &root in roots{if root>=1024||previous.is_some_and(|p|p>=root){return None;}bits[root/64]|=1<<(root%64);previous=Some(root);}Some(Self(bits))}
+ fn count(&self)->usize{self.0.iter().map(|word|word.count_ones() as usize).sum()}
+ fn nth(&self,index:usize)->Option<usize>{let mut left=index;for(at,word)in self.0.iter().enumerate(){let ones=word.count_ones() as usize;if left<ones{let mut bits=*word;for _ in 0..left{bits&=bits-1;}return Some(at*64+bits.trailing_zeros() as usize);}left-=ones;}None}
+}
+/// 🧩️ A subset of the roots of one snapshot without assets; node source paths keep the root index of the complete document.
+struct SceneRootSubset<'a>{document:&'a DrawingSnapshot,mask:&'a SceneRootMask}
+impl DrawingSceneSource for SceneRootSubset<'_>{
+ fn root_count(&self)->usize{self.mask.count()}
+ fn root(&self,index:usize)->Option<&DrawingLayerNode>{self.document.layers.get(self.mask.nth(index)?)}
+ fn asset_count(&self)->usize{0}
+ fn asset_at(&self,_index:usize)->Option<(&dyn Utf8Text,&semio_s_artifact_draw_drawing_model::DrawingImageAsset)>{None}
+ fn asset(&self,_key:&str)->Option<&semio_s_artifact_draw_drawing_model::DrawingImageAsset>{None}
+ fn root_origin(&self,index:usize)->usize{self.mask.nth(index).unwrap_or(index)}
+}
 /// 🎬️ Resolves one stable source while retaining text and authored paint metadata.
 pub struct DocumentVectorJob<'a>{
  pub source:Option<DocumentVectorSource<'a>>,pub preparation:Option<DocumentSceneCursor>,pub traces:Option<DocumentTraceJob>,texts:Option<DocumentTextJob>,pub algorithms:Option<DocumentBooleanJob>,progress:DocumentVectorProgress,
- pub output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,cancelled:bool,limits:DocumentAlgorithmLimits,pub closing:Option<VectorChildRetirement>,discard:Option<ScenePlanCloseJob>,handoff:Option<DocumentScenePlan>,retired_children:Vec<VectorChildRetirement>,retired_plans:Vec<ScenePlanCloseJob>,pending:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic:bool,step_cpu:bool,
+ pub output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,cancelled:bool,limits:DocumentAlgorithmLimits,scene_limits:DocumentSceneLimits,roots:Option<SceneRootMask>,pub closing:Option<VectorChildRetirement>,discard:Option<ScenePlanCloseJob>,handoff:Option<DocumentScenePlan>,retired_children:Vec<VectorChildRetirement>,retired_plans:Vec<ScenePlanCloseJob>,pending:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic:bool,step_cpu:bool,
 }
 impl<'a> DocumentVectorJob<'a>{
  pub fn new(document:&'a DrawingSnapshot,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->Result<Self,DocumentSceneError>{Self::from_source(DocumentVectorSource::Borrowed(document),limits,algorithms)}
@@ -472,11 +493,11 @@ impl<'a> DocumentVectorJob<'a>{
   if !(1..=1000000000).contains(&algorithms.max_work){return Err(invalid("Invalid document vector work limit"));}
   let preparation=DocumentSceneCursor::new(document,limits)?;
   DocumentBooleanJob::validate_limits(algorithms.booleans)?;DocumentTraceJob::validate_limits(algorithms.trace)?;
-  Ok(Self{preparation:Some(preparation),source:None,traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false})
+  Ok(Self{preparation:Some(preparation),source:None,traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false})
  }
  /// 🔐️ Owns the genuine immutable store read while preparation retains only source positions.
  pub fn from_snapshot_read(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->DocumentVectorJob<'static>{
-  let mut job=DocumentVectorJob{preparation:None,source:Some(DocumentVectorSource::SnapshotRead(read)),traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false};
+  let mut job=DocumentVectorJob{preparation:None,source:Some(DocumentVectorSource::SnapshotRead(read)),traces:None,texts:None,algorithms:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false};
   let admitted=(||->Result<(),DocumentSceneError>{
    if !(1..=1000000000).contains(&algorithms.max_work){return Err(invalid("Invalid document vector work limit"));}
    DocumentBooleanJob::validate_limits(algorithms.booleans)?;DocumentTraceJob::validate_limits(algorithms.trace)?;
@@ -516,7 +537,16 @@ impl<'a> DocumentVectorJob<'a>{
    if work.blocked()||!actual{break;}
   }Ok(self.progress.clone())
  }
- pub fn advance(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{let source=self.source.take().ok_or_else(||DocumentSceneError::literal("Borrowed scene producer requires its real source each turn"))?;let result=self.advance_scene_source(source.document(),budget,work,effect);self.source=Some(source);result}
+ pub fn advance(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{let source=self.source.take().ok_or_else(||DocumentSceneError::literal("Borrowed scene producer requires its real source each turn"))?;let roots=self.roots;let result=match &roots{Some(mask)=>self.advance_scene_source(&SceneRootSubset{document:source.document(),mask},budget,work,effect),None=>self.advance_scene_source(source.document(),budget,work,effect)};self.source=Some(source);result}
+ /// 👁️ The immutable snapshot this job reads.
+ pub fn document(&self)->Option<&DrawingSnapshot>{self.source.as_ref().map(DocumentVectorSource::document)}
+ /// 🎯️ Restricts a job that has not started to the given strictly ascending roots of its snapshot: only their subtrees are prepared, no assets are copied and node source paths keep the real root index.
+ pub fn restrict(&mut self,roots:&[usize])->Result<(),DocumentSceneError>{
+  let mask=SceneRootMask::new(roots).ok_or_else(||invalid("Invalid scene root subset"))?;
+  let document=self.source.as_ref().ok_or_else(DocumentSceneError::held)?.document();
+  if self.progress.work!=0||self.preparation.is_none()||roots.last().is_some_and(|last|*last>=document.root_count()){return Err(invalid("Invalid scene root subset"));}
+  self.preparation=Some(DocumentSceneCursor::new(&SceneRootSubset{document,mask:&mask},self.scene_limits)?);self.roots=Some(mask);Ok(())
+ }
  pub fn advance_original(&mut self,cx:&mut StepContext<'_>)->Result<DocumentVectorProgress,OriginalWorkFailure<DocumentSceneError>>{
   self.last_turn_work=0;self.last_turn_semantic_work=0;
   let idle=self.progress.clone();

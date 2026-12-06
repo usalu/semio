@@ -10,8 +10,8 @@
     {"declaredBytes": 4, "payload": "abc", "result": "io-error"}
   ],
   "memoryCases": [
-    {"componentBytes": 143779747, "totalBytes": 17179869184, "availableBytes": 9317346959, "result": "busy"},
-    {"componentBytes": 143779747, "totalBytes": 17179869184, "availableBytes": 9317346960, "result": "admitted"},
+    {"componentBytes": 143779747, "totalBytes": 17179869184, "availableBytes": 4716395055, "result": "busy"},
+    {"componentBytes": 143779747, "totalBytes": 17179869184, "availableBytes": 4716395056, "result": "admitted"},
     {"componentBytes": 8, "totalBytes": 17179869184, "availableBytes": null, "result": "busy"},
     {"componentBytes": 8, "totalBytes": 134217728, "availableBytes": 134217728, "result": "busy"},
     {"componentBytes": 8, "totalBytes": 17179869184, "availableBytes": 4294967296, "result": "admitted"}

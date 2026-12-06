@@ -42,9 +42,9 @@ export function createActorInputWireV1() {
       return;
     }
     if (value instanceof Uint8Array) {
-      out.push(0x0c);
+      out.push(0x08);
       varint(out, value.length);
-      for (const byte of value) { out.push(0x04); varint(out, byte); }
+      for (const byte of value) out.push(byte);
       return;
     }
     if (Array.isArray(value)) {
@@ -71,6 +71,7 @@ export function createActorInputWireV1() {
   };
   const lift = (value: unknown): unknown => {
     if (value === undefined || value === null) return null;
+    if (value instanceof ArrayBuffer) return new Uint8Array(value);
     if (value instanceof Uint8Array) return value;
     if (Array.isArray(value)) return value.map(lift);
     if (typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, lift(item)]));

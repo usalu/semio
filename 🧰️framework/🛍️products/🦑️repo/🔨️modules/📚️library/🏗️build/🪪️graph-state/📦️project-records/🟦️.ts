@@ -4,6 +4,7 @@ import{createHash,randomBytes}from"node:crypto";
 import{existsSync,mkdirSync,readdirSync,readFileSync,statSync,unlinkSync,writeFileSync}from"node:fs";
 import{hostname}from"node:os";
 import{join}from"node:path";
+import{setTimeout as delay}from"node:timers/promises";
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
 import{graphPlatformV1,type GraphStateV1}from"../🟦️.ts";
 import{recordPlatformV1}from"../🌍️platform-class/🟦️.ts";
@@ -21,7 +22,7 @@ type Environment=Readonly<Record<string,string|undefined>>;
 /** 📦️ What the inference seam hands over for one project: where its record lives, which project it is, the key text it was computed under, and how to read and write the record locally. */
 /** 🚚️ How the closure entries a record names travel with it: bundles of the recipes it refers to, exported from and imported into the closure store of this machine. An exported bundle reads its layers from the store while it is iterated (one layer at a time) and carries the stamp of the stored entry; `source` names the stored document an imported bundle came from, and `held` answers the local key of the entry that was imported from the document of that digest while it is still in the store. */
 export type ProjectClosureTravelV1=Readonly<{export(root:string,image:string):Promise<readonly Readonly<{recipeKey:string;stamp?:string;bundle:unknown}>[]>;import(root:string,bundles:readonly Readonly<{recipeKey:string;bundle:unknown;source?:string;neutral?:string}>[]):Promise<number>;held?(root:string,source:string,neutral?:string,refusedMilliseconds?:number):Promise<string|undefined>}>;
-export type ProjectRecordInfoV1=Readonly<{cachePath:string;fleet:string;keyText:string;exportRecord():unknown;import(portable:unknown):Promise<boolean>;closures?:ProjectClosureTravelV1|undefined;expectedMilliseconds?:number|undefined;ttlMilliseconds?:number|undefined}>;
+export type ProjectRecordInfoV1=Readonly<{cachePath:string;fleet:string;keyText:string;exportRecord():unknown;import(portable:unknown):Promise<boolean>;closures?:ProjectClosureTravelV1|undefined;expectedMilliseconds?:number|undefined;ttlMilliseconds?:number|undefined;signal?:AbortSignal|undefined}>;
 /** 🪪️ The ids of the source analyses this process registered for its inference, in the order of their roles: a taken record names the providers of its producer by role and the id of a provider contains a hash of the module location, so the taker puts in the ids it has registered (the module is loaded only when a record is taken; a process that cannot load it takes records whose analysis rows cannot hold, and infers those projects itself). */
 async function registeredProvidersV1():Promise<readonly string[]>{
  const loaded=await import("../../🕸️graph/📥️inference/🧬️source-analyses/🟨️.mjs") as {prepareSourceAnalysesV1():Readonly<Record<string,{id:string}>>},own=await import("../../🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs").then(module=>(module as {scriptProviderIdsV1():readonly string[]}).scriptProviderIdsV1(),()=>[] as readonly string[]);
@@ -61,6 +62,7 @@ export type ProjectFleetPortV1=Readonly<{producers():Readonly<Record<string,numb
 /** 🔍️ What a look of a reader found for one owner in the fleet cache: `fetched` (the record was taken into the local store, the reader checks it against its tree), `miss` (nothing is stored), `fault` (the cache did not answer). */
 export type TakeLookV1={outcome?:"fetched"|"miss"|"fault"|"incomplete";fault?:GraphLookupFaultV1;readonly signal?:AbortSignal};
 const takeScopes=new AsyncLocalStorage<TakeLookV1>();
+const lookupRecoveries=new Set<string>();
 /** 🔍️ Runs `work` as a look and nothing else: inside it the `gate` of the port only looks the record up in the fleet cache and takes it when it is there; it never claims the computation, never waits for another machine and never publishes. `look` tells what the gate found, so the reader can tell a taken record from a missing, a stale and an unanswered one. */
 export function runTakeLookV1<T>(work:(look:TakeLookV1)=>Promise<T>,signal?:AbortSignal):Promise<T>{const look:TakeLookV1={signal};return takeScopes.run(look,()=>work(look));}
 /** 🔍️ What the gate found in the look that is running now (undefined outside of a look or before the gate was asked). */
@@ -92,6 +94,16 @@ export function createProjectFleetPortV1(input:Readonly<{root:string;environment
  const settings=input.client===undefined?graphFleetSettingsV1(input.root,input.environment):undefined;
  if(input.client===undefined&&settings===undefined)return undefined;
  const client=input.client??graphFleetClientV1(settings!,{fetch:remoteCacheFetchV1(input.environment,{root:input.root})}),platform=input.platform??graphPlatformV1(),owner=input.owner??`${hostname()}:${process.pid}:${randomBytes(3).toString("hex")}`,pending=new Set<Promise<unknown>>(),counts={seeded:0,published:0,offered:0,waited:0,computed:0,closures:0,refused:0,reinferred:0,diverged:0,resent:0,kept:0,shed:0,refreshed:0,retried:0,leaves:0,incomplete:0},host=hostOfRootV1(input.root),retry=input.policy??RETRY,clock=input.now??Date.now,pause=input.sleep??((milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds))),draw=input.random??Math.random,unsentDirectory=input.unsentDirectory??machinePathV1(input.root,".cache","f",retry.unsent.directory);
+ const recoveryScope=JSON.stringify([client.settings.endpoint,client.settings.instance,client.settings.stateDirectory]);
+ const pauseLookup=async(milliseconds:number,signal?:AbortSignal)=>{
+  if(input.sleep===undefined){await delay(milliseconds,undefined,{signal});return;}
+  if(signal===undefined){await pause(milliseconds);return;}
+  signal.throwIfAborted();
+  let stop!:()=>void;
+  const aborted=new Promise<never>((_,reject)=>{stop=()=>reject(signal.reason);});
+  signal.addEventListener("abort",stop,{once:true});
+  try{await Promise.race([pause(milliseconds),aborted]);}finally{signal.removeEventListener("abort",stop);}
+ };
  const gatePhases=Object.keys(schema.definitions.GateTimings.properties) as GatePhaseV1[];
  const gateTiming=Object.fromEntries(gatePhases.map(phase=>[phase,{started:0,active:0,milliseconds:0}])) as GateTimingsV1;
  const timedGate=async<T>(phase:GatePhaseV1,run:()=>Promise<T>):Promise<T>=>{
@@ -113,6 +125,7 @@ export function createProjectFleetPortV1(input:Readonly<{root:string;environment
   release:(...args)=>client.release(...args),
   await:(...args)=>timedGate("peerWait",()=>client.await(...args)),
  };
+ const offlineGateClient:GraphFleetClientV1={...gateClient,usable:()=>false};
  const leafPort=input.leaves??((base:ClosurePortV1|undefined)=>base===undefined?undefined:leafPortWithDirectPutV1(base))(workspaceClosurePortV1(input.root)),incompleteDigests=new Set<string>(),leafWidth=leafWidthV1();
  const leavesOf=(documents:readonly Readonly<{name:string;bytes:Uint8Array}>[])=>{const record=documents.find(row=>row.name==="record");return leafPort===undefined||record===undefined?{}:{leaves:leafSourcesV1(leafPort,Buffer.from(record.bytes).toString("utf8")),leafWidth};};
  const say=input.say??((line:string)=>{try{process.stderr.write(line+"\n");}catch{}}),language=(input.environment.SEMIO_LANGUAGE==="de"?"de":"en") as "en"|"de";
@@ -343,22 +356,47 @@ export function createProjectFleetPortV1(input:Readonly<{root:string;environment
   },
   async gate(info){
    const held=new Map<string,string>(),state=stateOf(info),look=takeScopes.getStore(),nothing={publish(){},async abandon(){}};
+   const signal=look?.signal!==undefined&&info.signal!==undefined&&look.signal!==info.signal?AbortSignal.any([look.signal,info.signal]):look?.signal??info.signal;
+   signal?.throwIfAborted();
    if(look!==undefined){
-      const found=await fetchGraphEntryV1(gateClient,state,heldOf(info,held),info.closures===undefined?undefined:isClosureDocument,look.signal,reason=>{look.fault=reason;});
+    const found=await fetchGraphEntryV1(gateClient,state,heldOf(info,held),info.closures===undefined?undefined:isClosureDocument,signal,reason=>{look.fault=reason;});
+    signal?.throwIfAborted();
     if(found===undefined){look.outcome="miss";return{seeded:false,...nothing};}
     if(found==="fault"){look.outcome="fault";return{seeded:false,...nothing};}
     look.outcome="fetched";
-     return{seeded:await timedGate("seed",()=>seedFrom(info,state,{documents:found.documents,deferred:found.deferred,note:found.note,via:"cache"},held,look.signal)),...nothing};
+     return{seeded:await timedGate("seed",()=>seedFrom(info,state,{documents:found.documents,deferred:found.deferred,note:found.note,via:"cache"},held,signal)),...nothing};
    }
     let lookupFault:GraphLookupFaultV1|undefined;
-    const decide=():Promise<Awaited<ReturnType<typeof decideGraphEntryV1>>|Readonly<{outcome:"skip"}>>=>{
+    const decide=async(active:GraphFleetClientV1)=>{
+     signal?.throwIfAborted();
      lookupFault=undefined;
-     return decideGraphEntryV1({onLookupFault:reason=>{lookupFault=reason;},client:gateClient,state,owner,skip:heldOf(info,held),...input.busy===undefined?{}:{busy:input.busy},...input.strong===undefined?{}:{strong:input.strong},...info.closures===undefined?{}:{defer:isClosureDocument}});
+     const asked={onLookupFault:(reason:GraphLookupFaultV1)=>{lookupFault=reason;},client:active,state,owner,signal,skip:heldOf(info,held),...input.strong===undefined?{}:{strong:input.strong},...info.closures===undefined?{}:{defer:isClosureDocument}};
+     const decision=await(input.busy===undefined?decideGraphEntryV1(asked):decideGraphEntryV1({...asked,busy:input.busy}));
+     if(signal?.aborted&&decision.outcome==="compute")await decision.hold?.release().catch(()=>undefined);
+     signal?.throwIfAborted();
+     return decision;
     };
-   let decision=await decide();
-    for(let attempt=0;attempt<2&&decision.outcome==="compute"&&decision.reason==="fault"&&lookupFault!=="unavailable";attempt++){counts.retried++;await timedGate("retry",()=>pause(projectPublishWaitV1(attempt,client.breakerRemainingMilliseconds?.()??0,draw(),retry)));decision=await decide();}
+   let decision=await decide(lookupRecoveries.has(recoveryScope)?offlineGateClient:gateClient);
+   let ownsRecovery=false;
+   try{
+    for(let attempt=0;attempt<schema.definitions.LookupRecovery.const.maximumAttempts&&decision.outcome==="compute"&&decision.reason==="fault"&&lookupFault!=="unavailable";attempt++){
+     if(!ownsRecovery&&(lookupFault==="transport"||lookupFault==="denied")){
+      if(lookupRecoveries.has(recoveryScope))break;
+      lookupRecoveries.add(recoveryScope);
+      ownsRecovery=true;
+     }
+     counts.retried++;
+     await timedGate("retry",()=>pauseLookup(projectPublishWaitV1(attempt,client.breakerRemainingMilliseconds?.()??0,draw(),retry),signal));
+     decision=await decide(gateClient);
+    }
+   }catch(error){signal?.throwIfAborted();throw error;}
+   finally{if(ownsRecovery)lookupRecoveries.delete(recoveryScope);}
    if(decision.outcome==="skip")return{seeded:false,deferred:true,...nothing};
-    if(decision.outcome==="hit"){const hit=decision,seeded=await timedGate("seed",()=>seedFrom(info,state,hit,held));return{seeded,...publisher(info,state,undefined,seeded||incompleteDigests.delete(state.digest))};}
+   if(decision.outcome==="hit"){
+    const hit=decision,seeded=await timedGate("seed",()=>seedFrom(info,state,hit,held,signal));
+    signal?.throwIfAborted();
+    return{seeded,...publisher(info,state,undefined,seeded||incompleteDigests.delete(state.digest))};
+   }
    counts.computed++;decided();
    return{seeded:false,...publisher(info,state,decision.hold)};
   },

@@ -1,0 +1,7 @@
+# Occupied-Cell Cut and Paste Browser Acceptance
+
+Two language-neutral vectors cover positive and signed values, populated B1:B2 and D1:D2, a dependent B3 `SUM(B1:B2)` and an A1 sentinel. For Strict and Transitional, the browser journey selects B1:B2, cuts via the platform keyboard shortcut, saves the cut state, pastes onto occupied D1:D2, undoes and redoes both operations separately, saves, modifies A1 without saving, and reopens the saved workbook. The package witness checks the formula and source, destination, dependent and sentinel caches in XML and reads the same values independently with Calamine. The replay validates input, cut and final package schemas. The managed driver includes this matrix for subsequent runs.
+
+Validation: both vectors passed input ECMA schema validation and Calamine input checks for each profile. The TypeScript journey passed Bun transpilation. No browser run was started: the Office publication was being rebuilt and the previous publication was stale. Consequently, cut/paste, history, save/reopen, cut and final package checks remain unverified end-to-end; the implementation is acceptance coverage, not a confirmed browser result.
+
+Eight synthetic saved states covering both vectors, both profiles and the cut and paste phases passed the XML and Calamine checks. The eight otherwise identical workbooks with stale B3 caches were rejected. These controls verify the saved-package oracle. The browser has yet to produce the real saved states.

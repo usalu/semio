@@ -1,0 +1,21 @@
+# Held WGPU renderer witness, 0634496
+
+The held run `🗑️generated/raster-wgpu-fixed-held-20261205T1108Z.log` publishes two files to the cut-specific managed products directory at line 15121, then fails the post-build current-witness check. The Cargo phase reports 25.599 s and `unit:restore-local` count 2; frontend/codegen counts are zero. Thus local unit restoration occurred, but the equal published bytes alone do not establish which source inputs the restored units represent.
+
+`🎛️commands/🛠️dev/🎮️playground/🟦️.ts:335–345` verifies with `verifiedWgpuRendererWasmV1`, invokes the held compiler, and verifies again. Its lane finder `🔍️discovery/🕸️runtime/🔎️verification/🛤️wasm-lanes/🟦️.ts:6–21` scans `semio-wasm-provenance/*/wasm.json`, silently skips invalid candidates and requires the decoded compiler build directory to equal the lane. The actual currentness validator is `🔍️discovery/🕸️runtime/🔎️verification/🟦️.ts:105–151`; it returns undefined for each failed gate without reporting one. It verifies source-cut authority and digest, snapshot manifest and invocation-input digests, receipt file hashes, physical transformation rosters, and compiler provenance/currentness. `runtimeWasmTransformationsV1` in its `🕸️wasm/🟦️.ts` submodule does return detailed findings, but the caller discards those at line 148.
+
+A discriminating follow-up is bounded diagnostic instrumentation that records the first rejected candidate and exact failed gate, including returned transformation findings and compiler-currentness reason; preserve the held cut and storage custody. This audit did not establish the failed gate or inspect the matching receipt, so it does not assert a cache-key defect.
+
+## Retained receipt comparison
+
+The new receipt is `.cache/b/r/m/u/l/pb39ab7/semio-wasm-provenance/dea873ad6b4998effc3eb51c/wasm.json`; old cut 73272 receipt is sibling `54e82cfd67ac5a91d102d7e1`. Both record raw SHA `42f07e15c6f899ee685430809934c9d96e8344b5218475b67d34a6c568b8cdcc`, JavaScript `2fecdb37c7d2dfd1c74fead30ba76a781f77e22c153c2273a4498a1663f31777`, and Wasm `909fe7a2ef904b5bb5be42a48ad206c1f2f47e3863375a0d9df2de022903cc2b`, with distinct cut roots and output directories.
+
+For the new receipt, all physically retained owner, compiler, raw, tool, transformation and published SHA-256 values match. The real `runtimeWasmObservationAdmittedV1` returns true and `runtimeWasmTransformationsV1` returns no findings for physical binding/published rosters. Decoding the interned compiler invocation paths shows the held manifest, workspace manifest, Cargo.lock, and both config path entries all match their retained input digests. The exact rejected predicate is still unproven; authority/recheck and compiler provenance currentness remain untested, and the original issued control cannot be reconstructed after the run.
+
+## Cache-off fresh renderer witness
+
+For cut 561bb46427a6 and retained receipt `d9eeda7c561a92ca9c1b408b`, the actual `runtimeCargoObservationCurrentV1` returned false in a standalone read-only call using the retained cut root, recorded build directory, actual cargo home and `CurrentPhysicalOwnerV1`. All 12,398 captured invocation-input digests still match. Tracing its last physical operations identified host `semio_framework_trace` unit `5a81857b27ef64ac`; running the real unit verifiers independently showed its retained input/dep-info and artifact hashes pass, while `runtimeCargoConsumedInputsV1` returns `runtime-input-mismatch` for `⏱️trace/📏️ceilings-and-diagnostics/🦀️.rs`, stating current input differs from bytes consumed by actual rustc. Production verifier rejects this at `🔍️discovery/🕸️runtime/🔎️verification/🟦️.ts:316`. This is a separate issue from whether the newly compiled renderer output changed.
+
+## Fresh compiler lane
+
+Receipt `.cache/b/r/m/u/l/p582652/semio-wasm-provenance/127ef8f6f6e175f6f77fd5de/wasm.json` identifies cut `9bff0c15b4afcb6895fbc69789bc1252a8f479889dc800bafb185cc60c7c1ef0` and raw SHA-256 `d9ede820f43662b9a79cd6b23d022dfc394d0bcd7b8637c4c8c6c4dd2f9cf2cc`. The actual standalone `runtimeCargoObservationCurrentV1` returned true with the retained cut root, recorded build directory, actual cargo home and `CurrentPhysicalOwnerV1`, completing its physical recheck. This checks compiler currentness; the issued held-cut authority and full launcher result are separate.

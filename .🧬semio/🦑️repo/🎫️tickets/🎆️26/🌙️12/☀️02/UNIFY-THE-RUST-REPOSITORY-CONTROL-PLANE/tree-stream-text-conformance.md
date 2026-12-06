@@ -1,0 +1,5 @@
+# Public Tree Text and Markdown Conformance
+
+`verify-tree-stream-text.py` creates a disposable physical root with three Unicode source filenames, invokes each exact public subject in English and German, and checks its output byte-for-byte against the language-neutral `tree-stream-text-cases.json`. It independently closes stdout before the child writes and requires exit zero and empty stderr for both formats and both languages. It verifies subject hashes before and after and removes the private root. It tests a closed pipe, not cancellation of a blocked full pipe.
+
+Baseline frozen `🗑️generated/cs/inventory-6e3d0c8e1625/repo`, SHA-256 `6e3d0c8e16255c64f6cb97bd7c3953c4702b7c2c4fc56d471bc8f0b8a192737a`, passed all four output and four closed-pipe checks. Text is 218 bytes, SHA-256 `9696c6bc5e6e4048cafabc7356bd99f670a2c9fca36feee02b8dd7d20c08d6e6`; Markdown is 411 bytes, SHA-256 `6bb6710229460206022387f1802682a6321ef123b47b0c7daf956f1ad0cab2c7`. The second candidate argument runs the same fixture against the stream implementation; no claim about that candidate is made until it is supplied and passes.

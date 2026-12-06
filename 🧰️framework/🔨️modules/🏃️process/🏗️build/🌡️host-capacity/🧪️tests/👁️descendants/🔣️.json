@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name": "a daemon that waits with no child holds nothing for its grant", "root": 100, "rows": [[1, 0, 1024], [100, 1, 1331200], [200, 1, 51200]]},
+    {"name": "a compiler child and its grandchild are charged without the daemon itself", "root": 100, "rows": [[100, 1, 1331200], [101, 100, 614400], [102, 101, 204800], [300, 1, 99999]]},
+    {"name": "a sibling daemon tree is never charged", "root": 100, "rows": [[100, 1, 2048], [101, 100, 1024], [400, 1, 4096], [401, 400, 8192]]},
+    {"name": "an exited daemon observes nothing", "root": 999, "rows": [[100, 1, 2048], [101, 100, 1024]]}
+  ]
+}

@@ -245,12 +245,14 @@ export async function sealCodeV1(options:SealOptionsV1):Promise<Readonly<{create
 }
 
 /** 🔎️ Re-hashes every file of a sealed snapshot against its seal; the first mismatch or missing file comes back as the reason, `null` when the snapshot is intact. */
-export async function verifyCodeSnapshotV1(directory:string):Promise<string|null>{
+export async function verifyCodeSnapshotV1(directory:string,progress:CodeStoreProgressV1={}):Promise<string|null>{
  try{
   const seal=JSON.parse(await readFile(join(directory,"sealed.json"),"utf8")) as SealedCodeV1;
   requireResilienceShapeV1("SealedCode",seal,"Closed sealed code required");
   for(const file of seal.files){
+   progress.signal?.throwIfAborted();
    const data=await readFile(join(directory,"files",...file.path.split("/"))).catch(()=>undefined);
+   progress.beat?.();
    if(data===undefined)return `missing ${file.path}`;
    if(data.length!==file.bytes||sha(data)!==file.sha256)return `changed ${file.path}`;
   }
@@ -635,20 +637,28 @@ export async function listStoreCodeV1(store:string):Promise<CodeSnapshotV1[]>{
 /** ⏲️ Maximum interval between retries of an otherwise eligible snapshot publication. */
 export const CODE_SNAPSHOT_PUBLICATION_RETRY_MAXIMUM_V1=schema.definitions.CodeSnapshotPublicationPolicy.const.retryMaximumMilliseconds;
 
-/** 📤️ Publishes the sealed local snapshot of `digest` to the store so that a machine whose worktree code and local snapshots are all unusable can fetch working code: the files are re-verified against their seal, copied into a private `.tmp-` directory next to the target with `sealed.json` written last, and renamed into `<store>/v1/bootstrap/code/<digest>`, so a snapshot in the store either is complete or does not exist. A present intact snapshot is left alone, a damaged one is replaced. */
-export async function publishCodeSnapshotV1(options:Readonly<{root:string;store:string;digest:string;originId:string}>):Promise<Readonly<{published:boolean;reason:string|null}>>{
- const local=join(codeDirectoryV1(options.root),options.digest),base=storeCodeDirectoryV1(options.store),target=join(base,options.digest);
+/** 📶️ How a long store walk over a snapshot reports that it still moves (`beat`, once per file, so a store guard turn does not abandon a slow but working upload) and is stopped (`signal`, checked before each file, so an abandoned publication ends at the next file instead of running beside its retry). */
+export type CodeStoreProgressV1=Readonly<{signal?:AbortSignal;beat?:()=>void}>;
+
+/** 📤️ Publishes the sealed local snapshot of `digest` to the store so that a machine whose worktree code and local snapshots are all unusable can fetch working code: the files are re-verified against their seal, copied into a private `.tmp-` directory next to the target with `sealed.json` written last, and renamed into `<store>/v1/bootstrap/code/<digest>`, so a snapshot in the store either is complete or does not exist. A present intact snapshot is left alone, a damaged one is replaced. Every file read or written beats `progress`, and an aborted publication removes its `.tmp-` directory and returns `aborted`, so a caller under a store guard never has two publications of one machine copying at once. */
+export async function publishCodeSnapshotV1(options:Readonly<{root:string;store:string;digest:string;originId:string}>,progress:CodeStoreProgressV1={}):Promise<Readonly<{published:boolean;reason:string|null}>>{
+ const local=join(codeDirectoryV1(options.root),options.digest),base=storeCodeDirectoryV1(options.store),target=join(base,options.digest),aborted=()=>progress.signal?.aborted===true;
  const broken=await verifyCodeSnapshotV1(local);
  if(broken!==null)return {published:false,reason:`local snapshot: ${broken}`};
- if(await verifyCodeSnapshotV1(target)===null)return {published:false,reason:"present"};
+ const present=await verifyCodeSnapshotV1(target,progress);
+ if(present===null)return {published:false,reason:"present"};
+ if(aborted())return {published:false,reason:"aborted"};
  const temporary=join(base,`.tmp-${options.originId}-${tokenOf()}`),seal=JSON.parse(await readFile(join(local,"sealed.json"),"utf8")) as SealedCodeV1;
  try{
   for(const file of seal.files){
+   progress.signal?.throwIfAborted();
    const destination=join(temporary,"files",...file.path.split("/"));
    await mkdir(dirname(destination),{recursive:true});
    await writeFile(destination,await readFile(join(local,"files",...file.path.split("/"))),{mode:file.executable?0o755:0o644});
    if(file.executable)await chmod(destination,0o755);
+   progress.beat?.();
   }
+  progress.signal?.throwIfAborted();
   const handle=await open(join(temporary,"sealed.json"),"w");
   try{await handle.writeFile(JSON.stringify(seal));await handle.sync();}finally{await handle.close();}
   const aside=join(base,`.tmp-${options.originId}-${tokenOf()}-old`);
@@ -656,20 +666,23 @@ export async function publishCodeSnapshotV1(options:Readonly<{root:string;store:
   try{await rename(temporary,target);}catch(error){await rm(aside,{recursive:true,force:true}).catch(()=>{});if(await verifyCodeSnapshotV1(target)!==null)throw error;await rm(temporary,{recursive:true,force:true});return {published:false,reason:"present"};}
   await rm(aside,{recursive:true,force:true}).catch(()=>{});
   return {published:true,reason:null};
- }catch(error){await rm(temporary,{recursive:true,force:true}).catch(()=>{});return {published:false,reason:(error instanceof Error?error.message:String(error)).slice(0,256)};}
+ }catch(error){await rm(temporary,{recursive:true,force:true}).catch(()=>{});return {published:false,reason:aborted()?"aborted":(error instanceof Error?error.message:String(error)).slice(0,256)};}
 }
 
 /** ✂️ Keeps the newest `keep` code snapshots of a store and every digest in `protect` (the digests that a live origin attests), removes the others and every unfinished `.tmp-` directory older than an hour; returns the removed digests. */
-export async function pruneStoreCodeV1(store:string,keep:number,protect:ReadonlySet<string>=new Set(),now:number=Date.now()):Promise<string[]>{
+export async function pruneStoreCodeV1(store:string,keep:number,protect:ReadonlySet<string>=new Set(),now:number=Date.now(),progress:CodeStoreProgressV1={}):Promise<string[]>{
  const base=storeCodeDirectoryV1(store),removed:string[]=[];
  for(const snapshot of (await listStoreCodeV1(store)).slice(Math.max(0,keep))){
   if(protect.has(snapshot.digest))continue;
-  await rm(snapshot.directory,{recursive:true,force:true});removed.push(snapshot.digest);
+  progress.signal?.throwIfAborted();
+  await rm(snapshot.directory,{recursive:true,force:true});removed.push(snapshot.digest);progress.beat?.();
  }
  for(const name of await readdir(base).catch(()=>[] as string[])){
   if(!name.startsWith(".tmp-")&&!name.startsWith("._"))continue;
+  progress.signal?.throwIfAborted();
   const info=await stat(join(base,name)).catch(()=>undefined);
   if(info!==undefined&&now-info.mtimeMs>3_600_000)await rm(join(base,name),{recursive:true,force:true});
+  progress.beat?.();
  }
  return removed;
 }

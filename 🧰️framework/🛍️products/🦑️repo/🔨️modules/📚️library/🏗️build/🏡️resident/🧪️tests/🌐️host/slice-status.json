@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "phase": "verification",
+  "done": 7,
+  "total": 9,
+  "inference": {
+    "active": 2,
+    "longestSeconds": 18,
+    "listed": 10,
+    "looks": 9,
+    "present": 3,
+    "fetched": 1,
+    "stale": 2,
+    "incomplete": 1,
+    "miss": 1,
+    "fault": 1,
+    "inferredListed": 4
+  }
+}

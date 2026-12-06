@@ -262,6 +262,7 @@ impl ShardLoop {
                 return Ok(1);
             }
             let funds = self.job_funds(actor_id);
+            let ledger_owner = self.ledger_owner();
             let actor_lane = self.actor_lane(actor_id);
             let watchdog_stage = interactive_stage_for(actor_lane);
             let replayable = self.replay_seeds.iter().flatten().any(|seed| seed.actor == actor_id && seed.job == job && seed.replayable);
@@ -270,9 +271,9 @@ impl ShardLoop {
                 self.send_outcome(&ShardOutcome::Fault { actor: actor_id, message: format!("ShardLoop::pump: actor {actor_id} is not registered on this shard") }).await?;
                 return Ok(1);
             };
-            let job_outcome = {
+            let (job_outcome, crossings) = {
                 let _watchdog = Watchdog::start("plugin-host.shard.step_job", OperationId(actor_id), Generation(job), watchdog_stage);
-                match funds { Ok(mut funds) => self.runtime.step_job_funded(instance, &mut funds, job).await, Err(fault) => Err(fault) }
+                match funds { Ok(mut funds) => step_job_crossings(&self.runtime, instance, &mut funds, job, turn.crossings, semio_framework_job::default_now_us, || has_job_cancel(ledger_owner, actor_id, job)).await, Err(fault) => (Err(fault), 0) }
             };
             let outcome = match job_outcome {
                 Ok(step) => {
@@ -325,12 +326,12 @@ impl ShardLoop {
                             JobStepOutcome::Fault { detail: error }
                         }
                     };
-                    let mut published_turn = turn;
+                    let mut published_turn = JobTurn { crossings, ..turn };
                     if matches!(step_outcome, JobStepOutcome::PreviewReady { .. }) {
                         published_turn.operation.preview_sequence += 1;
                     }
                     if !matches!(step_outcome, JobStepOutcome::Complete { .. } | JobStepOutcome::Cancelled | JobStepOutcome::Fault { .. }) {
-                        self.job_turns.insert((actor_id, job), JobTurn { step_sequence: turn.step_sequence + 1, ..published_turn });
+                        self.job_turns.insert((actor_id, job), JobTurn { step_sequence: turn.step_sequence + 1, crossings: 0, ..published_turn });
                     }
                     ShardOutcome::Job { actor: actor_id, authority: authority.turn, request: authority.request, placement, publication: JobPublication { turn: published_turn, outcome: step_outcome } }
                 }
@@ -356,4 +357,35 @@ impl ShardLoop {
         Ok(0)
     }
 
+}
+
+/// 🎞️ Wall budget of one live job-step attempt: the interactive step ceiling minus one user-visible crossing slice, so a crossing started inside the budget still ends below the ceiling.
+pub const JOB_STEP_ATTEMPT_WALL_US: u64 = semio_framework_trace::INTERACTIVE_STEP_CEILING_US - semio_framework_job::USER_VISIBLE_LANE_WALL_US;
+
+/// 🔢️ Upper bound of the crossings one live attempt may run, independent of any clock.
+pub const JOB_STEP_MAXIMUM_CROSSINGS: u32 = 64;
+
+/// ⏱️ Whether one more full crossing slice still fits the live attempt that began at `started_us` on the host-supplied `clock`; an unbound clock admits none.
+pub fn job_step_attempt_admits_crossing(started_us: Option<u64>, clock: fn() -> Option<u64>) -> bool {
+    let (Some(started), Some(now)) = (started_us, clock()) else { return false };
+    now.saturating_sub(started).saturating_add(semio_framework_job::USER_VISIBLE_LANE_WALL_US) <= JOB_STEP_ATTEMPT_WALL_US
+}
+
+/// 🔁️ Runs consecutive crossings of guest job `job` while it keeps running. `exact == 0` is a live attempt bounded by [`JOB_STEP_ATTEMPT_WALL_US`] on `clock`, [`JOB_STEP_MAXIMUM_CROSSINGS`], the remaining paid work and `cancel_requested`; `exact == n` is a replay of exactly `n` crossings with no clock. Only the latest progress is returned, a terminal or faulting crossing ends the attempt, and the second value is the number of crossings actually run.
+pub async fn step_job_crossings(runtime: &GuestRuntimes, instance: &mut GuestInstance, funds: &mut semio_plugin_host_guest_runtime::JobFunds, job: u64, exact: u32, clock: fn() -> Option<u64>, mut cancel_requested: impl FnMut() -> bool) -> (Result<JobStep, TurnFault>, u32) {
+    let started_us = clock();
+    let mut latest = None;
+    let mut crossings = 0u32;
+    loop {
+        crossings += 1;
+        let progress = match runtime.step_job_funded(instance, funds, job).await {
+            Ok(JobStep::Running { progress }) => progress,
+            other => return (other, crossings),
+        };
+        latest = progress.or(latest);
+        let more = if exact == 0 { crossings < JOB_STEP_MAXIMUM_CROSSINGS && job_step_attempt_admits_crossing(started_us, clock) && funds.crossing().is_ok() && !cancel_requested() } else { crossings < exact };
+        if !more {
+            return (Ok(JobStep::Running { progress: latest }), crossings);
+        }
+    }
 }

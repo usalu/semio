@@ -1,0 +1,427 @@
+{
+  "version": 1,
+  "nonce": "0123456789abcdef0123456789abcdef",
+  "cases": [
+    {
+      "name": "split-utf8",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YeI=",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 1,
+          "offset": 2,
+          "origin": "worker-a",
+          "data": "gqw=",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 2,
+          "offset": 4,
+          "origin": "worker-a",
+          "data": "Yg==",
+          "last": true
+        }
+      ],
+      "rest": "",
+      "expected": {
+        "streamed": "a€b",
+        "remainder": "",
+        "bytes": 5
+      }
+    },
+    {
+      "name": "remainder-completes-utf8",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YeI=",
+          "last": true
+        }
+      ],
+      "rest": "gqxi",
+      "expected": {
+        "streamed": "a",
+        "remainder": "€b",
+        "bytes": 2
+      }
+    },
+    {
+      "name": "last-stops-following",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YQ==",
+          "last": true
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 1,
+          "offset": 1,
+          "origin": "worker-a",
+          "data": "Yg==",
+          "last": true
+        }
+      ],
+      "rest": "Yw==",
+      "expected": {
+        "streamed": "a",
+        "remainder": "c",
+        "bytes": 1
+      }
+    },
+    {
+      "name": "duplicate-index",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YQ==",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 1,
+          "origin": "worker-a",
+          "data": "Yg==",
+          "last": false
+        }
+      ],
+      "rest": "Yw==",
+      "expected": {
+        "streamed": "a",
+        "remainder": "c",
+        "bytes": 1
+      }
+    },
+    {
+      "name": "wrong-offset",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YQ==",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 1,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "Yg==",
+          "last": false
+        }
+      ],
+      "rest": "Yw==",
+      "expected": {
+        "streamed": "a",
+        "remainder": "c",
+        "bytes": 1
+      }
+    },
+    {
+      "name": "wrong-nonce",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YQ==",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "ffffffffffffffffffffffffffffffff",
+          "index": 1,
+          "offset": 1,
+          "origin": "worker-a",
+          "data": "Yg==",
+          "last": false
+        }
+      ],
+      "rest": "Yw==",
+      "expected": {
+        "streamed": "a",
+        "remainder": "c",
+        "bytes": 1
+      }
+    },
+    {
+      "name": "malformed-json",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YQ==",
+          "last": false
+        },
+        {
+          "raw": "{"
+        }
+      ],
+      "rest": "Yw==",
+      "expected": {
+        "streamed": "a",
+        "remainder": "c",
+        "bytes": 1
+      }
+    },
+    {
+      "name": "extra-field",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YQ==",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 1,
+          "offset": 1,
+          "origin": "worker-a",
+          "data": "Yg==",
+          "last": false,
+          "unexpected": true
+        }
+      ],
+      "rest": "Yw==",
+      "expected": {
+        "streamed": "a",
+        "remainder": "c",
+        "bytes": 1
+      }
+    },
+    {
+      "name": "invalid-base64",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YQ==",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 1,
+          "offset": 1,
+          "origin": "worker-a",
+          "data": "!",
+          "last": false
+        }
+      ],
+      "rest": "Yw==",
+      "expected": {
+        "streamed": "a",
+        "remainder": "c",
+        "bytes": 1
+      }
+    },
+    {
+      "name": "split-leading-bom",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "77s=",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 1,
+          "offset": 2,
+          "origin": "worker-a",
+          "data": "v2E=",
+          "last": true
+        }
+      ],
+      "rest": "",
+      "expected": {
+        "streamed": "a",
+        "remainder": "",
+        "bytes": 4
+      }
+    },
+    {
+      "name": "malformed-utf8",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "8Cg=",
+          "last": true
+        }
+      ],
+      "rest": "",
+      "expected": {
+        "streamed": "�(",
+        "remainder": "",
+        "bytes": 2
+      }
+    },
+    {
+      "name": "unpadded-base64",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YQ",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 1,
+          "offset": 1,
+          "origin": "worker-a",
+          "data": "YWI",
+          "last": true
+        }
+      ],
+      "rest": "",
+      "expected": {
+        "streamed": "aab",
+        "remainder": "",
+        "bytes": 3
+      }
+    },
+    {
+      "name": "single-base64-tail",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "Y",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 1,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "Yg",
+          "last": true
+        }
+      ],
+      "rest": "",
+      "expected": {
+        "streamed": "b",
+        "remainder": "",
+        "bytes": 1
+      }
+    },
+    {
+      "name": "malformed-utf8-in-remainder",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "4oI=",
+          "last": true
+        }
+      ],
+      "rest": "Qg==",
+      "expected": {
+        "streamed": "",
+        "remainder": "�B",
+        "bytes": 2
+      }
+    },
+    {
+      "name": "noncanonical-padded-tails",
+      "frames": [
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 0,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "Y=",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 1,
+          "offset": 0,
+          "origin": "worker-a",
+          "data": "YQ=",
+          "last": false
+        },
+        {
+          "version": 1,
+          "nonce": "0123456789abcdef0123456789abcdef",
+          "index": 2,
+          "offset": 1,
+          "origin": "worker-a",
+          "data": "YWI==",
+          "last": true
+        }
+      ],
+      "rest": "",
+      "expected": {
+        "streamed": "aab",
+        "remainder": "",
+        "bytes": 3
+      }
+    }
+  ]
+}

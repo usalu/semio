@@ -1,26 +1,25 @@
-ready to land: /Users/ueli/semio-wave-sp/1203/RB1/R7b (queued as `R7b <stage> U1c,U5,K1b`; script fixes (c) are live ticket scripts, no landing)
+ready to land: RB1a (18 files, after FX4a,PY1a) then RB1b (4 files, after RB1a); then run once: `repo run repo-mcp:install`
 
-# RB1: R7b restage, red triage of B174504, honest batch-end
+# RB1: the installed native `repo` is a managed tool-setup row
 
-## (a) R7 -> R7b
-- Cause of "stale": U5 (R7's base) landed at 17:45; live's four rust-change files (`gate/🟦️.ts`, `🧪️tests/🟦️.ts`, `🔣️.json`, `📖️texts/🔣️.json`) are U5's content. R7's tree is U5 + R7, so a 3-way merge (`git merge-file` on temp copies, base blob from the stage, live, R7's tree) conflicted only where both sides added the same U5 lines. In every conflict and in every clean hunk live's side is a subset of R7's side (checked line by line), so the merged result is byte-identical to R7's tree; only the bases changed.
-- Stage `/Users/ueli/semio-wave-sp/1203/RB1/R7b` (real copy, 0 symlinks): tree unchanged, the 4 bases now the live hashes (blobs in `base/`), id `stage-R7b-rust-gate-warm-door-local-closure-and-core-floor` (the old id plus `b` is 65 chars, over the 64 limit).
-- Proof at nice 10 in overlay `boot-RB1` (live + R7b, built with landBuildOverlayV1, load 25-30): `rust-change/🧪️tests` + `seed/🧪️tests`: 30 pass, 0 fail, 462 expects (same as R7). No land check, no typecheck rerun (files are identical to the ones typechecked in R7).
-- Queue: `R7b .../RB1/R7b U1c,U5,K1b` appended; D1's `after` rewritten `N4,U5,R7` -> `N4,U5,R7b`. WR1 and V1 no longer name R7.
+## What it does
+- Row `repo-native` (group `all`, runtime role group): pin = digest of the Rust sources the command is built from (`pin.format: "source"`, producer `repo-native`). Digest = every file `mod`/`#[path]`/`include!` reach in each crate of the Cargo path closure of the `repo` CLI crate, the closure manifests (workspace `members`/`exclude` dropped), the `Cargo.lock` entries the closure reaches, `rust-toolchain.toml`, `.cargo/config.toml`. A new unrelated crate or lock entry elsewhere in the monorepo moves nothing.
+- Verification reports a typed `differs`/`missing` (en/de) naming installed and expected digest and "install it with: repo run repo-mcp:install": `nativeAbsent`, `nativeUnrecorded` (installed by a path that recorded no digest), `nativeReplaced` (another generation is active), `nativeStale`.
+- Atomic install reuses the existing generation store (not a new `<tools>/repo/<digest>` path, which would break custody verification): versioned `g/<generation>/`, signed where required, switched by one `rename::publish`; the old generation keeps its inode. Retirement (`retireRepoNativeGenerationsV1`) removes a generation only if not active, not the replaced one, not named by a dispatch record, older than 1 h, and no process maps its executables (`lsof` on macOS, `/proc` on Linux, Windows refuses deleting a running exe; unknown keeps).
+- One publication point: `InstallScript` (RB1b) records `source.json` (digest + generation) only if the sources did not change during the publication, otherwise removes it, then retires. Every installer path ends there: `repo run repo-mcp:install`, native bootstrap `.sh` line 1373, `.ps1` line 895, the bootstrap-cli `install` port, the setup provisioner.
 
-## (b) Reds of B174504 (U3b, H419r)
-The land JSON (`land-B174504.json`) already classifies them; I confirmed by running both test files in an overlay that holds live + R7b only (neither U3 nor H419r):
-- "this file process receives the envelope of the orchestrator" (`test-file/🧪️tests/🧫️fixtures/📨️envelope`, 4x in the log, the gate lists it "red on the live tree too"): fails the same without either stage (3 fail: this test, `(unnamed)`, and the platforms one). Neither stage touches `test-file`.
-- "the platforms of every suite follow its evidence" (`testing/🗂️suites/🖥️platforms`): fails the same without either stage; both stages' suite-law rows say "red on the live tree too, not caused by this stage".
-- Only other non-capacity failure, U3b alone: `remote-operation/🧪️tests` "Cannot find module '../🧾️native-source/🎯️selection/🟦️.ts'". Live holds that module (written 18:45 clock time) and the test file changed on live at 19:03, after the overlay `o/3f08/U3` was built at the start of the 98-minute land; the overlay lacked the new module while the gate judged against current live, hence "green on live: caused by this stage". U3 does not touch `remote-operation` (its 11 files are all in `land/📒️baseline`, `land/🔬️gates`). A fresh overlay for U3c has the module.
-- Everything else was `NOT RUN (capacity)` (K1b's case).
-Verdict: neither stage causes a real red; `U3c` and `H419s` stay queued unchanged (after K1b), no fixed stage needed.
+## Proof
+- Red on this machine (read-only): installed `~/.local/bin/repo` is a legacy plain file, `repo-native` reports `differs`, `nativeUnrecorded`, found `-`, pin `12b9c528...`; source digest takes 5.1 s cold here, 1.7 s warm.
+- Green: new law test (19 + 3 tests) in `🦑️repo-native/🧪️tests`: verdict vectors vs independent Python (`🐍️.py`); setup red to ok with a fake provisioner; source digest vs Python (tomllib) with the file set from real `rustc --emit=dep-info` on a fixture workspace, moving exactly with reached files / closure manifests / locked crates in closure / toolchain and not with unrelated crates, workspace members or unrelated lock entries; record and reading in a private HOME; retirement vs Python incl. a real running process (kept `mapped`, retired after kill; found and fixed an `lsof` exit-1 misread); one-rename keeps the held inode; macOS `codesign --verify`.
+- Rust law `replacing_the_active_generation_leaves_the_previous_executable_to_its_own_inode_and_handle` passes (private target dir, pinned nightly, empty wrapper) with the two neighbouring generation tests.
+- Overlay runs: 86 pass 0 fail (repo-native, installation, land inputs, tool-setup table, role-scope, disk-preflight, command, links). Stage-restricted tsc: no error in touched files (only pre-existing ones elsewhere).
+- Precheck: RB1a OK, RB1b OK. Another queued stage (FX5a: conflict on its own plan/failure paths) shows a conflict not touching RB1 files.
 
-## (c) batch-end.py honesty (`T/🧰️scripts/H403/batch-end.py`, `selftest-batch.py`: `selftest ok`)
-- A member left out as `red` whose every failing gate lists only `NOT RUN (capacity)` rows and rows excused as "red on the live tree too, not caused by this stage" (at least one capacity row) goes back to the queue with its original `after`, and the log gets `REQUEUE <id> capacity n/3 ...` instead of `DONE <id> rc=1`. After `CAPACITY_RETRIES` (default 3) requeues it becomes `DONE rc=1 (capacity)`, so a never-granted stage cannot loop forever. Any other failing row (a real red, "failed without a named test", unknown text) keeps `DONE rc=1`.
-- A stale member now gets `DONE <id> rc=1 ... (stale) restage needed (rebase N file(s) onto live, update the bases): <last two path segments>` and a line `HH:MM:SS id stage file1,file2` in `T/🗑️generated/H403/stale.txt` for a restager.
-- Selftest cases (each a hand-written batch JSON): capacity+live-red requeues; capacity+real red refuses; live-red only refuses; fourth try refuses; retries raised by env requeues; stale names files and writes stale.txt.
-- The running runner calls batch-end.py fresh per batch (python3 -I), so the change is active from the next batch without a restart.
+## Deviations and risks
+- No end-to-end run of the real installer (needs a full native build, as FX4 for its watcher); the provisioner is `repo run repo-mcp:install` as a child and was proven only against a fake provisioner and the unit laws.
+- `repo-native` is in the runtime role group: every worker's `repo tools setup all` rebuilds the native command when its sources change. The step-progress stall bound may cut a silent long cargo build.
+- Not changed (RB1c dropped): the shell `ln -sfn` launcher links in provision `.sh` (lines 797/802/805) and bootstrap `link_user_tool`. They are symlink swaps for launcher/tools, never in-place overwrites of the native binary (no SIGKILL risk). A non-atomic window remains, left out of scope.
+- Python on PATH here lacks `tomllib`; tests use the pinned interpreter via `testPythonV1`.
 
-## Cleanup
-`~/.l/3f08/boot-RB1` deleted, no process left, `T/🗑️generated/RB1` removed. Stage root `/Users/ueli/semio-wave-sp/1203/RB1/` keeps `R7b`, `boot.ts`, `batch-end.py.orig`.
+## After landing, once
+`repo run repo-mcp:install` (turns the legacy file into a generation, records the digest; afterwards `repo tools verify repo-native` is `ok`, and any later source change reads `differs` until `repo tools setup repo-native`).

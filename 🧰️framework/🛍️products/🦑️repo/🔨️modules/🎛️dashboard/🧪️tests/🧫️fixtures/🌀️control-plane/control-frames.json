@@ -1,0 +1,27 @@
+{
+  "maximumBodyBytes": 16777216,
+  "cases": [
+    {
+      "name": "client heartbeat",
+      "value": {
+        "type": "ping"
+      },
+      "payload": "{\"type\":\"ping\"}",
+      "frameHex": "10000000017b2274797065223a2270696e67227d"
+    },
+    {
+      "name": "non-ASCII control text",
+      "value": {
+        "text": "Fleet • Größe\n🎛️"
+      },
+      "payload": "{\"text\":\"Fleet • Größe\\n🎛️\"}",
+      "frameHex": "26000000017b2274657874223a22466c65657420e280a2204772c3b6c39f655c6ef09f8e9befb88f227d"
+    },
+    {
+      "name": "empty JSON value",
+      "value": null,
+      "payload": "null",
+      "frameHex": "05000000016e756c6c"
+    }
+  ]
+}

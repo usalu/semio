@@ -26,16 +26,7 @@ use crate::turn_close_step::step_reactor_close;
 pub mod original_receiving;
 pub(crate) fn original_receiving_sources_empty(key:instance_lifetime::NativeCloseKey)->bool{original_receiving::response_key_empty(key)&&original_receiving::intent_key_empty(key)&&original_receiving::forms::key_empty(key)}
 
-use semio_plugin_extension::extension_invocation_failure::{ExtensionInvocationCause, RetainedExtensionFaultReply};
-
-#[path = "🔌️extension-invocation-and-command-ingress/🦀️.rs"]
-mod extension_invocation_and_command_ingress;
-pub use extension_invocation_and_command_ingress::*;
-
-thread_local!{
-    static RETAINED_EXTENSION_INVOCATIONS:RefCell<semio_framework_async::LazySlots<RetainedExtensionInvocation,{requests::REQUEST_SLOTS}>>=const{RefCell::new(semio_framework_async::LazySlots::new())};
-    static RETAINED_EXTENSION_CURSOR:Cell<usize>=const{Cell::new(0)};
-}
+pub use semio_plugin_reactor_extension_ingress::*;
 
 thread_local! {
     /// 🐞️ `[TRACE]` more-work streak trace: (current streak, total more-work turns) — temporary, ticket 26/09/02/PUZZLE-3D-END-TO-END.
@@ -88,7 +79,8 @@ use event_dispatch::*;
 
 #[path = "⏱️quiet-slice-turn/🦀️.rs"]
 mod quiet_slice_turn;
-use quiet_slice_turn::*;
+#[doc(hidden)]
+pub use quiet_slice_turn::*;
 
 #[path = "⌨️command-ingress-turn/🦀️.rs"]
 mod command_ingress_turn;

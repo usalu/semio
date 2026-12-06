@@ -26,6 +26,11 @@ impl fmt::Display for ContextError {
 
 impl std::error::Error for ContextError {}
 
+/// 🎯️ Whether a projected record is at or below an exact normalized scope.
+pub fn tree_path_within_scope(path: &str, scope: &str) -> bool {
+    scope.is_empty() || path == scope || path.strip_prefix(scope).is_some_and(|suffix| suffix.starts_with('/'))
+}
+
 /// 🔌️ The port every repo aggregate is reached through.
 ///
 /// The reference implementation declares this interface next to the domain model, because its
@@ -46,6 +51,12 @@ pub trait RepoContext {
     fn folders(&self) -> Vec<Folder>;
     /// 📄️ Every file of the repository.
     fn files(&self) -> Vec<File>;
+    /// 🌳️ Projects the folder and file records at or below a normalized tree scope.
+    fn tree_paths(&self, scope: &str, include_files: bool) -> (Vec<Folder>, Vec<File>) {
+        let folders = self.folders().into_iter().filter(|folder| tree_path_within_scope(&folder.path, scope)).collect();
+        let files = if include_files { self.files().into_iter().filter(|file| tree_path_within_scope(&file.path, scope)).collect() } else { Vec::new() };
+        (folders, files)
+    }
     /// 💗️ Every section of the repository.
     fn sections(&self) -> Vec<Section>;
     /// 💕️ Every definition of the repository.

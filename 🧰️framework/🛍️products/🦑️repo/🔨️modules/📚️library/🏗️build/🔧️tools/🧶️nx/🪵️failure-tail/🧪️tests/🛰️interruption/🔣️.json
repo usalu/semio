@@ -1,0 +1,232 @@
+{
+ "version": 1,
+ "exitSignals": [
+  {
+   "code": 129,
+   "signal": "SIGHUP"
+  },
+  {
+   "code": 130,
+   "signal": "SIGINT"
+  },
+  {
+   "code": 143,
+   "signal": "SIGTERM"
+  },
+  {
+   "code": 1,
+   "signal": null
+  },
+  {
+   "code": 0,
+   "signal": null
+  },
+  {
+   "code": 75,
+   "signal": null
+  }
+ ],
+ "floods": [
+  {
+   "id": "footer-then-flood",
+   "pushes": [
+    {
+     "channel": "stdout",
+     "text": "\n NX   Running target plugin for project @semio-tech/framework-os-dev and 17 tasks it depends on failed\n\nTasks not run because their dependencies failed or --nx-bail=true:\n\n- @semio-tech/framework-os-dev:plugin:prototype\n\nFailed tasks:\n\n- @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\nHint: run the command with --verbose for more details.\n"
+    },
+    {
+     "channel": "stdout",
+     "text": "warning: unnecessary qualification\n",
+     "times": 12000
+    }
+   ],
+   "expect": {
+    "failed": [
+     "@semio-tech/framework-os-node-graph-rs:wasm:prototype"
+    ],
+    "notRun": [
+     "@semio-tech/framework-os-dev:plugin:prototype"
+    ]
+   }
+  },
+  {
+   "id": "footer-cut-across-chunks",
+   "pushes": [
+    {
+     "channel": "stderr",
+     "text": "\nFailed ta"
+    },
+    {
+     "channel": "stderr",
+     "text": "sks:\n\n- a:b\n- c:d\n\n"
+    },
+    {
+     "channel": "stdout",
+     "text": "noise line\n",
+     "times": 30000
+    }
+   ],
+   "expect": {
+    "failed": [
+     "a:b",
+     "c:d"
+    ],
+    "notRun": []
+   }
+  },
+  {
+   "id": "colour-coded-footer",
+   "pushes": [
+    {
+     "channel": "stdout",
+     "text": "\n\u001b[2mFailed tasks:\u001b[22m\n\n\u001b[2m-\u001b[22m a:b\n\n"
+    },
+    {
+     "channel": "stdout",
+     "text": "x\n",
+     "times": 300000
+    }
+   ],
+   "expect": {
+    "failed": [
+     "a:b"
+    ],
+    "notRun": []
+   }
+  },
+  {
+   "id": "no-footer-at-all",
+   "pushes": [
+    {
+     "channel": "stdout",
+     "text": "error: boom\n"
+    }
+   ],
+   "expect": null
+  }
+ ],
+ "runs": [
+  {
+   "id": "silent-failed-task-with-130",
+   "code": 130,
+   "tail": "\n NX   Running target plugin for project @semio-tech/framework-os-dev and 17 tasks it depends on failed\n\nTasks not run because their dependencies failed or --nx-bail=true:\n\n- @semio-tech/framework-os-dev:plugin:prototype\n\nFailed tasks:\n\n- @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\n",
+   "interrupted": true,
+   "signal": "SIGINT",
+   "silent": [
+    "@semio-tech/framework-os-node-graph-rs:wasm:prototype"
+   ]
+  },
+  {
+   "id": "failed-task-with-own-output-and-130",
+   "code": 130,
+   "tail": "\n> nx run @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\nerror: could not compile `x`\n\n NX   Running target plugin for project @semio-tech/framework-os-dev and 17 tasks it depends on failed\n\nTasks not run because their dependencies failed or --nx-bail=true:\n\n- @semio-tech/framework-os-dev:plugin:prototype\n\nFailed tasks:\n\n- @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\n",
+   "interrupted": false,
+   "signal": "SIGINT",
+   "silent": []
+  },
+  {
+   "id": "no-footer-130",
+   "code": 130,
+   "tail": "cargo: killed\n",
+   "interrupted": true,
+   "signal": "SIGINT",
+   "silent": null
+  },
+  {
+   "id": "silent-failed-task-with-1",
+   "code": 1,
+   "tail": "\n NX   Running target plugin for project @semio-tech/framework-os-dev and 17 tasks it depends on failed\n\nTasks not run because their dependencies failed or --nx-bail=true:\n\n- @semio-tech/framework-os-dev:plugin:prototype\n\nFailed tasks:\n\n- @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\n",
+   "interrupted": false,
+   "signal": null,
+   "silent": [
+    "@semio-tech/framework-os-node-graph-rs:wasm:prototype"
+   ]
+  },
+  {
+   "id": "silent-sigterm",
+   "code": 143,
+   "tail": "\n NX   Running target plugin for project @semio-tech/framework-os-dev and 17 tasks it depends on failed\n\nTasks not run because their dependencies failed or --nx-bail=true:\n\n- @semio-tech/framework-os-dev:plugin:prototype\n\nFailed tasks:\n\n- @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\n",
+   "interrupted": true,
+   "signal": "SIGTERM",
+   "silent": [
+    "@semio-tech/framework-os-node-graph-rs:wasm:prototype"
+   ]
+  }
+ ],
+ "reports": [
+  {
+   "id": "interrupted-run-reruns-once-and-passes",
+   "first": {
+    "code": 130,
+    "tail": "\n NX   Running target plugin for project @semio-tech/framework-os-dev and 17 tasks it depends on failed\n\nTasks not run because their dependencies failed or --nx-bail=true:\n\n- @semio-tech/framework-os-dev:plugin:prototype\n\nFailed tasks:\n\n- @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\n",
+    "sender": "host warden cancelled rustc pid 7"
+   },
+   "reruns": [
+    {
+     "code": 0,
+     "tail": ""
+    }
+   ],
+   "expectCode": 0,
+   "expectReruns": 1,
+   "expectLines": [
+    "[nx] Nx ended with exit status 130, the status of SIGINT, only because dependents of the failed task(s) @semio-tech/framework-os-node-graph-rs:wasm:prototype were not run",
+    "sender: host warden cancelled rustc pid 7",
+    "[nx] Nx endete mit Exit-Status 130",
+    "starts again once"
+   ]
+  },
+  {
+   "id": "interrupted-twice-stands-and-names-task",
+   "first": {
+    "code": 130,
+    "tail": "\n NX   Running target plugin for project @semio-tech/framework-os-dev and 17 tasks it depends on failed\n\nTasks not run because their dependencies failed or --nx-bail=true:\n\n- @semio-tech/framework-os-dev:plugin:prototype\n\nFailed tasks:\n\n- @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\n"
+   },
+   "reruns": [
+    {
+     "code": 130,
+     "tail": "\n NX   Running target plugin for project @semio-tech/framework-os-dev and 17 tasks it depends on failed\n\nTasks not run because their dependencies failed or --nx-bail=true:\n\n- @semio-tech/framework-os-dev:plugin:prototype\n\nFailed tasks:\n\n- @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\n"
+    }
+   ],
+   "expectCode": 130,
+   "expectReruns": 1,
+   "expectLines": [
+    "sender: unknown, no host warden cancel record names this run",
+    "Absender: unbekannt",
+    "- @semio-tech/framework-os-node-graph-rs:wasm:prototype:",
+    "[nx] failed task @semio-tech/framework-os-node-graph-rs:wasm:prototype"
+   ]
+  },
+  {
+   "id": "real-failure-with-130-is-not-rerun",
+   "first": {
+    "code": 130,
+    "tail": "\n> nx run @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\nerror: could not compile `x`\n\n NX   Running target plugin for project @semio-tech/framework-os-dev and 17 tasks it depends on failed\n\nTasks not run because their dependencies failed or --nx-bail=true:\n\n- @semio-tech/framework-os-dev:plugin:prototype\n\nFailed tasks:\n\n- @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\n"
+   },
+   "reruns": [],
+   "expectCode": 130,
+   "expectReruns": 0,
+   "expectLines": [
+    "the status of SIGINT",
+    "error: could not compile `x`",
+    "- @semio-tech/framework-os-node-graph-rs:wasm:prototype: error: could not compile `x`"
+   ]
+  },
+  {
+   "id": "plain-failure-1-is-not-named-a-signal",
+   "first": {
+    "code": 1,
+    "tail": "\n NX   Running target plugin for project @semio-tech/framework-os-dev and 17 tasks it depends on failed\n\nTasks not run because their dependencies failed or --nx-bail=true:\n\n- @semio-tech/framework-os-dev:plugin:prototype\n\nFailed tasks:\n\n- @semio-tech/framework-os-node-graph-rs:wasm:prototype\n\n"
+   },
+   "reruns": [],
+   "expectCode": 1,
+   "expectReruns": 0,
+   "expectLines": [
+    "- @semio-tech/framework-os-node-graph-rs:wasm:prototype:"
+   ],
+   "forbidLines": [
+    "the status of"
+   ]
+  }
+ ]
+}

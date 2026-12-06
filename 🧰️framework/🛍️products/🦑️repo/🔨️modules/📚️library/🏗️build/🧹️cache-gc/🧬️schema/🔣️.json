@@ -38,7 +38,8 @@
           "idleCompactionIntervalMilliseconds": "The least time between two compactions of one image by `repo cache gc --idle` (1 hour).",
           "idleCompactionMaximumMilliseconds": "The most time one pass of compaction on idle may take over all images (10 minutes).",
           "idleCompactionFirstDelayMilliseconds": "How long a starting sidecar waits before its first compaction pass (10 minutes).",
-          "journalGraceMilliseconds": "How long a build journal of the generation store keeps resting after its last write before the collector may retire it when a newer journal exists (1 hour)."
+          "journalGraceMilliseconds": "How long a build journal of the generation store keeps resting after its last write before the collector may retire it when a newer journal exists (1 hour).",
+          "strayScanMilliseconds": "The longest time one scan for stray files of the cache may take before it stops and reports what it found so far."
         },
         "de": {
           "imageReadLeaseWaitMilliseconds": "Wie lange ein Sammler auf die geteilte Lease eines Cache-Images wartet, bevor sein Lesen (die Werkzeug-Zählung, die Abhängigkeitssammlung) hinter einem wartenden exklusiven Schreiber aufgibt (30 Sekunden).",
@@ -54,7 +55,8 @@
           "idleCompactionIntervalMilliseconds": "Die kleinste Zeit zwischen zwei Verdichtungen eines Abbilds durch `repo cache gc --idle` (1 Stunde).",
           "idleCompactionMaximumMilliseconds": "Die meiste Zeit, die ein Durchgang der Verdichtung im Leerlauf über alle Abbilder dauern darf (10 Minuten).",
           "idleCompactionFirstDelayMilliseconds": "Wie lange ein startender Sidecar bis zu seinem ersten Verdichtungsdurchgang wartet (10 Minuten).",
-          "journalGraceMilliseconds": "Wie lange ein Bau-Journal des Generationsspeichers nach seinem letzten Schreiben ruht, bevor der Sammler es entfernen darf, wenn ein neueres Journal existiert (1 Stunde)."
+          "journalGraceMilliseconds": "Wie lange ein Bau-Journal des Generationsspeichers nach seinem letzten Schreiben ruht, bevor der Sammler es entfernen darf, wenn ein neueres Journal existiert (1 Stunde).",
+          "strayScanMilliseconds": "Die längste Zeit, die ein Suchlauf nach verirrten Dateien des Caches dauern darf, bevor er anhält und meldet, was er bisher fand."
         }
       }
     }

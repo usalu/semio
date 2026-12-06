@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Named worker placement decisions",
+  "description": "One bounded pure decision over authenticated scheduler registration or checkout readiness supplied by the owning caller.",
+  "definitions": {
+    "Protocol": {"const": {"version": 1, "argument": "--resolve-fleet-placement-v1", "maximumBytes": 8192, "timeoutMilliseconds": 1000, "maximumProperties": 2, "maximumPropertyLength": 64, "property": {"os": "OSFamily", "arch": "Arch"}}},
+    "Host": {"const": {"os": {"macos": "darwin", "linux": "linux", "windows": "win32"}, "arch": {"arm64": "arm64", "amd64": "x64"}}},
+    "Fault": {"enum": ["worker-observation-timeout", "worker-observation-missing", "worker-registration-missing", "worker-registration-ambiguous", "worker-platform-invalid", "worker-checkout-unavailable", "worker-claimed"]},
+    "Properties": {"type": "array", "maxItems": 2, "items": {"type": "string", "maxLength": 64}},
+    "Registration": {"type": "object", "required": ["os", "arch"], "additionalProperties": false, "properties": {"os": {"$ref": "#/definitions/Properties"}, "arch": {"$ref": "#/definitions/Properties"}}},
+    "Observation": {"oneOf": [
+      {"type": "object", "required": ["state"], "additionalProperties": false, "properties": {"state": {"enum": ["timeout", "missing"]}}},
+      {"type": "object", "required": ["state", "registrations"], "additionalProperties": false, "properties": {"state": {"const": "observed"}, "registrations": {"type": "array", "maxItems": 2, "items": {"$ref": "#/definitions/Registration"}}}}
+    ]},
+    "Request": {"oneOf": [
+      {"type": "object", "required": ["version", "kind", "observation"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "platform"}, "observation": {"$ref": "#/definitions/Observation"}}},
+      {"type": "object", "required": ["version", "kind", "ready", "claimed"], "additionalProperties": false, "properties": {"version": {"const": 1}, "kind": {"const": "placement"}, "ready": {"type": "boolean"}, "claimed": {"type": "boolean"}}}
+    ]},
+    "Result": {"oneOf": [
+      {"type": "object", "required": ["version", "fault"], "additionalProperties": false, "properties": {"version": {"const": 1}, "fault": {"$ref": "#/definitions/Fault"}}},
+      {"type": "object", "required": ["version", "platform"], "additionalProperties": false, "properties": {"version": {"const": 1}, "platform": {"$ref": "https://semio.tech/schema/checkout-test-offload/v1#/definitions/ExecutionPlatform"}}},
+      {"type": "object", "required": ["version", "selected"], "additionalProperties": false, "properties": {"version": {"const": 1}, "selected": {"const": true}}}
+    ]}
+  }
+}

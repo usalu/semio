@@ -1,0 +1,23 @@
+[package]
+name = "semio-framework-capacity-run-request"
+version = "0.1.0"
+edition = "2021"
+workspace = "../../../../../../../../.."
+rust-version.workspace = true
+description = "Prepares literal capacity run requests from the shared host capacity policy."
+
+[package.metadata.semio]
+role = "framework"
+id = "capacity-run-request"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-capacity-schema = { path = "../../../../🧬️schema/📦️packages/🦀️rust", features = ["validation"] }
+semio-framework-schema-validator.workspace = true
+semio-framework-toml-syntax = { path = "../../../../../../../📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-library-build-unit-emission"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Renders delivery manifests from validated compilation unit plans"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-library-build-unit-emission"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

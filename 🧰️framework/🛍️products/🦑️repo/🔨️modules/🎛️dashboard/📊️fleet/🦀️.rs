@@ -12,8 +12,7 @@ pub mod model;
 #[path = "📂️store/🦀️.rs"]
 pub mod store;
 
-#[path = "../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📐️observation/🦀️.rs"]
-pub mod readiness;
+pub use semio_framework_repo_fleet_readiness as readiness;
 
 pub use model::{Detail, Freshness, Group, HostName, Point, Policy, Range, Ready, Request, Row, Scope, Series, SeriesKind, Snapshot, StoreState, Totals};
 pub use store::{metric_label, metric_supported, metric_unit, origins_directory, read_snapshot, read_snapshot_with, read_snapshot_with_control, Reader};
@@ -47,6 +46,9 @@ pub mod workers;
 
 #[path = "../../📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/⌨️command/🦀️.rs"]
 pub mod remote_arguments;
+
+#[path = "../../📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🎯️placement/🦀️.rs"]
+pub mod remote_placement;
 
 /// 🩺️ Binds the fleet status source to its owning native repository executable.
 pub fn configure_reader(command: &mut std::process::Command, executable: &std::path::Path) {

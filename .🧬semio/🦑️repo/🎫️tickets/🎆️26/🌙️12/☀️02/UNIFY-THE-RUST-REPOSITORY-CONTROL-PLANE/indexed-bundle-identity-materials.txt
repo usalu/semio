@@ -1,0 +1,12 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🏗️technology-detection/🧪️tests/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🏗️technology-detection/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🪪️artifact-ids/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🎯️goal-and-file-support/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/🧫️fixtures/grouped-bundles.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🃏️pattern-set/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🪪️identity/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🪪️identity/🧪️tests/🧫️fixtures/path-elements.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🪪️identity/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🌳️section-definition-breach-and-tree-aggregates/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧱️bundle-folder-and-file-aggregates/🦀️.rs

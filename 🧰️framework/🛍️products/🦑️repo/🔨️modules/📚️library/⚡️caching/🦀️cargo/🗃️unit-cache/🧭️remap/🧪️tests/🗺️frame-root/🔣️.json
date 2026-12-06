@@ -1,0 +1,104 @@
+{
+ "description": "Vectors of the checkout frame of a unit: the root the launcher declared (if any), the directory Cargo compiles in, the manifest directory, the directories that hold the checkout markers (`.cargo/config.toml` and `Cargo.toml`) and the root the one frame of the unit is taken from (`null` for none).",
+ "beschreibung": "Vektoren des Checkout-Rahmens einer Einheit: die vom Starter erklärte Wurzel (falls vorhanden), das Verzeichnis, in dem Cargo übersetzt, das Manifestverzeichnis, die Verzeichnisse mit den Checkout-Markern (`.cargo/config.toml` und `Cargo.toml`) und die Wurzel, aus der der eine Rahmen der Einheit stammt (`null` für keine).",
+ "cases": [
+  {
+   "label": "the declared root holds the package",
+   "declared": "/w/live",
+   "cwd": "/w/live/crates/pkg",
+   "manifest": "/w/live/crates/pkg",
+   "markers": [
+    "/w/live"
+   ],
+   "root": "/w/live"
+  },
+  {
+   "label": "no declared root: the nearest checkout above the package",
+   "cwd": "/w/seal/crates/pkg",
+   "manifest": "/w/seal/crates/pkg",
+   "markers": [
+    "/w/seal"
+   ],
+   "root": "/w/seal",
+   "declared": null
+  },
+  {
+   "label": "a declared root that does not hold the package gives way to the checkout that does",
+   "declared": "/w/live",
+   "cwd": "/s/ov/crates/pkg",
+   "manifest": "/s/ov/crates/pkg",
+   "markers": [
+    "/w/live",
+    "/s/ov"
+   ],
+   "root": "/s/ov"
+  },
+  {
+   "label": "a declared root that holds the package wins; a retained snapshot is chosen by its receipt before this",
+   "declared": "/w/live",
+   "cwd": "/w/live/.cache/s/0123456789ab/crates/pkg",
+   "manifest": "/w/live/.cache/s/0123456789ab/crates/pkg",
+   "markers": [
+    "/w/live",
+    "/w/live/.cache/s/0123456789ab"
+   ],
+   "root": "/w/live"
+  },
+  {
+   "label": "no checkout above the package keeps the declared root",
+   "declared": "/x/other",
+   "cwd": "/t/loose/pkg",
+   "manifest": "/t/loose/pkg",
+   "markers": [],
+   "root": "/x/other"
+  },
+  {
+   "label": "no checkout and no declared root",
+   "cwd": "/t/loose/pkg",
+   "manifest": "/t/loose/pkg",
+   "markers": [],
+   "root": null,
+   "declared": null
+  },
+  {
+   "label": "a package of the Cargo registry never has a checkout frame",
+   "cwd": "/h/.cargo/registry/src/idx/p-1.0.0",
+   "manifest": "/h/.cargo/registry/src/idx/p-1.0.0",
+   "markers": [
+    "/h"
+   ],
+   "root": null,
+   "declared": null
+  },
+  {
+   "label": "a package of a git checkout never has a checkout frame",
+   "declared": "/w/live",
+   "cwd": "/h/.cargo/git/checkouts/r-1/abc/p",
+   "manifest": "/h/.cargo/git/checkouts/r-1/abc/p",
+   "markers": [
+    "/h"
+   ],
+   "root": "/w/live"
+  },
+  {
+   "label": "the workspace root itself",
+   "cwd": "/w/seal",
+   "manifest": null,
+   "markers": [
+    "/w/seal"
+   ],
+   "root": "/w/seal",
+   "declared": null
+  },
+  {
+   "label": "a relative place is no place",
+   "declared": "/w/live",
+   "cwd": "crates/pkg",
+   "manifest": null,
+   "markers": [
+    "/w/live"
+   ],
+   "root": "/w/live"
+  }
+ ]
+}

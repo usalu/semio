@@ -1,7 +1,11 @@
 import {afterAll,expect,test} from "bun:test";
+import {ownProcessIdentityV1} from "../../../../🔖️identity/🟦️.ts";
 import {existsSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {spawnSync} from "node:child_process";
+import Ajv from "ajv";
+import ownerCases from "./lock-owner.json" with {type:"json"};
 import * as gate from "../../🎫️gate/🟦️.ts";
 import {growHostGrantV1,type HostUpgradeLedgerV1} from "../../🔼️upgrade/🟦️.ts";
 import {newHostCapacityIdV1,readHostCapacityPolicyV1,takeHostLockV1,withHostCapacityV1,type HostGrantV1,type HostRequestV1,type HostSampleV1} from "../../🟦️.ts";
@@ -28,7 +32,7 @@ test("A holder that stalled past the lock's staleness while a peer broke and too
 test("A growth whose holder lost the lock while it stalled writes no grown row under the peer's lock",async()=>{
  const directory=fresh(),published:HostGrantV1[]=[];let taken:string|undefined;
  const full:HostRequestV1={id:"growfenced1",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:8,fixedMegabytes:1000,perJobMegabytes:1000,cpuPerJob:1};
- const row:HostGrantV1={id:full.id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2000,admittedAtMs:Date.now()-3_600_000,observedMegabytes:500,pid:process.pid,bootAtMs:1};
+ const row:HostGrantV1={id:full.id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2000,admittedAtMs:Date.now()-3_600_000,observedMegabytes:500,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1};
  const optional=gate as unknown as {releaseHostLockV1?:(directory:string,pid:number)=>void;holdsHostLockV1?:(directory:string,pid:number)=>boolean};
  const ledger={protocol:schema.definitions.Protocol.const,takeLock:takeHostLockV1,releaseLock:optional.releaseHostLockV1,holdsLock:optional.holdsHostLockV1,readGrants:()=>[row],readWaiters:()=>[],queuePath:(root:string,at:number,id:string)=>join(root,"queue",`${at}-${id}.json`),sample:async()=>host(40000)} as unknown as HostUpgradeLedgerV1;
  const grown=await growHostGrantV1({ledger,directory,policy,full,now:Date.now,pid:process.pid,language:"en",write:()=>undefined,state:()=>{taken??=breakAndTake(directory);return row;},publish:next=>{published.push(next);},settled:()=>({attempts:1,jobs:8}),settle:()=>undefined});
@@ -45,4 +49,27 @@ test("A waiting request publishes its progress to the caller only after it gave 
  await expect(waiting).rejects.toThrow();
  expect(seen.length,"the wait published its progress").toBeGreaterThan(0);
  expect(seen.every(text=>text===undefined||!text.startsWith(process.pid+":")),"no progress was published while this process held the gate lock").toBe(true);
+});
+
+test("same pid and millisecond cannot revive an earlier fence or release its successor",()=>{
+ const directory=fresh(),at=Date.now();
+ expect(gate.takeHostLockV1(directory,at,policy,process.pid)).toBe(true);
+ const old=gate.captureHostGrantFenceV1(directory,process.pid),first=owner(directory);
+ expect(old.holds()).toBe(true);old.release();
+ expect(gate.takeHostLockV1(directory,at,policy,process.pid)).toBe(true);
+ const second=owner(directory),current=gate.captureHostGrantFenceV1(directory,process.pid);
+ expect(second).not.toBe(first);expect(old.holds()).toBe(false);old.release();
+ expect(current.holds()).toBe(true);expect(owner(directory)).toBe(second);current.release();
+});
+
+test("lock owner grammar agrees with a separate Python parser and JSON schema",()=>{
+ const py=`import json,re,sys
+for row in json.load(sys.stdin)["cases"]:
+ m=re.fullmatch(r"[0-9]+:[0-9]+:[A-Za-z0-9_-]{22}",row["owner"])
+ parts=row["owner"].split(":")
+ valid=bool(m) and 0<int(parts[0])<=9007199254740991 and int(parts[1])<=9007199254740991
+ print(json.dumps(valid))`;
+ const run=spawnSync("python3",["-I","-c",py],{input:JSON.stringify(ownerCases),encoding:"utf8"});expect(run.status).toBe(0);
+ const independent=run.stdout.trim().split("\n").map(line=>JSON.parse(line)),validate=new Ajv().compile(schema.definitions.LockOwner);
+ for(const [index,row] of ownerCases.cases.entries()){const parsed=gate.parseHostLockOwnerV1(row.owner);expect(Boolean(parsed)).toBe(row.valid);expect(independent[index]).toBe(row.valid);if(parsed)expect(validate(row.owner)).toBe(true);}
 });

@@ -257,7 +257,7 @@ async fn noted_shell_commands_keep_every_locale_and_undo_matches_its_chord() {
         ("label".to_string(), DslValue::object([("de".to_string(), DslValue::String("Exportieren".into())), ("en".to_string(), DslValue::String("Export".into()))])),
     ]);
     let admitted = artifact_app_laws::dispatch_fixture_action(&mut app, NOTE_SHELL_COMMAND_ACTION_ID, Some(args.clone()), &meta(&fixture), &mut identity, cx, mounted_policy.maintenance).await.expect("noteShellCommand admits");
-    semio_plugin_instance_app::plugin_app_impl::settle_framework_reserved_admission(&mut app, admitted, cx).await.expect("noteShellCommand settles");
+    crate::app_testing::artifact_app_laws::settle_framework_reserved_admission(&mut app, admitted, cx).await.expect("noteShellCommand settles");
     let patch = app.render_ctx().history_patch(true).await.expect("history patch");
     let row = patch.upserts.iter().find(|entry| entry.action_id == "shell.export").expect("the noted row");
     assert_eq!(row.label.resolve(Terminology::Native, Locale::En), "Export - a.png");

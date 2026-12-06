@@ -30,6 +30,7 @@ test = [
     "jsonpatch>=1.33",
     "jsonschema>=4.26.0",
     "mercantile>=1.2.1",
+    "mpmath>=1.3.0",
     "networkx>=3.6.1",
     "shapely>=2.1.2",
     "py-straight-skeleton>=0.1.0",

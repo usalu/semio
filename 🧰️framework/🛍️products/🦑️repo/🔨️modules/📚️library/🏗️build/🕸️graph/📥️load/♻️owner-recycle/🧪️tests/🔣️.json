@@ -1,0 +1,132 @@
+{
+ "environment": {
+  "SEMIO_SLICE_RECYCLE_HEAP_MB": "1000"
+ },
+ "cases": [
+  {
+   "name": "below the threshold never hands over",
+   "heapMegabytes": 900,
+   "owners": 64,
+   "thrown": false
+  },
+  {
+   "name": "above the threshold hands over at the next check",
+   "heapMegabytes": 1100,
+   "owners": 16,
+   "thrown": true,
+   "flushes": 1
+  },
+  {
+   "name": "not before the minimum of owners",
+   "heapMegabytes": 5000,
+   "owners": 15,
+   "thrown": false
+  },
+  {
+   "name": "only every eighth owner is measured",
+   "heapMegabytes": 5000,
+   "owners": 17,
+   "thrown": true,
+   "flushes": 1
+  },
+  {
+   "name": "without the threshold in the environment nothing happens",
+   "environment": {},
+   "heapMegabytes": 99999,
+   "owners": 64,
+   "thrown": false
+  },
+  {
+   "name": "after the last recycle nothing happens",
+   "state": {
+    "recycles": 3,
+    "round": 0,
+    "passes": 0,
+    "owners": 10,
+    "heapMegabytes": 3000
+   },
+   "heapMegabytes": 99999,
+   "owners": 64,
+   "thrown": false
+  },
+  {
+   "name": "a fresh worker that is not smaller than its predecessor does not recycle again",
+   "state": {
+    "recycles": 1,
+    "round": 0,
+    "passes": 0,
+    "owners": 300,
+    "heapMegabytes": 1200
+   },
+   "heapMegabytes": 1150,
+   "owners": 64,
+   "thrown": false
+  }
+ ],
+ "memory": {
+  "limitMegabytes": 1638,
+  "ownerMegabytes": 3.3,
+  "restoredOwnerMegabytes": 0.3,
+  "baseMegabytes": 150,
+  "owners": 1116
+ },
+ "handover": [
+  {
+   "name": "below the threshold stays",
+   "heapMegabytes": 900,
+   "durable": true,
+   "thrown": false
+  },
+  {
+   "name": "above the threshold with a durable memo hands over",
+   "heapMegabytes": 1200,
+   "durable": true,
+   "thrown": true
+  },
+  {
+   "name": "above the threshold without a durable memo stays",
+   "heapMegabytes": 1200,
+   "durable": false,
+   "thrown": false
+  },
+  {
+   "name": "a fresh worker that is not smaller does not hand over again",
+   "state": {
+    "recycles": 1,
+    "round": 0,
+    "passes": 0,
+    "owners": 300,
+    "heapMegabytes": 1200
+   },
+   "heapMegabytes": 1150,
+   "durable": true,
+   "thrown": false
+  },
+  {
+   "name": "a fresh worker that is much smaller may hand over again",
+   "state": {
+    "recycles": 1,
+    "round": 0,
+    "passes": 0,
+    "owners": 300,
+    "heapMegabytes": 2400
+   },
+   "heapMegabytes": 1200,
+   "durable": true,
+   "thrown": true
+  },
+  {
+   "name": "after the last recycle nothing happens",
+   "state": {
+    "recycles": 3,
+    "round": 0,
+    "passes": 0,
+    "owners": 300,
+    "heapMegabytes": 2400
+   },
+   "heapMegabytes": 1200,
+   "durable": true,
+   "thrown": false
+  }
+ ]
+}

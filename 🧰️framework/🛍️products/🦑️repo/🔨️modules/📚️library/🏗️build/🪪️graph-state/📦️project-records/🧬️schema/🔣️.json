@@ -12,6 +12,14 @@
       "properties": { "form": { "const": 4 } },
       "const": { "form": 4 }
     },
+    "LookupRecovery": {
+      "description": "Recover a foreground transport or authentication failure through one retry owner per cache endpoint, instance and breaker directory in the same process. Other foreground owners proceed locally while recovery is active. Explicit look-only and publication calls keep their own policies.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maximumAttempts"],
+      "properties": { "maximumAttempts": { "const": 2 } },
+      "const": { "maximumAttempts": 2 }
+    },
     "GateTiming": {
       "type": "object",
       "additionalProperties": false,

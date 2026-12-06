@@ -23,6 +23,9 @@ import { playgroundOptimizerEntryV1 } from "./📥️entry/🟦️.ts";
 
 export type FrameworkOsDevBuildInventoryV1 = { readonly plugins: readonly DeployedRegistryEntryV1[]; readonly extensions: readonly DeployedRegistryEntryV1[]; readonly playgrounds: readonly (Omit<PlaygroundEntry,"assets"> & { readonly assets: readonly AssetDeliveryDeclarationV1[] })[]; readonly moduleDirectories: readonly ModuleDirectory[]; readonly assetProviders: readonly AssetDeliveryProviderV1[]; readonly defaultVariant?: string;readonly browserHost?:()=>Readonly<{moduleRoot:string;activationRoot:string;extensionsRoot:string}>|undefined;readonly activation?:()=>ActivationReceipt|undefined };
 
+/** 🛂 Admits only the selected managed engine package directories alongside existing Vite roots. */
+export function frameworkOsViteServeAllowV1(roots:readonly string[],deliveries:readonly Readonly<{root:string}>[]):string[]{return [...roots,...deliveries.map(row=>row.root)];}
+
 /** 📦️ Config-shaped graph: the heavy build owners load once, at config-resolve time, through one opaque dynamic import (esbuild does not follow a computed specifier),
  * so Vite's native config parse/watch set stays inside the declared module bound (see fixtures config-graph). */
 const loadBuildOwners = (): Promise<typeof import("./🏭️build-owners/🟦️.ts")> => import(new URL("./🏭️build-owners/🟦️.ts", import.meta.url).href);
@@ -53,6 +56,7 @@ const engineDeliveries=renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(produc
 const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
 const lazyChannel=puzzleDelivery===undefined?undefined:semioRuntimeChannelV1("puzzle-wasm-v1");
 const lazyPuzzle=lazyChannel===undefined?undefined:(await import(new URL("../../🔌️vite-plugins/🕸️lazy-engine/🟦️.ts",import.meta.url).href)).lazyEngineVitePluginV1(lazyChannel,puzzleDelivery!.root);
+const managedEngineDeliveries=engineDeliveries.filter(row=>!lazyPuzzle||row.id!=="puzzle");
 const stagedInputs = frameworkOsViteArtifactPathsV1(productsRoot, buildMode);
 const rendererModulesDir = stagedInputs.renderer.directory;
 const distributionLayout = command === "build" ? distributionLayoutForModeV1(repoRoot, productsRoot, buildMode) : undefined;
@@ -117,7 +121,7 @@ const activationComponents = [...plugins, ...extensions].map((target) => ({
   pluginId: target.pluginId,
   directoryName: moduleDirectoryName(target.pluginId, [target]),
   role: target.role === "extension" ? ("extension" as const) : ("plugin" as const),
-  sourceRoot: path.resolve(repoRoot, componentOwnerRootV1(target.cratePath)),
+  sourceRoot: path.resolve(cutData?.sourceRoot ?? repoRoot, componentOwnerRootV1(target.cratePath)),
   cratePath: target.cratePath,
 }));
 //#endregion 🔖️RegistryDrivenAssetsAndEngines
@@ -185,12 +189,12 @@ return {
             },
           }
         : {}),
-    fs: { allow: [repoRoot, pluginModulesDir, installedExtensionsDir, rendererModulesDir] },
+    fs: { allow: frameworkOsViteServeAllowV1([repoRoot, pluginModulesDir, installedExtensionsDir, rendererModulesDir],managedEngineDeliveries) },
     watch: null,
   },
   plugins: [
       ...(lazyPuzzle?[lazyPuzzle]:[]),
-      managedWasmPackagesVitePluginV1(engineDeliveries.filter(row=>!lazyPuzzle||row.id!=="puzzle").map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))),
+      managedWasmPackagesVitePluginV1(managedEngineDeliveries.map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))),
       canonicalWasmBuildVitePlugin(repoRoot, readBuildMode(mode)),
     semioServeCloseVitePlugin(),
     ...(renderer === "wgpu" ? staticDirMountVitePlugins(repoRoot, [
@@ -215,7 +219,7 @@ return {
     semioAgentCredentialInstallVitePlugin({ repoRoot }),
     semioLocalHubSessionVitePlugin(),
     ...(command === "serve" && process.env[OWNED_CAD_SERVE_NONCE_ENV_V1] ? [ownedCadServeReceiptPluginV1(process.env[OWNED_CAD_SERVE_NONCE_ENV_V1]!,renderer,activated ?? (()=>{throw Error("CAD activation receipt required");})())] : []),
-    ...(command === "serve" ? [...semioSourceFreshnessVitePlugins({ repoRoot }), semioActivationVitePlugin({ receiptDirectory, extensionGate, playRoot: playDir, supportFontRoot: fontsDir, sharedReceiptDirectory: path.join(runtimeRoot, "activation"), moduleRoot: pluginModulesDir, ...(cutDemand ? {cutDemand} : {}), ...serveInstance ? { instance: { variant: plugin, profile, activation: serveInstance.activationRoot, modules: serveInstance.moduleRoot, sourceModuleRoot: builtPluginModulesRootIn(workspaceRoot, buildMode, sourceCut) } } : {}, installRoot: installedExtensionsDir, components: activationComponents, prefetchMissingComponents: false }), semioExtensionStoreVitePlugin({ installRoot: installedExtensionsDir, repoRoot, mutate: work => extensionGate!.write(work), streams: devStreamMuxServer })] : []),
+    ...(command === "serve" ? [...semioSourceFreshnessVitePlugins({ repoRoot }), semioActivationVitePlugin({ receiptDirectory, extensionGate, playRoot: playDir, supportFontRoot: fontsDir, sharedReceiptDirectory: path.join(runtimeRoot, "activation"), moduleRoot: pluginModulesDir, ...(cutDemand && cutData ? {cutDemand,cutSourceRoot:cutData.sourceRoot} : {}), ...serveInstance ? { instance: { variant: plugin, profile, activation: serveInstance.activationRoot, modules: serveInstance.moduleRoot, sourceModuleRoot: builtPluginModulesRootIn(workspaceRoot, buildMode, sourceCut) } } : {}, installRoot: installedExtensionsDir, components: activationComponents, prefetchMissingComponents: false }), semioExtensionStoreVitePlugin({ installRoot: installedExtensionsDir, repoRoot, mutate: work => extensionGate!.write(work), streams: devStreamMuxServer })] : []),
     ...semioAssetsVitePlugin(repoRoot),
     ...(productionComponents ? [productionBrowserArtifactsVitePlugin(repoRoot, productionComponents)] : staticDirMountVitePlugins(repoRoot, [
       ...pluginModuleDirNames.map((name) => ({ kind: "static-dir" as const, route: `${MODULE_PLUGIN_ROUTE}/${name}`, root: path.relative(repoRoot, path.join(pluginModulesDir, name)) })),

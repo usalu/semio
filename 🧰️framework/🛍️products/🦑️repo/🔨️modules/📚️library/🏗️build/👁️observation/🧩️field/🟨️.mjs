@@ -48,18 +48,19 @@ export function fieldExtractorIdentityV1(format){const registered=extractors.get
 /** 🧮️ The fact of one field: its format, pointer and the digest of the value extracted from `read()` (the file text, or `undefined` when the file is absent); `!absent-file`, `!unparsable` and `!missing` digests keep every failure distinct from every value.
  * @param {string} path @param {string} format @param {string} pointer @param {() => string | undefined} read @param {(path: string) => string} [readOther] @param {readonly string[]} [paths] */
 export function fieldFactV1(path,format,pointer,read,readOther=()=>{throw Error("No other reads");},paths=[]){
- const registered=extractors.get(format);
- if(registered===undefined)return{format,pointer,digest:"!unregistered"};
- const extract=registered.extract;
- let text;try{text=registered.text?read():undefined;}catch{return paths.length?{format,pointer,digest:"!absent-file",paths}:{format,pointer,digest:"!absent-file"};}
- try{const value=extract(text,pointer,path,readOther),digest=value===undefined?"!missing":fieldDigestV1(value);return paths.length?{format,pointer,digest,paths}:{format,pointer,digest};}
- catch{return paths.length?{format,pointer,digest:"!unparsable",paths}:{format,pointer,digest:"!unparsable"};}
+ return sampleFieldV1(path,format,pointer,read,readOther,paths).fact;
 }
 
-/** 🔎️ The value a field observer reads, with the same failures as the fact: throws when the file is absent, unparsable or the pointer is missing. */
-export function fieldValueV1(path,format,pointer,read,readOther=()=>{throw Error("No other reads");}){
- const registered=extractors.get(format);if(registered===undefined)throw Error("Registered field extractor required: "+format);
- const value=registered.extract(registered.text?read():undefined,pointer,path,readOther);
- if(value===undefined)throw Error("Field absent: "+pointer);
- return value;
+/** 🔬️ Extracts once so a field value and its recorded digest refer to the same read. */
+export function sampleFieldV1(path,format,pointer,read,readOther,paths){
+ const registered=extractors.get(format);
+ if(!registered)return{fact:{format,pointer,digest:"!unregistered"},error:Error("Registered field extractor required: "+format)};
+ const fact=digest=>paths.length?{format,pointer,digest,paths}:{format,pointer,digest};
+ let text;
+ try{text=registered.text?read():undefined;}catch(error){return{fact:fact("!absent-file"),error};}
+ try{
+  const value=registered.extract(text,pointer,path,readOther);
+  if(value===undefined)return{fact:fact("!missing"),error:Error("Field absent: "+pointer)};
+  return{fact:fact(fieldDigestV1(value)),value};
+ }catch(error){return{fact:fact("!unparsable"),error};}
 }

@@ -1,5 +1,6 @@
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {spawn} from "node:child_process";
+import {processIdentityForPidV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {homedir,hostname} from "node:os";
@@ -139,8 +140,8 @@ export type RemoteExecutionHeldUnitV1=Readonly<{megabytes:number;usedMegabytes:n
 export function evaluateRemoteExecutionAdmissionV1(input:Readonly<{view:RemoteExecutionHostViewV1;running:number;concurrency:number;nowMs:number;policy?:HostCapacityPolicyV1;megabytes?:number;held?:readonly RemoteExecutionHeldUnitV1[]}>):Readonly<{admission:RemoteExecutionAdmissionV1;spareMegabytes:number;facts:RemoteExecutionAdmissionFactsV1}>{
  const policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,megabytes=input.megabytes??remoteExecutionActionMegabytesV1(policy),gate=remoteExecutionPressureGateV1(input.view.host,megabytes,policy.swap.activeBasisPointsPerSecond);
  const held=input.held??Array.from({length:input.running},()=>({megabytes:remoteExecutionActionMegabytesV1(policy),usedMegabytes:remoteExecutionActionMegabytesV1(policy)}));
- const remote:HostGrantV1[]=held.map((row,index)=>({id:`remote-${index}`,operation:"remote-execution",jobs:1,cpu:1,reservedMegabytes:row.megabytes,admittedAtMs:input.nowMs,observedMegabytes:row.usedMegabytes,pid:process.pid,bootAtMs:0})),host:HostSampleV1=withUnmanagedHostV1(gate==="relaxed"?{...input.view.host,pressure:"normal"}:input.view.host,[...input.view.grants,...remote]);
- const waiter:HostWaiterV1={request:{id:"remote-candidate",operation:"remote-execution",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:input.nowMs,pid:process.pid};
+ const remote:HostGrantV1[]=held.map((row,index)=>({id:`remote-${index}`,operation:"remote-execution",jobs:1,cpu:1,reservedMegabytes:row.megabytes,admittedAtMs:input.nowMs,observedMegabytes:row.usedMegabytes,pid:process.pid,startMs:processIdentityForPidV1(process.pid).startMs,bootAtMs:0})),host:HostSampleV1=withUnmanagedHostV1(gate==="relaxed"?{...input.view.host,pressure:"normal"}:input.view.host,[...input.view.grants,...remote]);
+ const waiter:HostWaiterV1={request:{id:"remote-candidate",operation:"remote-execution",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:input.nowMs,pid:process.pid,startMs:processIdentityForPidV1(process.pid).startMs};
  const evaluation=evaluateHostCapacityV1(policy,host,[...input.view.grants,...remote],[...input.view.waiters,waiter],input.nowMs),decision=evaluation.decisions.find(row=>row.id==="remote-candidate"),spareMegabytes=Math.max(0,Math.round(evaluation.headroomMegabytes));
  const first=input.view.waiters.map(row=>({row,answer:evaluation.decisions.find(each=>each.id===row.request.id)})).find(each=>each.answer?.verdict==="wait"),facts:RemoteExecutionAdmissionFactsV1={floorMegabytes:Math.round(hostFloorMegabytesV1(policy,input.view.host)),spareMegabytes,megabytes,load:input.view.host.load,cores:Math.max(1,input.view.host.cores),pressure:input.view.host.pressure,waiting:input.view.waiters.length,blocker:first===undefined?null:{operation:first.row.request.operation,megabytes:Math.round(first.row.request.fixedMegabytes+first.row.request.minimumJobs*first.row.request.perJobMegabytes),reason:first.answer!.reason}};
  const answer=(admission:RemoteExecutionAdmissionV1)=>({admission,spareMegabytes,facts});

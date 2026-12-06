@@ -183,7 +183,7 @@ fn the_artifact_tree_holds_only_bare_entity_rows_with_row_actions_and_the_intera
     assert!(json.contains("norm-artifact-tree") && json.contains("Members (2)") && json.contains("sections (1)"), "{json}");
     assert!(json.find("Members (2)") < json.find("sections (1)"), "entity kinds come first: {json}");
     assert!(!json.contains("Nothing") && !json.contains("annex") && !json.contains("No entities") && !json.contains("Empty list"), "empty collections and scalars are not rows or hints: {json}");
-    assert!(!json.contains("\"label\":\"Select") && !json.contains("setSelectedCheckIndex"), "rows carry no body: {json}");
+    assert!(!json.contains("\"label\":\"Select") && !json.contains("setSelectedCheckId"), "rows carry no body: {json}");
     let b1 = crate::protocol::wire::encode_scoped_identity(&["members", "b1"]).expect("address");
     let c2 = crate::protocol::wire::encode_scoped_identity(&["members", "c2"]).expect("address");
     assert!(json.contains("b1 — Main beam") && json.contains(&b1) && json.contains(&c2) && json.contains("interactionSelect"), "rows are stable per-entity interaction addresses: {json}");

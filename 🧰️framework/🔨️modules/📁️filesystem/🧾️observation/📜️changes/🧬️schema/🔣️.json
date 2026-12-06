@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://semio.tech/framework/filesystem/observation/changes",
   "title": "Workspace change journal: log records, service state, cursors, refusals and policy (v1)",
-  "description": "One append-only log of file change batches per workspace and user, written by exactly one service and read by any number of processes. Records carry a contiguous sequence number inside an epoch; a cursor is (epoch, sequence). A reader fences by writing a file into the fence directory and waiting for its record, so every change made before the fence is in the log at or before the fence record. Whatever the journal cannot vouch for is a refusal and the consumer walks the tree itself. All documents are closed. Texts exist per language; no language is a default.",
+  "description": "One append-only log of file change batches per workspace and user, written by exactly one service and read by any number of processes. Records carry a contiguous sequence number inside an epoch; a cursor is (epoch, sequence). A reader fences by writing a file into the fence directory and waiting for its record (a lagging event daemon is waited for up to `fenceTimeoutMilliseconds`, because a refusal costs a walk of the whole tree), so every change made before the fence is in the log at or before the fence record. Whatever the journal cannot vouch for is a refusal and the consumer walks the tree itself. All documents are closed. Texts exist per language; no language is a default.",
   "definitions": {
     "Language": {"type": "string", "enum": ["en", "de"]},
     "Epoch": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
@@ -54,7 +54,7 @@
         "heartbeatStaleMilliseconds": 5000,
         "activityMilliseconds": 5000,
         "idleShutdownMilliseconds": 7200000,
-        "fenceTimeoutMilliseconds": 1500,
+        "fenceTimeoutMilliseconds": 15000,
         "fencePollMilliseconds": 1,
         "startTimeoutMilliseconds": 8000,
         "startPollMilliseconds": 20,

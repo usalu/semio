@@ -32,7 +32,7 @@ test("fleet run forwards a closed native-source request only with wire output an
    const path=spec.files.values().next().value;
    if(!path)throw Error("Missing staged request");
    requests.push(JSON.parse(readFileSync(path,"utf8")));
-   return {declined:"unavailable",detail:"fixture"} as const;
+   return {declined:"infrastructure",detail:"fixture"} as const;
   }
  }};
  const validate=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/NativeSourceRequest"});
@@ -66,7 +66,7 @@ test("fleet run forwards a closed native-source request only with wire output an
 test("direct test-file requires verified worker results while wire preserves transport status",async()=>{
  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-fleet-test-result-")),lines:string[]=[];
  let result:unknown;
- const own:RemoteRunCommandPortsV1={scratch:root,registry:join(root,"registry"),progress:()=>{},ports:{replica:{origin:"requester",cut:async()=>({requester:{segment:1,bytes:1}}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>"cut"},candidates:async()=>[{origin:"g1-m04"}],openSession:async()=>({endpoint:"http://fixture.invalid",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),ship:async()=>({digest:{hash:"a",size_bytes:1},repair:async()=>{},release:async()=>{}}),execute:async()=>({kind:"done",actionResult:{},cached:false,origin:"host-1"}),read:async()=>({directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify({version:1,kind:"operation",origin:"g1-m04",operation:"test-file",status:"done",exitCode:0,seconds:1,tail:{stdout:"",stderr:""},result}))})}};
+ const own:RemoteRunCommandPortsV1={scratch:root,registry:join(root,"registry"),progress:()=>{},ports:{replica:{origin:"requester",cut:async()=>({requester:{segment:1,bytes:1}}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>"cut"},candidates:async()=>[{origin:"g1-m04"}],fleetWorkers:async()=>({own:"requester",workers:[{origin:"g1-m04",properties:[{name:"OSFamily",value:"linux"},{name:"Arch",value:"amd64"}],concurrency:1,running:0,draining:false}]}),openSession:async()=>({endpoint:"http://fixture.invalid",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),ship:async()=>({digest:{hash:"a",size_bytes:1},files:1,bytes:1,uploaded:1,repair:async()=>undefined,release:async()=>{}}),execute:async()=>({kind:"done",actionResult:{},cached:false,origin:"host-1"}),read:async()=>({directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify({version:1,kind:"operation",origin:"g1-m04",operation:"test-file",status:"done",exitCode:0,seconds:1,tail:{stdout:"",stderr:""},result}))})}};
  writeFileSync(join(root,"a.rs"),"");writeFileSync(join(root,"b.rs"),"");
  const args=["run","--on=g1-m04","test-file","--json","a.rs"],row={file:"a.rs",mode:"cargo",table:null,suite:"unit",status:"passed",seconds:0.1,pass:1,fail:0};
  try{
@@ -91,7 +91,7 @@ test("platform refusal names the canonical values in both languages",()=>{
  for(const row of platformCases.cases){
   expect(oracle(row.value),row.value).toBe(row.valid);
   const args=["run","--on=g1-m04","--platform",row.value,"graph"];
-  if(row.valid)expect(remoteRunArgumentsV1(args).platform).toBe(row.value);
+  if(row.valid)expect<string|undefined>(remoteRunArgumentsV1(args).platform).toBe(row.value);
   else{try{remoteRunArgumentsV1(args);throw Error("accepted invalid platform");}catch(error){const message=String(error);expect(message).toContain("Unsupported platform");expect(message).toContain("Nicht unterstützte Plattform");for(const value of checkoutSchema.definitions.ExecutionPlatform.enum)expect(message).toContain(value);}}
  }
 });

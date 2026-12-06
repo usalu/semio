@@ -113,7 +113,7 @@ pub async fn history_verb(app: &mut Gis3dApp, action: &str) -> TypedOperationFix
     app.renew_turn();
     let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut *app.0, action, None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("history verb");
     app.renew_turn();
-    semio_plugin::app::settle_framework_reserved_admission(&mut *app.0, admitted, app.1.cx()).await.expect("settle the framework-reserved history verb");
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut *app.0, admitted, app.1.cx()).await.expect("settle the framework-reserved history verb");
     app.renew_turn();
     settle_registered_typed_operation(&mut *app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("settle the history verb publication")
 }

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "workspace": "/overlay",
+  "moduleRoot": "/products/cut/modules",
+  "compilerRoot": "/captured/renderer",
+  "extensionRoot": "/products/cut/extensions",
+  "fontsRoot": "/captured/fonts",
+  "routes": {
+    "/renderer-modules/wgpu": "/captured/renderer",
+    "/🚀️boot.js": "/overlay/boot",
+    "/🎬️renderer-boot.js": "/overlay/library",
+    "/🎞️frame-worker.js": "/overlay/worker"
+  }
+}

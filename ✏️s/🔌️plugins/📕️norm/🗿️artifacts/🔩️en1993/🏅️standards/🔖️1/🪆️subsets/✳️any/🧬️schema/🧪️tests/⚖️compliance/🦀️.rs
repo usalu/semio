@@ -972,3 +972,22 @@ fn the_hollow_section_interaction_follows_6_2_9_1_with_the_oracle_value() {
     let linear = part_1_1::section_mn_eta(&section, 50.0, 25.0, 25.0, 100.0, 100.0, 100.0, 3);
     approx(linear, 1.0, 1e-12);
 }
+
+/// 🧵️ EN 1993-1-8 4.5.3: a welded joint carries its ultimate shear along the weld axis and its ultimate tension as the transverse weld force, so the simplified method (4.5.3.3) takes the resultant and the directional method (4.5.3.2) rotates the traction onto the throat plane; hand values of the fixture joints `joint-w3` (315 kN transverse) and `joint-w4` (126 kN along, 315 kN transverse).
+#[test]
+fn welded_joint_tension_is_the_transverse_weld_force_in_both_weld_methods() {
+    let document: En1993Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📄️oracle-documents/families-fail/🔣️.json")).expect("families-fail fixture");
+    let report = check_full_steel_structure(&document);
+    let utilisation = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}")).utilization;
+    let (a, l, fu, beta_w, gamma_m2) = (0.005_f64, 0.2_f64, 510.0e6_f64, 0.9_f64, 1.25_f64);
+    let simplified_resistance = fu / (3.0_f64.sqrt() * beta_w * gamma_m2) * a * l;
+    let throat = |along: f64, across: f64| {
+        let (tau_par, sigma) = (along / (a * l), across / (2.0_f64.sqrt() * a * l));
+        let equivalent = (sigma * sigma + 3.0 * (sigma * sigma + tau_par * tau_par)).sqrt();
+        (equivalent * beta_w * gamma_m2 / fu).max(sigma * gamma_m2 / (0.9 * fu))
+    };
+    approx(utilisation("en1993.1-8.4.5.simplified.joint-w3"), 315.0e3 / simplified_resistance, 1e-9);
+    approx(utilisation("en1993.1-8.4.5.directional.joint-w3"), throat(0.0, 315.0e3), 1e-9);
+    approx(utilisation("en1993.1-8.4.5.simplified.joint-w4"), 126.0e3_f64.hypot(315.0e3) / simplified_resistance, 1e-9);
+    approx(utilisation("en1993.1-8.4.5.directional.joint-w4"), throat(126.0e3, 315.0e3), 1e-9);
+}

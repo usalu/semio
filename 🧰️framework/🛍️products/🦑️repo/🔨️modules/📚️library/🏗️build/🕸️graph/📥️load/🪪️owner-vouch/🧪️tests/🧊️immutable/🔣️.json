@@ -1,0 +1,16 @@
+{
+  "rows": {
+    "a": [["file", "pkg/a/one.json", 1], ["readdir", "pkg/a", 3]],
+    "a-wider": [["file", "pkg/a/one.json", 1], ["file", "pkg/a/extra.json", 4], ["readdir", "pkg/a", 3]],
+    "b": [["file", "pkg/b/one.json", 1]],
+    "outside": [["file", "/outside/tool.json", 1]]
+  },
+  "owners": {"first": {"a": "a", "b": "b", "x": "outside"}, "edited": {"a": "a-wider", "b": "b", "x": "outside"}},
+  "steps": [
+    {"name": "the first worker of a frozen source probes every owner", "source": "lane-1", "read": "first", "expect": {"probed": ["a", "b", "x"]}},
+    {"name": "a restarted worker of the same source probes only the owner whose rows lie outside the source", "source": "lane-1", "read": "first", "expect": {"probed": ["x"]}},
+    {"name": "an owner whose rows differ is probed alone besides the outside owner", "source": "lane-1", "read": "edited", "expect": {"probed": ["a", "x"]}},
+    {"name": "another frozen source vouches nothing of the first", "source": "lane-2", "read": "first", "expect": {"probed": ["a", "b", "x"]}},
+    {"name": "the ledger of the first source was replaced by the second", "source": "lane-1", "read": "first", "expect": {"probed": ["a", "b", "x"]}}
+  ]
+}

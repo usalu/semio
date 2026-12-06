@@ -55,3 +55,16 @@ export async function verifyBrowserReceiptV1(files: ReadonlyMap<string, string>,
     return false;
   }
 }
+
+
+/** 🔐️ Compares a receipt with file facts from a retained artifact inspection. */
+export function verifyInspectedBrowserReceiptV1(files: readonly string[], digests: Readonly<Record<string, string>> | undefined, sizes: Readonly<Record<string, number>> | undefined, receipt: unknown, identity: BrowserReceiptIdentityV1, signal?: AbortSignal): boolean {
+  signal?.throwIfAborted();
+  if (!digests || !sizes || validateJsonSchemaSubset(schema, receipt).length) return false;
+  const expected = receipt as BrowserReceiptV1;
+  const names = [...files].sort((a,b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+  const facts = (keys: string[]) => keys.filter(key => key !== ".semio-artifact.json").sort((a,b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+  if (new Set(names).size !== names.length || JSON.stringify(names) !== JSON.stringify(facts(Object.keys(digests))) || JSON.stringify(names) !== JSON.stringify(facts(Object.keys(sizes)))) return false;
+  if (!(Object.keys(identity) as (keyof BrowserReceiptIdentityV1)[]).every(key => identity[key] === expected.identity[key]) || expected.files.length !== names.length) return false;
+  return expected.files.every((row,index) => row.path === names[index] && row.bytes === sizes[row.path] && row.sha256 === digests[row.path]);
+}

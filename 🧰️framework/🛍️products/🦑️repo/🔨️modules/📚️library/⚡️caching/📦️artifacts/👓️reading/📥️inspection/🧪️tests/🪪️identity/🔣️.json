@@ -9,6 +9,9 @@
   },
   "cases": [
     {"name": "directory change time bump is stable", "mutation": "touch-directories", "stable": true},
+    {"name": "manifest metadata change is stable", "mutation": "touch-manifest", "stable": true},
+    {"name": "replacement manifest is detected", "mutation": "replace-manifest", "stable": false},
+    {"name": "rewritten manifest bytes are detected", "mutation": "rewrite-manifest", "stable": false},
     {"name": "same-size file rewrite is detected", "mutation": "rewrite-same-size", "stable": false},
     {"name": "stray entry is detected", "mutation": "add-entry", "stable": false},
     {"name": "removed file is detected", "mutation": "remove-file", "stable": false}

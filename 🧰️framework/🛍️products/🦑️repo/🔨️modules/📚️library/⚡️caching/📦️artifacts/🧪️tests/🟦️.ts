@@ -1,9 +1,9 @@
 /** 📦️ Repository producers respect the consumer's canonical lease and foreign ownership. */
-import{test,expect}from"bun:test";import Ajv from"ajv";import{Database}from"bun:sqlite";import{mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync}from"node:fs";import{join,relative}from"node:path";
+import{test,expect}from"bun:test";import Ajv from"ajv";import{Database}from"bun:sqlite";import{mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,existsSync,renameSync}from"node:fs";import{join,relative}from"node:path";
 import{stageRepositoryArtifacts,withRepositoryArtifactDestinationV1}from"../🟦️.ts";
 import{withRepositoryArtifactV1,withRepositoryArtifactTaskV1}from"../👓️reading/🟦️.ts";
 import{withRepositoryArtifactGroupV1,withRepositoryArtifactGroupTaskV1}from"../👓️reading/📚️group/🟦️.ts";
-import{captureBrowserReceiptV1,verifyBrowserReceiptV1}from"../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️browser-receipt/🟦️.ts";
+import{captureBrowserReceiptV1,verifyBrowserReceiptV1,verifyInspectedBrowserReceiptV1}from"../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️browser-receipt/🟦️.ts";
 import{withRepositoryCacheStoreV1}from"../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
 import{createIssuedResourceControlV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";import schema from"../🧬️schema/🔣️.json";import fixture from"./🔣️.json";
 import{withBuildTestInvocationV1,registerIsolatedBuildTestV1}from"@semio-tech/process/testing/invocation";
@@ -62,4 +62,28 @@ test("completion publishes while sorted model and browser artifact readers remai
    }));
   }finally{rmSync(root,{recursive:true,force:true});}
  }));
+},120000);
+
+
+test("retained inspected browser facts reject mutation and replacement under real custody",async()=>{
+ for(const change of ["unchanged","mutated","replaced"]){
+  let compared=false;
+  const failure=await invokeV1(original=>withRepositoryCacheStoreV1(repository.root,"products",original,createIssuedResourceControlV1(original,"test:inspected-browser",0),async(store,phase)=>{
+   const root=mkdtempSync(join(store.root,"ib-")),source=join(root,"source"),module=join(root,"module");
+   const identity={owner:"browser:fixture",plugin:"fixture",package:"fixture",profile:"prototype" as const,sourceTreeDigest:"a".repeat(64),provenanceSha256:"b".repeat(64),sourceCutDigest:"c".repeat(64)};
+   try{
+    writeFileSync(source,"fixture");const receipt=await captureBrowserReceiptV1(new Map([["value",source]]),identity,phase.signal);
+    await withRepositoryArtifactDestinationV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,directory:module},destination=>stageRepositoryArtifacts(destination,identity.owner,new Map([["value",source]])));
+    const request={version:1 as const,path:module,owner:identity.owner,maximumBytes:65536,maximumFiles:2};
+    await withRepositoryArtifactGroupV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,requests:[request],retainFileDigests:true},group=>withRepositoryArtifactGroupTaskV1(group,original,async held=>{
+     const artifact=held.artifacts[0]!;expect(verifyInspectedBrowserReceiptV1(artifact.files,artifact.fileDigests,artifact.fileBytes,receipt,identity,held.control.signal)).toBe(true);compared=true;
+     if(change==="mutated")writeFileSync(join(module,"value"),"changed");
+     if(change==="replaced"){const replacement=join(root,"replacement");writeFileSync(replacement,"fixture");renameSync(replacement,join(module,"value"));}
+     await held.recheck();
+    }));
+   }finally{rmSync(root,{recursive:true,force:true});}
+  })).then(()=>undefined,(error:unknown)=>error);
+  expect(compared).toBe(true);
+  if(change==="unchanged")expect(failure).toBeUndefined();else expect(failureText(failure)).toMatch(/artifact.*changed/iu);
+ }
 },120000);

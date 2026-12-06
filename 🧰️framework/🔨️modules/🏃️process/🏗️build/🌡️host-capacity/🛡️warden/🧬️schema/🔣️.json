@@ -4,7 +4,7 @@
   "title": "Host warden: the one process per machine that acts on the memory of processes that already run (suspend, resume, cancel), from the same host sample and the same ladder the admission gates read.",
   "definitions": {
     "Policy": {
-      "description": "The authored numbers of the ladder and of the loop. Shares are basis points of the physical memory, bounded by a minimum and a maximum in megabytes, so a 4 GB host and a 128 GB host both get a usable line. Headroom is the memory the host can still give out before the OS halts applications: the available memory plus the swap room, and the swap room is the free swap plus the swap that can still grow, which is the free space of the swap volume minus swapDiskReserveMegabytes (never below 0; 0 where the swap volume is unknown or cannot grow), the sum bounded by swapRoomMaximumBasisPoints of the physical memory; a host that reports no swap has no headroom and keeps the available-memory law. Headroom below the headroomGuard line is guard, below the headroomDanger line is danger. defaultMode is the mode of a machine without a valid mode file: observe decides and alarms without signalling, enforce acts; the whole fleet is switched by changing this one value, every warden restarts itself on the changed source digest. ensureMilliseconds is the time a process trusts its own earlier ensure before it looks at the warden again. heavySuspendMaximumSeconds is the longer suspend maximum of a declared final link (a compile unit of the final kind on the carving list of the admission policy): such a unit is also the dearest to lose among the compile units, so it is suspended last and kept running first; the danger-line cancel is unchanged. requeueMaximumAttempts, requeuePollMilliseconds and requeueCalmMaximumSeconds bound the automatic requeue of a build whose process the warden cancelled for memory: it waits for a calm host (polling the state) at most requeueCalmMaximumSeconds, is admitted again through capacity admission, and ends with the typed failure after requeueMaximumAttempts attempts. Swap traffic (pages swapped out plus swapped in per second) was measured on a 16 GB macOS host (240 one-second samples while builds ran, the kernel at normal, 2.7 to 6.1 GB available) at a median of 0, a 90th percentile of 2.9, a 99th percentile of 10.9 and a single 285 MB/s burst, so swapActiveMegabytesPerSecond (64) lies far above healthy paging and swapSustainedSeconds (10) ignores a burst; swapping counts as worked only when it is sustained, and it is acute (severe, cancels) only together with the OS pressure at least warn and the available memory below the resume line. The compressed memory is reclaimable: the same host held 3.2 to 7.9 GB compressed (20 to 48 percent, above 35 percent in 60 percent of the samples) while healthy, so compressedGuardBasisPoints (55 percent) and compressedDangerBasisPoints (70 percent) lie above it and compressed memory never decides a cancel alone. Memory repair of 2026-11-29 (the macOS out-of-application-memory panel showed from 15:21 to 18:10 although the warden ran): (1) the OS pressure critical is always severe danger and ends consumers (it never only suspends): the victims go by the memory their end really frees (the footprint the kernel charges, compressed memory included, of the whole tree, linkers below a compiler included), largest first, and a process whose end or suspension frees less than victimMinimumMegabytes is never a victim (the recorded alarms show 240 of 279 actions between 15:14 and 15:24 on subjects of 0 to 1 MB, one slice worker suspended 230 times); the deficit is at least pressureDeficitMegabytes. (2) Suspension is used at guard only, and only for a subject whose footprint is at most suspendFootprintMaximumMegabytes: a stopped process keeps its compressed memory, so stopping a large one frees nothing; a subject suspended flapMaximumSuspensions times within flapWindowSeconds is never suspended again, at any level. (3) Swap is not headroom on macOS: the swap room is bounded by swapRoomMaximumBasisPoints (600, 983 MB on 16 GB) and swapRoomMaximumMegabytes (1024) because the recorded alarms read a headroom of 9,870 to 10,892 MB (the old room of 8,192 MB, half of the physical memory) with 1,678 to 2,700 MB available while the kernel reported critical and swap grew to 8 GB; with the bounded room the same samples read 2,700 to 3,700 MB, below the headroom guard line. A swap that grows by swapGrowthGuardMegabytesPerMinute (256) over swapGrowthWindowSeconds (60) with the available memory below the resume line is guard (the incident note reports 8 GB of swap at 15:31, 17 minutes after the first alarm at 15:14: several hundred megabytes per minute where a quiet host grows none; 256 per minute is the line), so the warden holds early. (4) A heavy process tree (a kind with `admission`) that has no ancestor holding a grant of the capacity gate is unadmitted: for unadmittedClaimSeconds the warden tries to book a grant for it at the same queue (the gate of `repo capacity run`, priority lent, reservation of its kind or its footprint, at least unadmittedNeedMinimumMegabytes); a tree the host cannot carry (refused after the claim time, or at danger) is ended with SIGTERM, newest first, with a message that names `repo capacity run`. (3b) The headroom guard line is the resume line plus the bounded swap room (headroomGuardBasisPoints 2100 = resumeBasisPoints 1500 + swapRoomMaximumBasisPoints 600): a host at the resume line with a full swap room is calm, a host whose swap volume cannot grow (a full disk) is guard. (5) A restart of a slice worker or a stage waits while the warden holds, at most respawnHoldMaximumSeconds, polled every respawnPollMilliseconds. (6) The loop is paced by what it costs: the interval of a tick is calmMilliseconds (quietMilliseconds while the host is calm and the warden has no subject, no suspension, no grant and no foreign heavy process to guard) or tightMilliseconds while guarded, stretched so that the median tick of the latest paceWindow ticks never uses more than dutyCalmBasisPoints (calm) or dutyTightBasisPoints (guarded) of one core, and never beyond paceMaximumMilliseconds; a slow host makes the warden slower, never silent, and it never changes what the ladder decides. compressedGuardBasisPoints and compressedDangerBasisPoints read the compressed memory only when it is actionable: whole while the kernel pressure is critical, else only the part our own processes hold and only while the host-wide compressed memory grows by compressedGrowthGuardMegabytesPerMinute over compressedGrowthWindowSeconds; a static size, or one an unowned idle daemon holds, still counts toward the floor but never toward guard or danger.",
+      "description": "The authored numbers of the ladder and of the loop. Shares are basis points of the physical memory, bounded by a minimum and a maximum in megabytes, so a 4 GB host and a 128 GB host both get a usable line. Headroom is the memory the host can still give out before the OS halts applications: the available memory plus the swap room, and the swap room is the free swap plus the swap that can still grow, which is the free space of the swap volume minus swapDiskReserveMegabytes (never below 0; 0 where the swap volume is unknown or cannot grow), the sum bounded by swapRoomMaximumBasisPoints of the physical memory; a host that reports no swap has no headroom and keeps the available-memory law. Headroom below the headroomGuard line is guard, below the headroomDanger line is danger. defaultMode is the mode of a machine without a valid mode file: observe decides and alarms without signalling, enforce acts; the whole fleet is switched by changing this one value, every warden restarts itself on the changed source digest. ensureMilliseconds is the time a process trusts its own earlier ensure before it looks at the warden again. heavySuspendMaximumSeconds is the longer suspend maximum of a declared final link (a compile unit of the final kind on the carving list of the admission policy): such a unit is also the dearest to lose among the compile units, so it is suspended last and kept running first; the danger-line cancel is unchanged. requeueMaximumAttempts, requeuePollMilliseconds and requeueCalmMaximumSeconds bound the automatic requeue of a build whose process the warden cancelled for memory: it waits for a calm host (polling the state) at most requeueCalmMaximumSeconds, is admitted again through capacity admission, and ends with the typed failure after requeueMaximumAttempts attempts. Swap traffic (pages swapped out plus swapped in per second) was measured on a 16 GB macOS host (240 one-second samples while builds ran, the kernel at normal, 2.7 to 6.1 GB available) at a median of 0, a 90th percentile of 2.9, a 99th percentile of 10.9 and a single 285 MB/s burst, so swapActiveMegabytesPerSecond (64) lies far above healthy paging and swapSustainedSeconds (10) ignores a burst; swapping counts as worked only when it is sustained, and it is acute (severe, cancels) only together with the OS pressure at least warn and the available memory below the resume line. The compressed memory is reclaimable: the same host held 3.2 to 7.9 GB compressed (20 to 48 percent, above 35 percent in 60 percent of the samples) while healthy, so compressedGuardBasisPoints (55 percent) and compressedDangerBasisPoints (70 percent) lie above it and compressed memory never decides a cancel alone. Memory repair of 2026-11-29 (the macOS out-of-application-memory panel showed from 15:21 to 18:10 although the warden ran): (1) the OS pressure critical is always severe danger and ends consumers (it never only suspends): the victims go by the memory their end really frees (the footprint the kernel charges, compressed memory included, of the whole tree, linkers below a compiler included), largest first, and a process whose end or suspension frees less than victimMinimumMegabytes is never a victim (the recorded alarms show 240 of 279 actions between 15:14 and 15:24 on subjects of 0 to 1 MB, one slice worker suspended 230 times); the deficit is at least pressureDeficitMegabytes. (2) Suspension is used at guard only, and only for a subject whose footprint is at most suspendFootprintMaximumMegabytes: a stopped process keeps its compressed memory, so stopping a large one frees nothing; a subject suspended flapMaximumSuspensions times within flapWindowSeconds is never suspended again, at any level. (3) Swap is not headroom on macOS: the swap room is bounded by swapRoomMaximumBasisPoints (600, 983 MB on 16 GB) and swapRoomMaximumMegabytes (1024) because the recorded alarms read a headroom of 9,870 to 10,892 MB (the old room of 8,192 MB, half of the physical memory) with 1,678 to 2,700 MB available while the kernel reported critical and swap grew to 8 GB; with the bounded room the same samples read 2,700 to 3,700 MB, below the headroom guard line. A swap that grows by swapGrowthGuardMegabytesPerMinute (256) over swapGrowthWindowSeconds (60) with the available memory below the resume line is guard (the incident note reports 8 GB of swap at 15:31, 17 minutes after the first alarm at 15:14: several hundred megabytes per minute where a quiet host grows none; 256 per minute is the line), so the warden holds early. (4) A heavy process tree (a kind with `admission`) that has no ancestor holding a grant of the capacity gate is unadmitted: for unadmittedClaimSeconds the warden tries to book a grant for it at the same queue (the gate of `repo capacity run`, priority lent, reservation of its kind or its footprint, at least unadmittedNeedMinimumMegabytes); a tree the host cannot carry (refused after the claim time, or at danger) is ended with SIGTERM, newest first, with a message that names `repo capacity run`. (3b) The headroom guard line is the resume line plus the bounded swap room (headroomGuardBasisPoints 2100 = resumeBasisPoints 1500 + swapRoomMaximumBasisPoints 600): a host at the resume line with a full swap room is calm, a host whose swap volume cannot grow (a full disk) is guard. (5) A restart of a slice worker or a stage waits while the warden holds, at most respawnHoldMaximumSeconds, polled every respawnPollMilliseconds. (6) The loop is paced by what it costs: the interval of a tick is calmMilliseconds (quietMilliseconds while the host is calm and the warden has no subject, no suspension, no grant and no foreign heavy process to guard) or tightMilliseconds while guarded, stretched so that the median tick of the latest paceWindow ticks never uses more than dutyCalmBasisPoints (calm) or dutyTightBasisPoints (guarded) of one core, and never beyond paceMaximumMilliseconds; a slow host makes the warden slower, never silent, and it never changes what the ladder decides. compressedGuardBasisPoints and compressedDangerBasisPoints read the compressed memory only when it is actionable: whole while the kernel pressure is critical, else only the part our own processes hold and only while the host-wide compressed memory grows by compressedGrowthGuardMegabytesPerMinute over compressedGrowthWindowSeconds; a static size, or one an unowned idle daemon holds, still counts toward the floor but never toward guard or danger. Victim repair of 2026-12-05 (the warden stopped the tooling of the active agent session, `repo mcp`, its reaper and `semio-os-mcp stdio`, 22 times, and cycled 242 suspensions against 221 resumes in one session): (1) a process the `Services` patterns name (an MCP or stdio server) and every subject whose signal scope reaches one is never suspended or cancelled, and a stopped one is resumed at once; (2) a grant whose charge decayed to 0 MB (it observed nothing for a long time) books nothing: its holder is no subject and never counts as running above its grant; (3) a suspension frees only the resident part of a subject, so the guard suspends a subject only when its resident megabytes (`residentMegabytes`, the footprint minus the compressed and swapped part, the footprint where unknown) reach victimMinimumMegabytes and victimDeficitBasisPoints of the deficit, and prefers the subjects that grow by victimGrowthMegabytesPerMinute over victimGrowthWindowSeconds (`growing`) and then the largest; (4) a suspended subject resumes only after the host was calm for resumeCalmSeconds without a break and it was suspended for at least resumeCalmSeconds (never suspend and resume within seconds), and while any subject was resumed within resumeHoldSeconds (or the same subject was suspended flapMaximumSuspensions times) the guard suspends nothing again: while the host is below the resume line it cancels the youngest cancellable subject instead (reason guard, at most one per resumeSettleSeconds), so its owner requeues it, and above it the work keeps running because admission holds back new work (the gate and the compile broker hold while the warden has suspended subjects).",
       "descriptionDe": "Die festgelegten Zahlen der Leiter und der Schleife. Die Reserve (headroom) ist der Speicher, den der Host noch vergeben kann, bevor das Betriebssystem Anwendungen anhaelt: der verfuegbare Speicher plus der Swap-Spielraum; der Spielraum ist der freie Swap plus der noch wachsende Swap, also der freie Platz des Swap-Volumes abzueglich swapDiskReserveMegabytes (nie unter 0; 0 wo das Swap-Volume unbekannt ist oder nicht wachsen kann), die Summe begrenzt auf swapRoomMaximumBasisPoints des physischen Speichers; ein Host ohne Swap hat keine Reserve und behaelt das Gesetz des verfuegbaren Speichers. Reserve unter der Linie headroomGuard ist guard, unter der Linie headroomDanger ist danger. defaultMode ist der Modus einer Maschine ohne gueltige mode-Datei: observe entscheidet und alarmiert ohne Signale, enforce handelt; die ganze Flotte wird durch diesen einen Wert umgeschaltet, jeder Waechter startet sich beim geaenderten Quelltext-Digest selbst neu. ensureMilliseconds ist die Zeit, in der ein Prozess seinem eigenen frueheren Ensure vertraut, bevor er wieder nach dem Waechter sieht. heavySuspendMaximumSeconds ist das längere Anhaltemaximum eines deklarierten Final-Links (eine Kompilationseinheit der Art final auf der Carving-Liste der Admission-Richtlinie): eine solche Einheit ist unter den Kompilationseinheiten auch die teuerste zu verlieren, wird also zuletzt angehalten und zuerst weiterlaufen gelassen; der Abbruch an der Gefahrenlinie bleibt unverändert. requeueMaximumAttempts, requeuePollMilliseconds und requeueCalmMaximumSeconds begrenzen das automatische erneute Einreihen eines Builds, dessen Prozess der Wächter wegen Speicher abgebrochen hat: er wartet höchstens requeueCalmMaximumSeconds auf einen ruhigen Host (Abfrage des Zustands), wird über die Kapazitätszulassung erneut zugelassen und endet nach requeueMaximumAttempts Versuchen mit dem typisierten Fehler. Der Swap-Verkehr (ausgelagerte plus eingelagerte Seiten je Sekunde) wurde auf einem 16-GB-macOS-Host gemessen (240 Ein-Sekunden-Proben während Builds liefen, Kernel normal, 2,7 bis 6,1 GB verfügbar) mit Median 0, 90. Perzentil 2,9, 99. Perzentil 10,9 und einem einzigen Stoß von 285 MB/s; swapActiveMegabytesPerSecond (64) liegt weit darüber und swapSustainedSeconds (10) überhört einen Stoß. Swapping zählt nur, wenn es anhält, und ist nur zusammen mit mindestens Druckwarnung und verfügbarem Speicher unter der Wiederaufnahmelinie akut (schwer, bricht ab). Der komprimierte Speicher ist rückgewinnbar: derselbe Host hielt gesund 3,2 bis 7,9 GB komprimiert (20 bis 48 Prozent, in 60 Prozent der Proben über 35 Prozent), die Linien compressedGuardBasisPoints (55 Prozent) und compressedDangerBasisPoints (70 Prozent) liegen darüber, und komprimierter Speicher entscheidet nie allein über einen Abbruch. Speicher-Reparatur vom 29.11.2026 (das macOS-Fenster für zu wenig Anwendungsspeicher erschien von 15:21 bis 18:10, obwohl der Wächter lief): (1) Kritischer Betriebssystemdruck ist immer schwere Gefahr und beendet Verbraucher (er hält nie nur an): die Opfer gehen nach dem Speicher, den ihr Ende wirklich freigibt (der vom Kernel berechnete Footprint inklusive komprimiertem Speicher, des ganzen Baums inklusive Linker unter einem Compiler), größte zuerst, und ein Prozess, dessen Ende oder Anhalten weniger als victimMinimumMegabytes freigibt, ist nie ein Opfer (die aufgezeichneten Alarme zeigen 240 von 279 Aktionen zwischen 15:14 und 15:24 auf Subjekten mit 0 bis 1 MB, ein Slice-Worker wurde 230 Mal angehalten); das Defizit beträgt mindestens pressureDeficitMegabytes. (2) Anhalten gilt nur in der Wache und nur für ein Subjekt, dessen Footprint höchstens suspendFootprintMaximumMegabytes beträgt: ein angehaltener Prozess behält seinen komprimierten Speicher, ein großer freigibt also nichts; ein Subjekt, das flapMaximumSuspensions Mal innerhalb von flapWindowSeconds angehalten wurde, wird auf keiner Stufe erneut angehalten. (3) Swap ist auf macOS keine Reserve: der Swap-Spielraum ist durch swapRoomMaximumBasisPoints (600, 983 MB bei 16 GB) und swapRoomMaximumMegabytes (1024) begrenzt, weil die aufgezeichneten Alarme eine Reserve von 9.870 bis 10.892 MB (der alte Spielraum von 8.192 MB, die Hälfte des physischen Speichers) bei 1.678 bis 2.700 MB verfügbar lasen, während der Kernel kritisch meldete und der Swap auf 8 GB wuchs; mit dem begrenzten Spielraum lesen dieselben Proben 2.700 bis 3.700 MB, unter der Wachlinie der Reserve. Ein Swap, der innerhalb von swapGrowthWindowSeconds (60) um swapGrowthGuardMegabytesPerMinute (256) wächst, mit dem verfügbaren Speicher unter der Wiederaufnahmelinie, ist Wache (die Vorfallsnotiz nennt 8 GB Swap um 15:31, 17 Minuten nach dem ersten Alarm um 15:14: mehrere hundert Megabyte je Minute, wo ein ruhiger Host nichts wachsen lässt; 256 je Minute ist die Linie), der Wächter hält also früh an. (4) Ein schwerer Prozessbaum (eine Art mit `admission`) ohne Vorfahren, der eine Zusage des Kapazitätstors hält, ist unzugelassen: der Wächter versucht unadmittedClaimSeconds lang, ihm an derselben Warteschlange eine Zusage zu buchen (das Tor von `repo capacity run`, Priorität lent, Reservierung seiner Art oder seines Footprints, mindestens unadmittedNeedMinimumMegabytes); einen Baum, den der Host nicht tragen kann (nach der Anspruchszeit abgelehnt oder bei Gefahr), beendet er mit SIGTERM, den neuesten zuerst, mit einer Meldung, die `repo capacity run` nennt. (3b) Die Wachlinie der Reserve ist die Wiederaufnahmelinie plus der begrenzte Swap-Spielraum (headroomGuardBasisPoints 2100 = resumeBasisPoints 1500 + swapRoomMaximumBasisPoints 600): ein Host auf der Wiederaufnahmelinie mit vollem Spielraum ist ruhig, ein Host, dessen Swap-Volumen nicht wachsen kann (volle Platte), ist Wache. (5) Ein Neustart eines Slice-Workers oder einer Stufe wartet, solange der Wächter hält, höchstens respawnHoldMaximumSeconds, abgefragt alle respawnPollMilliseconds. (6) Die Schleife richtet sich nach ihren Kosten: das Intervall eines Ticks ist calmMilliseconds (quietMilliseconds, solange der Host ruhig ist und der Wächter kein Subjekt, keine Aussetzung, keine Zusage und keinen fremden Schwerprozess zu bewachen hat) oder tightMilliseconds in Wache, gedehnt, sodass der mittlere Tick der letzten paceWindow Ticks nie mehr als dutyCalmBasisPoints (ruhig) oder dutyTightBasisPoints (Wache) eines Kerns braucht, und nie über paceMaximumMilliseconds hinaus; ein langsamer Host macht den Wächter langsamer, nie stumm, und ändert nie, was die Leiter entscheidet. compressedGuardBasisPoints und compressedDangerBasisPoints lesen den komprimierten Speicher nur, wenn er handhabbar ist: ganz, solange der Speicherdruck des Kernels kritisch ist, sonst nur den Teil, den unsere eigenen Prozesse halten, und nur solange der komprimierte Speicher des Hosts um compressedGrowthGuardMegabytesPerMinute über compressedGrowthWindowSeconds wächst; eine statische Größe, oder eine, die ein fremder untätiger Daemon hält, zählt weiter zur Untergrenze, nie aber zu guard oder danger.",
       "const": {
         "guardBasisPoints": 1000,
@@ -24,6 +24,9 @@
         "compressedGrowthGuardMegabytesPerMinute": 256,
         "compressedGrowthWindowSeconds": 60,
         "victimMinimumMegabytes": 64,
+        "victimDeficitBasisPoints": 1000,
+        "victimGrowthMegabytesPerMinute": 128,
+        "victimGrowthWindowSeconds": 10,
         "suspendFootprintMaximumMegabytes": 1024,
         "unadmittedClaimSeconds": 20,
         "unadmittedNeedMinimumMegabytes": 256,
@@ -108,6 +111,7 @@
         "flapMaximumSuspensions": 2,
         "resumeHoldSeconds": 120,
         "resumeSettleSeconds": 30,
+        "resumeCalmSeconds": 20,
         "requeueMaximumAttempts": 3,
         "requeuePollMilliseconds": 2000,
         "requeueCalmMaximumSeconds": 300,
@@ -503,6 +507,14 @@
         "/semio/fleet/entry/"
       ]
     },
+    "Services": {
+      "description": "Patterns over the command line of interactive services the warden never signals, whatever they hold and whatever the host is short of: an MCP server (a command word that is or ends in `mcp`, the `repo mcp` entry, a `semio-os-mcp stdio` binary) any process that serves a stdio protocol (`stdio` as an argument) and the graph service of the repository (`service host run`, `service host start`), whose every plan depends on it: it needs no capacity grant, is never claimed for or refused, and when memory is short the compile work is shed, never the service. They are small, hold the session of the user and free next to nothing when stopped. A subject whose signal scope reaches such a process is never a victim either.",
+      "const": [
+        "(?:^|[\\s/\\\\])(?:[\\w.]+-)*mcp(?:\\.exe)?(?:\\s|$)",
+        "(?:^|\\s)stdio(?:\\s|$)",
+        "(?:^|\\s)service\\s+host\\s+(?:run|start)(?:\\s|$)"
+      ]
+    },
     "Platforms": {
       "description": "Where signals are sent. Windows has no SIGSTOP and no ps: the warden decides and alarms there, it never signals (observe only).",
       "const": {
@@ -533,7 +545,10 @@
         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔣️.json",
         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json",
         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts",
-        "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts"
+        "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts",
+        "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/📬️relief/🟦️.ts",
+        "../../🩻️system-daemons/🟦️.ts",
+        "../../🩻️system-daemons/🧬️schema/🔣️.json"
       ]
     },
     "Entry": {
@@ -943,6 +958,19 @@
           "type": "boolean",
           "description": "The signal scope intersects a verified interactive service cohort within its retained reservation; ordinary guard does not suspend it."
         },
+        "service": {
+          "type": "boolean",
+          "description": "The command line of the subject or of a process of its signal scope matches `Services`: the warden never suspends or cancels it and resumes it when it finds it stopped."
+        },
+        "residentMegabytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The resident megabytes of the signal scope (the footprint minus the compressed and swapped part): what a suspension can free at most. Absent where the table carries no nonresident part (the footprint then is the resident set)."
+        },
+        "growing": {
+          "type": "boolean",
+          "description": "The megabytes of the subject grew by victimGrowthMegabytesPerMinute or more over the last victimGrowthWindowSeconds."
+        },
         "infrastructure": {
           "type": "boolean",
           "description": "A process that serves other work (the graph service): the warden never suspends it, never cancels it for lacking a grant or for exceeding its claim, and cancels it only at severe danger after every other cancellable subject is suspended or cancelled."
@@ -1003,10 +1031,20 @@
           "minimum": 0,
           "description": "The leaky swap timer the previous tick left (absent: 0)."
         },
+        "calmMilliseconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The sample intervals summed while calmTicks counted, which the loop keeps (absent: not measured, the ticks decide); a suspended subject resumes only after resumeCalmSeconds of it."
+        },
         "resumedSeconds": {
           "type": "integer",
           "minimum": 0,
           "description": "Seconds since the warden last resumed a subject (absent: none yet); a recovered host resumes the next one only after resumeSettleSeconds."
+        },
+        "cancelledSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seconds since the warden last cancelled a subject at guard to requeue it (absent: none yet); the guard cancels the next one only after resumeSettleSeconds."
         }
       }
     },
@@ -1875,6 +1913,34 @@
             "$ref": "#/definitions/Alarm"
           }
         },
+        "daemons": {
+          "description": "The watched system daemons (Spotlight, FSEvents) whose footprint is at or above the runaway bound at the last read, largest first; absent when none. Their memory is not ours and only a restart returns it, see ../../🩻️system-daemons/🧬️schema/🔣️.json.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pid",
+              "megabytes",
+              "name"
+            ],
+            "properties": {
+              "pid": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "megabytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            }
+          }
+        },
         "overhead": {
           "type": "object",
           "additionalProperties": false,
@@ -1927,7 +1993,7 @@
               "swap-share": "the share of the swap in use is above its line and available memory is below the resume line",
               "compressed": "compressed memory is above its line and is growing in our own processes, or the kernel memory pressure is critical",
               "cap": "a build-critical process crossed its memory cap",
-              "swap-free": "the swap that is still free is below one swap file and the swap volume cannot grow or available memory is below the resume line, so a burst of page-outs can outrun the next swap file",
+              "swap-free": "the swap that is still free is below one swap file while available memory is below the resume line, or the swap volume cannot grow and the OS pressure is elevated or the swap-out rate is active; a full but idle swap with memory to spare stays calm, so a burst of page-outs can outrun the next swap file",
               "grant": "a process runs well above the memory its grant reserved while the host has no spare memory",
               "swap-growth": "the swap in use is growing fast and available memory is below the resume line"
             },
@@ -1938,7 +2004,7 @@
               "swap-used": "swap in use is above its danger line and available memory is below the guard line",
               "swap-share": "the share of the swap in use is above its danger line and available memory is below the guard line",
               "compressed": "compressed memory is above its danger line and is growing in our own processes, or the kernel memory pressure is critical",
-              "swap-free": "the swap that is still free is below half a swap file and the swap volume cannot grow or available memory is below the guard line, so the kernel can run out of swap before the next file exists",
+              "swap-free": "the swap that is still free is below half a swap file while available memory is below the guard line, or the swap volume cannot grow and the OS pressure is elevated or the swap-out rate is active; a full but idle swap with memory to spare stays calm, so the kernel can run out of swap before the next file exists",
               "swapping": "the host is swapping memory out at a high rate while memory pressure is not critical yet"
             }
           },
@@ -1950,7 +2016,7 @@
             "capCrossed": "its memory crossed the cap of {cap} MB for {kind}; it is a build-critical kind, so other work is held first and it is only killed when the host is critical",
             "ceiling": "unit {unit} peaked at {peak} MB, above its {ceilingKind} ceiling of {ceiling} MB, and it is not on the carving list: carve it along the domain taxonomy so that it fits",
             "ceilingListed": "unit {unit} peaked at {peak} MB, above its declared carving budget of {ceiling} MB (measured {measured} MB): carve it further, or measure it again and declare the new budget",
-            "guard": "the host was short of memory (tight) and the process stayed suspended for too long",
+            "guard": "the host was short of memory (tight) and suspending it again and again did not help: it is cancelled so that its owner requeues it",
             "danger": "the host was critically short of memory",
             "unadmitted": "it runs without a capacity grant and the host cannot carry it: start heavy commands as `repo capacity run -- <command>` (or through `repo`), or wait until the host memory is calm"
           },
@@ -2027,7 +2093,7 @@
               "swap-share": "der Anteil des belegten Swaps liegt über seiner Linie und der verfügbare Speicher unter der Wiederaufnahmelinie",
               "compressed": "der komprimierte Speicher liegt über seiner Linie und wächst in unseren eigenen Prozessen, oder der Speicherdruck des Kernels ist kritisch",
               "cap": "ein baukritischer Prozess hat seine Speicherobergrenze überschritten",
-              "swap-free": "der noch freie Swap liegt unter einer Swap-Datei und das Swap-Volume kann nicht wachsen oder der verfügbare Speicher liegt unter der Wiederaufnahmelinie, ein Schub von Auslagerungen kann die nächste Swap-Datei überholen",
+              "swap-free": "der noch freie Swap liegt unter einer Swap-Datei, solange der verfügbare Speicher unter der Wiederaufnahmelinie liegt, oder das Swap-Volume kann nicht wachsen und der Speicherdruck ist erhöht oder die Auslagerungsrate aktiv; ein voller, aber ruhender Swap bei reichlich Speicher bleibt ruhig, ein Schub von Auslagerungen kann die nächste Swap-Datei überholen",
               "grant": "ein Prozess liegt weit über dem Speicher, den seine Zusage reserviert hat, während der Host keinen freien Speicher mehr hat",
               "swap-growth": "der belegte Swap wächst schnell und der verfügbare Speicher liegt unter der Wiederaufnahmelinie"
             },
@@ -2038,7 +2104,7 @@
               "swap-used": "der belegte Swap liegt über seiner Gefahrenlinie und der verfügbare Speicher unter der Wachlinie",
               "swap-share": "der Anteil des belegten Swaps liegt über seiner Gefahrenlinie und der verfügbare Speicher unter der Wachlinie",
               "compressed": "der komprimierte Speicher liegt über seiner Gefahrenlinie und wächst in unseren eigenen Prozessen, oder der Speicherdruck des Kernels ist kritisch",
-              "swap-free": "der noch freie Swap liegt unter einer halben Swap-Datei und das Swap-Volume kann nicht wachsen oder der verfügbare Speicher liegt unter der Wachlinie, der Kernel kann ohne Swap dastehen, bevor die nächste Datei existiert",
+              "swap-free": "der noch freie Swap liegt unter einer halben Swap-Datei, solange der verfügbare Speicher unter der Wachlinie liegt, oder das Swap-Volume kann nicht wachsen und der Speicherdruck ist erhöht oder die Auslagerungsrate aktiv; ein voller, aber ruhender Swap bei reichlich Speicher bleibt ruhig, der Kernel kann ohne Swap dastehen, bevor die nächste Datei existiert",
               "swapping": "der Host lagert Speicher mit hoher Rate aus, obwohl der Speicherdruck noch nicht kritisch ist"
             }
           },
@@ -2050,7 +2116,7 @@
             "capCrossed": "sein Speicher hat die Obergrenze von {cap} MB für {kind} überschritten; die Art ist baukritisch, daher wird zuerst anderes angehalten und erst bei kritischem Host abgebrochen",
             "ceiling": "Einheit {unit} erreichte {peak} MB und liegt über ihrer Obergrenze {ceilingKind} von {ceiling} MB; sie steht nicht auf der Carving-Liste: entlang der Domänen-Taxonomie schneiden, damit sie passt",
             "ceilingListed": "Einheit {unit} erreichte {peak} MB und liegt über ihrem erklärten Carving-Budget von {ceiling} MB (gemessen {measured} MB): weiter schneiden oder neu messen und das neue Budget eintragen",
-            "guard": "der Host hatte knappen Speicher (angespannt) und der Prozess blieb zu lange angehalten",
+            "guard": "der Host hatte knappen Speicher (angespannt) und wiederholtes Anhalten half nicht: der Prozess wird beendet, damit sein Besitzer ihn neu einreiht",
             "danger": "der Host hatte kritisch wenig Speicher",
             "unadmitted": "er läuft ohne Kapazitätszusage und der Host kann ihn nicht tragen: schwere Befehle als `repo capacity run -- <Befehl>` (oder über `repo`) starten oder warten, bis der Host-Speicher ruhig ist"
           },

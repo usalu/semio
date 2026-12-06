@@ -25,7 +25,8 @@ pub mod context {
     /// framework's exact close loop when it goes out of scope (the store's `Drop` demands the
     /// terminal-empty witness; a test that already called [`close`] drops a closed shell, a no-op).
     /// Field `1` is the fixture's ONE original caller scope: every call that needs a `cx` threads `app.1.cx()`, and the scope pays the caller's terminal retirement after the paid app close.
-    pub struct Fem3dApp(pub VcsArtifactApp<EditorApp<Fem3dPlayApp>>, pub semio_plugin::artifact_app_laws::OriginalFixtureScope);
+    /// Field `2` holds the thread's UI value arena for the app's whole life, so every render joins it instead of paying one arena birth and close of about a second in a debug build.
+    pub struct Fem3dApp(pub VcsArtifactApp<EditorApp<Fem3dPlayApp>>, pub semio_plugin::artifact_app_laws::OriginalFixtureScope, pub semio_plugin::artifact_app_laws::FixtureUiArena);
 
     impl std::ops::Deref for Fem3dApp {
         type Target = VcsArtifactApp<EditorApp<Fem3dPlayApp>>;
@@ -100,10 +101,11 @@ pub mod context {
 
     /// 👥️ The mounted peer keeps its own original caller through every app operation.
     pub fn fem3d_peer_app(actor: &str) -> Fem3dApp {
+        let arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
         let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
         let mut app = ::semio_framework_async::poll::resolve_ready(new_app_with_registry::<EditorApp<Fem3dPlayApp>>(manifest, semio_os_kernel::ActorId(actor.into()), semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity()));
         ::semio_framework_async::poll::resolve_ready(app.bind_instance_id(FEM3D_TEST_INSTANCE));
-        Fem3dApp(app, scope)
+        Fem3dApp(app, scope, arena)
     }
 
     /// 🧪️ A mounted app on the bundled `demo` document — the app boots on `concrete-forest` (frames
@@ -152,7 +154,7 @@ pub mod context {
         let settled = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, FEM3D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("settle the typed operation");
         result.requested_effects.extend(settled.effects);
         for effect in &result.requested_effects {
-            if let semio_plugin::Effect::LoadDocument { pack, spr } = effect {
+            if let semio_plugin::Effect::LoadDocument { pack, spr } | semio_plugin::Effect::LoadOperationDocument { pack, spr, .. } = effect {
                 let files = store::os_store::serialization::ArtifactPackFiles { pack: pack.clone(), spr: spr.clone(), ops: String::new() };
                 semio_plugin::artifact_app_laws::load_document(&mut app.0, &files, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("test host applies load-document effect");
             }

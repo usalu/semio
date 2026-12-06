@@ -28,6 +28,7 @@ members = [
     "📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/📦️packages/🦀️rust",
     "📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/📦️packages/🦀️rust",
     "📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/📦️packages/🦀️rust",
+    "📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/🧪️tests/🧿️companion/📦️packages/🦀️rust",
     "📇️registry/🧬️contract/🖥️app-surface/📦️packages/🦀️rust",
     "📇️registry/🧬️contract/🖥️app-surface/🔌️shell-hooks/📦️packages/🦀️rust",
     "📇️registry/🧬️contract/🖥️app-surface/🖼️visual-chrome/📦️packages/🦀️rust",

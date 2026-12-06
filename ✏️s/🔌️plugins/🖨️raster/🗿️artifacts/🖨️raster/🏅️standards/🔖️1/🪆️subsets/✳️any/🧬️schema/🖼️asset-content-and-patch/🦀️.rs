@@ -140,6 +140,7 @@ impl semio_framework_value::FromValue for RasterAdjustmentNumber {
 impl semio_framework_dsl_record::DslField for RasterAdjustmentNumber {
     fn shape()->semio_framework_dsl_record::Shape {semio_framework_dsl_record::Shape::Value}
     fn to_value(&self)->semio_framework_dsl_record::FieldValue {semio_framework_dsl_record::FieldValue::Value(self.literal())}
+    fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,semio_framework_value::ValueError>{if path.is_empty(){Ok(semio_framework_dsl_record::native_encoding::FieldProjectionView::IntrinsicNumber(self.0))}else{Err(semio_framework_dsl_record::native_encoding::projection_path_error())}}
     fn from_value(value:&semio_framework_dsl_record::FieldValue)->Result<Self,String> {
         let semio_framework_dsl_record::FieldValue::Value(value)=value else {return Err("expected adjustment number".into());};
         <Self as semio_framework_value::FromValue>::from_value(value.clone()).map_err(|error|error.to_string())

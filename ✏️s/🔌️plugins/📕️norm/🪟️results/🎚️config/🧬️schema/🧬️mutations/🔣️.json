@@ -7,11 +7,11 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "ChangeSelectedCheckIndex"
+        "ChangeSelectedCheckId"
       ],
       "properties": {
-        "ChangeSelectedCheckIndex": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/app/norm/results/window-config/mutation/change-selected-check-index/schema.json"
+        "ChangeSelectedCheckId": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/app/norm/results/window-config/mutation/change-selected-check-id/schema.json"
         }
       }
     }

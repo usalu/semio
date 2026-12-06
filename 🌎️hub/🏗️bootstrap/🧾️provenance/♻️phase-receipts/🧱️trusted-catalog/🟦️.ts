@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { canonicalPhaseJsonV1, type PhaseDeclarationV1 } from "../🟦️.ts";
+import retainedSchema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 export const CATALOG_HUB_PHASE_V1 = "hub";
 export const catalogPackagePhaseV1 = (pluginId: string): string => `component:${pluginId}`;
@@ -20,6 +21,12 @@ export type CatalogCommonKeyV1 = Readonly<{ recipe: string; lockfileSha256: stri
 /** 🧊️ The frozen resume identity of one selection: the ordered package ids and their open-document flags, not any source byte. */
 export function catalogGenerationIdV1(selection: readonly Readonly<{ pluginId: string; cargoPackage: string; componentPackageId: string; outputName: string; linkedCodecRegistry: string | null; opensDocuments: boolean }>[]): string {
   return sha256(canonicalPhaseJsonV1({ schema: "semio.hub.catalog-generation/v1", selection }));
+}
+
+/** 🔏️ Separates retained phase storage by the issued cut and all scoped runtime inputs. */
+export function catalogRetainedGenerationIdV1(selection:Parameters<typeof catalogGenerationIdV1>[0],assets:Readonly<{sourceDigest:string;fontSha256:string;shimSha256:string;nativeSha256:string;nativeObservationSha256:string}>,hostSha256:string):string{
+  const keys=retainedSchema.properties.assets.required;if(!assets||Object.keys(assets).sort().join(",")!==[...keys].sort().join(",")||![...Object.values(assets),hostSha256].every(value=>typeof value==="string"&&/^[a-f0-9]{64}$/u.test(value)))throw Error("Exact retained catalog phase inputs required");
+  return sha256(canonicalPhaseJsonV1({schema:"semio.hub.retained-catalog-generation/v1",selection,assets,hostSha256}));
 }
 
 /** 📦️ Encodes one package state canonically; the same bytes are witnessed by the phase receipt. */
@@ -52,14 +59,15 @@ export function witnessCatalogFilesV1(stageRoot: string, paths: readonly string[
 }
 
 /** 🕸️ Declares the package phases in selection order; a package needs exactly the selected packages it depends on, which must precede it. */
-export function catalogPhaseDeclarationsV1(common: CatalogCommonKeyV1, packages: readonly CatalogPackagePhaseV1[]): readonly PhaseDeclarationV1[] {
+export function catalogPhaseDeclarationsV1(common: CatalogCommonKeyV1, packages: readonly CatalogPackagePhaseV1[], hostSha256: string): readonly PhaseDeclarationV1[] {
+  if (!/^[a-f0-9]{64}$/.test(hostSha256)) throw new Error("Exact Host binary digest required");
   const seen = new Set<string>();
   return packages.map(entry => {
     const needs = entry.dependencies.filter(dependency => packages.some(candidate => candidate.pluginId === dependency));
     if (needs.some(dependency => !seen.has(dependency))) throw new Error(`trusted catalog package ${entry.pluginId} is selected before a dependency it consumes`);
     seen.add(entry.pluginId);
     return {
-      phase: catalogPackagePhaseV1(entry.pluginId), needs: needs.map(catalogPackagePhaseV1), inputHashes: entry.inputHashes, features: entry.features, ...common,
+      phase: catalogPackagePhaseV1(entry.pluginId), needs: needs.map(catalogPackagePhaseV1), inputHashes: [...entry.inputHashes, hostSha256], features: entry.features, ...common,
       verify: async output => entry.verify(decodeCatalogPackageStateV1(output)),
       run: async prerequisites => encodeCatalogPackageStateV1(await entry.run(new Map([...prerequisites].map(([phase, bytes]) => [phase.slice("component:".length), decodeCatalogPackageStateV1(bytes)] as const)))),
     };

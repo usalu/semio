@@ -12,15 +12,9 @@ use semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND;
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_plugin_job::reserved_jobs::FRAMEWORK_RESERVED_JOB_MAGIC;
 
-/// 🧪️ Drives one framework-reserved spawn-job through the real reactor registry under the caller's own original context: the admission and every step borrow its source parent, cancellation, clock and grant exactly as the host's reactor turn does, never a detached context.
+/// 🧪️ Drives one framework-reserved spawn-job through the real reactor registry under the caller's own original context: the admission and every step borrow its source parent, cancellation, clock and grant exactly as the host's reactor turn does, never a detached context. Each `step_job` turn is preceded by `renew`, so a fixture under an armed host grant funds every step with its own turn the way the reactor does; the output comes with the number of `step_job` turns the job needed.
 #[doc(hidden)]
-pub fn drive_framework_reserved_registry_job(job: u64, input: Vec<u8>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Vec<u8>,OriginalTurnFailure> {
-    drive_framework_reserved_registry_job_counted(job, input, cx).map(|(output, _)| output)
-}
-
-/// 🧪️ The same registry drive, also reporting how many `step_job` turns the job needed.
-#[doc(hidden)]
-pub fn drive_framework_reserved_registry_job_counted(job: u64, input: Vec<u8>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(Vec<u8>,u32),OriginalTurnFailure> {
+pub fn drive_framework_reserved_registry_job(job: u64, input: Vec<u8>, cx: &mut semio_framework_job::StepContext<'_>, renew: &mut dyn FnMut(&mut semio_framework_job::StepContext<'_>) -> Result<(), ValueError>) -> Result<(Vec<u8>,u32),OriginalTurnFailure> {
     use crate::{start_job, step_job, IoRunControl, JobStep, OriginalJobAdmission, SqliteSnapshotControl};
     use semio_framework_async::poll::resolve_ready;
     const TURNS: usize = 100_000;
@@ -43,6 +37,7 @@ pub fn drive_framework_reserved_registry_job_counted(job: u64, input: Vec<u8>, c
     }
     let mut steps = 0u32;
     for _ in 0..TURNS {
+        renew(cx)?;
         let grant = cx.retained_grant();
         let mut decode_callback = |_| true;
         let mut encode_callback = |_| true;

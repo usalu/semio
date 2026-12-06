@@ -2,7 +2,6 @@
 use semio_framework::kernel::{Budget, MessageEndpoint, TurnStatus};
 use semio_plugin_host_guest_runtime::{GUEST_JOB_WATCHDOG_MS, PackageRef, WasmtimeRuntime, classify_guest_trap};
 use semio_framework_actor::{PackageHash, PackageId, ActorId as RuntimeActorId};
-use semio_plugin_host_post_turn_relay::RELAY_JOB_BUDGET;
 use semio_plugin_host_engine::SharedEngineConfig;
 use semio_plugin_guest_contract::TurnFault;
 use semio_plugin_host_wit::conversion::{kernel_message_endpoint_to_wit, wit_effect_to_kernel, wit_message_endpoint_to_kernel, wit_turn_status_to_kernel};
@@ -74,14 +73,12 @@ fn a_real_trap_keeps_its_whole_source_chain_not_its_first_line() {
     assert!(message.contains("wasm backtrace"), "and the backtrace is still carried: {message}");
 }
 
-/// ⏱️ The regression this ratchets: `step_job` used to arm the store from `RELAY_JOB_BUDGET`,
-/// whose `deadline_ms` is `USER_VISIBLE_LANE_WALL_US / 1_000`: a two-millisecond hard kill per
-/// crossing.
+/// ⏱️ The regression this ratchets: `step_job` used to arm the store from the guest's two-millisecond
+/// cooperative grant (`USER_VISIBLE_LANE_WALL_US`), a hard kill per crossing. Both sides are microseconds.
 #[test]
 fn the_host_watchdog_is_not_the_guests_cooperative_grant() {
     let grant_us = semio_framework_job::USER_VISIBLE_LANE_WALL_US;
     let watchdog_us = GUEST_JOB_WATCHDOG_MS * 1_000;
-    assert_eq!(RELAY_JOB_BUDGET.deadline_ms as u64 * 1_000, grant_us, "the guest's grant stays the cooperative slice it always was");
     assert!(
         watchdog_us >= grant_us * 1_000,
         "the host's wedged watchdog ({watchdog_us} us) must be orders of magnitude above the guest's own step slice ({grant_us} us), never equal to it",

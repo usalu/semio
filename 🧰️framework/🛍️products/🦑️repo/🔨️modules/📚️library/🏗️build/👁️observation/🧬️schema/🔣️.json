@@ -565,7 +565,11 @@
         "blockIdentityEntries": 65536,
         "blockIdentityBytes": 65536,
         "rowStoreRows": 1048576,
-        "rowStoreCharacters": 16777216
+        "rowStoreCharacters": 16777216,
+        "factTextCharacters": 8192,
+        "consistencyMarkSlots": 1024,
+        "listedIndexEntries": 64,
+        "witnessPoolCharacters": 134217728
       }
     },
     "limitsDescriptions": {
@@ -608,7 +612,11 @@
           "blockIdentityEntries": "The most block identities this process remembers as published.",
           "blockIdentityBytes": "The byte budget of the remembered block identities.",
           "rowStoreRows": "The most canonical observation rows the compact row store holds (one entry of typed-array columns each); over it the store empties itself, numbers are never reused.",
-          "rowStoreCharacters": "The most characters of the string table of the compact row store (paths, digests and fact texts, each stored once); over it the store empties itself."
+          "rowStoreCharacters": "The most characters of the string table of the compact row store (paths, digests and fact texts, each stored once); over it the store empties itself.",
+          "factTextCharacters": "The most characters of a text fact or of a serialised file fact that is kept inline; a longer fact is verified against the file again instead of being compared as text.",
+          "consistencyMarkSlots": "The slots a consistency mark list starts with before it grows.",
+          "listedIndexEntries": "The most entries of one listed index that the observation keeps.",
+          "witnessPoolCharacters": "The most characters the table of shared witness strings holds before it starts a new generation (the strings of witnesses already handed out stay valid)."
         },
         "de": {
           "racyMilliseconds": "Eine Datei, die so kurz vor dem Start einer Berechnung gestempelt wurde, kann sich noch im selben Zeitstempel-Takt ändern, daher wird ihr Ergebnis nie gespeichert (Racy-Git-Regel).",
@@ -648,7 +656,11 @@
           "blockIdentityEntries": "Die meisten Blockidentitäten, die dieser Prozess als veröffentlicht merkt.",
           "blockIdentityBytes": "Das Bytebudget der gemerkten Blockidentitäten.",
           "rowStoreRows": "Die meisten kanonischen Beobachtungszeilen, die der kompakte Zeilenspeicher hält (je ein Eintrag in Typed-Array-Spalten); darüber leert er sich selbst, Nummern werden nie wiederverwendet.",
-          "rowStoreCharacters": "Die meisten Zeichen der Zeichenkettentabelle des kompakten Zeilenspeichers (Pfade, Digests und Faktentexte, je einmal gespeichert); darüber leert er sich selbst."
+          "rowStoreCharacters": "Die meisten Zeichen der Zeichenkettentabelle des kompakten Zeilenspeichers (Pfade, Digests und Faktentexte, je einmal gespeichert); darüber leert er sich selbst.",
+          "factTextCharacters": "Die höchste Zeichenzahl eines Textfakts oder eines serialisierten Dateifakts, der inline gehalten wird; ein längerer Fakt wird erneut gegen die Datei geprüft, statt als Text verglichen zu werden.",
+          "consistencyMarkSlots": "Die Plätze, mit denen eine Konsistenz-Markierungsliste beginnt, bevor sie wächst.",
+          "listedIndexEntries": "Die höchste Zahl an Einträgen eines gelisteten Index, die die Beobachtung behält.",
+          "witnessPoolCharacters": "Die höchste Zeichenzahl, die die Tabelle geteilter Zeugen-Zeichenketten hält, bevor sie eine neue Generation beginnt (bereits ausgegebene Zeichenketten der Zeugen bleiben gültig)."
         }
       }
     }

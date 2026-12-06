@@ -16,6 +16,10 @@ fn payload(value: &serde_json::Value) -> AddWidget {
         action: value["action"].as_str().map(String::from),
         x: value["x"].as_f64(),
         y: value["y"].as_f64(),
+        source_widget: value["sourceWidget"].as_str().map(String::from),
+        source_port: value["sourcePort"].as_str().map(String::from),
+        target_port: value["targetPort"].as_str().map(String::from),
+        source_revision: value["sourceRevision"].as_str().map(String::from),
     }
 }
 
@@ -56,7 +60,7 @@ async fn rejected_creation_returns_a_fault_and_leaves_the_document_unchanged() {
         let admission = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &semio_plugin::artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
         let fault = match admission {
             Err(fault) => fault,
-            Ok(_) => semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("creation must fail"),
+            Ok(_) => semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("creation must fail").into(),
         };
         assert_eq!(fault.code.0, fixture()["faultCode"].as_str().unwrap());
         assert_eq!(context::snapshot(&app), before);
@@ -72,7 +76,7 @@ async fn repeated_automatic_additions_have_separated_rendered_rectangles() {
     }
     let snapshot = context::snapshot(&app);
     with_host(&snapshot.host_snapshot, |host| {
-        let nodes = &host.dag.host_snapshot.nodes;
+        let nodes = &host.dag.graph.host_snapshot.nodes;
         for node in nodes.iter().rev().take(3) {
             for other in nodes.iter().filter(|other| other.id != node.id) {
                 assert!((node.x - other.x).abs() >= (node.width + other.width) / 2.0 + AUTOMATIC_GAP || (node.y - other.y).abs() >= (node.height + other.height) / 2.0 + AUTOMATIC_GAP, "{} overlaps {}", node.id, other.id);

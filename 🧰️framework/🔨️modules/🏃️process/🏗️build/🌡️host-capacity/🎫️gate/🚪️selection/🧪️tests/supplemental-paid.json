@@ -1,0 +1,9 @@
+{
+  "id": "physical-grow",
+  "extra": 65536,
+  "floor": 64,
+  "session": "0123456789ab.codex",
+  "weight": 4,
+  "total": 4096,
+  "available": 4096
+}

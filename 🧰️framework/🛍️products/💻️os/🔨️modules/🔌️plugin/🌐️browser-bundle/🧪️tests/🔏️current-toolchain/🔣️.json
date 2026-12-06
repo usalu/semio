@@ -1,0 +1,1 @@
+{"version":1,"packages":[{"name":"@bytecodealliance/jco","version":"1.39.0"},{"name":"@bytecodealliance/jco-transpile","version":"0.20.0"},{"name":"@bytecodealliance/preview2-shim","version":"0.30.0"},{"name":"typescript","version":"5.9.3"}],"runtime":"bun@1.4.2","policy":"semio.os.browser-jco-1.39.0-jspi.v1"}

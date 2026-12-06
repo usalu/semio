@@ -75,12 +75,15 @@ try {
       if (c.after) await withTimeout(c.after(x), 60000).catch(() => {});
       const con = x.consoleSince(mark);
       if (res.pass === true && con.fatal > 0) { res.pass = false; res.observed += ` | CONSOLE FATAL: ${con.fatalFirst.join(" || ")}`; }
+      if (res.pass === false) { const stall = con.stall ?? await x.stallBand(); if (stall) { res.observed += ` [STALL: ${stall.slice(0, 200)}]`; res.stall = true; } }
+      if (con.stall || /native-return-refused|command-stalled/.test(String(res.observed))) x.needsReload = true;
       row.console = con;
     } catch (e) {
       if (e instanceof BootHang) { row.observed = `reload ${e.message}`; row.pass = false; row.status = "BOOT-HANG"; row.ms = Date.now() - t; row.shot = await x.shot(row.id); emit(row); code = 3; break; }
       res = { pass: false, observed: `harness error ${String(e).slice(0, 300)}` };
     }
     row.observed = res.observed; row.pass = res.pass; row.status = res.pass === true ? "PASS" : res.pass === null ? "SKIP" : "FAIL";
+    if (res.stall) row.stall = true;
     if (row.status === "FAIL" && code === 0) code = 1;
     row.ms = Date.now() - t; row.shot = await x.shot(row.id); emit(row);
   }

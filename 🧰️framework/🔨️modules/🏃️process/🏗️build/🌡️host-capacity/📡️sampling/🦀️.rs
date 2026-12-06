@@ -1,6 +1,34 @@
 //! 📡️ Turns the live platform counters into a read-only host-capacity observation.
 
-use serde_json::{Value,json};
+pub use serde_json::Value;
+use serde_json::json;
+
+
+#[path="../🪞️profile/🦀️.rs"]
+pub mod profile;
+
+pub use semio_framework_capacity_schema::{DOCUMENT as SCHEMA,SOURCE as SCHEMA_SOURCE};
+
+/// 🌡 A fresh observation and the cumulative counter needed for its next swap-rate measurement.
+pub struct Sample {
+    pub host: Value,
+    pub swapped_out_megabytes: Option<u64>,
+}
+
+impl Sample {
+    /// 🗂 Preserves the host timestamp and counter together for the next observation.
+    pub fn into_record(self) -> Value {
+        json!({"host": self.host, "swappedOutMegabytes": self.swapped_out_megabytes})
+    }
+}
+
+#[cfg(all(test,not(target_os="linux")))]
+#[path="🐧️linux/🧱️memory/🦀️.rs"]
+mod linux_memory_tests;
+
+#[cfg(all(test,not(target_os="linux")))]
+#[path="🐧️linux/🎛️controllers/🦀️.rs"]
+mod linux_controller_tests;
 
 #[path="🐧️linux/🦀️.rs"]
 #[cfg(target_os="linux")]
@@ -13,7 +41,7 @@ mod platform;
 mod platform;
 
 pub(crate) const MIB:u64=1<<20;
-type Probe<'a>=dyn Fn(&str,&[&str])->Option<String>+'a;
+pub type Probe<'a>=dyn Fn(&str,&[&str])->Option<String>+'a;
 
 #[derive(Default)]
 pub(crate) struct Counters {
@@ -29,19 +57,22 @@ fn scale(bytes:Option<u64>)->Option<u64>{bytes.map(|bytes|bytes/MIB)}
 fn round(value:f64)->f64{(value*100.+0.5).floor()/100.}
 
 /// 🌡️ Measures the running host, using the platform counters and declaration from the same observation.
-pub(crate) fn sample(policy:&Value, previous:&Value, total:Option<u64>, cores:Option<u64>, now:&dyn Fn()->u64, query:&Probe<'_>,cancelled:&dyn Fn()->bool)->Option<Value>{
+pub fn sample(policy:&Value, previous:&Value, total:Option<u64>, cores:Option<u64>, now:&dyn Fn()->u64, query:&Probe<'_>,cancelled:&dyn Fn()->bool)->Option<Sample>{
     if cancelled(){return None;}
     let facts=platform::facts(query,cancelled)?;
     if cancelled(){return None;}
-    Some(reduce(policy,facts,previous,total,cores,now()))
+    let available=facts.counters.available?;
+    let swapped_out_megabytes=scale(facts.counters.traffic);
+    let host=reduce(policy,facts,available,previous,total,cores,now());
+    Some(Sample { host, swapped_out_megabytes })
 }
 
-fn reduce(policy:&Value,facts:Facts,previous:&Value,total:Option<u64>,cores:Option<u64>,now:u64)->Value{
+fn reduce(policy:&Value,facts:Facts,available_bytes:u64,previous:&Value,total:Option<u64>,cores:Option<u64>,now:u64)->Value{
     let c=facts.counters;
     let physical=facts.physical/MIB;
     let total=physical.min(total.unwrap_or(physical)).min(scale(c.limit).unwrap_or(physical));
     let pressure_total=physical.min(scale(c.limit).unwrap_or(physical));
-    let share=scale(c.available).unwrap_or(pressure_total)as f64*10_000./pressure_total as f64;
+    let share=(available_bytes/MIB)as f64*10_000./pressure_total as f64;
     let squeeze=c.compressed.unwrap_or(0)as f64*10_000./(physical as f64*MIB as f64);
     let limits=&policy["pressure"];
     let level=|name:&str|limits[name].as_f64().unwrap_or_default();
@@ -54,7 +85,7 @@ fn reduce(policy:&Value,facts:Facts,previous:&Value,total:Option<u64>,cores:Opti
         .and_then(|((last,counter),current)|now.checked_sub(last).filter(|time|*time>0).map(|time|round((current as f64-counter as f64)*1000./time as f64).max(0.)));
     let worst=probed.max(from_available).max(from_compressed);
     let reclaimable=policy["memory"]["compressedReclaimBasisPoints"].as_u64().zip(scale(c.compressed)).filter(|_|worst==0).map_or(0,|(basis,compressed)|compressed*basis/10_000);
-    let available=total.min(scale(c.available).unwrap_or(total)+reclaimable);
+    let available=total.min((available_bytes/MIB).saturating_add(reclaimable));
     let mut host=json!({"version":1,"atMs":now,"platform":facts.platform,"cores":facts.cores.min(cores.unwrap_or(facts.cores)),
         "totalMegabytes":total,"availableMegabytes":available,"pressure":PRESSURE[worst],
         "swapUsedMegabytes":scale(c.swap),"swapOutMegabytesPerSecond":rate,"load":facts.load.map(round),"openFiles":c.open,
@@ -63,3 +94,7 @@ fn reduce(policy:&Value,facts:Facts,previous:&Value,total:Option<u64>,cores:Opti
     if c.partial{host["counters"]=json!("partial");}
     host
 }
+
+#[cfg(test)]
+#[path="../🧪️tests/📡️sampling/🦀️.rs"]
+mod sample_tests;

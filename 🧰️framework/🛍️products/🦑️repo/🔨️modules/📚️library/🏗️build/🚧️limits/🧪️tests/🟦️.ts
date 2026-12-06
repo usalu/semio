@@ -9,6 +9,7 @@ import {limitsCheckV1,limitsFilesV1,limitsFormatV1,limitsLinesV1,limitsPeaksV1,l
 import {runLimitsCliV1} from "../⌨️command/🟦️.ts";
 import {landRunGatesV1,type LandGatePortsV1} from "../../🚉️land/🔬️gates/🟦️.ts";
 import {readLandPolicyV1} from "../../🚉️land/🟦️.ts";
+import {checkoutSnapshotMaterializationPrefixV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 
 const scratch=(run:(directory:string)=>void|Promise<void>)=>async()=>{const directory=mkdtempSync(join(tmpdir(),"semio-limits-"));try{await storeGateV1.settle(directory);await run(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
@@ -117,7 +118,7 @@ test("the limits gate warns for a written crate near the active line boundary of
  expect(gate.status).toBe("passed");expect(gate.detail.join("\n")).toContain("NEAR crate gated: 91 of 100 active lines");expect(notices.join("\n")).toContain("NEAR crate gated");
 }));
 
-test("the limits gate of repo land check warns for every written source and never fails the landing",scratch(async directory=>{
+test("the limits gate of repo land check warns for every written source and never fails the landing for lines",scratch(async directory=>{
  const overlay=join(directory,"overlay"),live=join(directory,"live");
  write(overlay,"lib/big.rs",body(3600));write(live,"x","");
  const notices:string[]=[],stub:LandGatePortsV1={notice:line=>notices.push(line),typecheck:async()=>({passed:true,lines:[]}),rust:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),bench:async()=>({passed:true,lines:[]}),environment:{}};
@@ -127,4 +128,14 @@ test("the limits gate of repo land check warns for every written source and neve
  expect(gate.status).toBe("passed");expect(gate.detail.join("\n")).toContain("lib/big.rs: 3600 of 4000 lines");expect(notices.join("\n")).toContain("NEAR lib/big.rs");
  const none=await landRunGatesV1({root:live,overlay,cacheDirectory:join(directory,"cache"),changeset:{...changeset,entries:[{path:"lib/x.md",op:"write" as const,base:null,after:"0",area:"lib"}]},language:"en",bench:false},stub,readLandPolicyV1());
  expect(none.find(row=>row.id==="limits")!.status).toBe("passed");
+}));
+
+test("the limits gate of repo land check fails a written path that no build can materialize and passes one within the bound",scratch(async directory=>{
+ const overlay=join(directory,"overlay"),live=join(directory,"live"),environment={SEMIO_LAND_CACHE:join(directory,"cache")},prefix=checkoutSnapshotMaterializationPrefixV1(live,environment),over="✏️s/"+"f".repeat(256-prefix.length-4+1),ok="✏️s/"+"f".repeat(256-30-live.length-1-4);
+ write(overlay,over,"{}");write(overlay,ok,"{}");write(live,"x","");
+ const stub:LandGatePortsV1={notice:()=>{},typecheck:async()=>({passed:true,lines:[]}),rust:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),bench:async()=>({passed:true,lines:[]}),environment};
+ const run=(path:string)=>landRunGatesV1({root:live,overlay,cacheDirectory:join(directory,"cache"),changeset:{stage:{version:1 as const,id:"t",lane:"T",title:"t",bases:{[path]:null},deletes:[]},entries:[{path,op:"write" as const,base:null,after:"0",area:"lib"}],bytes:new Map<string,Uint8Array>([[path,new Uint8Array()]])},language:"en",bench:false},stub,readLandPolicyV1());
+ const failed=(await run(over)).find(row=>row.id==="limits")!,passed=(await run(ok)).find(row=>row.id==="limits")!;
+ expect(failed.status).not.toBe("passed");expect(failed.detail.join("\n")).toContain("257 of 256 characters");
+ expect(passed.status).toBe("passed");
 }));

@@ -1,7 +1,7 @@
 //! ⌨️ Command ingress phase of the reactor turn: the retained ingress owner, its cancellation by instance close, its resumption and the admission of one inbound command page. See [`super`].
 
 use super::*;
-use semio_plugin_reactor_lifecycle::command_stall::{command_stalled, note_command_turn, COMMAND_STALLED_FAULT_CODE};
+use semio_plugin_reactor_lifecycle::command_stall::{command_stalled, command_turn_is_quiet, note_command_turn, COMMAND_STALLED_FAULT_CODE};
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;
 use semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
@@ -98,7 +98,7 @@ fn resume_lane(state:std::pin::Pin<&ReactorTurnState>,loan:&mut CommandIngressLo
     step_retiring_command_ingress(state,allow_empty,cx)?;
     let ready=if loan.lane.slot.return_is_pending(){step_until_slice(cx,|cx|loan.lane.slot.settle_step(cx))?}else{true};
     if !ready{return Ok(false)}
-    if !allow_empty&&loan.lane.slot.peek().is_none(){step_until_slice(cx,|cx|loan.lane.slot.settle_step(cx))?;return Ok(false)}
+    if !allow_empty&&loan.lane.slot.peek().is_none(){return Ok(false)}
     if let Some(key)=loan.lane.slot.peek().map(|entry|entry.key){validate(key,cx)?;}
     loan.lend(cx)
 }
@@ -149,17 +149,25 @@ impl CommandIngressTurn<'_> {
         route_exchange_output(cursor.instance,output,effects,cx)
     }
 
+    /// 🔓️ Returns the command scope lease of the original caller once its command source has retired, so the next command never queues behind a refused or finished one.
+    async fn release_command_lease<PA:PluginApp>(runtime:&PluginRuntime<PA>,instance:u32,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
+        semio_plugin_runtime_instances::inst_wire_frames::with_instances_turn_mut(runtime,|list|{let mut cell=semio_plugin_runtime_ops::ops_wire_limits::find_instance(list,instance)?;cell.app.release_command_lease(cx);Ok(())}).await
+    }
+
     /// 🔁️ Retries the retained generic command with the instance that owns it.
     async fn exchange_generic<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,effects:&mut Vec<Effect>,identity:&mut EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
         if self.loan.state().is_none_or(|owner|!owner.exchange_may_run(&self.close_instances)){return Ok(())}
         let Some(CommandIngressOwner::Generic{cursor,command,exchange,exchange_close,output,..})=self.loan.state_mut()else{return Ok(())};let cursor=cursor.clone();
         self.status=match advance_command_cursor(cursor.clone()){Ok(terminal)=>CommandIngressStatus::CommandPending(terminal),Err(cursor)=>CommandIngressStatus::Fault{cursor,fault:b"plugin.command-page-index-exhausted".to_vec()}};
         if matches!(command.as_ref(), Some((_, semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::FailedDecoded { .. }))) {
-            return retire_command_ingress(self.loan.state_slot().expect("failed command retains its original ingress lane"), cx);
+            let retired=retire_command_ingress(self.loan.state_slot().expect("failed command retains its original ingress lane"), cx);
+            if retired.is_ok()&&self.loan.state().is_none(){Self::release_command_lease(runtime,cursor.instance,cx).await?}
+            return retired
         }
         if output.is_none(){let state=exchange.as_mut().expect("retained Source exchange state precedes command execution");loop{let before=(cx.fuel_remaining(),cx.retained_progress());match plugin_exchange_turn(runtime,cursor.instance,command,state,identity,cx).await{
             Ok(produced)=>{if state.applied{let mut produced=produced;if let Err(refusal)=collect_original_publication_receipts(&mut produced,cx){return Err(retain_refused_publication(cursor.instance,produced,refusal,cx))}*output=Some(produced);break}else{
-                let quiet=(cx.fuel_remaining(),cx.retained_progress())==before&&produced.frames.is_empty()&&produced.effects.is_empty()&&produced.events.is_empty();
+                let after=cx.retained_progress();let cost=[before.0.saturating_sub(cx.fuel_remaining()),after.copied_items.saturating_sub(before.1.copied_items)as u64,after.copied_bytes.saturating_sub(before.1.copied_bytes)as u64,after.retained_capacity_bytes.saturating_sub(before.1.retained_capacity_bytes)as u64,after.released_bytes.saturating_sub(before.1.released_bytes)as u64];
+                let quiet=command_turn_is_quiet(cursor.instance,cursor.seq,produced.frames.is_empty()&&produced.effects.is_empty()&&produced.events.is_empty(),cost);
                 let streak=note_command_turn(cursor.instance,cursor.seq,quiet);
                 let host_bound=effects.len();
                 let routed=route_exchange_output(cursor.instance,produced,effects,cx);
@@ -176,6 +184,7 @@ impl CommandIngressTurn<'_> {
         if !step_until_slice(cx,|cx|close_exchange_owner(exchange,exchange_close,cx))?{return Ok(())}
         if let Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=command.as_mut(){if !step_until_slice(cx,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx)))?{return Ok(())}}
         if command.is_some(){let bytes=std::mem::size_of_val(command);let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(())}command.take();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);}
+        Self::release_command_lease(runtime,cursor.instance,cx).await?;
         let mut produced=output.take().expect("actual semantic output survives controlled input retirement");self.status=terminal_command_ingress(cursor.clone(),produced.command_terminal_fault.take());self.loan.put_state(None);route_exchange_output(cursor.instance,produced,effects,cx)
     }
 
@@ -360,7 +369,7 @@ mod liveness_tests {
     }
 
     #[test]
-    fn withdrawn_empty_page_cancels_the_partial_ingress_loan() {
+    fn withdrawn_empty_page_keeps_the_partial_ingress_loan_until_close() {
         let stock=RetainedCloneGrant{maximum_items:100_000,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:128};
         let small=RetainedCloneGrant{maximum_items:2,..stock};
         let mut caller=OriginalJobFixtureCaller::admit(OperationId(1688),Generation(1),stock,||Some(1),1_000_000,1_000_000);
@@ -370,11 +379,15 @@ mod liveness_tests {
         assert!(born);
         caller.refreshed_turn(small,|cx|{cx.bind_original_source_epoch(2)?;cx.acknowledge_return_rows_locally()?;let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;assert!(!resume_lane(state.as_ref(),&mut loan,true,cx,|_,_|panic!("empty lane"))?);Ok(())}).unwrap();
         assert!(!state.as_ref().terminal_is_empty());
-        for epoch in 3..80{
-            if state.as_ref().terminal_is_empty(){break}
+        for epoch in 3..10{
             caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally()?;let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;assert!(!resume_lane(state.as_ref(),&mut loan,false,cx,|_,_|panic!("empty lane"))?);Ok(())}).unwrap();
         }
-        assert!(state.as_ref().terminal_is_empty());caller.cancel().cancel_now();caller.retire(stock);
+        assert!(!state.as_ref().terminal_is_empty());caller.cancel().cancel_now();
+        for epoch in 10..90{
+            if state.as_ref().terminal_is_empty(){break}
+            caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally()?;cx.with_original_retirement(|cx|state.as_ref().settle(COMMAND_INGRESS_LIVE_SLOT,cx)).map(|_|())}).unwrap();
+        }
+        assert!(state.as_ref().terminal_is_empty());caller.retire(stock);
     }
 
     #[test]
@@ -440,5 +453,33 @@ mod liveness_tests {
         assert!(state.as_ref().terminal_is_empty());
         caller.retire(stock);
         assert!(acquired,"the same Source must eventually acquire the empty command ingress lane");
+    }
+
+    #[test]
+    fn pageless_turns_never_cancel_a_partial_ingress_lend() {
+        let stock=RetainedCloneGrant{maximum_items:100_000,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:128};
+        let small=RetainedCloneGrant{maximum_items:2,..stock};
+        let mut caller=OriginalJobFixtureCaller::admit(OperationId(1686),Generation(1),stock,||Some(1),1_000_000,1_000_000);
+        let state=std::pin::pin!(ReactorTurnState::new());
+        let mut born=false;
+        for _ in 0..32{caller.turn(OriginalJobFixtureCaller::table_birth(),|cx|{cx.bind_original_source_epoch(1)?;born=cx.admit_original_return_origin()?;Ok(())}).unwrap();if born{break}}
+        assert!(born);
+        let mut acquired=false;
+        for epoch in 2..160 {
+            let page=epoch%2==0;
+            caller.refreshed_turn(small,|cx|{
+                cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally()?;
+                let mut loan=state.as_ref().checkout(COMMAND_INGRESS_LIVE_SLOT)?;
+                acquired=resume_lane(state.as_ref(),&mut loan,page,cx,|_,_|panic!("empty lane has no Source owner"))?;Ok(())
+            }).unwrap();
+            if acquired{break}
+        }
+        caller.cancel().cancel_now();
+        for epoch in 160..240 {
+            if state.as_ref().terminal_is_empty(){break}
+            caller.refreshed_turn(stock,|cx|{cx.bind_original_source_epoch(epoch)?;cx.acknowledge_return_rows_locally()?;cx.with_original_retirement(|cx|state.as_ref().settle(COMMAND_INGRESS_LIVE_SLOT,cx)).map(|_|())}).unwrap();
+        }
+        assert!(state.as_ref().terminal_is_empty());caller.retire(stock);
+        assert!(acquired,"pageless turns must keep the partial lend instead of restarting it");
     }
 }

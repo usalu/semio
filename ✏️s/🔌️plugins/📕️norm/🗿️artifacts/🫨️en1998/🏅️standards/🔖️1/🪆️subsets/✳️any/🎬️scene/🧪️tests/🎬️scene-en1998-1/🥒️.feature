@@ -1,6 +1,6 @@
-@capability-en1998-1-evaluate
-@oracle-en1998-1-compliance-independent
-@comparison-numerical-v1
+@capability-en1998-1-scene
+@no-oracle-en1998-scene-projection-laws
+@comparison-ordered-json-v1
 Feature: EN 1998 structural scene against an independent numpy implementation
   The projection of an EN 1998 document draws the seismic response: the response spectra, the lateral force
   distribution over the storeys, the accidental torsion factor and the fundamental mode shape. A second
@@ -42,3 +42,17 @@ Feature: EN 1998 structural scene against an independent numpy implementation
   - An isolation system is a spring with displacement ghosts and a hysteresis loop: Given the committed EN 1998 document full_showcase with the isolation system iso-1 under the bridge br-1 When the scene and the diagrams are projected Then iso-1 is a six-component spring support coloured by its checks, a ghost stands at plus and minus d_cd, a demand dimension and a draggable capacity dimension bind d_max, and the diagram isolation-loop:iso-1 carries the loop of area E_D with the design marker bound to the displacement check at d_cd
   - A pier base is a foundation spring under its pier: Given the same document with the pier base pb-1 under the pier pier-1 When the scene and the diagrams are projected Then pb-1 is a six-component Gazetas spring support with a footing disc and a radius dimension, and the diagram pier-base:pb-1 marks the fixed-base period and the lengthened period T_ssi on the elastic displacement spectrum
   - The cyclic ratio diagram marks the liquefied layer: Given the same document with the liquefiable layer l7 under the foundation fd-3 When the diagrams are projected Then the diagram liquefaction-ratios:fd-3 shows CSR, the layer resistance and r_u over the depth, with the marker of l7 bound to its liquefaction check
+
+  The rows below are specification vectors of the production projection: each names one entity of the committed default document and the kind, drag handle count and diagram count its scene projection, handle set and focused diagrams must give. The remaining assertions above stay with the Rust unit tests of the scene crate.
+
+  @id-scene-law
+  @level-quick
+  @mode-conformance
+  Scenario Outline: the entity <entity> of the default document projects to its kind, handles and diagrams
+    Given the committed document shared://📄️documents/📍️default/🔣️.json
+    When the scene is projected
+    Then entity "<entity>" is of kind "<kind>" with <handles> handles and <diagrams> diagrams
+    Examples:
+      | id | entity | kind | handles | diagrams |
+      | bldg-office | bldg-office | solid | 0 | 0 |
+      | br-1 | br-1 | solid | 0 | 0 |

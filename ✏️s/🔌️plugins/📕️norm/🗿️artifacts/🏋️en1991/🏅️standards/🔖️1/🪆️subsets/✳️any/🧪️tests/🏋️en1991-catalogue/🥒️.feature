@@ -83,7 +83,7 @@ Feature: EN 1991 action catalogue worked examples
       | e12-05-l-f-de | E12.05 | de | ceiling_height=3;d=1;fire_area=20;l_h=5;q_w=1000000;r=2;z=3;z_prime=0 | L_f | 2.69759191863 | 1e-5 |
       | e12-05-z-0-de | E12.05 | de | ceiling_height=3;d=1;fire_area=20;l_h=5;q_w=1000000;r=2;z=3;z_prime=0 | z_0 | 0.296228490111 | 1e-5 |
       | e12-05-theta-de | E12.05 | de | ceiling_height=3;d=1;fire_area=20;l_h=5;q_w=1000000;r=2;z=3;z_prime=0 | theta | 703.716352303 | 1e-5 |
-      | e12-06-h-net-de | E12.06 | de | alpha_c=25;eps_m=0.8;theta_g_c=600;theta_m_c=300 | h_net | 28971.5333426 | 1e-5 |
+      | e12-06-h-net-de | E12.06 | de | alpha_c=25;eps_m=0.8;theta_g_c=600;theta_m_c=300 | h_net | 28970.1155608 | 1e-5 |
       | e12-09-phi-de | E12.09 | de | distance=10;height=4;width=4 | phi | 0.042038385739 | 1e-5 |
       | e14-03-c-o-de | E14.03 | de | phi=0.1;s=1 | c_o | 1.2 | 1e-5 |
       | e14-13-f-w-de | E14.13 | de | a_ref=30;c_e=1;c_fx=1.3;rho=1.25;v_b=25 | F_w | 15234.375 | 1e-5 |
@@ -132,7 +132,7 @@ Feature: EN 1991 action catalogue worked examples
       | e13-04-mu2-de | E13.04 | de | alpha_1=15;alpha_2=15 | mu2 | 1.2 | 1e-5 |
       | e13-09-s-ad-de | E13.09 | de | altitude=300;c_esl=2;north_german_lowland=1;s_k=650;zone:2 | s_Ad | 2047.44598338 | 1e-5 |
       | e13-11-gamma-de | E13.11 | de | state:fresh | gamma | 1000 | 1e-5 |
-      | e12-08-flux-de | E12.08 | de | t_f_c=800 | flux | 75206.1672627 | 1e-5 |
+      | e12-08-flux-de | E12.08 | de | t_f_c=800 | flux | 75201.2013416 | 1e-5 |
       | e14-04-i-v-de | E14.04 | de | c_o=1;terrain=2;z=10 | I_v | 0.188739165818 | 1e-5 |
       | e14-09-w-0-de | E14.09 | de | c_d=0.95;c_pe=0.8;c_pi=-0.3;c_s=0.9;dominant_ratio=1;q_p=800 | w_0 | 410.4 | 1e-5 |
       | e14-09-w-1-de | E14.09 | de | c_d=0.95;c_pe=0.8;c_pi=-0.3;c_s=0.9;dominant_ratio=1;q_p=800 | w_1 | 752.4 | 1e-5 |
@@ -285,12 +285,12 @@ Feature: EN 1991 action catalogue worked examples
       | oracle-e14-05-oro-k-r | E14.05 | en | c_o=1.15;rho=1.226;terrain=3;v_b=24;z=40 | k_r | 0.215389331563 | 1e-6 |
       | oracle-e14-05-oro-v-m | E14.05 | en | c_o=1.15;rho=1.226;terrain=3;v_b=24;z=40 | v_m | 29.0867616958 | 1e-6 |
       | oracle-e14-05-oro-q-p | E14.05 | en | c_o=1.15;rho=1.226;terrain=3;v_b=24;z=40 | q_p | 1163.81485047 | 1e-6 |
-      | oracle-e14-06-p0.5-c-prob | E14.06 | en | p=0.5 | c_prob | 0.776432652265 | 1e-6 |
-      | oracle-e14-06-p0.2-c-prob | E14.06 | en | p=0.2 | c_prob | 0.854500605479 | 1e-6 |
-      | oracle-e14-06-p0.1-c-prob | E14.06 | en | p=0.1 | c_prob | 0.902480249553 | 1e-6 |
-      | oracle-e14-06-p0.02-c-prob | E14.06 | en | p=0.02 | c_prob | 1 | 1e-6 |
-      | oracle-e14-06-p0.01-c-prob | E14.06 | en | p=0.01 | c_prob | 1.03847654802 | 1e-6 |
-      | oracle-e14-06-p0.005-c-prob | E14.06 | en | p=0.005 | c_prob | 1.07544450845 | 1e-6 |
+      | oracle-e14-06-p0-5-c-prob | E14.06 | en | p=0.5 | c_prob | 0.776432652265 | 1e-6 |
+      | oracle-e14-06-p0-2-c-prob | E14.06 | en | p=0.2 | c_prob | 0.854500605479 | 1e-6 |
+      | oracle-e14-06-p0-1-c-prob | E14.06 | en | p=0.1 | c_prob | 0.902480249553 | 1e-6 |
+      | oracle-e14-06-p0-02-c-prob | E14.06 | en | p=0.02 | c_prob | 1 | 1e-6 |
+      | oracle-e14-06-p0-01-c-prob | E14.06 | en | p=0.01 | c_prob | 1.03847654802 | 1e-6 |
+      | oracle-e14-06-p0-005-c-prob | E14.06 | en | p=0.005 | c_prob | 1.07544450845 | 1e-6 |
       | oracle-e13-03-a0-mu1 | E13.03 | de | alpha=0 | mu1 | 0.8 | 1e-6 |
       | oracle-e13-03-a10-mu1 | E13.03 | de | alpha=10 | mu1 | 0.8 | 1e-6 |
       | oracle-e13-03-a25-mu1 | E13.03 | de | alpha=25 | mu1 | 0.8 | 1e-6 |
@@ -311,17 +311,17 @@ Feature: EN 1991 action catalogue worked examples
       | oracle-e13-07-s400-s-e | E13.07 | de | s=400 | s_e | 21.3333333333 | 1e-9 |
       | oracle-e13-07-s900-s-e | E13.07 | de | s=900 | s_e | 243 | 1e-9 |
       | oracle-e13-07-s2000-s-e | E13.07 | de | s=2000 | s_e | 2666.66666667 | 1e-9 |
-      | oracle-e13-10-v0.2-n10-factor | E13.10 | de | n_years=10;v=0.2 | factor | 0.830390135527 | 2e-5 |
-      | oracle-e13-10-v0.4-n100-factor | E13.10 | de | n_years=100;v=0.4 | factor | 1.10690554865 | 2e-5 |
-      | oracle-e13-10-v0.4-n5-factor | E13.10 | de | n_years=5;v=0.4 | factor | 0.632221285013 | 2e-5 |
+      | oracle-e13-10-v0-2-n10-factor | E13.10 | de | n_years=10;v=0.2 | factor | 0.830390135527 | 2e-5 |
+      | oracle-e13-10-v0-4-n100-factor | E13.10 | de | n_years=100;v=0.4 | factor | 1.10690554865 | 2e-5 |
+      | oracle-e13-10-v0-4-n5-factor | E13.10 | de | n_years=5;v=0.4 | factor | 0.632221285013 | 2e-5 |
       | oracle-e14-01-zone1-q-b | E14.01 | de | zone=1 | q_b | 316.40625 | 2e-4 |
       | oracle-e14-01-zone2-q-b | E14.01 | de | zone=2 | q_b | 390.625 | 2e-4 |
       | oracle-e14-01-zone3-q-b | E14.01 | de | zone=3 | q_b | 472.65625 | 2e-4 |
       | oracle-e14-01-zone4-q-b | E14.01 | de | zone=4 | q_b | 562.5 | 2e-4 |
-      | oracle-e14-03-phi0.02-c-o | E14.03 | de | phi=0.02;s=1.5 | c_o | 1 | 1e-6 |
-      | oracle-e14-03-phi0.1-c-o | E14.03 | de | phi=0.1;s=1.5 | c_o | 1.3 | 1e-6 |
-      | oracle-e14-03-phi0.25-c-o | E14.03 | de | phi=0.25;s=1.5 | c_o | 1.75 | 1e-6 |
-      | oracle-e14-03-phi0.4-c-o | E14.03 | de | phi=0.4;s=1.5 | c_o | 1.9 | 1e-6 |
+      | oracle-e14-03-phi0-02-c-o | E14.03 | de | phi=0.02;s=1.5 | c_o | 1 | 1e-6 |
+      | oracle-e14-03-phi0-1-c-o | E14.03 | de | phi=0.1;s=1.5 | c_o | 1.3 | 1e-6 |
+      | oracle-e14-03-phi0-25-c-o | E14.03 | de | phi=0.25;s=1.5 | c_o | 1.75 | 1e-6 |
+      | oracle-e14-03-phi0-4-c-o | E14.03 | de | phi=0.4;s=1.5 | c_o | 1.9 | 1e-6 |
       | oracle-e2-16-l2-phi-2 | E2.16 | de | l_phi=2 | phi_2 | 1.67 | 1e-6 |
       | oracle-e2-16-l2-phi-3 | E2.16 | de | l_phi=2 | phi_3 | 2 | 1e-6 |
       | oracle-e2-16-l4-phi-2 | E2.16 | de | l_phi=4 | phi_2 | 1.62 | 1e-6 |

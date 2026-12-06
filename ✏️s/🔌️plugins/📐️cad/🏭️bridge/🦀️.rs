@@ -31,20 +31,9 @@ const COORDINATES: &[(&str, &str, &str, &str, &str, &str)] = &[
 /// 🎚️ The subset surface directories whose state lanes (config, presence, transient) are never document dispatch.
 const SURFACE_DIRS: &[&str] = &["👁️viewer", "✏️editor"];
 
-fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let (command, artifact, standard, subset, surface) = match args.as_slice() {
-        [command, artifact, standard, subset] => (command, artifact, standard, subset, ""),
-        [command, artifact, standard, subset, surface] => (command, artifact, standard, subset, surface.as_str()),
-        _ => {
-            eprintln!("usage: list-mutations <artifact> <standard> <subset> [<surface>]");
-            std::process::exit(2);
-        }
-    };
-    let Some((_, _, _, _, owner, prefix)) = COORDINATES.iter().find(|(a, s, u, f, _, _)| command == "list-mutations" && a == artifact && s == standard && u == subset && *f == surface) else {
-        eprintln!("this bridge does not answer {command} {artifact} {standard} {subset} {surface}");
-        std::process::exit(2);
-    };
+/// 🧾️ The runtime inventory this bridge answers for one coordinate, `None` when the bridge does not serve it.
+fn inventory(command: &str, artifact: &str, standard: &str, subset: &str, surface: &str) -> Option<semio_framework_pack_json::Value> {
+    let (_, _, _, _, owner, prefix) = COORDINATES.iter().find(|(a, s, u, f, _, _)| command == "list-mutations" && *a == artifact && *s == standard && *u == subset && *f == surface)?;
     let owner_prefix = format!("{owner}/");
     let in_state_lane = |leaf: &str| surface.is_empty() && leaf.split('/').any(|segment| SURFACE_DIRS.contains(&segment));
     let mut rows: Vec<semio_framework_pack_json::Value> = Vec::new();
@@ -62,9 +51,9 @@ fn main() {
     }
     let mut fields = vec![
         ("schema".to_string(), semio_framework_pack_json::Value::from("semio.repository-test.runtime-inventory/v2")),
-        ("artifact".to_string(), semio_framework_pack_json::Value::from(artifact.as_str())),
-        ("standard".to_string(), semio_framework_pack_json::Value::from(standard.as_str())),
-        ("subset".to_string(), semio_framework_pack_json::Value::from(subset.as_str())),
+        ("artifact".to_string(), semio_framework_pack_json::Value::from(artifact)),
+        ("standard".to_string(), semio_framework_pack_json::Value::from(standard)),
+        ("subset".to_string(), semio_framework_pack_json::Value::from(subset)),
     ];
     if !surface.is_empty() {
         fields.push(("surface".to_string(), semio_framework_pack_json::Value::from(surface)));
@@ -74,6 +63,53 @@ fn main() {
         ("producedBy".to_string(), semio_framework_pack_json::Value::from("semio-cad-mutation-bridge")),
         ("mutations".to_string(), semio_framework_pack_json::array(rows)),
     ]);
-    let out = semio_framework_pack_json::object(fields);
+    Some(semio_framework_pack_json::object(fields))
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let (command, artifact, standard, subset, surface) = match args.as_slice() {
+        [command, artifact, standard, subset] => (command, artifact, standard, subset, ""),
+        [command, artifact, standard, subset, surface] => (command, artifact, standard, subset, surface.as_str()),
+        _ => {
+            eprintln!("usage: list-mutations <artifact> <standard> <subset> [<surface>]");
+            std::process::exit(2);
+        }
+    };
+    let Some(out) = inventory(command, artifact, standard, subset, surface) else {
+        eprintln!("this bridge does not answer {command} {artifact} {standard} {subset} {surface}");
+        std::process::exit(2);
+    };
     println!("{}", semio_framework_pack_json::to_string(&out));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text(value: &semio_framework_pack_json::Value) -> String {
+        semio_framework_pack_json::to_string(value)
+    }
+
+    #[test]
+    fn the_document_inventory_lists_production_mutations_once_each() {
+        let out = text(&inventory("list-mutations", "s.cad.cad", "1", "any", "").expect("the bridge serves the cad document"));
+        assert!(out.contains("\"schema\":\"semio.repository-test.runtime-inventory/v2\""), "{out}");
+        assert!(out.contains("\"producedBy\":\"semio-cad-mutation-bridge\""), "{out}");
+        let kinds = out.matches("\"outcomes\"").count();
+        assert!(kinds > 0, "no mutation rows in {out}");
+        assert_eq!(kinds, out.matches("\"variant\"").count(), "{out}");
+    }
+
+    #[test]
+    fn the_document_inventory_names_no_surface() {
+        let out = text(&inventory("list-mutations", "s.cad.cad", "1", "any", "").expect("document"));
+        assert!(!out.contains("\"surface\""), "{out}");
+    }
+
+    #[test]
+    fn an_unserved_coordinate_or_command_is_refused() {
+        assert!(inventory("list-mutations", "s.cad.cad", "1", "other", "").is_none());
+        assert!(inventory("list-things", "s.cad.cad", "1", "any", "").is_none());
+    }
 }

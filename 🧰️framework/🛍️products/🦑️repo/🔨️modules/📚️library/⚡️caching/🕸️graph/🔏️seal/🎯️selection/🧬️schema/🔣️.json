@@ -836,7 +836,8 @@
     },
     "SdkReadPolicyV1": {
       "const": {
-        "maximumPendingOperations": 32
+        "maximumPendingOperations": 32,
+        "maximumInFlightOperations": 16
       }
     }
   },

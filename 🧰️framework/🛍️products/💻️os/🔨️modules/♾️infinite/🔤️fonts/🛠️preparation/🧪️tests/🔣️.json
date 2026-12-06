@@ -1,0 +1,1 @@
+{"cases":[{"fontMissing":false,"packerMissing":false,"actions":[]},{"fontMissing":false,"packerMissing":true,"actions":[]},{"fontMissing":true,"packerMissing":false,"actions":["publish"]},{"fontMissing":true,"packerMissing":true,"actions":["build-packer","publish"]}]}

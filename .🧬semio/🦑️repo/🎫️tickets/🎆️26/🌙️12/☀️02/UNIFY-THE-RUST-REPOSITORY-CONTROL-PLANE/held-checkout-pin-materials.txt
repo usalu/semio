@@ -1,0 +1,12 @@
+Cargo.lock
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🦀️.rs
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🧪️tests/🦀️.rs
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🧪️tests/physical-read.json
+🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🧪️tests/🟦️.ts
+🧰️framework/🔨️modules/🏃️process/🧰️tools/📌️pin/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🧰️tools/🔎️resolve/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🧰️tools/📖️registry/📦️packages/🦀️rust/Cargo.toml
+🧰️framework/🔨️modules/🏃️process/🧰️tools/📌️pin/🧪️tests/🦀️.rs
+🧰️framework/🔨️modules/🏃️process/🧰️tools/📌️pin/🧪️tests/checkout.json
+🧰️framework/🔨️modules/🏃️process/🧰️tools/📌️pin/🧪️tests/checkout-oracle.py
+🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🦀️.rs

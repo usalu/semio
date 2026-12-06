@@ -1,0 +1,8 @@
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🏗️build-surface.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🏗️build-surface.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/📜️policy/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧷️invocation/🦀️.rs
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json
+🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🗂️catalog/🐹️.go

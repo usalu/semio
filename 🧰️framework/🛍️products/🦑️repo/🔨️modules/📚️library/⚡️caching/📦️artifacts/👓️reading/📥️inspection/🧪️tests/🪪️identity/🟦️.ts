@@ -1,14 +1,14 @@
 import {test,expect} from "bun:test";
 import Ajv from "ajv";
 import {createHash} from "node:crypto";
-import {chmod,lstat,mkdir,mkdtemp,readdir,rm,writeFile} from "node:fs/promises";
+import {chmod,lstat,mkdir,mkdtemp,readdir,rename,rm,utimes,writeFile} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import type {RepositoryArtifactReaderOptionsV1} from "../../../📋️contract/🟦️.ts";
 import {inspectArtifactV1,readArtifactManifestV1,readRepositoryArtifactManifestV1} from "../../🟦️.ts";
 import corpus from "./🔣️.json" with {type:"json"};
 
 const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>{},yieldContinuation:async()=>{}};
-const schema={type:"object",required:["version","owner","maximumBytes","maximumFiles","files","cases"],properties:{cases:{type:"array",items:{type:"object",required:["name","mutation","stable"],additionalProperties:false,properties:{name:{type:"string"},mutation:{enum:["touch-directories","rewrite-same-size","add-entry","remove-file"]},stable:{type:"boolean"}}}}}};
+const schema={type:"object",required:["version","owner","maximumBytes","maximumFiles","files","cases"],properties:{cases:{type:"array",items:{type:"object",required:["name","mutation","stable"],additionalProperties:false,properties:{name:{type:"string"},mutation:{enum:["touch-directories","touch-manifest","replace-manifest","rewrite-manifest","rewrite-same-size","add-entry","remove-file"]},stable:{type:"boolean"}}}}}};
 
 async function publish(root:string,name:string):Promise<RepositoryArtifactReaderOptionsV1>{
  const path=join(root,name);await mkdir(path,{recursive:true});
@@ -37,6 +37,10 @@ for(const row of corpus.cases)test("artifact identity "+row.name,async()=>{
  const root=await mkdtemp(join(generated,"identity-"));try{
   const options=await publish(root,"artifact"),path=options.request.path,{manifest,declared,original}=await observe(options);
   if(row.mutation==="touch-directories")for(const directory of await directories(path)){const before=await lstat(directory,{bigint:true});await chmod(directory,Number(before.mode&0o7777n));if(process.platform!=="win32")expect((await lstat(directory,{bigint:true})).ctimeNs).not.toBe(before.ctimeNs);}
+  const marker=join(path,".semio-artifact.json"),manifestText=JSON.stringify(manifest.value);
+  if(row.mutation==="touch-manifest"){const before=await lstat(marker,{bigint:true});await chmod(marker,Number(before.mode&0o7777n));if(process.platform!=="win32")expect((await lstat(marker,{bigint:true})).ctimeNs).not.toBe(before.ctimeNs);}
+  if(row.mutation==="replace-manifest"){const stage=join(root,"replacement");await writeFile(stage,manifestText);await rename(stage,marker);}
+  if(row.mutation==="rewrite-manifest"){const before=await lstat(marker);await writeFile(marker,manifestText.replace("entry.js","entry.ts"));await utimes(marker,before.atime,before.mtime);}
   if(row.mutation==="rewrite-same-size"){await writeFile(join(path,"entry.js"),corpus.files["entry.js"].replace("original","0riginal"));}
   if(row.mutation==="add-entry")await writeFile(join(path,"stray.txt"),"stray");
   if(row.mutation==="remove-file")await rm(join(path,"entry.js"));

@@ -9,8 +9,9 @@ import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { frameworkOsEngineSourceOwnersV1 } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
 import { observedSourceAnalysisV1, observedFs, recordRegistryOwnerV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
-import { storeReceiptOutputV1 } from "../../../🧾️store-receipt/🟨️.mjs";
+import { generatedTargetNameV1, generatedTargetOutputsV1 } from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
 const { existsSync, lstatSync, readFileSync } = observedFs;
+const gname = (id, variant, kind, profile) => generatedTargetNameV1(id, { variant, renderer: kind, transport: kind, profile });
 
 /** 🏷️ Names this component as its roster entry does. */
 export const component = "playground-targets";
@@ -62,7 +63,7 @@ export function pluginSiteTargetsForCrate(root, allPlaygrounds, stagingProjectRo
   const targets = {}, distribution = buildPath(relative(workspaceRoot, projectSourcePathV1(join(LIBRARY_ROOT, "../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts"))));
   for (const row of rows) {
     const site = `build-${row.variant}-site`;
-    const build = `build-${row.variant}-react`;
+    const build = gname("build", row.variant, "react");
     targets[site] = withCacheDecision(executionTargetV1("source", {
       cache: false,
       outputs: [output(row)],
@@ -204,14 +205,14 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     if(admission.status==="refused") {
       const command=`repo ${JSON.stringify(join(workspaceRoot,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/📜️script.ts"))} runtime-input-check ${Buffer.from(JSON.stringify(request)).toString("base64")}`;
       const target=withCacheDecision(executionTargetV1("source",{cache:false,outputs:[],dependsOn:[],inputs:["{workspaceRoot}/**/Cargo.toml","{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧩️runtime/🟨️.mjs","{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/**/*"],metadata:{semio:{runtimeInputAdmission:admission}},options:{command,forwardAllArgs:false}}),"diagnostic","admission-refusal");
-      const names=[`runtime-input-admission-${playground.variant}`,`build-${playground.variant}-react-release`];
-      for(const profile of ["prototype","release"]){for(const engine of ["react","wgpu"])for(const operation of ["prepare","activate","serve","dev"])names.push(`${operation}-${playground.variant}-${engine}-${profile}`);names.push(`prepare-${playground.variant}-native-${profile}`,`run-${playground.variant}-native-${profile}`,`smoke-${playground.variant}-native-${profile}`);if(playground.mcpHost)for(const transport of ["stdio","http"])names.push(`mcp-${playground.variant}-${transport}-${profile}`);}
+      const names=[`runtime-input-admission-${playground.variant}`,gname("build-release",playground.variant,"react")];
+      for(const profile of ["prototype","release"]){for(const engine of ["react","wgpu"])for(const operation of ["prepare","activate","serve","dev"])names.push(gname(operation,playground.variant,engine,profile));names.push(gname("prepare-native",playground.variant,"native",profile),`run-${playground.variant}-native-${profile}`,`smoke-${playground.variant}-native-${profile}`);if(playground.mcpHost)for(const transport of ["stdio","http"])names.push(gname("mcp",playground.variant,transport,profile));}
       for(const name of names)result[name]=target;
       continue;
     }
     const nativeHost=loaded.admitPlaygroundNativeHostV1(playground.nativeHost,nativeHostOwner,`playground ${playground.variant}, nativeHost`);
     const mcpHost=loaded.admitPlaygroundNativeHostV1(playground.mcpHost,nativeHostOwner,`playground ${playground.variant}, mcpHost`);
-    if(mcpHost)for(const profile of ["prototype","release"])for(const transport of ["stdio","http"])result[`mcp-${playground.variant}-${transport}-${profile}`]=withCacheDecision({cache:false,continuous:true,outputs:[],dependsOn:[`${mcpHost.project}:${mcpHost.target}`],options:{command:`repo ../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📜️script.ts mcp ${playground.variant} ${profile} ${transport}`,forwardAllArgs:true}},"continuous","serves-until-stopped");
+    if(mcpHost)for(const profile of ["prototype","release"])for(const transport of ["stdio","http"])result[gname("mcp",playground.variant,transport,profile)]=withCacheDecision({cache:false,continuous:true,outputs:[],dependsOn:[`${mcpHost.project}:${mcpHost.target}`],options:{command:`repo ../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📜️script.ts mcp ${playground.variant} ${profile} ${transport}`,forwardAllArgs:true}},"continuous","serves-until-stopped");
     const bootSelected = loaded.runtimeComponentClosure(componentRows, [{ id: playground.pluginId, appScoped: true }]);
     const selected = loaded.runtimeComponentClosure(componentRows, [{ id: playground.pluginId, appScoped: playground.app !== undefined }]);
     const bootComponents=await componentTargetsOf(bootSelected),selectedComponents=await componentTargetsOf(selected);
@@ -234,48 +235,48 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     const nativeInputs = [transitiveOutputs, ...[...new Set(nativeLaunchSources)].map(path => `{workspaceRoot}/${loaded.playgroundCompositionPathV1(path)}`)];
     for (const profile of ["prototype", "release"]) {
       const nativeScript = "repo ../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📜️script.ts";
-      result[`prepare-${playground.variant}-native-${profile}`] = withCacheDecision({
+      result[gname("prepare-native",playground.variant,"native",profile)] = withCacheDecision({
         cache: true,
-        outputs: [storeReceiptOutputV1(`prepare-${playground.variant}-native-${profile}`)],
+        outputs: generatedTargetOutputsV1("prepare-native",{variant:playground.variant,profile}),
         inputs: [transitiveOutputs],
         dependsOn: [`@semio-tech/plugin-registry:session-${playground.variant}`, ...selectedComponents],
         options: { command: `repo ../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📦️modules/📜️script.ts publish ${playground.variant} ${profile}`, forwardAllArgs: false },
       }, "deterministic", "pure-function-of-inputs");
-      for (const operation of ["run", "smoke"]) result[`${operation}-${playground.variant}-native-${profile}`] = withCacheDecision({
+      for (const operation of ["run", "smoke"]) result[gname(operation+"-native",playground.variant,"native",profile)] = withCacheDecision({
         cache: false, continuous: false, outputs: [],
         inputs: nativeInputs, metadata: freshness,
-        dependsOn: [`prepare-${playground.variant}-native-${profile}`, `${nativeHost?.project??wgpuProject.name}:${nativeHost?.target??"native-build"}`],
+        dependsOn: [gname("prepare-native",playground.variant,"native",profile), `${nativeHost?.project??wgpuProject.name}:${nativeHost?.target??"native-build"}`],
         options: { command: `${nativeScript} run ${playground.variant} ${profile}${operation === "smoke" ? " --smoke" : ""}`, forwardAllArgs: true },
       }, "live", "drives-running-process");
-      result[`serve-${playground.variant}-react-${profile}`] = withCacheDecision({ ...reactInputs, cache: false, continuous: true, outputs: [], dependsOn: [`@semio-tech/plugin-registry:session-${playground.variant}`], options: { command: `repo ./📜️script.ts serve ${playground.variant} react ${profile}` } }, "continuous", "serves-until-stopped");
-      result[`dev-${playground.variant}-react-${profile}`] = withCacheDecision({ ...reactInputs, cache: false, continuous: true, outputs: [], dependsOn: [`activate-${playground.variant}-react-${profile}`], options: { command: `repo ./📜️script.ts serve ${playground.variant} react ${profile}` } }, "continuous", "serves-until-stopped");
-      result[`activate-${playground.variant}-react-${profile}`] = withCacheDecision({
+      result[gname("serve",playground.variant,"react",profile)] = withCacheDecision({ ...reactInputs, cache: false, continuous: true, outputs: [], dependsOn: [`@semio-tech/plugin-registry:session-${playground.variant}`], options: { command: `repo ./📜️script.ts serve ${playground.variant} react ${profile}` } }, "continuous", "serves-until-stopped");
+      result[gname("dev",playground.variant,"react",profile)] = withCacheDecision({ ...reactInputs, cache: false, continuous: true, outputs: [], dependsOn: [gname("activate",playground.variant,"react",profile)], options: { command: `repo ./📜️script.ts serve ${playground.variant} react ${profile}` } }, "continuous", "serves-until-stopped");
+      result[gname("activate",playground.variant,"react",profile)] = withCacheDecision({
       cache: true,
       parallelism: false,
       metadata: freshness,
-      outputs: [`{workspaceRoot}/.cache/b/p/m/browser/${profile}/runtime/react/${playground.variant}`],
+      outputs: generatedTargetOutputsV1("activate",{variant:playground.variant,renderer:"react",profile}),
       inputs: [transitiveOutputs, ...ownerSources(bootSelected)],
-      dependsOn: [`prepare-${playground.variant}-react-${profile}`],
+      dependsOn: [gname("prepare",playground.variant,"react",profile)],
       options: { command: `repo ./📜️script.ts activate ${playground.variant} react ${profile}` },
       }, "deterministic", "pure-function-of-inputs");
-      result[`prepare-${playground.variant}-react-${profile}`] = withCacheDecision({
+      result[gname("prepare",playground.variant,"react",profile)] = withCacheDecision({
       cache: true,
       outputs: [],
       inputs: [transitiveOutputs],
       dependsOn: [`@semio-tech/plugin-registry:session-${playground.variant}`, "@semio-tech/framework-plugin-web:support", "semio-os-infinite:fonts", ...rendererEngines, ...engines, ...bootComponents],
       options: { command: `repo ./📜️script.ts prepare ${playground.variant} react ${profile}` },
       }, "deterministic", "check-without-outputs");
-      for (const command of ["serve", "dev"]) result[`${command}-${playground.variant}-wgpu-${profile}`] = withCacheDecision({ ...wgpuInputs, cache: false, continuous: true, outputs: [], dependsOn: [`activate-${playground.variant}-wgpu-${profile}`], options: { command: `repo ../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/📜️script.ts serve ${playground.variant} ${profile} --port ${wgpuPort}`, ...(composition===undefined?{}:{env:{SEMIO_WGPU_COMPOSITION_PATH:composition}}) } }, "continuous", "serves-until-stopped");
-      result[`activate-${playground.variant}-wgpu-${profile}`] = withCacheDecision({
+      for (const command of ["serve", "dev"]) result[gname(command,playground.variant,"wgpu",profile)] = withCacheDecision({ ...wgpuInputs, cache: false, continuous: true, outputs: [], dependsOn: [gname("activate",playground.variant,"wgpu",profile)], options: { command: `repo ../../../📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/📜️script.ts serve ${playground.variant} ${profile} --port ${wgpuPort}`, ...(composition===undefined?{}:{env:{SEMIO_WGPU_COMPOSITION_PATH:composition}}) } }, "continuous", "serves-until-stopped");
+      result[gname("activate",playground.variant,"wgpu",profile)] = withCacheDecision({
       cache: true,
       parallelism: false,
       metadata: freshness,
-      outputs: [`{workspaceRoot}/.cache/b/p/m/browser/${profile}/runtime/wgpu/${playground.variant}`],
+      outputs: generatedTargetOutputsV1("activate",{variant:playground.variant,renderer:"wgpu",profile}),
       inputs: [transitiveOutputs, ...ownerSources(bootSelected)],
-      dependsOn: [`prepare-${playground.variant}-wgpu-${profile}`],
+      dependsOn: [gname("prepare",playground.variant,"wgpu",profile)],
       options: { command: `repo ./📜️script.ts activate ${playground.variant} wgpu ${profile}` },
       }, "deterministic", "pure-function-of-inputs");
-      result[`prepare-${playground.variant}-wgpu-${profile}`] = withCacheDecision({
+      result[gname("prepare",playground.variant,"wgpu",profile)] = withCacheDecision({
       cache: true,
       outputs: [],
       inputs: [transitiveOutputs],
@@ -283,19 +284,19 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
       options: { command: `repo ./📜️script.ts prepare ${playground.variant} wgpu ${profile}` },
       }, "deterministic", "check-without-outputs");
     }
-    const name = `build-${playground.variant}-react-release`;
+    const name = gname("build-release",playground.variant,"react");
     const contributionSources = contribution === undefined ? [] : [`{workspaceRoot}/${playground.devContribution}`, ...(typeof contribution.ownerRoot === "string" ? [`{workspaceRoot}/${buildPath(contribution.ownerRoot)}/**/*`] : []), ...(contribution.browserSessionFactories ?? []).filter(row => typeof row.engine === "string").map(row => `{workspaceRoot}/${buildPath(row.engine).replace(/^\.\//u, "")}/**/*`)];
     result[name] = withCacheDecision({
       cache: true,
       parallelism: false,
       metadata: orchestrator,
-      outputs: [storeReceiptOutputV1(name)],
+      outputs: generatedTargetOutputsV1("build-release",{variant:playground.variant}),
       inputs: ["production", "^production", "viteBundleSources", transitiveOutputs, ...ownerSources(selected), ...contributionSources, { env: "S_HUB_URL" }, { env: "S_DATA_DIR" }, { runtime: `repo ${JSON.stringify(buildPath(relative(workspaceRoot, resolve(workspaceRoot, projectRoot, "../../🚚️distribution/📜️script.ts"))))} inputs` }],
       dependsOn: [`@semio-tech/plugin-registry:session-${playground.variant}`, "@semio-tech/framework-plugin-web:support", "semio-os-infinite:fonts", "semio-framework-canvas:stage-runtime-assets", `${flowProject.name}:wasm`, ...distributionEngines, ...engines, ...selectedComponents, "@semio-tech/assets:build"],
       options: { command: `repo ../../🚚️distribution/📜️script.ts build ${playground.variant} react release`, forwardAllArgs: true },
     }, "deterministic", "pure-function-of-inputs");
-    result[`build-${playground.variant}-react`] = {
-      ...result[name], outputs: [storeReceiptOutputV1(`build-${playground.variant}-react`)],
+    result[gname("build",playground.variant,"react")] = {
+      ...result[name], outputs: generatedTargetOutputsV1("build",{variant:playground.variant}),
       configurations: {
         prototype: { command: `repo ../../🚚️distribution/📜️script.ts build ${playground.variant} react prototype` },
         release: { command: `repo ../../🚚️distribution/📜️script.ts build ${playground.variant} react release` },
@@ -303,8 +304,8 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
     };
   }
   for (const playground of variants) for (const renderer of ["react", "wgpu"]) {
-    const prototype = result[`prepare-${playground.variant}-${renderer}-prototype`];
-    const release = result[`prepare-${playground.variant}-${renderer}-release`];
+    const prototype = result[gname("prepare",playground.variant,renderer,"prototype")];
+    const release = result[gname("prepare",playground.variant,renderer,"release")];
     if (!prototype || !release) continue;
     result[`prepare-${playground.variant}-${renderer}`] = {
       ...prototype,
@@ -315,7 +316,7 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
       },
     };
   }
-  const pluginSiteReleases = playgrounds.filter((row) => row.distDir !== undefined).map((row) => `build-${row.variant}-react`);
+  const pluginSiteReleases = playgrounds.filter((row) => row.distDir !== undefined).map((row) => gname("build", row.variant, "react"));
   if (allVariants&&pluginSiteReleases.length>0) {
     result["build-all-playground-cdn-sites"] = withCacheDecision({
       cache: false,

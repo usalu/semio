@@ -24,7 +24,7 @@ test("captured selection validates and observer concurrency respects the declare
  const scratch=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"sc-")),root=join(scratch,"w"),state=join(scratch,"s");
  try{
   mkdirSync(root);writeFileSync(join(root,"src"),"abc");
-  const snapshot=await captureCheckoutSnapshotV1({workspace:root,state,entries:["src"],readOnly:false,retention:{minimumFreeBytes:0}});
+  const snapshot=await captureCheckoutSnapshotV1({workspace:root,state,environment:{SEMIO_LAND_CACHE:join(scratch,"base")},entries:["src"],readOnly:false,retention:{minimumFreeBytes:0}});
   const receipt=JSON.parse(readFileSync(join(snapshot.root,checkoutSnapshotProtocolV1().receiptName),"utf8"));
   const validate=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/Receipt"});
   expect(validate(receipt)).toBe(true);

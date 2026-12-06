@@ -548,8 +548,8 @@ macro_rules! norm_live_acceptance {
                 let doc = Doc::default();
                 let report = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc);
                 let index = report.checks.len().checked_sub(1).expect("the default document has a check");
-                let mut args = Some(semio_framework_value::DslValue::object(vec![("index".to_string(), semio_framework_value::DslValue::float(index as f64))]));
-                let command = <$app as semio_plugin::ArtifactEditor>::command_from_action("setSelectedCheckIndex", &mut args, &mut None).expect("the action of the row decodes");
+                let mut args = Some(semio_framework_value::DslValue::object(vec![("id".to_string(), semio_framework_value::DslValue::String(report.checks[index].id.clone()))]));
+                let command = <$app as semio_plugin::ArtifactEditor>::command_from_action("setSelectedCheckId", &mut args, &mut None).expect("the action of the row decodes");
                 let effects = (0..256).find_map(|_| {
                     let _ = <Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&doc);
                     Some(<$app as $crate::NormRetainedEditor>::check_focus_effects(&command, &doc)).filter(|effects| !effects.is_empty())
@@ -599,7 +599,7 @@ macro_rules! norm_live_acceptance {
                 let entities = $entities(&doc);
                 let (first, (collection, ids)) = entities.iter().find_map(|entity| $crate::selected_rows(&tree, std::slice::from_ref(&entity.id)).map(|rows| (entity, rows))).expect("the default document offers an entity that is a row of the document");
                 let context = $crate::HostContext { collection: collection.clone(), ids: ids.clone(), clip_json: Some("{}".to_owned()) };
-                let menu = $crate::touch_menu(ids.len(), true, Some(0));
+                let menu = $crate::touch_menu(ids.len(), true, Some("c0".to_owned()));
                 assert!(menu.iter().all(|entry| entry.enabled), "with a selection, a clip and a governing check every entry of the Edit menu is on");
                 let select_all = $crate::accessibility::focus_order::shortcut_action_id(&$crate::accessibility::focus_order::ShortcutAction::SelectAll);
                 for entry in menu.iter().filter(|entry| entry.action_id != select_all && entry.action_id != $crate::TOUCH_FOCUS_CHECK_ID) {

@@ -1,0 +1,5 @@
+# Layout Export Testkit Admission
+
+The focused text admission test's companion compilation failed in the export testkit because its fixture referenced the removed one-shot `BatchJobSession::try_admit_owned` API and used `RetainedCloneProgress` without importing it. The live worker owner instead exposes `WorkerJobSessionAdmission::advance`, a phased same-original-source birth; the framework headless driver and worker fixture already use it.
+
+The export testkit now drives that admission under the existing original caller and turn grant until its actual output is transferred, verifies that the admission is terminal-empty and both original inputs were consumed, then runs the existing outcome and paid session-close sequence. It imports the missing progress type. This is gated by `test` or `testkit`; the Wasm product path is unchanged. The production-owned worker fixture's existing neutral `🚪️session-admission/case.json` defines the staged admission test authority. Pinned rustfmt parsed the edited file without writing it. This is not a native type-check or a passing test; the focused managed Cargo retry is still required.

@@ -1,7 +1,8 @@
 import {hash} from "node:crypto";
 import {closeSync,constants,lstatSync,openSync,readSync,renameSync,rmSync,fsyncSync,writeFileSync,type Stats} from "node:fs";
-import {lstat,mkdir,open,type FileHandle} from "node:fs/promises";
+import {lstat,mkdir,open,readdir,type FileHandle} from "node:fs/promises";
 import {basename,dirname,join} from "node:path";
+import {rebaseBetweenRootsV1} from "../../../👁️observation/🏚️relocation/🟨️.mjs";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {decodeAuthorityObservationsV1,encodeAuthorityObservationsV1} from "../../../👁️observation/🔢️row-table/🟨️.mjs";
 import admission from "../../../🧬️schema/🚪️admission.json" with {type:"json"};
@@ -10,8 +11,8 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 type OwnerEntryV1=Readonly<{facts:unknown;rows:readonly unknown[]}>;
 type RecordIndexV1=Readonly<{key:string;bytes:number;hash:string}>;
-type HeaderV1=Readonly<{version:1;scope:string;format:string;sequence:number;records:readonly RecordIndexV1[]}>;
-type BatchV1={path:string;stamp:Stats;records:Map<string,LocationV1>};
+type HeaderV1=Readonly<{version:1;scope:string;format:string;sequence:number;root?:string;records:readonly RecordIndexV1[]}>;
+type BatchV1={path:string;stamp:Stats;root?:string;records:Map<string,LocationV1>};
 type LocationV1={batch:BatchV1;offset:number;record:RecordIndexV1};
 type CheckpointPortV1=Readonly<{
  check():void;
@@ -52,13 +53,14 @@ async function bytesAt(file:FileHandle,length:number,offset:number,check:()=>voi
 }
 
 /** 🎯️ Opens completed-owner packs under the directory already admitted by the selected writer. */
-export async function openSelectedOwnerCheckpointV1(selectedDirectory:string,scope:string,format:string,port:CheckpointPortV1){
+export async function openSelectedOwnerCheckpointV1(selectedDirectory:string,scope:string,format:string,port:CheckpointPortV1,root?:string){
  if(!/^[a-f0-9]{64}$/u.test(scope)||basename(selectedDirectory)!==scope||basename(dirname(selectedDirectory))!=="selections")throw Error("Exact selected graph scope required");
- return openOwnerCheckpointV1(join(selectedDirectory,"oc"),scope,format,port);
+ return openOwnerCheckpointV1(join(selectedDirectory,"oc"),scope,format,port,root);
 }
 
-/** 🧷️ Looks up completed owner observations in quota-owned bounded packs. The caller holds the selected graph writer and revalidates every observation before adoption. */
-export async function openOwnerCheckpointV1(directory:string,scope:string,format:string,port:CheckpointPortV1){
+/** 🧷️ Looks up completed owner observations in quota-owned bounded packs. The caller holds the selected graph writer and revalidates every observation before adoption. `root` is the tree the reader runs on: batches record it, and a batch recorded under another root of the same format is read as it reads under this one (see {@link openSiblingOwnerCheckpointsV1}).
+ * @see ../../../👁️observation/🏚️relocation/🟨️.mjs `rebaseBetweenRootsV1` */
+export async function openOwnerCheckpointV1(directory:string,scope:string,format:string,port:CheckpointPortV1,root?:string){
  const {check}=port,lookups=new Map<string,LocationV1>(),batches=new Map<string,BatchV1>(),pending=new Map<string,Buffer>();
  let pendingBytes=0,sequence=0;
  const keyOf=(suffix:string)=>digest(JSON.stringify([scope,format,suffix]));
@@ -89,7 +91,7 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
  };
  const adopt=(path:string,stamp:Stats,header:HeaderV1,start:number)=>{
   for(const [key,location] of batches.get(path)?.records??[])if(lookups.get(key)===location)lookups.delete(key);
-  const batch:BatchV1={path,stamp,records:new Map()};
+  const batch:BatchV1={path,stamp,...header.root===undefined?{}:{root:header.root},records:new Map()};
   let offset=start;
   for(const record of header.records){
    const location={batch,offset,record};
@@ -154,7 +156,7 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
   }
   const records=[...taken,...carried(path,limits.maximumRecords-taken.length,maximum-total)];
   const listed=records.map(([key,bytes])=>({key,bytes:bytes.length,hash:digest(bytes)}));
-  const header:HeaderV1={version:1,scope,format,sequence,records:listed};
+  const header:HeaderV1={version:1,scope,format,sequence,...root===undefined?{}:{root},records:listed};
   const index=Buffer.from(JSON.stringify(header)+"\n");
   const bytes=Buffer.concat([index,...records.map(([,value])=>value)]);
   try{
@@ -186,8 +188,10 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
     if(digest(bytes)!==location.record.hash)return undefined;
     const record=JSON.parse(decode(bytes));
     if(!validity("Record",record)||record.key!==key||validateJsonSchemaSubset(ownerFactsSchema,record.facts).length||record.facts.project.name!==suffix.split("\0",1)[0])return undefined;
-    const rows=decodeAuthorityObservationsV1(record.observations,kinds,check);
-    return rows.length&&!port.refused?.(rows,stamp.mtimeMs)?{facts:record.facts,rows}:undefined;
+    const decoded=decodeAuthorityObservationsV1(record.observations,kinds,check),former=location.batch.root;
+    if(!decoded.length)return undefined;
+    const moved=root===undefined||former===undefined||former===root?{facts:record.facts,rows:decoded}:rebaseBetweenRootsV1({facts:record.facts,rows:decoded},former,root);
+    return moved!==undefined&&!port.refused?.(moved.rows,stamp.mtimeMs)?moved:undefined;
    });
   },
   save(suffix:string,entry:OwnerEntryV1):void{
@@ -206,5 +210,35 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
    flush();
   },
   flush,
+ };
+}
+
+
+/** 🌱️ Reads completed owners of the newest other scopes of the same format as they read under `root`: a scope names the snapshot lane of its run, so a retry that lands on another lane (or any later run) has none of its own packs, while the owners another lane finished are about the same sources. Never writes, never creates a directory, opens a sibling on its first question; every answer is still revalidated by the caller against the tree it runs on.
+ * @see ./🧪️tests/🌱️sibling/🟦️.ts */
+export function openSiblingOwnerCheckpointsV1(selectionsDirectory:string,scope:string,format:string,port:CheckpointPortV1,root:string,limit=3){
+ let opened:Promise<readonly Awaited<ReturnType<typeof openOwnerCheckpointV1>>[]>|undefined;
+ const open=()=>opened??=(async()=>{
+  const rows:{scope:string;directory:string;at:number}[]=[];
+  try{
+   for(const name of await readdir(selectionsDirectory)){
+    if(name===scope||!/^[a-f0-9]{64}$/u.test(name))continue;
+    const directory=join(selectionsDirectory,name,"oc");
+    try{const status=await lstat(directory);if(status.isDirectory())rows.push({scope:name,directory,at:status.mtimeMs});}catch{}
+   }
+  }catch{port.check();return [];}
+  rows.sort((a,b)=>b.at-a.at||(a.scope<b.scope?-1:1));
+  const siblings:Awaited<ReturnType<typeof openOwnerCheckpointV1>>[]=[];
+  for(const row of rows.slice(0,limit)){
+   port.check();
+   try{siblings.push(await openOwnerCheckpointV1(row.directory,row.scope,format,port,root));}catch{port.check();}
+  }
+  return siblings;
+ })();
+ return {
+  async read(suffix:string):Promise<OwnerEntryV1|undefined>{
+   for(const sibling of await open()){const entry=await sibling.read(suffix);if(entry!==undefined)return entry;}
+   return undefined;
+  },
  };
 }

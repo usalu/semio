@@ -1,0 +1,11 @@
+# EN1991 Hub Lock Repair
+
+The live EN1991 mutations and rail-load-groups manifests inherit semio-s-artifact-norm-en1991-mut-rail-load-groups-more. Its package exists with that exact declared name, but the EN1991 workspace Cargo.toml lacked both the member and inherited path dependency. Added both. A targeted scan of EN1991 manifests found no other missing inherited EN1991 package names of the same form.
+
+A lock inventory identified four owners containing the old rail-load-groups package: Hub, EN1991, Norm bridge and fixture-sweep. The registered owner-leased lock adapter attempted offline Hub refresh, refused for a missing axum registry entry, then with permitted online fallback refreshed Hub and reported current. The Hub lock now has the new package and its edge; all 783 external package blocks match their pre-refresh contents byte-for-byte. The root coordinator was notified that Hub can be relaunched. No compiler build was performed.
+
+EN1991, Norm bridge and fixture-sweep locks remain to refresh and verify sequentially. The EN1991 attempt was cancelled while waiting for machine capacity to avoid source capture interference with the coordinator's fresh Hub launch. The retained ticket script en1991-owner-lock-refresh.ts uses the issued control and registered ensureCargoLockCurrentV1 adapter, with offline-first and online fallback, and preserves owner leasing. Two earlier metadata probes and one update probe through repo cargo began whole-checkout snapshot capture; they were cancelled. No success is claimed for those probes.
+
+## Remaining lock owners
+
+After Hub cut 14669b82e04c sealed, the owner-leased adapter refreshed EN1991, Norm bridge, and fixture-sweep sequentially and reported each current. Against that sealed pre-refresh cut, their external package blocks are byte-identical: 63, 63, and 676 respectively. Each now contains the new local package. A managed 1024 MB one-job grant was used for the last two; its nested tool runner used --light so the real outer grant remained the admission authority. An earlier interrupted bridge attempt is not treated as validation. The Hub lock may independently change in the shared worktree; the original Hub comparison above describes the instant immediately after its own successful refresh.

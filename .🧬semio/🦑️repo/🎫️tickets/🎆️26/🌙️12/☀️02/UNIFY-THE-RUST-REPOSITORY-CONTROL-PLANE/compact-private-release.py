@@ -1,4 +1,4 @@
-"""💾️ Compact the closed private release volume and reattach its three authenticated build stores."""
+"""💾️ Compact the closed private release volume and reattach its authenticated build stores."""
 import hashlib,json,plistlib,shutil,stat,subprocess
 from pathlib import Path
 ticket=Path(__file__).resolve().parent
@@ -6,7 +6,7 @@ proof=ticket/"🗑️generated"
 mount=Path("/Volumes/semio-exec-proof")
 q=mount/"q"
 mounts={mount:(proof/"watch-graph-release/exec-proof.sparseimage","D81B3B8D-0A7E-4624-B49A-52FC17B50A70")}
-for kind,uid in (("l","A5FDB06D-A31E-4661-883A-05E79868D25A"),("t","E3702B01-1727-40A4-B977-EC1A06DE331A"),("r","BC013200-77F4-4C52-A871-EB2AB9F01BC3")):
+for kind,uid in (("l","A5FDB06D-A31E-4661-883A-05E79868D25A"),("t","E3702B01-1727-40A4-B977-EC1A06DE331A"),("r","BC013200-77F4-4C52-A871-EB2AB9F01BC3"),("o","BD7D77DA-93D3-465E-95F6-22EB8DBAF620")):
     home=q/".cache/b"/kind
     mounts[home/"m"]=(home/"fixed.dmg",uid)
 def run(*args,timeout=60):
@@ -23,7 +23,7 @@ def observe():
     return rows
 def hashes():
     return {str(p.relative_to(q)):hashlib.sha256(p.read_bytes()).hexdigest() for p in [
-        q/".cache/s/c1cb3be21f14/.snapshot.json",q/".cache/s/c1cb3be21f14/.snapshot.rows",q/"Cargo.lock",
+        q/".cache/s/990ffb8f6746/.snapshot.json",q/".cache/s/990ffb8f6746/.snapshot.rows",q/"Cargo.lock",
         q/".cache/qualification/c1cb3be21f14/linux/t/aarch64-unknown-linux-musl/release/repo",
         q/".cache/qualification/c1cb3be21f14/windows/t/x86_64-pc-windows-gnullvm/release/repo.exe"]}
 before=observe();before_hash=hashes();image=mounts[mount][0]

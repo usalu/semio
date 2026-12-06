@@ -1,4 +1,8 @@
+import mcpPort from "./mcp-port.json" with {type:"json"};
+import dryRun from "./mcp-dry-run.json" with {type:"json"};
 import {expect,test} from "bun:test";
+import {spawn} from "node:child_process";
+import {createInterface} from "node:readline";
 import {copyFileSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
@@ -22,17 +26,82 @@ test("the public native launcher handles help, version and a child process",()=>
  expect(launch(["tools","exec","--light","bun","--","-e","process.stdout.write('native child')"])).toBe("native child");
 });
 
-test("the public launcher serves MCP through real stdio",()=>{
- const transport=[
-  {jsonrpc:"2.0",id:1,method:"initialize",params:{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"native-public-process",version:"1"}}},
-  {jsonrpc:"2.0",method:"notifications/initialized"},
-  {jsonrpc:"2.0",id:2,method:"tools/list",params:{}},
- ].map(row=>JSON.stringify(row)+"\n").join("");
- const messages=launch(["mcp"],transport).trim().split("\n").map(line=>JSON.parse(line));
- expect(messages.find(row=>row.id===1)?.result?.capabilities?.tools).toBeDefined();
- const tools=messages.find(row=>row.id===2)?.result?.tools;
- expect(Array.isArray(tools)).toBe(true);
- expect(tools.length).toBeGreaterThan(0);
+test("MCP dry-run initializes the workspace before exiting without protocol output",()=>{
+ if(program===null)throw Error("Repo launcher not found");
+ for(const prefix of dryRun.prefixes)for(const profile of dryRun.profiles){
+  const child=Bun.spawnSync([program,...prefix,"mcp",profile,"--dry-run"],{cwd:root,env:{...environment,SEMIO_REPO_PROFILE:"json"},stdin:"ignore",stdout:"pipe",stderr:"pipe",timeout:15_000});
+  expect(child.exitCode,child.stderr.toString()).toBe(0);
+  expect(child.stdout.toString()).toBe("");
+  const reports=child.stderr.toString().split("\n").filter(line=>line.startsWith("{")).map(line=>JSON.parse(line));
+  expect(reports.some(report=>Array.isArray(report.rows)&&report.rows.some((row:{phase?:string})=>row.phase===dryRun.phase))).toBe(true);
+ }
+});
+
+test("every public MCP route exposes the same complete paginated workspace catalogue",async()=>{
+ if(program===null)throw Error("Repo launcher not found");
+ let reference:{tools:string[];resources:string[]}|undefined;
+ for(const vector of mcpPort.arguments){
+  const args=vector.map(word=>word.replace("{root}",root));
+  const child=spawn(program,args,{cwd:root,env:environment,stdio:["pipe","pipe","inherit"]});
+  const exit=new Promise<number|null>((resolve,reject)=>{child.once("error",reject);child.once("close",resolve);});
+  const timer=setTimeout(()=>child.kill("SIGKILL"),15000);
+  const responses=createInterface({input:child.stdout,crlfDelay:Infinity})[Symbol.asyncIterator]();
+  let id=0;
+  async function request(method:string,params:Record<string,unknown>){
+   const current=++id;
+   child.stdin.write(JSON.stringify({jsonrpc:"2.0",id:current,method,params})+"\n");
+   for(;;){
+    const row=await responses.next();
+    if(row.done)throw Error(method+" ended before its response");
+    const message=JSON.parse(row.value);
+    if(message.id!==current)continue;
+    if(message.error)throw Error(method+" "+JSON.stringify(message.error));
+    return message.result;
+   }
+  }
+  async function list(method:"tools"|"resources",field:"name"|"uri"){
+   const names:string[]=[],seen=new Set<string>();
+   let cursor:string|undefined;
+   do{
+    const page=await request(method+"/list",cursor===undefined?{}:{cursor});
+    names.push(...page[method].map((row:Record<string,string>)=>row[field]));
+    cursor=page.nextCursor;
+    if(cursor!==undefined){
+     expect(typeof cursor).toBe("string");
+     expect(seen.has(cursor)).toBe(false);
+     seen.add(cursor);
+    }
+   }while(cursor!==undefined);
+   expect(new Set(names).size).toBe(names.length);
+   return names.sort();
+  }
+  try{
+   const initialized=await request("initialize",{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"native-public-process",version:"1"}});
+   for(const name of mcpPort.capabilities)expect(initialized.capabilities[name],args.join(" ")).toBeDefined();
+   child.stdin.write(JSON.stringify({jsonrpc:"2.0",method:"notifications/initialized"})+"\n");
+   const tools=await list("tools","name"),resources=await list("resources","uri");
+   for(const name of mcpPort.requiredTools)expect(tools).toContain(name);
+   for(const uri of mcpPort.requiredResources)expect(resources).toContain(uri);
+   if(reference)expect({tools,resources}).toEqual(reference);
+   else reference={tools,resources};
+   child.stdin.end();
+   expect(await exit).toBe(0);
+  }finally{
+   if(child.exitCode===null&&child.signalCode===null)child.kill("SIGKILL");
+   await exit.finally(()=>clearTimeout(timer));
+  }
+ }
+},30000);
+
+test("MCP rejects invalid locale and repository selectors before opening stdio",()=>{
+ if(program===null)throw Error("Repo launcher not found");
+ for(const vector of mcpPort.invalidArguments){
+  const args=vector.map(word=>word.replace("{root}",root));
+  const child=Bun.spawnSync([program,...args],{cwd:root,env:environment,stdin:"ignore",stdout:"pipe",stderr:"pipe",timeout:15_000});
+  expect(child.exitCode,args.join(" ")).toBeGreaterThan(0);
+  expect(child.stderr.toString()).toContain(vector.includes("--repo")?"--repo":"Unknown language");
+  expect(child.stdout.toString()).toBe("");
+ }
 });
 
 test("managed graph and source workers obey the same activation as the public command",()=>{

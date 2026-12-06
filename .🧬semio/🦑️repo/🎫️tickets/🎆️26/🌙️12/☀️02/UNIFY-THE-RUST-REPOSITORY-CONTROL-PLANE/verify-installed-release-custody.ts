@@ -14,7 +14,8 @@ const {resolveMcpBin}=await load(modules+"📚️library/🚨️policy/🖥️cl
 const proofPath=pathToFileURL(join(root,modules,"📚️library/🧪️testing/📦️installed-frontend/🟦️.ts")).href;
 const hash=(value:string|Uint8Array)=>createHash("sha256").update(value).digest("hex");
 const scratch=await mkdtemp(join(proofParent,"ri-")),home=join(scratch,"h"),app=join(scratch,"a"),workspace=join(scratch,"w");
-const entries={HOME:home,USERPROFILE:home,LOCALAPPDATA:app,REPO_MCP_BIN:undefined,REPO_CLI_BIN:undefined};
+const {hostCapacityDirectoryV1}=await load(framework+"🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts");
+const entries={SEMIO_HOST_CAPACITY_DIRECTORY:hostCapacityDirectoryV1(),HOME:home,USERPROFILE:home,LOCALAPPDATA:app,REPO_MCP_BIN:undefined,REPO_CLI_BIN:undefined};
 const prior=Object.fromEntries(Object.keys(entries).map(name=>[name,process.env[name]]));
 function setEnv(values:Record<string,string|undefined>){for(const [name,value] of Object.entries(values)){if(value===undefined)delete process.env[name];else process.env[name]=value;}}
 try{
@@ -72,7 +73,11 @@ try{
   const retained=await proof();assert.equal(retained.status,0,retained.stderr);
   assert.equal(JSON.parse(retained.stdout).receiptDigest,hash(b));
   assert.equal(native.verifiedNativeRepoV1({platform:process.platform,home,localAppData:app}),planned.executable);
-  const launched=await run(planned.executable,[]);assert.equal(launched.status,0,launched.stderr);assert.match(launched.stdout,new RegExp(secondGeneration.generation));
+  const selected=join(planned.root,"g",secondGeneration.generation,basename(output));
+  const args=["--lang=en","--version"];
+  const expected=await run(selected,args),launched=await run(planned.executable,args);
+  assert.equal(expected.status,0,expected.stderr);assert.ok(expected.stdout.trim());assert.deepEqual(launched,expected);
+  assert.deepEqual(await active(),secondGeneration);
   await writeFile(secondPath,a);
   assert.throws(()=>native.verifiedNativeRepoV1({platform:process.platform,home,localAppData:app}),/release source digest/);
   assert.notEqual((await proof()).status,0);

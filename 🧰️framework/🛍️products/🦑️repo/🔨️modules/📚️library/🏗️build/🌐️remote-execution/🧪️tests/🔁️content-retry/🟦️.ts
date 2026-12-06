@@ -79,3 +79,52 @@ test("the requester's reads and byte writes wait out a restart of the store, a s
  await store.write("",{hash:HASH,size:1},(async function*(){yield new Uint8Array([1]);})()).catch(()=>undefined);
  expect(streams).toBe(1);
 });
+
+import preview from "./refusal-preview.json" with {type:"json"};
+
+test("store refusals cancel the body after the bounded diagnostic prefix",async()=>{
+ for(const item of preview.cases){
+  const bytes=new TextEncoder().encode(item.unit.repeat(item.repeat)+(item.suffix??""));
+  let offset=0,cancelled=false;
+  const body=new ReadableStream<Uint8Array>({
+   pull(controller){if(offset===bytes.length){controller.close();return;}const end=Math.min(offset+64,bytes.length);controller.enqueue(bytes.subarray(offset,end));offset=end;},
+   cancel(){cancelled=true;},
+  },{highWaterMark:0});
+  const transport=Object.assign(async()=>new Response(body,{status:item.status}),{preconnect:fetch.preconnect});
+  const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",retries:0,fetch:transport});
+  const error=await content.write("",{hash:HASH,size:1},new Uint8Array([0])).catch(e=>e as RemoteExecutionContentErrorV1);
+  expect(error).toBeInstanceOf(RemoteExecutionContentErrorV1);
+  expect((error as RemoteExecutionContentErrorV1).refusal?.reason).toBe(item.unit.repeat(item.reasonUnits));
+  expect(offset).toBeLessThanOrEqual(preview.byteLimit);
+  expect(cancelled).toBe(true);
+ }
+});
+
+test("short refusal bodies preserve UTF-8 normalization and action-cache diagnostics",async()=>{
+ for(const item of preview.short){
+  const bytes=Uint8Array.from(item.hex.match(/../gu)!,pair=>parseInt(pair,16));
+  const body=new ReadableStream<Uint8Array>({start(controller){for(const byte of bytes)controller.enqueue(Uint8Array.of(byte));controller.close();}});
+  const transport=Object.assign(async()=>new Response(body,{status:400}),{preconnect:fetch.preconnect});
+  const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",fetch:transport});
+  const error=await content.writeActionResult("",HASH,new Uint8Array()).catch(e=>e as RemoteExecutionContentErrorV1);
+  expect((error as RemoteExecutionContentErrorV1).refusal?.reason).toBe(item.text);
+  expect((error as RemoteExecutionContentErrorV1).missingOutput??"").toBe(item.missing);
+ }
+});
+
+test("cancelling a pending diagnostic read releases the producer",async()=>{
+ const controller=new AbortController();
+ let cancelled=false;
+ let reading!:()=>void;
+ const started=new Promise<void>(resolve=>{reading=resolve;});
+ const body=new ReadableStream<Uint8Array>({pull(){reading();},cancel(){cancelled=true;}},{highWaterMark:0});
+ const transport=Object.assign(async()=>new Response(body,{status:507}),{preconnect:fetch.preconnect});
+ const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",fetch:transport});
+ const result=content.writeActionResult("",HASH,new Uint8Array(),controller.signal).catch(e=>e);
+ await started;
+ const reason=new Error("stop");
+ controller.abort(reason);
+ expect(await result).toBe(reason);
+ expect(cancelled).toBe(true);
+ expect(body.locked).toBe(false);
+});

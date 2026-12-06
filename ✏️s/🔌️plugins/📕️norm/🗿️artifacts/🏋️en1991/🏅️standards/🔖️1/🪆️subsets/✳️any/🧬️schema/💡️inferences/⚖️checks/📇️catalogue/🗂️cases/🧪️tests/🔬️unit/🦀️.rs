@@ -46,7 +46,7 @@ fn the_vector_demo_values_reach_the_evaluator_input() {
 fn annex_bb_reliability_agrees_with_the_verified_model() {
     use crate::annex_bb_reliability::{annual_failure_target, brigade_failure, ignition_model};
 
-    for line in include_str!("annex-bb-probability.tsv").lines().skip(1) {
+    for line in include_str!("bb-probability.tsv").lines().skip(1) {
         let [occupancy, a, b, mean] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
         assert_eq!(ignition_model(occupancy), Some((a.parse().unwrap(), b.parse().unwrap(), mean.parse().unwrap())));
     }

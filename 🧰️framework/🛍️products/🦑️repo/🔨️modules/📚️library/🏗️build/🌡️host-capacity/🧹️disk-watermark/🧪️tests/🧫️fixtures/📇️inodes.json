@@ -1,0 +1,12 @@
+[
+ {"name":"the host inode table of 5.97M slots: hard is 2 percent, soft twice that","input":{"totalFiles":5971968,"freeFiles":500000,"previous":"ok","byteLevel":"ok"},"expected":{"hardFiles":119440,"softFiles":238880,"level":"ok","requiredFiles":159440,"driver":"bytes"}},
+ {"name":"a table of 5.97M slots with 100k free is below the soft mark","input":{"totalFiles":5971968,"freeFiles":200000,"previous":"ok","byteLevel":"ok"},"expected":{"hardFiles":119440,"softFiles":238880,"level":"soft","requiredFiles":159440,"driver":"inodes"}},
+ {"name":"a table of 5.97M slots with 90k free is hard","input":{"totalFiles":5971968,"freeFiles":90000,"previous":"ok","byteLevel":"ok"},"expected":{"hardFiles":119440,"softFiles":238880,"level":"hard","requiredFiles":159440,"driver":"inodes"}},
+ {"name":"a small table is bound by the 60k floor","input":{"totalFiles":1000000,"freeFiles":150000,"previous":"ok","byteLevel":"ok"},"expected":{"hardFiles":60000,"softFiles":120000,"level":"ok","requiredFiles":100000,"driver":"bytes"}},
+ {"name":"a tiny table is capped at its maximum percent","input":{"totalFiles":1000,"freeFiles":50,"previous":"ok","byteLevel":"ok"},"expected":{"hardFiles":100,"softFiles":200,"level":"hard","requiredFiles":40100,"driver":"inodes"}},
+ {"name":"hard is left only above hard plus hysteresis","input":{"totalFiles":5971968,"freeFiles":130000,"previous":"hard","byteLevel":"ok"},"expected":{"hardFiles":119440,"softFiles":238880,"level":"hard","requiredFiles":159440,"driver":"inodes"}},
+ {"name":"soft is left only above soft plus hysteresis","input":{"totalFiles":5971968,"freeFiles":250000,"previous":"soft","byteLevel":"ok"},"expected":{"hardFiles":119440,"softFiles":238880,"level":"soft","requiredFiles":159440,"driver":"inodes"}},
+ {"name":"inodes outweigh a calm byte level","input":{"totalFiles":5971968,"freeFiles":90000,"previous":"ok","byteLevel":"ok"},"expected":{"hardFiles":119440,"softFiles":238880,"level":"hard","requiredFiles":159440,"driver":"inodes"}},
+ {"name":"a hard byte level outweighs calm inodes","input":{"totalFiles":5971968,"freeFiles":5000000,"previous":"ok","byteLevel":"hard"},"expected":{"hardFiles":119440,"softFiles":238880,"level":"hard","requiredFiles":159440,"driver":"bytes"}},
+ {"name":"no inode table never limits","input":{"previous":"ok","byteLevel":"ok"},"expected":{"hardFiles":null,"softFiles":null,"level":"ok","requiredFiles":null,"driver":"bytes"}}
+]

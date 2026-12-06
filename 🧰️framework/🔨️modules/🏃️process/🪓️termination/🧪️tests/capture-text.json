@@ -1,0 +1,7 @@
+[
+  {"name":"split utf8 stays in stream", "limit":[100,10], "chunks":[[0,[226,130]],[1,[103,111,32]],[0,[172]],[1,[118,101,114,115,105,111,110]]], "output":"go €version", "counts":[13,2]},
+  {"name":"malformed and incomplete output uses replacement", "limit":[100,10], "chunks":[[0,[226,130,65,255]],[1,[240,159]],[0,[]]], "output":"�A��", "counts":[6,2]},
+  {"name":"two independently open lines", "limit":[5,3], "chunks":[[0,[97,10]],[1,[98]],[0,[99]],[1,[10]]], "output":"a\nbc\n", "counts":[5,3]},
+  {"name":"additional line exceeds shared budget", "limit":[8,2], "chunks":[[0,[97,10]],[1,[98]],[0,[99]]], "output":"a\nb", "overflow":true, "counts":[4,3]},
+  {"name":"additional byte exceeds shared budget", "limit":[3,4], "chunks":[[0,[97,98]],[1,[99,100]]], "output":"ab", "overflow":true, "counts":[4,2]}
+]

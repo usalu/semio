@@ -1,0 +1,7 @@
+{
+  "arguments": ["show", "projects", "--graph-policy=current", "--tool=semio", "--json"],
+  "language": "en",
+  "initialNotice": "graph: serving generation",
+  "minimumPipeBytes": 4096,
+  "interrupt": {"signal": "SIGINT", "exitCode": 130, "maximumMilliseconds": 2000, "stdoutBytes": 0}
+}

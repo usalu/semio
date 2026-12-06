@@ -1,6 +1,7 @@
 import Ajv from "ajv";
 import {expect,test} from "bun:test";
 import {spawn,spawnSync} from "node:child_process";
+import cases from "./identity-unknown.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {PROCESS_IDENTITY_POLICY_V1 as P,ProcessIdentityRecordErrorV1,requireProcessIdentityV1,ownProcessIdentityV1,processHolderAliveV1,parsePosixProcessStartV1,pinSpawnedProcessV1,processIdentityDeadV1,processIdentityOfV1,processIdentityVerdictV1,readProcessStartV1,type ProcessStartReaderV1} from "../🟦️.ts";
 import {readyIdentityV1,readyPinStageRootV1,readyStageProcessVerdictV1} from "../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts";
@@ -28,9 +29,9 @@ test("pid reuse: the same pid with another creation time is dead, the same creat
  expect(processIdentityDeadV1(recorded,reader("unknown"))).toBe(false);
  expect(processIdentityVerdictV1(recorded,T+60_000)).toBe("reused");
  expect(()=>processIdentityVerdictV1({pid:1,startMs:-1},T)).toThrow(ProcessIdentityRecordErrorV1);
- expect(processIdentityVerdictV1({pid:1} as never,T)).toBe("same");
- expect(processIdentityVerdictV1({pid:1} as never,"gone")).toBe("gone");
- expect(requireProcessIdentityV1({pid:7},"x")).toEqual({pid:7,startMs:0});
+ expect(processIdentityVerdictV1({pid:1} as never,T)).toBe("unknown");
+ expect(processIdentityVerdictV1({pid:1} as never,"gone")).toBe("unknown");
+ expect(()=>requireProcessIdentityV1({pid:7},"x")).toThrow(ProcessIdentityRecordErrorV1);
  expect(()=>requireProcessIdentityV1({pid:7,startMs:"1"},"x")).toThrow(ProcessIdentityRecordErrorV1);
  expect(()=>requireProcessIdentityV1({startMs:T},"x")).toThrow(ProcessIdentityRecordErrorV1);
  expect(()=>requireProcessIdentityV1({pid:1.5,startMs:T},"x")).toThrow();
@@ -83,7 +84,7 @@ test.skipIf(process.platform==="win32")("a real child: its creation time equals 
  expect(readProcessStartV1(child.pid!)).toBe("gone");
 });
 
-test("a holder record is judged by pid and creation time: own identity lives, a wrong start is a reused pid, a record from before startMs was recorded is judged by its pid alone, a malformed start is a hard error",()=>{
+test("a holder record is judged by pid and creation time: own identity lives, a wrong start is a reused pid, an unknown birth never frees a holder, a malformed start is a hard error",()=>{
  const me=ownProcessIdentityV1();
  expect(me.pid).toBe(process.pid);
  expect(processHolderAliveV1(me)).toBe(true);
@@ -91,6 +92,12 @@ test("a holder record is judged by pid and creation time: own identity lives, a 
  expect(processHolderAliveV1({pid:me.pid,startMs:me.startMs},()=>"unknown")).toBe(true);
  expect(processHolderAliveV1({pid:2_000_000_000,startMs:T})).toBe(false);
  expect(processHolderAliveV1({pid:me.pid} as never)).toBe(true);
- expect(processHolderAliveV1({pid:2_000_000_000} as never)).toBe(false);
+ expect(processHolderAliveV1({pid:2_000_000_000} as never)).toBe(true);
  expect(()=>processHolderAliveV1({pid:me.pid,startMs:"x"} as never)).toThrow(ProcessIdentityRecordErrorV1);
 });
+
+ test("missing creation time never proves a holder dead",()=>{
+  const oracle=spawnSync("python3",["-I","-c","import json,sys; v=json.load(sys.stdin); print(json.dumps([\"unknown\" if not c[\"record\"].get(\"startMs\") else c[\"seen\"] if isinstance(c[\"seen\"],str) else (\"same\" if abs(c[\"seen\"]-c[\"record\"][\"startMs\"])<=3000 else \"reused\") for c in v[\"cases\"]]))"],{input:JSON.stringify(cases),encoding:"utf8"});
+  expect(oracle.status).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(cases.cases.map(c=>c.verdict));
+  for(const c of cases.cases){expect(String(processIdentityVerdictV1(c.record as never,c.seen as never))).toBe(c.verdict);if(c.verdict==="unknown"){expect(processHolderAliveV1(c.record as never,()=>c.seen as never)).toBe(true);expect(processIdentityDeadV1(c.record as never,()=>c.seen as never)).toBe(false);}}
+ });

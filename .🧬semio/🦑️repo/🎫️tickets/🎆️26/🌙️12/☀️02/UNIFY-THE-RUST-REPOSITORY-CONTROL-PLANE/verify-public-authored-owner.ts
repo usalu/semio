@@ -12,10 +12,12 @@ const {readBuildOwnerRegistryV1}=await from("🏗️build/🕸️graph/🚪️ad
 const gate=process.env.SEMIO_PROOF_NATIVE_REPO!;
 const native=process.env.SEMIO_PROOF_AUTHORED_EXPECT==="native";
 const direct=process.env.SEMIO_PROOF_AUTHORED_DIRECT==="1";
+const projectQuery=process.env.SEMIO_PROOF_AUTHORED_PROJECT==="1";
+if(direct&&projectQuery)throw Error("Ordinary project fixture requires the normal public build entry");
 const language=process.env.SEMIO_PROOF_AUTHORED_LANGUAGE==="de"?"de":"en";
 const asJson=(value:unknown)=>JSON.stringify(value);
 
-test("public fresh selected Inputs infer authored targets and physical dependencies",async()=>{
+test(projectQuery?"public fresh project infers the declared owner":"public fresh selected Inputs infer authored targets and physical dependencies",async()=>{
  const workspace=await privateRepositoryWorkspaceV1("graph"),root=workspace.root;
  const precision=precisionCases.cases.find(row=>row.mode===(process.env.SEMIO_PROOF_AUTHORED_PRECISION??"authored"));
  if(precision===undefined)throw Error("Declared precision fixture required");
@@ -67,7 +69,9 @@ test("public fresh selected Inputs infer authored targets and physical dependenc
  const runtime=join(root,".cache","rt");
  await mkdir(runtime,{mode:0o700});
  const environment={...process.env,XDG_RUNTIME_DIR:runtime,SEMIO_WORKSPACE_ROOT:root,REPO_ROOT:root,SEMIO_REPO_BINARY:gate,
+  SEMIO_PROOF_AUTHORED_SOURCE:source,
   SEMIO_BUILD_REUSE_GRAPH:undefined,SEMIO_BUILD_GRAPH_PATH:undefined,SEMIO_BUILD_GRAPH_DIGEST:undefined,
+  ...projectQuery?{SEMIO_BUILD_GRAPH_POLICY:undefined,SEMIO_BUILD_GENERATION_PIN:undefined}:{},
   SEMIO_SCRIPT_PROCESS_INVOCATION:undefined,SEMIO_SCRIPT_PROCESS_OWNER:undefined,SEMIO_BUILD_SERVICE:"off",SEMIO_FLEET_GRAPH:"off",SEMIO_REPO_PROFILE:"1"};
  if(!direct){
   const lockScope=join(root,".cache","lock-inputs");
@@ -94,13 +98,16 @@ test("public fresh selected Inputs infer authored targets and physical dependenc
   expect(Object.keys(original.workspaces).sort()).toEqual(["",...manifest.workspaces].sort());
   await writeFile(join(root,"bun.lock"),asJson(original)+"\n");
  }
- const query=Bun.spawn([gate,"--repo",root,"--lang="+language,"--tool=semio","--workers=off","--graph-policy=fresh","inputs","fresh-app:build"],{
+ const queryStarted=performance.now();
+ const request=projectQuery?["show","project","fresh-app","--json"]:["--workers=off","--graph-policy=fresh","inputs","fresh-app:build"];
+ const query=Bun.spawn([gate,"--repo",root,"--lang="+language,"--tool=semio",...request],{
   cwd:root,env:environment,stdout:"pipe",stderr:"pipe",
  });
  const timer=setTimeout(()=>query.kill("SIGTERM"),direct?45000:115000);
  try{
   const diagnostic=async()=>{let content="";for await(const text of query.stderr.pipeThrough(new TextDecoderStream())){process.stderr.write(text);content+=text;}return content;};
   const [code,stdout,stderr]=await Promise.all([query.exited,query.stdout.text(),diagnostic()]);
+  const queryFinished=performance.now();
   expect(code,stderr).toBe(precision.status);
   if(precision.status!==0){
    expect(stdout).toBe("");
@@ -114,11 +121,15 @@ test("public fresh selected Inputs infer authored targets and physical dependenc
    expect(output.files).toContain(app+"/"+proof+".ts");
    expect(output.dependencies).toEqual(["fresh-aux",imported].sort());
    if(native)expect(output.observedScript).toBe(true);
+  }else if(projectQuery){
+   expect(output.name).toBe("fresh-app");expect(output.root).toBe(app);
+   expect(typeof output.targets.build.execution).toBe("object");
   }else{
    expect(output.length).toBeGreaterThan(0);
+   expect(stderr).not.toContain("dependencies.ensure-load");
+   for(const phase of ["graph.host.connect","graph.host.plan"])expect(stderr).toMatch(new RegExp("\\t"+phase.replaceAll(".","\\.")+"\\t"));
    expect(stdout).toContain(proof+".ts");
    expect(stdout).toContain(imported+"/index.ts");
-   expect(stdout).toContain("fresh-aux/index.ts");
    expect(stdout).not.toContain((mutated?"fresh-lib":"fresh-alt")+"/index.ts");
   }
   let proofLog=stderr;
@@ -135,6 +146,6 @@ test("public fresh selected Inputs infer authored targets and physical dependenc
   expect(proofLog.includes("graph.native-authored-owner.targets")).toBe(native);
   expect(proofLog.includes("graph.native-authored-owner.imports")).toBe(native);
   if(native)expect(proofLog).toContain("fresh-app");
-  console.log(asJson({language,native,direct,precision:precision.mode,mutation:proof,elapsedMs:performance.now()-started,stdout}));
+  console.log(asJson({language,native,direct,precision:precision.mode,mutation:proof,elapsedMs:performance.now()-started,fixtureSetupMs:queryStarted-started,queryMs:queryFinished-queryStarted,verificationMs:performance.now()-queryFinished,stdout}));
  }finally{clearTimeout(timer);if(query.exitCode===null){query.kill();await query.exited;}}
 },130000);

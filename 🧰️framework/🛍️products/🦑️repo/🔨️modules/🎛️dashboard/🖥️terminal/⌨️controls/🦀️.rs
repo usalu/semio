@@ -303,8 +303,11 @@ impl Dashboard {
             Input::PageUp => self.windows[index].pane.select(-page),
             Input::PageDown => self.windows[index].pane.select(page),
             Input::First => self.windows[index].pane.select(isize::MIN / 2),
-            Input::Last => self.windows[index].pane.select(isize::MAX / 2),
-            Input::Activate => self.activate_row(tui, index),
+            Input::Last => self.windows[index].pane.select_last(overview && self.link.receiving_sessions),
+            Input::Activate => {
+                self.windows[index].pane.follow_session_end = false;
+                self.activate_row(tui, index);
+            }
             Input::Back => { if !overview { let kind=if matches!(self.windows[index].body,Body::KeymapEditor(_)){Kind::Settings}else{Kind::Overview};self.set_body(tui,index,kind,None); } }
             Input::Char(c) if overview => { self.set_body(tui, index, Kind::Launcher, None); self.launcher_input(tui, index, Input::Char(c)); }
             _ => {}
@@ -351,6 +354,7 @@ impl Dashboard {
                     let line = self.windows[index].pane.offset + row;
                     if line < self.windows[index].pane.rows.len() {
                         let again = self.windows[index].pane.selected == line;
+                        self.windows[index].pane.follow_session_end = false;
                         self.windows[index].pane.selected = line;
                         if again { self.activate_row(tui, index); }
                         if self.windows.get(index).is_some_and(|window| class_of(&window.body) == Class::Pane) { self.refresh_pane(tui, index); }

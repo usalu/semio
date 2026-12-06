@@ -7,7 +7,48 @@
     "source": "observed source for the private receipt\n",
     "registry": {
       "version": 1,
-      "owners": [{"name": "fixture", "root": "p", "manifest": "p/📋️project.json", "packages": []}],
+      "owners": [
+        {
+          "name": "fixture",
+          "root": "p",
+          "manifest": "p/📋️project.json",
+          "packages": []
+        }
+      ],
+      "catalogProviders": []
+    }
+  },
+  "settled": {
+    "owner": "fixture",
+    "refusal": "The owner registry of the child differs from the registry of the parent",
+    "onDisk": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "fixture",
+          "root": "p",
+          "manifest": "p/📋️project.json",
+          "packages": []
+        }
+      ],
+      "catalogProviders": []
+    },
+    "settled": {
+      "version": 1,
+      "owners": [
+        {
+          "name": "fixture",
+          "root": "p",
+          "manifest": "p/📋️project.json",
+          "packages": []
+        },
+        {
+          "name": "renamed",
+          "root": "q",
+          "manifest": "q/📋️project.json",
+          "packages": []
+        }
+      ],
       "catalogProviders": []
     }
   }

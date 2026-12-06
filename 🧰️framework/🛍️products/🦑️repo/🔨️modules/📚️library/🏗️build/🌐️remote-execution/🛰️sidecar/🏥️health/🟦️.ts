@@ -1,0 +1,21 @@
+import {healthMachineV1,healthRealPortsV1,type HealthMachineV1} from "../../../🏥️compile-health/⌨️command/🟦️.ts";
+import {healthWatchV1,type HealthRoundPortsV1} from "../../../🏥️compile-health/🏃️round/🟦️.ts";
+import {sleep,type RemoteExecutionSidecarContextV1} from "../🧰️shared/🟦️.ts";
+
+/** ⏲️ How long the role waits before it asks again for a fleet store that did not answer or does not exist. */
+export const HEALTH_SIDECAR_RETRY_MILLISECONDS_V1=600_000;
+
+/** 🔌️ The seams of the role; tests replace them. */
+export type HealthSidecarPortsV1=Readonly<{machine?:()=>Promise<HealthMachineV1|undefined>;watch?:(request:Readonly<{root:string;origin:string;store:string}>,ports:HealthRoundPortsV1)=>Promise<void>;wait?:(milliseconds:number)=>Promise<void>}>;
+
+/** 🏥️ Runs the compile health schedule of this machine as the `health` sidecar role until the signal aborts: it settles the fleet store, then runs rounds (`repo fleet schedule --watch`): every crate with its tests and every wasm crate per Cargo workspace once per tree revision, only while the machine is idle and at the lowest priority, shared over the idle machines, with the record published and one ticket per broken crate check. Without a fleet store it says so and asks again every ten minutes.
+ * @see ../../../🏥️compile-health/🏃️round/🟦️.ts */
+export async function runHealth(context:RemoteExecutionSidecarContextV1,ports:HealthSidecarPortsV1={}):Promise<void>{
+ const environment={...context.environment} as NodeJS.ProcessEnv,languages=["en","de"] as const;
+ const machine=ports.machine??(()=>healthMachineV1(context.root,environment,context.write,languages)),wait=ports.wait??(milliseconds=>sleep(milliseconds,context.signal));
+ while(!context.signal.aborted){
+  const found=await machine();
+  if(found===undefined){context.write("compile health: this checkout has no fleet store yet, asking again in 10 min / Kompilier-Gesundheit: dieser Checkout hat noch keinen Flottenspeicher, neuer Versuch in 10 min");await wait(HEALTH_SIDECAR_RETRY_MILLISECONDS_V1);continue;}
+  await (ports.watch??healthWatchV1)({root:context.root,origin:found.origin,store:found.store},healthRealPortsV1(context.root,found,environment,context.write,languages,context.signal));
+ }
+}

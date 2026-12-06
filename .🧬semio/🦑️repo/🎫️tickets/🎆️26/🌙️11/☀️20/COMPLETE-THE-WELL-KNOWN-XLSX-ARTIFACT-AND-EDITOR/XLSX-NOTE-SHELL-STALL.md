@@ -1,0 +1,5 @@
+# XLSX Note Shell Command Stall
+
+The banner names the command occupying the per-actor ingress lane; it does not locate the stalled phase or establish whether the guest, UI patch, acknowledgment, or a previous operation is responsible. Save shares that ordered lane. The command watch logs `[os-shell] command stalled` with a phase: offering an ingress page, guest continuation (including status, ingress and acknowledgment count), or settling acknowledged turns. Capture that line and neighboring console faults to identify the blocked boundary.
+
+The reserved command route records the shell command in ordered history and marks the history panel dirty. Existing test `note_shell_command_is_intercepted_before_the_app_and_records_each_repeat` requires every repeat to be recorded. Skipping, coalescing, or moving notes outside the lane would change ordering or journaling and is not justified by the observed banner. A correct fix depends on the captured phase; if guest continuations dominate, inspect retained job progress and resource grants; if patch settlement dominates, inspect history projection and patch acknowledgments. No code change was made from the banner alone.

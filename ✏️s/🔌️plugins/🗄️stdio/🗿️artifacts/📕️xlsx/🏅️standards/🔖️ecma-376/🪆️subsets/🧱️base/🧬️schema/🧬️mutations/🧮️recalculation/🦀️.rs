@@ -6,7 +6,7 @@ use semio_s_artifact_stdio_xlsx_base_calculation::{affected_array_formula_evalua
 use xlsx_inferences::cell_address::{array_groups::array_formula_groups, xlsx_worksheet_root_for_cell};
 use xlsx_model::snapshot::XlsxWorkbook;
 use xlsx_model::inferences::workbook::project_defined_names;
-use xlsx_model::shared_formula::rewrite_sheet_references;
+use xlsx_model::shared_formula::{rewrite_moved_sheet_references, rewrite_sheet_references};
 
 /// 🧮️ Appends one `SetCell` per formula whose cache the `mutations` make stale, each addressed in the state its predecessors leave behind; a sequence that cannot be applied or projected is returned unchanged.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -136,18 +136,15 @@ fn apply_to(snapshot: &XlsxSnapshot, mutation: &XlsxMutation) -> Option<XlsxSnap
 }
 
 //#region 🔖️SheetReferences
-/// 🏷️ Rewrites, one `SetCell` per changed formula and each addressed in the state its predecessors leave behind, every formula of `next` that names sheet `from`; formulas on `skip` are left alone.
-fn reference_rewrites(next: &mut XlsxSnapshot, from: &str, to: Option<&str>, skip: Option<&str>) -> Option<Vec<XlsxMutation>> {
+/// 🏷️ Plans each worksheet formula rewrite against the preview left by its predecessors.
+fn reference_rewrites(next: &mut XlsxSnapshot, rewrite: impl Fn(&str) -> String) -> Option<Vec<XlsxMutation>> {
     let mut rewrites = Vec::new();
     let workbook = next.project_workbook().ok()?;
     let groups = array_ranges(next, &workbook)?;
     for sheet in workbook.sheets {
-        if skip == Some(sheet.name.as_str()) {
-            continue;
-        }
         for cell in &sheet.cells {
             let XlsxCellValue::Formula { expr, cached } = &cell.value else { continue };
-            let rewritten = rewrite_sheet_references(expr, from, to);
+            let rewritten = rewrite(expr);
             if rewritten == *expr {
                 continue;
             }
@@ -205,9 +202,17 @@ fn sheet_run(base: &XlsxSnapshot, change: &SheetChange) -> Result<SheetRun, Stri
     if diff != XlsxDiff::default() {
         let mut projection = after.clone();
         let rewrites = match change {
-            SheetChange::Rename { name, new_name } => reference_rewrites(&mut projection, name, Some(new_name), None),
-            SheetChange::Remove { name } => reference_rewrites(&mut projection, name, None, None),
-            SheetChange::Insert { .. } | SheetChange::Move { .. } => Some(Vec::new()),
+            SheetChange::Rename { name, new_name } => reference_rewrites(&mut projection, |expr| rewrite_sheet_references(expr, name, Some(new_name), &[])),
+            SheetChange::Remove { .. } | SheetChange::Move { .. } => {
+                let sheets = xlsx_inferences::inventory::workbook_sheets(base)?;
+                let order: Vec<_> = sheets.entries.iter().map(|sheet| sheet.name.as_str()).collect();
+                reference_rewrites(&mut projection, |expr| match change {
+                    SheetChange::Remove { name } => rewrite_sheet_references(expr, name, None, &order),
+                    SheetChange::Move { name, index } => rewrite_moved_sheet_references(expr, name, *index, &order),
+                    _ => unreachable!(),
+                })
+            },
+            SheetChange::Insert { .. } => Some(Vec::new()),
         }.ok_or_else(|| "the workbook formulas cannot be re-pointed".to_string())?;
         for mutation in rewrites { append_sheet_followup(&mut after, &mut diff, &mut followup_inverse, mutation)?; }
         let recalculated = recalculated_from(base, after.clone()).ok_or_else(|| "the workbook caches cannot be recalculated".to_string())?;

@@ -180,51 +180,44 @@ pub(super) struct MapRetirementFactory;
 pub(super) fn quoted_close_grant(demand: semio_framework_value::RetirementDemand, _body: usize) -> RetainedCloneGrant {
     RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) }
 }
-impl ArtifactOwnedValueRetirementFactory<MapMutation> for MapRetirementFactory {fn retire_owned_work_demand(&self,_:&MapMutation)->Result<u64,semio_framework_value::ValueError>{Ok(1)}
-    fn retirement_birth_bytes(&self, _value: &MapMutation) -> usize {
-        semio_framework_value::retirement::owned_retirement_birth_bytes::<MapMutation>()
+impl ArtifactOwnedValueRetirementFactory<MapMutation> for MapRetirementFactory {
+    fn retirement_birth_bytes(&self, value: &MapMutation) -> usize { semio_framework_value::OwnedValueRetirementFactory::<MapMutation>::default().retirement_birth_bytes(value) }
+    fn retire_owned_work_demand(&self, value: &MapMutation) -> Result<u64, ValueError> { semio_framework_value::OwnedValueRetirementFactory::<MapMutation>::default().retire_owned_work_demand(value) }
+    fn retire_owned_demands(&self, value: &MapMutation) -> Result<RetirementDemand, ValueError> { semio_framework_value::OwnedValueRetirementFactory::<MapMutation>::default().retire_owned_demands(value) }
+    fn retire_owned<'reply>(&self, value: &mut Option<MapMutation>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> {
+        if let Some(MapMutation::ReplaceMap(MapBody { lifetime, .. })) = value.as_ref() { assert_eq!(lifetime.active_iterators.load(Ordering::SeqCst), 0); }
+        semio_framework_value::OwnedValueRetirementFactory::<MapMutation>::default().retire_owned(value, effect, reply)
     }
-    fn retire_owned(&self, value: MapMutation, grant: RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<(Box<dyn ErasedSnapshotRetirement>, RetainedCloneProgress),(semio_framework_value::OriginalRetirementFailure, MapMutation)> {
-        let MapMutation::ReplaceMap(MapBody { lifetime, .. }) = &value;
-        assert_eq!(lifetime.active_iterators.load(Ordering::SeqCst), 0);
-        let turn=semio_framework_value::retirement::admit_owned_retirement(value, grant);semio_framework_value::RetainedWorkOutcome{result:turn.result.map_err(|(error,value)|(error.into(),value)),work:turn.work}}
+    fn recover_retire_owned<'reply>(&self, _: &mut Option<MapMutation>, _: &mut semio_framework_value::RetainedAllocationEffect<'_>, reply: semio_framework_value::FactoryProducerReply<'reply, dyn ErasedSnapshotRetirement, semio_framework_value::OriginalRetirementFailure>) -> semio_framework_value::FactoryProducerReplyComplete<'reply, semio_framework_value::OriginalRetirementFailure> { reply.pending() }
 }
 impl semio_framework_value::retirement::RetireOwned for MapLifetime {
-    fn retirement(self) -> Box<dyn semio_framework_value::retirement::RetirementCursor> {
+    type RetirementCursor = <[usize; 3] as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
+    fn retirement_seed(self) -> Self::RetirementCursor {
         use semio_framework_value::retirement::RetireOwned;
-        [self.active_iterators.into_inner(), self.iterator_drops.into_inner(), self.root_drops.into_inner()].retirement()
-    }
-    fn retirement_birth_bytes(&self) -> Option<usize> {
-        semio_framework_value::retirement::RetireOwned::retirement_birth_bytes(&[0usize; 3])
+        [self.active_iterators.into_inner(), self.iterator_drops.into_inner(), self.root_drops.into_inner()].retirement_seed()
     }
     fn controlled_retirement_supported() -> bool { true }
 }
-struct MapTerminalLifetime { lifetime: Arc<MapLifetime>, tracked: bool }
+pub(super) struct MapTerminalLifetime { lifetime: Arc<MapLifetime>, tracked: bool }
 impl semio_framework_value::retirement::RetireOwned for MapTerminalLifetime {
-    fn retirement(self) -> Box<dyn semio_framework_value::retirement::RetirementCursor> {
-        use semio_framework_value::retirement::RetireOwned;
+    type RetirementCursor = semio_framework_value::retirement::arc_custody::ArcLeaseRetirement<MapLifetime>;
+    fn retirement_seed(self) -> Self::RetirementCursor {
         if self.tracked {
             assert_eq!(self.lifetime.active_iterators.load(Ordering::SeqCst), 0);
             self.lifetime.root_drops.fetch_add(1, Ordering::SeqCst);
         }
-        semio_framework_value::retirement::arc_custody::SharedControlledRetirement::lease(self.lifetime).retirement()
-    }
-    fn retirement_birth_bytes(&self) -> Option<usize> {
-        semio_framework_value::retirement::RetireOwned::retirement_birth_bytes(&self.lifetime)
+        semio_framework_value::retirement::arc_custody::ArcLeaseRetirement::lease(self.lifetime)
     }
     fn controlled_retirement_supported() -> bool { true }
 }
 impl semio_framework_value::retirement::RetireOwned for MapBody {
-    fn retirement(self) -> Box<dyn semio_framework_value::retirement::RetirementCursor> {
-        use semio_framework_value::retirement::{deferred, sequence};
+    type RetirementCursor = <(MapFields, MapTerminalLifetime) as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
+    fn retirement_seed(self) -> Self::RetirementCursor {
+        use semio_framework_value::retirement::RetireOwned;
         let original = std::mem::ManuallyDrop::new(self);
         let Self { map, lifetime, tracked } = &*original;
         let (map, lifetime) = unsafe { (std::ptr::read(map), std::ptr::read(lifetime)) };
-        sequence(vec![deferred(MapTerminalLifetime { lifetime, tracked: *tracked }), deferred(map)])
-    }
-    fn retirement_birth_bytes(&self) -> Option<usize> {
-        use semio_framework_value::retirement::{deferred_birth_bytes, sequence_birth_bytes};
-        sequence_birth_bytes(&[deferred_birth_bytes::<MapFields>(), deferred_birth_bytes::<MapTerminalLifetime>()])
+        (map, MapTerminalLifetime { lifetime, tracked: *tracked }).retirement_seed()
     }
     fn controlled_retirement_supported() -> bool { true }
 }
@@ -238,13 +231,17 @@ fn fixture_encoding_grant(items: usize, copy: usize) -> ArtifactStoreOneItemGran
 }
 fn retire_fixture_owned<T: semio_framework_value::retirement::RetireOwned>(original: T) {
     let grant = fixture_retirement_grant();
-    let (admitted, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_value::retirement::admit_owned_retirement(original, grant));
-    let (owner, progress) = admitted.result.unwrap_or_else(|_| panic!("fixture map original frame was refused"));
-    assert!(progress.fits(grant)); assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));
+    let mut bank = tests::fixture_bank();
+    let mut original = Some(original);
+    let factory = semio_framework_value::OwnedValueRetirementFactory::<T>::default();
+    let (owner, progress) = tests::fixture_pump(&mut bank, grant, |effect| semio_framework_value::factory_retire_owned(&factory, &mut original, effect), |(_, progress)| *progress);
+    assert!(original.is_none());assert!(progress.fits(grant));
     let mut owner = Some(owner);
     for _ in 0..100_000 {
-        let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| semio_framework_value_snapshot_read::artifact_retirement_box_close_step(&mut owner, grant).result.unwrap());
-        assert!(step.progress().fits(grant)); assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));
+        let demand = semio_framework_value_snapshot_read::artifact_retirement_box_demands(owner.as_ref().unwrap(), grant.maximum_copy_bytes).unwrap();
+        let current = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: grant.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.max(demand.release_bytes), maximum_depth: grant.maximum_depth.max(demand.depth), ..grant };
+        let step = tests::fixture_turn(&mut bank, current, |effect| semio_framework_value_snapshot_read::artifact_retirement_box_close_step(&mut owner, grant.maximum_copy_bytes, effect));
+        assert!(step.progress().fits(current));
         if owner.is_none() { return; }
     }
     panic!("fixture original map did not retire");
@@ -271,10 +268,13 @@ fn close(owner: &mut ArtifactStoreOneItemSealer<u64, MapMutation>, lifetime: &Ma
 }
 
 fn close_under(owner: &mut ArtifactStoreOneItemSealer<u64, MapMutation>, lifetime: &MapLifetime, grant: RetainedCloneGrant) {
+    let mut bank = tests::fixture_bank();
     owner.begin_close();
-    assert_eq!(owner.close_step(RetainedCloneGrant { maximum_items: 0, ..grant }).unwrap().progress(), RetainedCloneProgress::default());
+    assert_eq!(tests::fixture_turn(&mut bank, RetainedCloneGrant { maximum_items: 0, ..grant }, |effect| owner.close_step(effect)).progress(), RetainedCloneProgress::default());
     for _ in 0..100_000 {
-        let (step, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| owner.close_step(grant).unwrap());let receipt=step.progress();assert!(receipt.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));
+        let demand = owner.retirement_demands(grant.maximum_copy_bytes).unwrap();
+        let current = RetainedCloneGrant { maximum_copy_bytes: grant.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: grant.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.max(demand.release_bytes), maximum_depth: grant.maximum_depth.max(demand.depth), ..grant };
+        let step = tests::fixture_turn(&mut bank, current, |effect| owner.close_step(effect));let receipt=step.progress();assert!(receipt.fits(current));
         if matches!(step, RetainedCloneStep::Complete(_)) { assert!(owner.terminal_is_empty());assert_eq!(lifetime.active_iterators.load(Ordering::SeqCst),0);assert_eq!(lifetime.root_drops.load(Ordering::SeqCst),1);return; }
     }
     panic!("borrowed root retirement did not finish");
@@ -295,27 +295,29 @@ fn member_canonical_reader_map_retirement_preserves_refused_original_and_paid_ca
     let plain: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🗺️canonical-borrowed-map.json")).unwrap();
     let policy=fixture_retirement_grant();
     for cancel_cut in [0,1,3] {
-        let mut original: MapMutation=serde_json::from_value(plain["edit"]["forwards"][0].clone()).unwrap();
-        let MapMutation::ReplaceMap(body)=&mut original;body.tracked=true;
+        let mut original: Option<MapMutation>=Some(serde_json::from_value(plain["edit"]["forwards"][0].clone()).unwrap());
+        let MapMutation::ReplaceMap(body)=original.as_mut().unwrap();body.tracked=true;
         let lifetime=Arc::clone(&body.lifetime);let key_pointer=body.map.0.entry_at_rank(0).unwrap().0.as_ptr();let payload=map_payload_capacity(&body.map);
+        let mut bank = tests::fixture_bank();
         for denied in [RetainedCloneGrant{maximum_items:0,..policy},RetainedCloneGrant{maximum_capacity_bytes:0,..policy},RetainedCloneGrant{maximum_depth:0,..policy}] {
-            let (result,heap)=observe_heap_allocations_on_this_thread(||MapRetirementFactory.retire_owned(original,denied).result);
-            original=match result { Err((_,original))=>original,Ok(_)=>panic!("denied original map moved") };
+            let (result,heap)=observe_heap_allocations_on_this_thread(||tests::fixture_try_pump(&mut bank,denied,|effect|semio_framework_value::factory_retire_owned(&MapRetirementFactory,&mut original,effect), |_| RetainedCloneProgress::default()));
+            assert!(result.is_err());
             assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
-            let MapMutation::ReplaceMap(body)=&original;assert!(Arc::ptr_eq(&body.lifetime,&lifetime));assert_eq!(body.map.0.entry_at_rank(0).unwrap().0.as_ptr(),key_pointer);assert_eq!(lifetime.root_drops.load(Ordering::SeqCst),0);
-            assert_eq!(serde_json::to_value(&original).unwrap(),plain["edit"]["forwards"][0]);
+            let MapMutation::ReplaceMap(body)=original.as_ref().unwrap();assert!(Arc::ptr_eq(&body.lifetime,&lifetime));assert_eq!(body.map.0.entry_at_rank(0).unwrap().0.as_ptr(),key_pointer);assert_eq!(lifetime.root_drops.load(Ordering::SeqCst),0);
+            assert_eq!(serde_json::to_value(original.as_ref().unwrap()).unwrap(),plain["edit"]["forwards"][0]);
         }
-        let (result,heap)=observe_heap_allocations_on_this_thread(||MapRetirementFactory.retire_owned(original,policy));
-        let (owner,birth)=result.result.unwrap_or_else(|_|panic!("independently funded original map refused"));
-        assert!(birth.fits(policy));assert_eq!((heap.requested_bytes,heap.released_bytes),(birth.retained_capacity_bytes,birth.released_bytes));
+        let (owner,birth)=tests::fixture_pump(&mut bank,policy,|effect|semio_framework_value::factory_retire_owned(&MapRetirementFactory,&mut original,effect),|(_,progress)|*progress);
+        assert!(original.is_none());assert!(birth.fits(policy));
         let mut owner=Some(owner);let mut released=birth.released_bytes;
         for turn in 0..100_000 {
             if turn==cancel_cut {
-                let (step,heap)=observe_heap_allocations_on_this_thread(||semio_framework_value_snapshot_read::artifact_retirement_box_close_step(&mut owner,RetainedCloneGrant{maximum_items:0,..policy}).result.unwrap());
-                assert_eq!(step.progress(),RetainedCloneProgress::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert!(owner.is_some());
+                let step=tests::fixture_turn(&mut bank,RetainedCloneGrant{maximum_items:0,..policy},|effect|semio_framework_value_snapshot_read::artifact_retirement_box_close_step(&mut owner,policy.maximum_copy_bytes,effect));
+                assert_eq!(step.progress(),RetainedCloneProgress::default());assert!(owner.is_some());
             }
-            let (step,heap)=observe_heap_allocations_on_this_thread(||semio_framework_value_snapshot_read::artifact_retirement_box_close_step(&mut owner,policy).result.unwrap());
-            let progress=step.progress();assert!(progress.fits(policy));assert_eq!((heap.requested_bytes,heap.released_bytes),(progress.retained_capacity_bytes,progress.released_bytes));released+=progress.released_bytes;
+            let demand=semio_framework_value_snapshot_read::artifact_retirement_box_demands(owner.as_ref().unwrap(),policy.maximum_copy_bytes).unwrap();
+            let current=RetainedCloneGrant{maximum_copy_bytes:policy.maximum_copy_bytes.max(demand.copy_bytes),maximum_capacity_bytes:policy.maximum_capacity_bytes.max(demand.capacity_bytes),maximum_release_bytes:policy.maximum_release_bytes.max(demand.release_bytes),maximum_depth:policy.maximum_depth.max(demand.depth),..policy};
+            let step=tests::fixture_turn(&mut bank,current,|effect|semio_framework_value_snapshot_read::artifact_retirement_box_close_step(&mut owner,policy.maximum_copy_bytes,effect));
+            let progress=step.progress();assert!(progress.fits(current));released+=progress.released_bytes;
             if lifetime.root_drops.load(Ordering::SeqCst)==1 {assert!(released>=payload);}
             if owner.is_none(){break;}assert!(turn+1<100_000);
         }
@@ -435,4 +437,4 @@ fn borrowed_map_indexed_depth_refusal_and_deep_originals_seal_under_the_depth_gr
 }
 //#endregion 🧪️BorrowedMapLaws
 
-fn with_receiving<R>(operation: impl FnOnce(&mut semio_framework_value::NativeDecodeControl<'_>) -> R) -> R { semio_os_store_testing_prelude::FixtureStoreReceiving::new(semio_framework_value::testing::physical_test_close_grant()).receive(operation) }
+fn with_receiving<R>(operation: impl FnOnce(&mut semio_framework_value::NativeDecodeControl<'_>) -> R) -> R { let grant=semio_framework_value::testing::physical_test_close_grant(); semio_os_store_testing_prelude::FixtureStoreReceiving::new(grant).receive_with_work(|receiving| { receiving.admit_turn_capacity(grant.maximum_capacity_bytes).expect("fixture decoder capacity"); operation(receiving) }) }

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "cases": [
+    {"output": "CAD_ROOT_E2E_COMPLETED_V1", "accepted": true},
+    {"output": "log line\nCAD_ROOT_E2E_COMPLETED_V1\nmore log", "accepted": true},
+    {"output": "log line\r\nCAD_ROOT_E2E_COMPLETED_V1\r\n", "accepted": true},
+    {"output": "", "accepted": false},
+    {"output": "skipped: 0 tests", "accepted": false},
+    {"output": "CAD_ROOT_E2E_COMPLETED_V1\nCAD_ROOT_E2E_COMPLETED_V1", "accepted": false},
+    {"output": "prefix CAD_ROOT_E2E_COMPLETED_V1", "accepted": false},
+    {"output": "CAD_ROOT_E2E_COMPLETED_V1 suffix", "accepted": false}
+  ],
+  "projects": [
+    {"value": "os-hub-ts", "accepted": true},
+    {"value": "@semio-tech/os-hub-ts", "accepted": true},
+    {"value": "-bad", "accepted": false},
+    {"value": "os:hub", "accepted": false},
+    {"value": "@scope/", "accepted": false},
+    {"value": "OS-Hub", "accepted": false},
+    {"value": "", "accepted": false}
+  ]
+}

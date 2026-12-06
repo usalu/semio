@@ -5,11 +5,13 @@ import {spawnSync} from "node:child_process";
 import {chmodSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
-import {dirname,join} from "node:path";
+import {dirname,join,relative,resolve} from "node:path";
 import {requirePinnedTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
 import {ensureUnitCacheShimV1,unitCacheWrapperV1,sealedUnitCacheV1,UNIT_CACHE_ENTRY_V1,UNIT_CACHE_SCRIPT_V1} from "../../🚪️launch/🟦️.ts";
 import {leaseSealedV1,sealModulesV1} from "../🟦️.ts";
+import ts from "typescript";
+import importCases from "./🧫️fixtures/imports.json" with {type:"json"};
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 
 const policy=UNIT_CACHE_POLICY_V1.seal,python=requirePinnedTestToolV1("python"),instant={sleep:()=>undefined,runtime:process.execPath};
@@ -38,6 +40,17 @@ test("an edit during a session does not change the code the session runs, only t
  expect(next.digest).not.toBe(session.digest);expect(run(next.entries[0]!)).toBe("1002:true\n");
  expect(run(session.entries[0]!),"the older snapshot is still intact").toBe(fixture.output);
  expect(sealModulesV1(cache,[entry],{...instant,checked:[entry]})).toMatchObject({digest:next.digest,fresh:false});
+}));
+
+test("compiler seals distinguish emitted import text from executable dependencies",()=>sandbox((live,cache)=>{
+ for(const row of importCases){
+  const syntax=ts.createSourceFile("probe.ts",row.source,ts.ScriptTarget.Latest);
+  expect(syntax.statements.some(statement=>ts.isImportDeclaration(statement))).toBe(!row.accept);
+  const entry=write(live,"probe.ts",row.source),root=join(cache,row.name);
+  const seal=()=>sealModulesV1(root,[entry],{...instant,attempts:1,checked:[entry]});
+  if(row.accept)expect(seal()).toMatchObject({files:1,fresh:true,stale:[]});
+  else expect(seal).toThrow(/required\.ts/u);
+ }
 }));
 
 test("a half-finished edit is never sealed: the last good snapshot serves and the blocking place is named", () => sandbox((live,cache,entry) => {
@@ -163,15 +176,19 @@ print(json.dumps([replay(True),replay(False)]))`;
  expect(new Set(snapshots(cache))).toEqual(new Set(withLeases.map(index=>digests[index]!)));
 }));
 
-test("the module set of the compiler wrapper seals within the limits, equals the independent Python closure and holds neither the warden program nor the disk watermark",()=>{
- const root=scratch(),cache=join(root,"cache");
+test("the compiler wrapper seals the exact independent TypeScript parser closure without warden or disk watermark",()=>{
+ const root=scratch(),cache=join(root,"cache"),entries=[UNIT_CACHE_SCRIPT_V1,UNIT_CACHE_ENTRY_V1];
  try{
-  const sealed=sealModulesV1(cache,[UNIT_CACHE_SCRIPT_V1,UNIT_CACHE_ENTRY_V1],{...instant,attempts:1,parse:()=>[]});
+  const sealed=sealModulesV1(cache,entries,{...instant,attempts:1,parse:()=>[]});
   expect(sealed.files).toBeLessThanOrEqual(policy.maximumFiles);
-  const oracle=spawnSync(python,["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),UNIT_CACHE_SCRIPT_V1,UNIT_CACHE_ENTRY_V1],{encoding:"utf8"});
+  const oracle=spawnSync(process.execPath,[fileURLToPath(new URL("./closure-oracle.ts",import.meta.url)),...entries],{encoding:"utf8"});
   expect(oracle.status,oracle.stderr).toBe(0);
-  const [count,...paths]=oracle.stdout.trim().split("\n");
-  expect(Number(count)).toBe(sealed.files);
-  expect(paths.filter(path=>/warden\/⌨️main|disk-watermark\/🔌️real/u.test(path.replaceAll("\\","/")))).toEqual([]);
+  const expected=JSON.parse(oracle.stdout) as string[];
+  let original=dirname(entries[0]!);
+  for(const path of expected)while(relative(original,path).startsWith(".."))original=dirname(original);
+  const actual:string[]=[],visit=(directory:string):void=>{for(const entry of readdirSync(directory,{withFileTypes:true})){const path=join(directory,entry.name);if(entry.isDirectory())visit(path);else if(relative(sealed.directory,path)!==policy.marker)actual.push(resolve(original,relative(sealed.directory,path)));}};
+  visit(sealed.directory);
+  expect(new Set(actual)).toEqual(new Set(expected));
+  expect(expected.filter(path=>/warden\/⌨️main|disk-watermark\/🔌️real/u.test(path.replaceAll("\\","/")))).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -8,6 +8,7 @@
     "properties": { "result": { "description": "Array or scalar data of the tool." } }
   },
   "vectors": [
+    { "name": "whitespace-object", "structured": " \t{\"ok\":true}\n", "expected": { "content": [], "structuredContent": { "ok": true } } },
     { "name": "omitted", "content": [{ "type": "text", "text": "ok" }], "expected": { "content": [{ "type": "text", "text": "ok" }] } },
     { "name": "null-is-omitted", "content": [{ "type": "text", "text": "ok" }], "structured": "null", "expected": { "content": [{ "type": "text", "text": "ok" }] } },
     { "name": "declared-null-is-omitted", "outputSchema": true, "content": [{ "type": "text", "text": "ok" }], "structured": "null", "expected": { "content": [{ "type": "text", "text": "ok" }] } },

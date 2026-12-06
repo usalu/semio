@@ -66,12 +66,19 @@ fn live_archive_burst_requires_a_funded_owner_and_a_quiet_execution_slice() {
     for row in contract()["archiveMaintenance"].as_array().unwrap() {
         let mut queries = 0;
         let result = archive_maintenance_slice_open(
-            row["idleIngress"].as_bool().unwrap(), row["cancelled"].as_bool().unwrap(),
-            row["yielding"].as_bool().unwrap(), row["startedUs"].as_u64(), row["currentUs"].as_u64(),
+            row["cancelled"].as_bool().unwrap(), row["yielding"].as_bool().unwrap(), row["startedUs"].as_u64(), row["currentUs"].as_u64(), row["sliceUs"].as_u64().unwrap(),
             || { queries += 1; Ok::<_, ()>(row["funded"].as_bool().unwrap()) },
         ).unwrap();
         assert_eq!(queries, row["queries"].as_u64().unwrap(), "{}", row["name"]);
         assert_eq!(result, row["open"].as_bool().unwrap(), "{}", row["name"]);
     }
-    assert_eq!(archive_maintenance_slice_open(true, false, false, Some(0), Some(1), || Err("quote rejected")), Err("quote rejected"));
+    assert_eq!(archive_maintenance_slice_open(false, false, Some(0), Some(1), QUIET_TURN_SLICE_US, || Err("quote rejected")), Err("quote rejected"));
+}
+
+/// 🐛️ An interpreted guest answers the host's status poll of a document load in a command turn whose one cleanup pump already outlasts the 8 ms slice: the several caller events a cleanup job admission and ladder pass need then cost one host round trip each, and the load's stall ceiling expires before the ladder reaches its archive unit. The slice scales with the turn.
+#[test]
+fn the_archive_slice_scales_with_the_turn_so_an_interpreted_command_turn_repeats_its_pump() {
+    for row in contract()["archiveSlice"].as_array().unwrap() {
+        assert_eq!(archive_maintenance_slice_us(row["turnRemainingUs"].as_u64().unwrap()), row["sliceUs"].as_u64().unwrap(), "{}", row["name"]);
+    }
 }

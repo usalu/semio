@@ -30,11 +30,27 @@ pub const ID_REMOVALS: &[IdRemoval] = &[
         IdRemoval { path: "catalog.products", kind: "remove-product", selectors: &[], id: "id" },
 ];
 
-/// 🗺️ The id of the map row a `geometry[id=…]` / `curves[id=…]` path addresses and the sub-path inside the row.
-fn map_row(path: &str, collection: &str) -> Option<(String, String)> {
-    let rest = path.strip_prefix(collection)?.strip_prefix("[id=")?;
-    let (id, tail) = rest.split_once(']')?;
-    Some((id.to_owned(), tail.trim_start_matches('.').to_owned()))
+/// 🗺️ The leaves of the id-keyed maps `geometry` and `curves`: the dictionaries are objects, not row lists, so their rows are addressed by [`map_setter`] instead of [`EDIT_RULES`]; a leaf write replaces the whole value of the rule's kind (a point's `y` replaces the curve's points).
+pub const MAP_SETTERS: &[SetFieldRule] = &[
+    SetFieldRule { path: "geometry[].bbox", kind: "resize-geometry", selectors: &[SelectorKey::Id("id")], value: "newBbox" },
+    SetFieldRule { path: "geometry[].parameters", kind: "change-geometry-parameters", selectors: &[SelectorKey::Id("id")], value: "newParameters" },
+    SetFieldRule { path: "curves[].points", kind: "change-curve-points", selectors: &[SelectorKey::Id("id")], value: "newPoints" },
+    SetFieldRule { path: "curves[].points[].y", kind: "change-curve-points", selectors: &[SelectorKey::Id("id")], value: "newPoints" },
+];
+
+/// 🗺️ The map setter a `geometry[id=…]` / `curves[id=…]` path falls under and the id of its row.
+fn map_setter(path: &str) -> Option<(&'static SetFieldRule, String)> {
+    let id = path.split_once("[id=")?.1.split_once(']')?.0.to_owned();
+    let mut template = String::new();
+    let mut rest = path;
+    while let Some((head, tail)) = rest.split_once('[') {
+        template.push_str(head);
+        template.push_str("[]");
+        rest = tail.split_once(']')?.1;
+    }
+    template.push_str(rest);
+    let rule = MAP_SETTERS.iter().filter(|rule| template.strip_prefix(rule.path).is_some_and(|tail| tail.is_empty() || tail.starts_with('.') || tail.starts_with('['))).max_by_key(|rule| rule.path.len())?;
+    Some((rule, id))
 }
 
 fn edited_row<T: FromValue>(document: &Vdi3805Snapshot, path: &str, value: &DslValue) -> Result<T, String> {
@@ -44,34 +60,18 @@ fn edited_row<T: FromValue>(document: &Vdi3805Snapshot, path: &str, value: &DslV
     T::from_value(get_value_at_path(&tree, row_path)?.clone()).map_err(|error| format!("{error:?}"))
 }
 
-fn curve_points_leaf(leaf: &str) -> bool {
-    leaf == "points" || leaf.starts_with("points[")
-}
-
 fn resolve_map_edit(document: &Vdi3805Snapshot, path: &str, value: &DslValue) -> Option<Result<Vec<Vdi3805Mutation>, String>> {
-    if let Some((id, leaf)) = map_row(path, "geometry") {
-        let row = edited_row::<ParametricGeometry>(document, path, value);
-        return Some(row.and_then(|row| match leaf.split('.').next() {
-            Some("bbox") => Ok(vec![Vdi3805Mutation::ResizeGeometry(ResizeGeometry { id, new_bbox: row.bbox })]),
-            Some("parameters") => Ok(vec![Vdi3805Mutation::ChangeGeometryParameters(ChangeGeometryParameters { id, new_parameters: row.parameters })]),
-            _ => Err(format!("geometry leaf '{leaf}' has no editor setter")),
-        }));
-    }
-    let (id, leaf) = map_row(path, "curves")?;
-    Some(edited_row::<CharacteristicCurve>(document, path, value).and_then(|row| {
-        if curve_points_leaf(&leaf) {
-            Ok(vec![Vdi3805Mutation::ChangeCurvePoints(ChangeCurvePoints { id, new_points: row.points })])
-        } else {
-            Err(format!("curve leaf '{leaf}' has no editor setter"))
-        }
-    }))
+    let (rule, id) = map_setter(path)?;
+    Some(match rule.kind {
+        "resize-geometry" => edited_row::<ParametricGeometry>(document, path, value).map(|row| vec![Vdi3805Mutation::ResizeGeometry(ResizeGeometry { id, new_bbox: row.bbox })]),
+        "change-geometry-parameters" => edited_row::<ParametricGeometry>(document, path, value).map(|row| vec![Vdi3805Mutation::ChangeGeometryParameters(ChangeGeometryParameters { id, new_parameters: row.parameters })]),
+        _ => edited_row::<CharacteristicCurve>(document, path, value).map(|row| vec![Vdi3805Mutation::ChangeCurvePoints(ChangeCurvePoints { id, new_points: row.points })]),
+    })
 }
 
-/// 🖊️ Whether `path` has an editor setter: a leaf inside a typed rule of [`EDIT_RULES`], a bounding-box or parameter leaf of a `geometry[id=…]` row or a point of a `curves[id=…]` row.
+/// 🖊️ Whether `path` has an editor setter: a leaf inside a typed rule of [`EDIT_RULES`] or of [`MAP_SETTERS`].
 pub fn can_set_field(path: &str) -> bool {
-    EDIT_RULES.can_set_field(path)
-        || map_row(path, "geometry").is_some_and(|(_, leaf)| leaf.starts_with("bbox") || leaf.starts_with("parameters"))
-        || map_row(path, "curves").is_some_and(|(_, leaf)| curve_points_leaf(&leaf))
+    EDIT_RULES.can_set_field(path) || map_setter(path).is_some()
 }
 
 /// 🎯️ Resolves an editor edit into concrete kind mutations: the `geometry[id=…]` and `curves[id=…]` rows of the id-keyed maps first, then row-id removals, then every other path through [`EDIT_RULES`].

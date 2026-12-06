@@ -1,3 +1,4 @@
+import {tmpdir} from "node:os";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {mkdirSync,mkdtempSync,rmSync} from "node:fs";
@@ -9,7 +10,7 @@ import {SCHEDULER_POLICY_V1} from "../../🟦️.ts";
 import fixture from "./🔣️identity.json" with {type:"json"};
 
 test.skipIf(process.platform==="win32")("capacity submissions recover identity after a failed lookup and respect only verified pauses",async()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});
+ const base=tmpdir();mkdirSync(base,{recursive:true});
  const root=mkdtempSync(join(base,"sched-identity-")),path=process.env.PATH;let now=1000,paused=false,identity:{pid:number;start:string}|undefined;
  const store=createFileSchedulerStoreV1(root,{...SCHEDULER_POLICY_V1,pollMs:1,heartbeatTimeoutMs:fixture.timeout,liveSilenceMs:fixture.timeout},{now:()=>now,host:()=>({budgetMegabytes:4096,pauseFor:subject=>{identity=subject;return paused?{suspendedAtMs:1000,resumedAtMs:3000}:undefined;}})});
  const request={id:"first",agent:"test",workspace:root,class:"plan",priority:"agent",depth:0,key:"first",estimate:{class:"plan",floorMegabytes:1,limitMegabytes:1}} as const;

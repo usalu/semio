@@ -2,12 +2,18 @@ import{test,expect}from"bun:test";
 import{mkdtempSync,rmSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
+import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
 import{cargoOrchestrationMegabytesV1,readCargoUnitsHintV1,writeCargoUnitsHintV1}from"../../🟦️.ts";
 
-/** 🎻️ The orchestrator that was killed at 1960 MB for about 1660 units must be reserved above that; small graphs keep the flat reservation. */
+const policy=schema.definitions.Policy.const;
+
+/** 🎻️ The orchestrator that was killed at 1960 MB for about 1660 units must be reserved above that; small and unknown graphs reserve the declared floor, never more than the operation's flat reservation. */
 test("the orchestration reservation grows with the measured unit count and never shrinks below the flat one",()=>{
- expect(cargoOrchestrationMegabytesV1(1536,undefined)).toBe(1536);
- expect(cargoOrchestrationMegabytesV1(1536,100)).toBe(1536);
+ const floor=policy.orchestration.floorMegabytes;
+ expect(floor).toBeLessThan(1536);
+ expect(cargoOrchestrationMegabytesV1(1536,undefined)).toBe(floor);
+ expect(cargoOrchestrationMegabytesV1(1536,100)).toBe(floor);
+ expect(cargoOrchestrationMegabytesV1(512,undefined)).toBe(512);
  expect(cargoOrchestrationMegabytesV1(1536,1660)).toBeGreaterThan(1960);
  expect(cargoOrchestrationMegabytesV1(1536,3000)).toBeGreaterThan(cargoOrchestrationMegabytesV1(1536,1660));
 });

@@ -1,0 +1,12 @@
+{
+  "targets": {"low": 8000, "high": 12000},
+  "scope": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {"name": "unknown property", "change": {"argv": ["cache", "gc"]}, "valid": false},
+    {"name": "negative target", "change": {"targetFreeBytes": -1}, "valid": false},
+    {"name": "unsafe target", "change": {"targetFreeBytes": 9007199254740992}, "valid": false},
+    {"name": "unknown protocol", "change": {"version": 2}, "valid": false},
+    {"name": "invalid scope", "change": {"scope": "../alternate"}, "valid": false},
+    {"name": "exact demand", "change": {}, "valid": true}
+  ]
+}

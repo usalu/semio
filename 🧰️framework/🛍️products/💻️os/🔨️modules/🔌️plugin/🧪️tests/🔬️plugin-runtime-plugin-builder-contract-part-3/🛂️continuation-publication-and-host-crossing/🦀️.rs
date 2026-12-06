@@ -19,7 +19,7 @@
     /// published as its own acknowledgeable `Fault` page on exactly the wire this law measures.
     struct NativeResultWire{token:semio_framework_actor::typed_operation_page::TypedOperationResultToken,lane:TypedOperationResultLane,target:String,wire:Vec<u8>}
     impl NativeResultWire{
-        fn close(self,grant:semio_framework_value::RetainedCloneGrant)->semio_framework_actor::typed_operation_page::TypedOperationResultToken{let token=self.token;let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::new((self.target,self.wire)).unwrap_or_else(|_|panic!("original renderer destination supports controlled retirement"));for _ in 0..100_000{if owner.terminal_is_empty(){return token;}let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||owner.step(grant).expect("original renderer destination paid closure"));let p=step.progress();assert!(p.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));assert_ne!(p,Default::default(),"original renderer destination closure stalled");}panic!("original renderer destination did not close")}
+        fn close(self,grant:semio_framework_value::RetainedCloneGrant)->semio_framework_actor::typed_operation_page::TypedOperationResultToken{let token=self.token;let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::new((self.target,self.wire)).unwrap_or_else(|_|panic!("original renderer destination supports controlled retirement"));for _ in 0..100_000{if owner.terminal_is_empty(){return token;}let(step,heap)=semio_framework_value::testing::fx(grant,|effect|semio_framework_trace::observe_heap_allocations_on_this_thread(||semio_framework_value::testing::settled(owner.step(grant.maximum_copy_bytes,effect)).result.expect("original renderer destination paid closure")));let p=step.progress();assert!(p.fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes));assert_ne!(p,Default::default(),"original renderer destination closure stalled");}panic!("original renderer destination did not close")}
         fn bytes(&self)->&[u8]{&self.wire[semio_framework_actor::typed_operation_page::TYPED_OPERATION_RESULT_HEADER_BYTES..]}
         fn decode(target:String,wire:Vec<u8>)->Self{use semio_framework_actor::typed_operation_page::TypedOperationResultPage as Page;let body=wire.strip_prefix(Page::RENDERER_PAGE_MAGIC).expect("actual original renderer page magic");assert!(body.len()>=30);let token=semio_framework_actor::typed_operation_page::TypedOperationResultToken{receiver:u32::from_le_bytes(body[..4].try_into().unwrap()),operation:u64::from_le_bytes(body[4..12].try_into().unwrap()),generation:u64::from_le_bytes(body[12..20].try_into().unwrap()),sequence:u32::from_le_bytes(body[20..24].try_into().unwrap()),attempt:body[24]};let lane=match body[25]{0=>TypedOperationResultLane::Artifact,1=>TypedOperationResultLane::Config,2=>TypedOperationResultLane::Draft,3=>TypedOperationResultLane::Presence,4=>TypedOperationResultLane::Transient,5=>TypedOperationResultLane::Child,6=>TypedOperationResultLane::Effect,7=>TypedOperationResultLane::Event,8=>TypedOperationResultLane::Ui,9=>TypedOperationResultLane::Download,10=>TypedOperationResultLane::Terminal,11=>TypedOperationResultLane::Fault,12=>TypedOperationResultLane::Interaction,13=>TypedOperationResultLane::WindowTransient,14=>TypedOperationResultLane::WindowConfig,15=>TypedOperationResultLane::Diagnostic,_=>panic!("original renderer lane is outside its closed ABI")};assert_eq!(body.len(),30+u32::from_le_bytes(body[26..30].try_into().unwrap())as usize);Self{token,lane,target,wire}}
     }
@@ -42,7 +42,7 @@
         semio_plugin_testing_laws::artifact_app_laws::settle_store_constructor(&mut app, mounted_policy);
         app.bind_instance_id(id).await;
         let meta = ActionMeta { expected_document_revision:None, actor: "fixture".into(), instance_id: id, view_state: None };
-        for index in 0..operations {
+        for index in 0..OPERATIONS {
             let command = TestCommand::CompositeEdit { slot: String::new(), child_id: format!("batch-{index}").into(), child_value: index as i32 + 1 };
             semio_plugin_testing_laws::artifact_app_laws::dispatch_original_fixture_command(&mut app, &command, &meta, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(), &mut identity, cx).await.unwrap();
         }
@@ -57,6 +57,7 @@
             if let Some((receiver, output)) = output {
                 assert_eq!(receiver, id);
             }
+            let (native_pages, pages_pending) = receive_native_result_pages(&runtime, cx);
             {
                 if !native_pages.is_empty() {
                     crossings += 1;
@@ -67,14 +68,14 @@
                     semio_plugin_runtime_ops::ops_typed_operations::plugin_acknowledge_typed_operation_result(&runtime, page.close(mounted_policy.close)).await.unwrap();
                 }
             }
-            if !more && (issued.is_none()||holding>=256) {
+            if !more && !pages_pending {
                 break;
             }
             std::thread::yield_now();
         }
-        assert!(pages >= operations, "each of the {operations} admitted operations owes at least one result page, saw {pages}");
-        if issued.is_some(){assert!(admitted>=8,"separately issued original authority must retain all8 fixed slots before output");assert!(widest>=2,"prepared original slots share the separately issued original crossing; widest={widest}");}else{assert_eq!(widest,1,"the unchanged original item1 fixture funds one output action per crossing");}
-        if issued.is_some(){assert!(crossings<pages,"{pages} actual renderer pages span{crossings} original batch crossings");}else{assert_eq!(crossings,pages);}
+        assert!(pages >= OPERATIONS, "each of the {OPERATIONS} admitted operations owes at least one result page, saw {pages}");
+        assert_eq!(widest,1,"the unchanged original item1 fixture funds one output action per crossing");
+        assert_eq!(crossings,pages);
         let active = cell.instance.lock().unwrap();
         assert!(!active.app.has_pending_typed_operations());
         drop(active);
@@ -130,6 +131,7 @@
             if let Some((receiver, _output)) = output {
                 assert_eq!(receiver, id);
             }
+            let (native_pages, pages_pending) = receive_native_result_pages(&runtime, cx);
             {
                 for page in native_pages {
                     if page.lane == TypedOperationResultLane::Fault {
@@ -163,6 +165,7 @@
 
     #[semio_framework_async_macros::async_test]
     async fn a_host_crossing_outranks_every_background_hold_on_the_same_app() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("closed finite original reactor builder caller");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
         let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
         let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
         let identity_started = std::time::Instant::now();
@@ -206,9 +209,10 @@
         drop(cell);
         semio_plugin_runtime_instances::inst_cleanup_turns::plugin_destroy_app(&runtime, id).await.unwrap();
         for _ in 0..100_000 {
-            semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime).unwrap();
+            semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime,cx).unwrap();
             if runtime.close_quarantine.borrow().get(id).is_none() {
                 break;
             }
         }
+        }.await;let fuel=original_context.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("same original reactor builder caller terminal retirement");result
     }

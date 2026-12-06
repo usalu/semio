@@ -26,7 +26,7 @@ import {requireNativeInactiveCapsuleReadersV1} from "../../../../../../../../../
 import {callerRepositoryRootV1,callerOriginalRootV1} from "../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import {ownedWorkspaceOfV1} from "../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
 import {openRepositoryCachePartitionAttemptV1,repositoryLeaseDirectoryV1,repositoryCachePartitionNativeImageV1} from "../🟦️.ts";
-import {repositoryCacheBudgetV1,requireRepositoryPartitionFitsHostV1,type RepositoryCachePartitionIdV1} from "../../🟦️.ts";
+import {repositoryCacheBudgetV1,repositoryPartitionBornV1,requireRepositoryPartitionFitsHostV1,RepositoryCacheImageAbsentErrorV1,type RepositoryCacheOpenModeV1,type RepositoryCachePartitionIdV1} from "../../🟦️.ts";
 import {lstatSync,statfsSync,statSync,readdirSync} from "node:fs";
 import {dirname,basename,join,resolve} from "node:path";
 const protocol=schema.$defs.InactivePublicationProtocol.const;
@@ -154,9 +154,9 @@ export function observeInactivePublicationV1(workspace:string,partition:Reposito
 /** ⏱️ Funds reset preparation from the same issued Original without extending any caller deadline. */
 export function resetInactiveCachePartitionWithinBudgetV1(control:ResourceLeaseControl,workspace:string,partition:RepositoryCachePartitionIdV1,expected?:InactiveRecoveryReasonV1):Promise<InactivePartitionResetOutcomeV1>{return withRequestedIssuedResourceControlV1(control,protocol.maximumMilliseconds,phase=>resetInactiveCachePartitionControlV1(workspace,partition,phase,expected));}
 
-/** 🎟️ Opens the authored finite backing under original caller custody (an image that is not born yet is refused up front when the host cannot hold its declared need), recovering an inactive publication first on the qualified platform; unsupported enforcement remains a refusal. Opening and recovery recurse into each other (a reset opens the lease image through this very opener), so they live in this one module. */
-export async function openRepositoryCachePartitionV1(workspace:string,id:RepositoryCachePartitionIdV1,control:ResourceLeaseControl):Promise<NativeImageStorageV1>{
- checkResourceLeaseControl(control);requireRepositoryPartitionFitsHostV1(workspace,id);const attempt=()=>openRepositoryCachePartitionAttemptV1(workspace,id,control,()=>openRepositoryCachePartitionV1(workspace,"leases",control));
+/** 🎟️ Opens the authored finite backing under original caller custody (in `existing` mode only a born image, else `RepositoryCacheImageAbsentErrorV1` before anything is created; an image that is not born yet is refused up front when the host cannot hold its declared need), recovering an inactive publication first on the qualified platform; unsupported enforcement remains a refusal. Opening and recovery recurse into each other (a reset opens the lease image through this very opener), so they live in this one module. */
+export async function openRepositoryCachePartitionV1(workspace:string,id:RepositoryCachePartitionIdV1,control:ResourceLeaseControl,mode:RepositoryCacheOpenModeV1="create"):Promise<NativeImageStorageV1>{
+ checkResourceLeaseControl(control);if(mode==="existing"&&!repositoryPartitionBornV1(workspace,id))throw new RepositoryCacheImageAbsentErrorV1(id);requireRepositoryPartitionFitsHostV1(workspace,id);const attempt=()=>openRepositoryCachePartitionAttemptV1(workspace,id,control,()=>openRepositoryCachePartitionV1(workspace,"leases",control));
  if(process.platform!=="darwin")return attempt();
  const directory=repositoryCacheBudgetV1(workspace).partitions[id].directory;
  if(!nativeStorageMountedAtV1(directory))return attempt();

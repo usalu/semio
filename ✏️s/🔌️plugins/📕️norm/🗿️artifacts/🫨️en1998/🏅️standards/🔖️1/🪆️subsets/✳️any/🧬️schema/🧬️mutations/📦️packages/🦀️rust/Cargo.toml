@@ -77,6 +77,7 @@ semio-s-artifact-norm-en1998-mut-towers-bridge-tower = { workspace = true }
 semio-s-artifact-norm-en1998-mut-towers-foundation = { workspace = true }
 semio-s-artifact-norm-en1998-mut-towers-variables = { workspace = true }
 semio-s-artifact-norm-en1998-schema-formulas = { workspace = true }
+semio-s-artifact-norm-en1998-schema-formulas-catalogue = { workspace = true }
 semio-s-artifact-norm-en1998-mutations-text-tie-beams = { workspace = true }
 semio-s-artifact-norm-en1998-mutations-text-silos-tanks = { workspace = true }
 semio-s-artifact-norm-en1998-mutations-text-slopes = { workspace = true }

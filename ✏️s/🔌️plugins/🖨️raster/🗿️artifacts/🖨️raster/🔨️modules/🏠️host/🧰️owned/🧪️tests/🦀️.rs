@@ -7,7 +7,7 @@ mod pixel_work;
 use semio_s_artifact_raster_raster_mutations_layers::rename_layer;
 use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document;
 use semio_s_artifact_raster_raster_model::{RasterTransform, RASTER_DOCUMENT_SCHEMA, retire_raster_value_cold};
-use semio_framework_job::{JobOutcomeBorrow, OperationId};
+use semio_framework_job::{JobOutcomeBorrow, OperationId, ReplacementIdentity};
 use semio_plugin::{ArtifactOwnedDisposer, ArtifactStoreInitializationAuthority};
 
 static RASTER_INITIALIZER_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -37,6 +37,7 @@ type RasterStoreInitializationAuthority = store::ArtifactStoreReplayInitializer<
 
 fn raster_initializer(envelope: store::os_store::store_schema::ArtifactEnvelope<RasterSnapshot, RasterMutation>, operation: OperationId, generation: semio_framework_job::Generation) -> RasterStoreInitializationAuthority {
     RasterStoreInitializationAuthority::new(envelope, RASTER_DOCUMENT_SCHEMA, operation, generation, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()))
+        .with_replacement(Some(ReplacementIdentity::new(operation.0, operation, generation)))
 }
 
 fn empty_raster_initializer(operation: OperationId, generation: semio_framework_job::Generation) -> RasterStoreInitializationAuthority {
@@ -57,14 +58,18 @@ impl InitializerSource {
     }
 
     fn step(&mut self, authority: &mut RasterStoreInitializationAuthority, fuel: u64) -> Option<Terminal> {
-        self.caller.turn_with_decoder(test_wallet(), &mut self.decoder, |context| context.with_original_work_loan(fuel, u64::MAX, |context| {
-            Ok(match ArtifactStoreInitializationAuthority::step(authority, context)? {
-                Some(JobOutcomeBorrow::Complete { .. }) => Some(Terminal::Complete),
-                Some(JobOutcomeBorrow::Cancelled { .. }) => Some(Terminal::Cancelled),
-                Some(JobOutcomeBorrow::Fault { .. }) => Some(Terminal::Fault),
-                _ => None,
-            })
-        })).expect("Raster initializer original turn")
+        self.caller.turn_with_decoder(test_wallet(), &mut self.decoder, |context| {
+            let operation = context.operation();
+            let current = ReplacementIdentity::new(operation.0, operation, context.generation());
+            context.with_replacement_current(current, |context| context.with_original_work_loan(fuel, u64::MAX, |context| {
+                Ok(match ArtifactStoreInitializationAuthority::step(authority, context)? {
+                    Some(JobOutcomeBorrow::Complete { .. }) => Some(Terminal::Complete),
+                    Some(JobOutcomeBorrow::Cancelled { .. }) => Some(Terminal::Cancelled),
+                    Some(JobOutcomeBorrow::Fault { .. }) => Some(Terminal::Fault),
+                    _ => None,
+                })
+            }))
+        }).expect("Raster initializer original turn")
     }
 
     fn finish(mut self) {
@@ -154,7 +159,8 @@ fn raster_store_initializer_cancel_and_stale_generation_return_every_owner_termi
 
     let mut stale = empty_raster_initializer(operation, generation);
     let mut source = InitializerSource::new(operation, semio_framework_job::Generation(generation.0 + 1));
-    assert_eq!(drive_raster_initializer(&mut stale, &mut source, 4_096), Terminal::Fault);
+    assert_eq!(drive_raster_initializer(&mut stale, &mut source, 4_096), Terminal::Cancelled);
+    assert!(ArtifactStoreInitializationAuthority::take_candidate(&mut stale).is_none());
     close_authority(&mut stale, source);
     assert!(ArtifactStoreInitializationAuthority::terminal_is_empty(&stale));
     drop(stale);

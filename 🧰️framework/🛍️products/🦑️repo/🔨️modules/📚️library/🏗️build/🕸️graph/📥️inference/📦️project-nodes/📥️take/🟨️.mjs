@@ -439,6 +439,7 @@ export function createAdoptCountersV1() {
     gateWait(milliseconds) { sum.gateWaits++; sum.gateMilliseconds += milliseconds; },
     inferredListed() { sum.inferredListed++; },
     counts,
+    summary: () => ({ listed: listed.size, looks: sum.looks, present: sum.present, fetched: sum.fetched, stale: sum.stale, incomplete: sum.incomplete, miss: sum.miss, fault: sum.fault, inferredListed: sum.inferredListed }),
     lookups,
     faulted,
     line(language) {

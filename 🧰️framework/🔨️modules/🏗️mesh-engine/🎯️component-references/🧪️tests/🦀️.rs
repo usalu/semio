@@ -1,8 +1,7 @@
 use super::*;
 use semio_framework_value_testing_allocator::observe_retirement_allocations;
 use semio_framework_value::{retained_clone::{RetainedCloneGrant,RetainedCloneStep},retirement::controlled::ControlledRetirement};
-#[path="../../../🌱️value/♻️retirement/📦️owner/🧪️work/effect.rs"]
-mod effect;
+use semio_framework_value::effect_fixture as effect;
 
 #[test]
 fn component_reference_table_preserves_original_labels_and_wire_map_then_retires_exact_backings(){

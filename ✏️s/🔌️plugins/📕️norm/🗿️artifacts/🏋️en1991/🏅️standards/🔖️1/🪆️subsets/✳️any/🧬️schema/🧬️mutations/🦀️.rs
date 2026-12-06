@@ -83,6 +83,7 @@ pub enum En1991Mutation {
     SnowGuards(semio_s_artifact_norm_en1991_mut_snow_guards::SnowGuardsMutation),
     RailDerailments(semio_s_artifact_norm_en1991_mut_rail_derailments::RailDerailmentsMutation),
     RailLoadGroups(semio_s_artifact_norm_en1991_mut_rail_load_groups::RailLoadGroupsMutation),
+    RailLoadGroupFactors(semio_s_artifact_norm_en1991_mut_rail_load_group_factors::RailLoadGroupFactorsMutation),
     LoadDispersals(semio_s_artifact_norm_en1991_mut_load_dispersals::LoadDispersalsMutation),
     BulkSolids(semio_s_artifact_norm_en1991_mut_bulk_solids::BulkSolidsMutation),
     RotatingMachines(semio_s_artifact_norm_en1991_mut_rotating_machines::RotatingMachinesMutation),

@@ -1,0 +1,35 @@
+[
+  {
+    "name": "library",
+    "unit": "example|host|library"
+  },
+  {
+    "name": "bim-shard",
+    "unit": "semio_s_artifact_bim_model_mut_any_190|wasm32-wasip2|library"
+  },
+  {
+    "name": "ifc2-entities",
+    "unit": "semio_s_artifact_stdio_ifc2x3_catalog_entities_03|wasm32-wasip2|library"
+  },
+  {
+    "name": "ifc4-types",
+    "unit": "semio_s_artifact_stdio_ifc4_catalog_types_07|wasm32-wasip2|library"
+  },
+  {
+    "name": "ifc4x3-types",
+    "unit": "semio_s_artifact_stdio_ifc4x3_add2_catalog_types_06|wasm32-wasip2|library"
+  },
+  {
+    "name": "norm-viewer",
+    "unit": "semio_hub_norm_din18599_viewer|wasm32-wasip2|library"
+  },
+  {
+    "name": "explicit-floor",
+    "unit": "example|host|library",
+    "memory": 2048
+  },
+  {
+    "name": "nonmatch-target",
+    "unit": "semio_s_artifact_stdio_ifc4_catalog_types_07|host|library"
+  }
+]

@@ -4,7 +4,7 @@
 
 @see ../🌐️i18n-sinks/🐍️.py the sink scan this one follows.
 """
-import pathlib, re, sys
+import contextlib, io, pathlib, re, sys
 
 NORM = pathlib.Path(__file__).resolve().parents[3]
 PAIR = re.compile(r'LocalizedLabel::native\("((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)"\)')
@@ -40,6 +40,24 @@ def main():
                 bad.append("%s: DE %r leaks %s" % (rs.parent.parent.parent.parent.parent.parent.parent.name + "/" + rs.parent.name, de, found))
     print("\n".join(bad) if bad else "ok: no mutation label leaks English into German (%d leaves)" % len(files))
     return 1 if bad else 0
+
+
+
+def adapter():
+    from semio_repo_test import Adapter, Outcome
+
+    def serve(law):
+        def handle(ctx):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = law()
+            if code:
+                raise AssertionError(out.getvalue())
+            return Outcome({"law": ctx.scenario["id"], "violations": 0})
+
+        return handle
+
+    return Adapter("python").subject("i18n-mutation-labels-german", serve(main))
 
 
 if __name__ == "__main__":

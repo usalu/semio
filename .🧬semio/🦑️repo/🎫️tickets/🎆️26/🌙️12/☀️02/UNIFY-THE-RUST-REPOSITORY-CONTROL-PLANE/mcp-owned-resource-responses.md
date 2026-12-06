@@ -1,0 +1,5 @@
+# MCP resource response ownership
+
+An MCP repository handler already returns owned resource rows. The synchronous route copied the URI, media type and text or blob when constructing the response. The Rust route now consumes those strings directly. Empty text, omitted media types and binary content retain their wire representation.
+
+Before the change a native allocation-identity assertion failed on the copied URI. Afterward the full MCP crate suite passed. A standalone counter linked the old and new libraries in turn, registered a real resource handler, initialized a session and dispatched resources/read. Python decoded and verified all six wire replies. At 262,144 bytes of text the response hash was identical. After subtracting each library's empty read, the new path allocated exactly 262,144 fewer bytes across the operation. These are cumulative allocations, not peak memory or wall time. [Allocation and wire evidence](🗑️generated/routes/mcp-resource-owned-qualified.log) · [Crate tests](🗑️generated/mcp-resource-owned-laws.log)

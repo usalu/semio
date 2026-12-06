@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Stable regular snapshot file batch",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "argument": "--copy-snapshot-files-v2",
+        "maximumRequestBytes": 1048576,
+        "maximumReplyBytes": 2097152,
+        "maximumMilliseconds": 120000,
+        "maximumFiles": 1024,
+        "maximumWorkers": 4
+      }
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "source",
+        "target",
+        "paths",
+        "retries"
+      ],
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "paths": {
+          "type": "array",
+          "maxItems": 1024,
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "retries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        }
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "results"
+      ],
+      "properties": {
+        "version": {
+          "const": 2
+        },
+        "results": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]+:-?[0-9]+:[0-9]+:(x|-):$"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              },
+              {
+                "const": false
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

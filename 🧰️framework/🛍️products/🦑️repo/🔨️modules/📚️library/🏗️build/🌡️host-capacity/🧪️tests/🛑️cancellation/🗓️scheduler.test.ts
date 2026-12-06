@@ -1,3 +1,4 @@
+import {tmpdir} from "node:os";
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync} from "node:fs";
@@ -10,7 +11,7 @@ import {createFileSchedulerStoreV1} from "../../../🗓️scheduler/💾️store
 import {SCHEDULER_POLICY_V1,type SchedulerEventV1} from "../../../🗓️scheduler/🟦️.ts";
 
 for(const row of fixture.cases)test(`scheduler ${row.event} drains a waiting capacity request`,async()=>{
- const base=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});
+ const base=tmpdir();mkdirSync(base,{recursive:true});
  const root=mkdtempSync(join(base,"capacity-cancel-")),directory=join(root,"gate"),store=createFileSchedulerStoreV1(join(root,"scheduler"),{...SCHEDULER_POLICY_V1,pollMs:5},{host:()=>({budgetMegabytes:100000})});
  const host={version:1 as const,atMs:Date.now(),platform:process.platform,cores:10,totalMegabytes:32768,availableMegabytes:1000,pressure:"critical" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:null,openFilesMaximum:null,attachedImages:null};
  const policy={...BUILD_HOST_CAPACITY_POLICY_V1,wait:{...BUILD_HOST_CAPACITY_POLICY_V1.wait,pollMilliseconds:10,sampleMaximumAgeMilliseconds:0}},marker=join(root,"spawned");

@@ -136,6 +136,13 @@ pub fn create_fem2d_app() -> semio_plugin::AppDefinition {
             .app_command("removeSelection", LocalizedLabel::native("Remove Selection", "Auswahl entfernen"), "document", semio_plugin::ActionKind::Mutation)
             .action_destructive("removeSelection")
             .action_with(semio_plugin::ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), semio_plugin::ActionKind::View, "camera"))
+            .action_args("setCamera", vec![
+                ActionArgDef::object("camera", LocalizedLabel::native("Camera", "Kamera"), vec![
+                    ActionArgDef::number("x", LocalizedLabel::native("X", "X")).default_value(&0.0),
+                    ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).default_value(&0.0),
+                    ActionArgDef::number("zoom", LocalizedLabel::native("Zoom", "Zoom")).default_value(&1.0),
+                ]).required().default_value(&semio_os_kernel::Viewport2d::default()),
+            ])
             .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", semio_plugin::ActionKind::Mutation))
             .action_destructive("setActiveExample")
             .command_args("setActiveExample", vec![
@@ -160,7 +167,7 @@ pub fn create_fem2d_app() -> semio_plugin::AppDefinition {
             .action_args("setResultAnimation", set_result_animation::result_animation_arguments())
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("resultAnimationTick", LocalizedLabel::native("Result Animation Tick", "Ergebnisanimation Takt"), semio_plugin::ActionKind::View, "clock") })
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("focusEntity", LocalizedLabel::native("Focus Entity", "Element fokussieren"), semio_plugin::ActionKind::View, "focus") })
-            .action_args("focusEntity", vec![ActionArgDef::text("id", LocalizedLabel::native("Entity", "Element")).required()])
+            .action_args("focusEntity", vec![ActionArgDef::text("id", LocalizedLabel::native("Entity", "Element")).describe(LocalizedLabel::native("Interaction address of the entity to frame, as the selection names it", "Interaktionsadresse des zu zeigenden Elements, wie die Auswahl es benennt")).required()])
             .action_interactive_job("addNode", InteractiveJobClassification::Migrated)
             .action_interactive_job("addBar", InteractiveJobClassification::Migrated)
             .action_interactive_job("addBeam", InteractiveJobClassification::Migrated)
@@ -205,13 +212,18 @@ pub fn create_fem2d_app() -> semio_plugin::AppDefinition {
             .utility(UtilityDefinition { group: Some("Transform".into()), category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new("transform", LocalizedLabel::native("Transform", "Transformieren"), "move-3d") })
             .mutation("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"))
             .action_args("translateSelection", vec![
+                ActionArgDef::entity_ids("ids", LocalizedLabel::native("Entities", "Elemente"), FEM2D_INTERACTION_DOMAIN, FEM2D_GRANULARITY_NODE).describe(LocalizedLabel::native("Nodes to transform; empty transforms the selection", "Zu transformierende Knoten; leer transformiert die Auswahl")),
                 ActionArgDef::number("dx", LocalizedLabel::native("Dx", "Dx")).required(),
                 ActionArgDef::number("dy", LocalizedLabel::native("Dy", "Dy")).required(),
             ])
             .mutation("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"))
-            .action_args("rotateSelection", vec![ActionArgDef::number("angle", LocalizedLabel::native("Angle", "Winkel")).required()])
+            .action_args("rotateSelection", vec![
+                ActionArgDef::entity_ids("ids", LocalizedLabel::native("Entities", "Elemente"), FEM2D_INTERACTION_DOMAIN, FEM2D_GRANULARITY_NODE).describe(LocalizedLabel::native("Nodes to transform; empty transforms the selection", "Zu transformierende Knoten; leer transformiert die Auswahl")),
+                ActionArgDef::number("angle", LocalizedLabel::native("Angle", "Winkel")).required(),
+            ])
             .mutation("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"))
             .action_args("scaleSelection", vec![
+                ActionArgDef::entity_ids("ids", LocalizedLabel::native("Entities", "Elemente"), FEM2D_INTERACTION_DOMAIN, FEM2D_GRANULARITY_NODE).describe(LocalizedLabel::native("Nodes to transform; empty transforms the selection", "Zu transformierende Knoten; leer transformiert die Auswahl")),
                 ActionArgDef::number("sx", LocalizedLabel::native("Sx", "Sx")).required(),
                 ActionArgDef::number("sy", LocalizedLabel::native("Sy", "Sy")).required(),
             ])

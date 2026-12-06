@@ -216,3 +216,61 @@ async fn retained_history_decode_rejects_a_repeated_transition_id() {
     assert!(decode.terminal_is_empty());
 }
 //#endregion 🔖️Composition
+
+/// 🪜️ A maintenance ladder pass lends one grant that every one-item step spends down; a step that answers an empty receipt ends the pass and the next turn lends the fresh grant. The decode must reach `Ready` within a bounded number of passes under the mounted per-turn grant, never starving on a last item that the spent remainder cannot fund.
+#[semio_framework_async_macros::async_test]
+async fn retained_history_decode_settles_under_ladder_passes_that_spend_one_loan_down() {
+    let log = sample_log().await;
+    let bytes = encode_history(&log, &EncodeOptions::default()).await.expect("encode retained history fixture");
+    let (_, limits, _, allocation) = retained_corpus();
+    let loan = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1_048_576, maximum_capacity_bytes: 16_777_216, maximum_release_bytes: 1_048_576, maximum_depth: 64 };
+    let mut decode = RetainedHistoryDecode::new((0, bytes.len()), limits, false, allocation).expect("admit retained decode");
+    let turn = FlaggedTurn::new();
+    let mut history = None;
+    let (mut passes, mut steps) = (0usize, 0usize);
+    let step = 'settled: loop {
+        passes += 1;
+        assert!(passes <= 64, "the decode starved after {steps} steps in {passes} passes: {:?}", decode.fault());
+        turn.work.store(1_000_000, std::sync::atomic::Ordering::Relaxed);
+        let mut spent = RetainedCloneProgress::default();
+        loop {
+            let remaining = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: loan.maximum_copy_bytes.saturating_sub(spent.copied_bytes), maximum_capacity_bytes: loan.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes), maximum_release_bytes: loan.maximum_release_bytes.saturating_sub(spent.released_bytes), maximum_depth: loan.maximum_depth };
+            steps += 1;
+            let outcome = with_budget(&turn, |work| decode.step(&bytes, &turn, remaining, &mut history, work));
+            settle_work(&turn, outcome.work);
+            let step = outcome.result.expect("advance retained decode");
+            if matches!(step, RetainedHistorySourceStep::Ready | RetainedHistorySourceStep::Fault) { break 'settled step }
+            let progress = decode.take_receipt().map_or_else(RetainedCloneProgress::default, |(_, progress)| progress);
+            if progress == RetainedCloneProgress::default() { break }
+            spent = spent.checked_add(progress).expect("pass progress fits");
+        }
+    };
+    assert_eq!(step, RetainedHistorySourceStep::Ready, "{:?}", decode.fault());
+    assert_eq!(history, Some(log));
+}
+
+/// 🩺️ A stalled decoder names its frontier in one bounded line: its quote on every axis, owner presence, last step, the reason its latest step ended empty and the close path state.
+#[semio_framework_async_macros::async_test]
+async fn the_retained_history_decode_diagnostic_names_its_frontier_and_the_reason_of_an_empty_step() {
+    let log = sample_log().await;
+    let bytes = encode_history(&log, &EncodeOptions::default()).await.expect("encode retained history fixture");
+    let (_, limits, grant, allocation) = retained_corpus();
+    let mut decode = RetainedHistoryDecode::new((0, bytes.len()), limits, false, allocation).expect("admit retained decode");
+    let turn = FlaggedTurn::new();
+    let mut history = None;
+    paid_turn(&mut decode, &bytes, &turn, grant, &mut history);
+    let denied = RetainedCloneGrant { maximum_copy_bytes: 0, ..grant };
+    let outcome = with_budget(&turn, |loan| decode.step(&bytes, &turn, denied, &mut history, loan));
+    assert_eq!(outcome.result.expect("refuse retained decode"), RetainedHistorySourceStep::Blocked);
+    let line = decode.diagnostic(grant.maximum_copy_bytes);
+    for needle in ["quote=", "owner=phase", "last_step=blocked", "blocked_by=permits-false", "denied=", "close[pending_close="] {
+        assert!(line.contains(needle), "{needle} missing from {line}");
+    }
+    assert!(line.len() <= 600, "the decode diagnostic stays bounded: {} bytes", line.len());
+    turn.yielding.store(true, std::sync::atomic::Ordering::Relaxed);
+    let outcome = with_budget(&turn, |loan| decode.step(&bytes, &turn, grant, &mut history, loan));
+    assert_eq!(outcome.result.expect("yield retained decode"), RetainedHistorySourceStep::Blocked);
+    assert!(decode.diagnostic(grant.maximum_copy_bytes).contains("blocked_by=yield"));
+    turn.yielding.store(false, std::sync::atomic::Ordering::Relaxed);
+    close_all(&mut decode, &bytes, grant, &turn);
+}

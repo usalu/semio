@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "ReleaseJobPhasesV1",
-  "description": "Release job outputs that make a job a resumable phase node: members relative to the job root; a job without an entry always runs. Unverified paths only ever cost a rebuild (a missing member is never a witness).",
+  "description": "Release job outputs that make a job a resumable phase node: members relative to the products store root of the machine state (where the job publishes, never the lane or the job root); a job without an entry always runs. Only jobs that publish a stable store artifact are listed: the other wasm engines publish source-keyed intermediates and always run. Unverified paths only ever cost a rebuild (a missing member is never a witness).",
   "definitions": {
     "Outputs": { "type": "object", "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } }
   },
@@ -10,11 +10,7 @@
     "outputs": {
       "$ref": "#/definitions/Outputs",
       "const": {
-        "flow-wasm": ["dist/wasm/release"],
-        "surface-wasm": ["dist/wasm/release"],
-        "editor-wasm": ["dist/wasm/release"],
-        "graph-wasm": ["dist/wasm/release"],
-        "puzzle-wasm": ["dist/wasm/release"]
+        "flow-wasm": ["browser/release/flow"]
       }
     }
   },

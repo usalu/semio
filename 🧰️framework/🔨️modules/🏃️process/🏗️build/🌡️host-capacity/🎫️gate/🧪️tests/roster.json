@@ -1,0 +1,42 @@
+[
+  {
+    "state": "empty",
+    "grants": 0,
+    "waiters": 0
+  },
+  {
+    "state": "queued",
+    "grants": 0,
+    "waiters": 1
+  },
+  {
+    "state": "published",
+    "grants": 1,
+    "waiters": 0
+  },
+  {
+    "state": "admitted",
+    "grants": 1,
+    "waiters": 0
+  },
+  {
+    "state": "other-waiter",
+    "error": true
+  },
+  {
+    "state": "duplicate-id",
+    "error": true
+  },
+  {
+    "state": "wrong-name",
+    "error": true
+  },
+  {
+    "state": "bad-format",
+    "error": true
+  },
+  {
+    "state": "cancelled",
+    "error": true
+  }
+]

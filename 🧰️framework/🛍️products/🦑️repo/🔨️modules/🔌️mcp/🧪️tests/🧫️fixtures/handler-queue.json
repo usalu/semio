@@ -12,5 +12,22 @@
       "code": -32005,
       "message": "handler queue full"
     }
-  }
+  },
+  "admission": [
+    {
+      "limit": 1,
+      "requests": 8,
+      "admitted": 1
+    },
+    {
+      "limit": 3,
+      "requests": 12,
+      "admitted": 3
+    },
+    {
+      "limit": 8,
+      "requests": 3,
+      "admitted": 3
+    }
+  ]
 }

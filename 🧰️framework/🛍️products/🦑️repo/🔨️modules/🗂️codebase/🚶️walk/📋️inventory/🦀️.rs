@@ -43,19 +43,24 @@ fn physical(entry: &DirEntry) -> Option<bool> {
     if kind.is_dir() { Some(true) } else if kind.is_file() { Some(false) } else { None }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Visibility { All, GitIgnore, Considered }
+
 pub(super) struct Walk<'a> {
     pub codebase: &'a Codebase,
     pub rules: &'a Rules,
     pub extensions: &'a BTreeSet<String>,
-    pub considered: bool,
+    pub visibility: Visibility,
+    pub files: bool,
     pub folders: bool,
     pub after: &'a Path,
+    pub folder_epoch: Option<u64>,
 }
 
 impl Walk<'_> {
     fn ignored_directory(&self, relative: &str, name: &str) -> bool {
         name.starts_with('.') || self.rules.excludes(relative, true)
-            || self.considered && self.codebase.is_repo_excluded_path(&format!("{relative}/_"))
+            || self.visibility == Visibility::Considered && self.codebase.is_repo_excluded_path(&format!("{relative}/_"))
     }
 
     pub(super) fn scoped(&self, directory: &str, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str) -> bool) -> bool {
@@ -77,40 +82,92 @@ impl Walk<'_> {
                 }
             }
         }
-        self.directory(&relative, check, visit)
+        self.directory(&relative, check, &mut |path, _| visit(path))
     }
 
-    fn directory(&self, directory: &str, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str) -> bool) -> bool {
+    pub(super) fn tree_scope(&self, scope: &str, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str, bool) -> bool) -> bool {
+        let mut directory = String::new();
+        if !scope.is_empty() {
+            let mut parts = scope.split('/').peekable();
+            while let Some(part) = parts.next() {
+                if !check() { return false; }
+                if matches!(part, "" | "." | "..") || part.contains(['\\', '\0']) { return true; }
+                let Ok(entries) = std::fs::read_dir(self.codebase.root_dir.join(&directory)) else { return true; };
+                let mut selected = None;
+                for entry in entries.flatten() {
+                    if !check() { return false; }
+                    if entry.file_name().to_string_lossy() == part {
+                        selected = physical(&entry);
+                        break;
+                    }
+                }
+                let Some(is_dir) = selected else { return true; };
+                if !directory.is_empty() { directory.push('/'); }
+                directory.push_str(part);
+                if !is_dir {
+                    if !self.files || parts.peek().is_some() || !self.included_file(&directory) { return true; }
+                    return check() && visit(&directory, false);
+                }
+                if self.ignored_directory(&directory, part) { return true; }
+            }
+        }
+        self.directory(&directory, check, visit)
+    }
+
+    fn included_file(&self, path: &str) -> bool {
+        let extension = Path::new(path).extension().and_then(|value| value.to_str()).unwrap_or_default();
+        (self.extensions.is_empty() || self.extensions.contains(extension)
+            || extension.bytes().any(|byte| byte.is_ascii_uppercase()) && self.extensions.contains(&extension.to_ascii_lowercase()))
+            && !self.rules.excludes(path, false)
+            && match self.visibility {
+                Visibility::All => true,
+                Visibility::GitIgnore => !self.codebase.compiled_gitignore().is_some_and(|ignore| ignore.matches_path(path)),
+                Visibility::Considered => !self.codebase.is_repo_excluded_path(path) && !self.codebase.is_gitignored(path),
+            }
+    }
+
+    fn directory(&self, directory: &str, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str, bool) -> bool) -> bool {
         if !check() { return false; }
-        let Ok(entries) = std::fs::read_dir(self.codebase.root_dir.join(directory)) else { return true; };
+        let absolute = self.codebase.root_dir.join(directory);
+        let Ok(entries) = std::fs::read_dir(&absolute) else { return true; };
         let mut children = Vec::new();
         let mut contains_file = false;
-        for entry in entries.flatten() {
+        let mut markers = artifact_ids::FolderMarkers::default();
+        let mut complete = true;
+        for entry in entries {
             if !check() { return false; }
+            let Ok(entry) = entry else { complete = false; continue; };
             let name = entry.file_name();
-            let name = name.to_string_lossy();
-            let path = if directory.is_empty() { name.to_string() } else { format!("{directory}/{name}") };
+            let spelling = name.to_string_lossy();
+            let kind = physical(&entry);
+            if self.folder_epoch.is_some() {
+                markers.observe(&absolute, &spelling, name.to_str().and(kind));
+            }
+            let Some(is_dir) = kind else { continue; };
+            if !is_dir && !self.files && contains_file { continue; }
+            let path = if directory.is_empty() { spelling.to_string() } else { format!("{directory}/{spelling}") };
             let relative = Path::new(&path);
-            let Some(is_dir) = physical(&entry) else { continue; };
             if is_dir {
-                if relative < self.after && !self.after.starts_with(relative) || self.ignored_directory(&path, &name) { continue; }
+                if relative < self.after && !self.after.starts_with(relative) || self.ignored_directory(&path, &spelling) { continue; }
             } else {
                 if !self.folders && relative <= self.after { continue; }
-                let extension = relative.extension().and_then(|v| v.to_str()).unwrap_or_default();
-                if (!self.extensions.is_empty() && !self.extensions.contains(&extension.to_ascii_lowercase())) || self.rules.excludes(&path, false) { continue; }
-                if self.considered && (self.codebase.is_repo_excluded_path(&path) || self.codebase.is_gitignored(&path)) { continue; }
+                if !self.included_file(&path) { continue; }
                 contains_file = true;
-                if self.folders { continue; }
+                if !self.files { continue; }
             }
             children.push(Entry { path, directory: is_dir });
         }
-        if self.folders && contains_file && !directory.is_empty() && Path::new(directory) > self.after && !visit(directory) { return false; }
+        if let Some(epoch) = self.folder_epoch.filter(|_| complete && !directory.is_empty()) {
+            let kind = if markers.required(&absolute) { FolderKind::Required } else { FolderKind::Organization };
+            self.codebase.remember_folder_kind(directory, kind, epoch);
+        }
+        if self.folders && contains_file && !directory.is_empty() && Path::new(directory) > self.after && !visit(directory, true) { return false; }
         children.sort_unstable_by(|a,b| a.path.cmp(&b.path));
         for child in children {
             if !check() { return false; }
             if child.directory {
                 if !self.directory(&child.path, check, visit) { return false; }
-            } else if !visit(&child.path) { return false; }
+            } else if !visit(&child.path, false) { return false; }
         }
         true
     }

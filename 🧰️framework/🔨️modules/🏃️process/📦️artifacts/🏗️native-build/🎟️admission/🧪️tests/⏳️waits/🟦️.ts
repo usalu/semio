@@ -58,6 +58,24 @@ test("a unit queued behind a running unit prints its wait in both languages and 
  }finally{first.socket.destroy();second.socket.destroy();await broker.close();}
 });
 
+test("a unit held back by the host memory guard or swap rate while nothing runs publishes the guard reason, a real stall with a calm host still publishes idle",async()=>{
+ const held=async(level:"calm"|"guard",swapping:boolean,available:number)=>{
+  const published:(readonly UnitWaitV1[])[]=[];
+  const broker=await startAdmissionBrokerV1({physicalBytes:1024*MiB,reserveBytes:0,history:history({first:300}),available:()=>available*MiB,warden:()=>level,cancels:()=>[],onWaits:rows=>published.push(rows),waits:{publishMilliseconds:20,progressMilliseconds:40}});
+  broker.registerPass(pass);
+  broker.observe({nonRustcBytes:0,swapOutBytesPerSecond:swapping?ADMISSION_POLICY_V1.swapOutBytesPerSecond+1:null});
+  const first=connect(broker.endpoint,unit("first"));
+  try{
+   expect(await first.next()).toMatchObject({op:"verdict",admitted:false});
+   await eventually(()=>published.some(rows=>rows.some(row=>row.unit==="first"&&row.running===0)));
+   return published.flat().filter(row=>row.unit==="first"&&row.running===0).map(row=>row.reason);
+  }finally{first.socket.destroy();await broker.close();}
+ };
+ expect(new Set(await held("calm",true,900))).toEqual(new Set(["guard"]));
+ expect(new Set(await held("guard",false,900))).toEqual(new Set(["guard"]));
+ expect(new Set(await held("calm",false,10))).toEqual(new Set(["idle"]));
+});
+
 test("a grant growth is a published wait beside the units that fit, which run meanwhile",async()=>{
  const published:(readonly UnitWaitV1[])[]=[],host:GrowthHostV1={origin:"g1-server",totalMegabytes:32768,availableMegabytes:3000,floorMegabytes:2048,interactiveReserveMegabytes:4096,budgetBasisPoints:9000};
  let signal:AbortSignal|undefined;

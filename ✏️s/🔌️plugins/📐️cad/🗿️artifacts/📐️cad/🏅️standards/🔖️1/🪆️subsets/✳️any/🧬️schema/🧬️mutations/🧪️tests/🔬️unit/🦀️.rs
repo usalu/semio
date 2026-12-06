@@ -232,3 +232,162 @@ async fn deleting_a_middle_row_inverts_at_its_original_index() {
     assert_eq!(after.nodes[0].id, "node-first");
     protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&insert, &base).await;
 }
+
+//#region 🧪️HubEnvelopeFixture
+/// 📨️ The language-agnostic hub fixture of real CAD mutation envelopes: forward `CreateShapeModel` and `MoveReference`, then their inverses, as exact operation bytes plus the snapshot hash after every step.
+/// [shared fixture](../../../../../../../../../../../🌎️hub/🧪️tests/🧫️fixtures/📐️cad-mutation-envelopes-v1/🔣️.json)
+fn hub_fixture_path() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../../../../../../../../../🌎️hub/🧪️tests/🧫️fixtures/📐️cad-mutation-envelopes-v1/🔣️.json")
+}
+
+const BASE64_ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+fn base64_encode(bytes: &[u8]) -> String {
+    let mut text = String::new();
+    for chunk in bytes.chunks(3) {
+        let word = (u32::from(chunk[0]) << 16) | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8) | u32::from(*chunk.get(2).unwrap_or(&0));
+        for (index, shift) in [18, 12, 6, 0].into_iter().enumerate() {
+            if index <= chunk.len() { text.push(BASE64_ALPHABET[((word >> shift) & 63) as usize] as char) } else { text.push('=') }
+        }
+    }
+    text
+}
+
+fn base64_decode(text: &str) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut word = 0_u32;
+    let mut bits = 0_u32;
+    for symbol in text.bytes().filter(|symbol| *symbol != b'=') {
+        word = (word << 6) | BASE64_ALPHABET.iter().position(|candidate| *candidate == symbol).expect("base64 symbol") as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((word >> bits) as u8);
+            word &= (1 << bits) - 1;
+        }
+    }
+    bytes
+}
+
+fn snapshot_json(snapshot: &semio_s_artifact_cad_cad_model::snapshot::CadSnapshot) -> String {
+    semio_framework_pack_json::to_json_string(snapshot)
+}
+
+fn sha256_hex(text: &str) -> String {
+    semio_framework_hash::Sha256::digest(text.as_bytes()).iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn apply(op: &CadMutation, base: &semio_s_artifact_cad_cad_model::snapshot::CadSnapshot) -> semio_s_artifact_cad_cad_model::snapshot::CadSnapshot {
+    protocol::apply_diff_cold(op.diff(base).diff(), base).expect("fixture mutation applies")
+}
+
+fn build_hub_fixture() -> serde_json::Value {
+    use protocol::OpBinary;
+    let base = sample_scene();
+    let child = sample_model_child("fresh-model-1");
+    let forward = [
+        ("create-shape-model", CadMutation::CreateShapeModel(CreateShapeModel { child_id: child.child_id.clone(), target: child.target.clone() })),
+        ("move-reference", CadMutation::MoveReference(MoveReference { model_definition_id: "spatial.shape".into(), reference_id: "ref-1".into(), new_origin: [3.0, 2.0, 1.0] })),
+    ];
+    let mut steps: Vec<(String, &str, CadMutation)> = Vec::new();
+    let mut state = base.clone();
+    let mut inverses = Vec::new();
+    for (kind, op) in &forward {
+        inverses.push(op.inverse(&state).expect("fixture inverse"));
+        steps.push((format!("forward-{kind}"), *kind, op.clone()));
+        state = apply(op, &state);
+    }
+    for (index, ops) in inverses.iter().enumerate().rev() {
+        for op in ops {
+            steps.push((format!("inverse-{}", forward[index].0), forward[index].0, op.clone()));
+        }
+    }
+    let mut state = base.clone();
+    let mut envelopes = Vec::new();
+    for (index, (role, _kind, op)) in steps.iter().enumerate() {
+        let before = state.clone();
+        let inverse_payload = protocol::encode_ops_vec(&op.inverse(&before).expect("step inverse").iter().map(|inverse| inverse.encode_op().expect("encode inverse op")).collect::<Vec<_>>());
+        state = apply(op, &before);
+        let mutation_json = serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(op)).expect("mutation json");
+        envelopes.push(serde_json::json!({
+            "mutationId": format!("cad-envelope-{}", index + 1),
+            "role": role,
+            "kind": mutation_json["mutation"].clone(),
+            "mutation": mutation_json,
+            "diffSchema": "cad.cad.operation",
+            "diffBase64": base64_encode(&op.encode_op().expect("encode op")),
+            "inverseSchema": "cad.cad.operation.inverse",
+            "inverseBase64": base64_encode(&inverse_payload),
+            "snapshotSha256After": sha256_hex(&snapshot_json(&state)),
+        }));
+    }
+    serde_json::json!({
+        "schema": "semio.hub.cad-mutation-envelopes/v1",
+        "version": 1,
+        "documentSchema": "cad.cad",
+        "baseSnapshot": serde_json::from_str::<serde_json::Value>(&snapshot_json(&base)).expect("base json"),
+        "baseSnapshotSha256": sha256_hex(&snapshot_json(&base)),
+        "envelopes": envelopes,
+        "afterForwardSha256": envelopes_hash_after(&envelopes, forward.len()),
+        "finalSha256": sha256_hex(&snapshot_json(&base)),
+    })
+}
+
+fn envelopes_hash_after(envelopes: &[serde_json::Value], count: usize) -> String {
+    envelopes[count - 1]["snapshotSha256After"].as_str().expect("step hash").to_string()
+}
+
+/// 🔒️ The committed fixture equals what this crate generates; `SEMIO_FIXTURE_REGENERATE=1` rewrites it, `=print` fails with the rendered text (for runs on a snapshot lane).
+#[test]
+fn the_hub_envelope_fixture_has_no_drift() {
+    let generated = build_hub_fixture();
+    let path = hub_fixture_path();
+    let rendered = serde_json::to_string_pretty(&generated).expect("fixture json") + "\n";
+    if std::env::var("SEMIO_FIXTURE_REGENERATE").as_deref() == Ok("print") {
+        panic!("FIXTURE-BEGIN\n{rendered}FIXTURE-END");
+    }
+    if std::env::var("SEMIO_FIXTURE_REGENERATE").as_deref() == Ok("1") {
+        std::fs::create_dir_all(path.parent().expect("fixture folder")).expect("create fixture folder");
+        std::fs::write(&path, &rendered).expect("write fixture");
+    }
+    let Ok(text) = std::fs::read_to_string(&path) else { panic!("FIXTURE-BEGIN\n{rendered}FIXTURE-END") };
+    let committed: serde_json::Value = serde_json::from_str(&text).expect("committed fixture json");
+    assert_eq!(committed, generated, "hub fixture drifted; regenerate with SEMIO_FIXTURE_REGENERATE=1");
+}
+
+/// 🔀️ Two replicas replay the exact fixture bytes, one of them across a drop, and hold the same snapshot hash after every step.
+#[test]
+fn two_replicas_replay_the_fixture_bytes_to_the_same_snapshot_hash() {
+    use protocol::OpBinary;
+    let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(hub_fixture_path()).expect("committed hub fixture")).expect("fixture json");
+    let base = sample_scene();
+    assert_eq!(sha256_hex(&snapshot_json(&base)), fixture["baseSnapshotSha256"].as_str().expect("base hash"));
+    let rows = fixture["envelopes"].as_array().expect("envelopes");
+    let ops: Vec<CadMutation> = rows.iter().map(|row| CadMutation::decode_op(&base64_decode(row["diffBase64"].as_str().expect("diff"))).expect("operation bytes decode")).collect();
+    let mut replica_a = base.clone();
+    let mut replica_b = base.clone();
+    let drop_after = 1;
+    for (index, op) in ops.iter().enumerate() {
+        replica_a = apply(op, &replica_a);
+        assert_eq!(sha256_hex(&snapshot_json(&replica_a)), rows[index]["snapshotSha256After"].as_str().expect("step hash"), "replica A step {index}");
+        if index < drop_after {
+            replica_b = apply(op, &replica_b);
+        }
+    }
+    assert_ne!(sha256_hex(&snapshot_json(&replica_b)), fixture["finalSha256"].as_str().expect("final"), "B is behind while disconnected");
+    for op in &ops[drop_after..] {
+        replica_b = apply(op, &replica_b);
+    }
+    assert_eq!(snapshot_json(&replica_a), snapshot_json(&replica_b), "replicas converge after the catch-up");
+    assert_eq!(sha256_hex(&snapshot_json(&replica_b)), fixture["finalSha256"].as_str().expect("final"));
+    assert_eq!(sha256_hex(&snapshot_json(&replica_b)), fixture["baseSnapshotSha256"].as_str().expect("base"), "the inverses restore the base");
+    let after_forward = fixture["afterForwardSha256"].as_str().expect("after forward");
+    assert!(rows.iter().any(|row| row["snapshotSha256After"].as_str() == Some(after_forward)));
+    let base_hash = fixture["baseSnapshotSha256"].as_str().expect("base");
+    assert_ne!(after_forward, base_hash, "the forward envelopes change the snapshot");
+    let step_hashes: Vec<&str> = rows.iter().map(|row| row["snapshotSha256After"].as_str().expect("step hash")).collect();
+    assert_ne!(step_hashes[0], base_hash, "CreateShapeModel changes the snapshot");
+    assert_ne!(step_hashes[1], step_hashes[0], "MoveReference changes the snapshot");
+    assert_eq!(step_hashes[2], step_hashes[0], "the inverse move restores the created state");
+}
+//#endregion 🧪️HubEnvelopeFixture

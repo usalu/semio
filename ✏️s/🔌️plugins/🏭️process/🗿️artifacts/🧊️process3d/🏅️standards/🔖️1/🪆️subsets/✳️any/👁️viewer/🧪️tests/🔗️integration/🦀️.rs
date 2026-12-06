@@ -1,22 +1,39 @@
 use semio_s_artifact_process_process3d_viewer::{create_process3d_viewer, Process3dViewer};
 
-#[path = "../🔬️unit/📋️copy-refusal.rs"]
-mod copy_refusal;
-use copy_refusal::assert_copy_refusal;
-
-/// 🧱️ A valid large timeline refuses mounted Copy when its escaped JSON exceeds the clipboard ceiling.
+/// 🧱️ The largest escape-heavy timeline a loadable document holds: its escaped JSON stays under the clipboard ceiling, so a
+/// loadable document never reaches `clipboard.copy.too-large` (its exact boundary is the encoder law in the unit tests).
+/// The store opens one member envelope of at most `ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES` (about 484 encoded bytes per
+/// 256-byte escape-heavy step against 1,702 JSON bytes, a 3.5 times expansion) and the Process host admits half of it as retained
+/// snapshot bytes, so 250 steps (about 117 KB retained, 121 KB encoded, 425 KB JSON) is a loadable document.
 #[semio_framework_async_macros::async_test]
-async fn viewer_retained_copy_large_valid_timeline_refuses_without_clipboard_write() {
-    check_mounted_copy_escape_heavy_timeline(660, true).await;
+async fn viewer_retained_copy_publishes_largest_loadable_timeline_within_the_clipboard_limit() {
+    check_mounted_copy_escape_heavy_timeline(LARGEST_LOADABLE_STEPS).await;
+}
+
+const LARGEST_LOADABLE_STEPS: usize = 250;
+
+/// 🚫️ A member envelope beyond the store's maximum is refused up front with its typed, localized error instead of being
+/// admitted and left to spin: the 660-step escape-heavy timeline fits the old 512 KiB host bound but not the store's.
+#[semio_framework_async_macros::async_test]
+async fn viewer_large_timeline_beyond_the_store_member_maximum_is_refused_by_the_host_envelope() {
+    let label = "\u{1}".repeat(semio_s_artifact_process_process3d_host::PROCESS3D_DOCUMENT_TEXT_BYTES);
+    let steps: Vec<semio_s_artifact_process_process3d_model::snapshot::ProcessStep> = (0..660).map(|index| semio_s_artifact_process_process3d_model::snapshot::ProcessStep {
+        id: format!("s{index:04}"), label: label.clone(), enabled: false, origin: None,
+        measure: semio_s_artifact_process_process3d_model::snapshot::ProcessMeasure::Drill { radius: 0.125, depth: 0.5, pose: semio_s_artifact_process_process3d_model::snapshot::Pose::default() },
+    }).collect();
+    let mut scene = semio_s_artifact_process_process3d_model::snapshot::ProcessWorkingScene::default();
+    scene.steps = steps;
+    let document = semio_s_artifact_process_process3d_model::snapshot::process_working_scene_to_snapshot(&scene, semio_s_artifact_process_process3d_model::snapshot::Workshop::default());
+    assert!(semio_s_artifact_process_process3d_host::process3d_document_bytes(&document).is_err());
 }
 
 /// 🌉️ A mounted timeline can copy more than one 256 KiB transport envelope.
 #[semio_framework_async_macros::async_test]
 async fn viewer_retained_copy_publishes_large_valid_timeline() {
-    check_mounted_copy_escape_heavy_timeline(200, false).await;
+    check_mounted_copy_escape_heavy_timeline(200).await;
 }
 
-async fn check_mounted_copy_escape_heavy_timeline(step_count: usize, expect_refusal: bool) {
+async fn check_mounted_copy_escape_heavy_timeline(step_count: usize) {
     use semio_os_kernel::snapshot::ArtifactDsl;
     use semio_plugin::artifact_app_laws::{close_registered_fixture_app, dispatch_fixture_action, fixture_identity, load_document_text, meta, new_app_with_registry_and_members, settle_registered_typed_operation, with_document_view, OriginalFixtureScope};
     use semio_plugin::{PluginApp, ViewerApp};
@@ -41,9 +58,9 @@ async fn check_mounted_copy_escape_heavy_timeline(step_count: usize, expect_refu
     let independent_json = serde_json::to_vec(&independent).expect("independent clipboard JSON");
     let limit = semio_plugin::kernel::CLIPBOARD_TEXT_MAX_BYTES;
     assert!(independent_json.len() > 256 * 1024);
-    assert_eq!(independent_json.len() > limit, expect_refusal);
+    assert!(independent_json.len() <= limit);
     let expected_fragment = semio_s_artifact_process_process3d_model::clipboard::copy_fragment(&document.step_payloads).unwrap();
-    assert_eq!(expected_fragment.dsl_text.len() > limit, expect_refusal);
+    assert!(expected_fragment.dsl_text.len() <= limit);
     let dsl = document.print_dsl();
     let decoded = Process3dSnapshot::parse_dsl(&dsl).expect("large document text round trip");
     assert_eq!(decoded.step_payloads, document.step_payloads);
@@ -69,20 +86,14 @@ async fn check_mounted_copy_escape_heavy_timeline(step_count: usize, expect_refu
     assert!(!admitted.requested_effects.iter().any(|effect| matches!(effect, semio_plugin::kernel::Effect::ClipboardWrite { .. })));
     assert!(admitted.output.get("operationId").is_some());
     let settled = settle_registered_typed_operation(&mut app, actor.instance_id, policy, &mut identity, scope.cx()).await;
-    if expect_refusal {
-        assert_copy_refusal(settled, "clipboard.copy.too-large");
-        let drained = settle_registered_typed_operation(&mut app, actor.instance_id, policy, &mut identity, scope.cx()).await.expect("oversized Copy retirement");
-        assert!(!drained.effects.iter().any(|effect| matches!(effect, semio_plugin::kernel::Effect::ClipboardWrite { .. })));
-    } else {
-        let result = settled.expect("large Copy settlement");
-        let mut writes = result.effects.iter().filter_map(|effect| match effect {
-            semio_plugin::kernel::Effect::ClipboardWrite { fragment } => Some(fragment), _ => None,
-        });
-        let fragment = writes.next().expect("large Copy effect");
-        assert_eq!(fragment.dsl_text, expected_fragment.dsl_text);
-        assert_eq!(fragment.schema, expected_fragment.schema);
-        assert!(writes.next().is_none());
-    }
+    let result = settled.expect("large Copy settlement");
+    let mut writes = result.effects.iter().filter_map(|effect| match effect {
+        semio_plugin::kernel::Effect::ClipboardWrite { fragment } => Some(fragment), _ => None,
+    });
+    let fragment = writes.next().expect("large Copy effect");
+    assert_eq!(fragment.dsl_text, expected_fragment.dsl_text);
+    assert_eq!(fragment.schema, expected_fragment.schema);
+    assert!(writes.next().is_none());
     if let Some(output) = std::env::var_os("SEMIO_PROCESS_COPY_ARCHIVE_FIXTURES_DIR") {
         let output = std::path::PathBuf::from(output);
         let archive = app.document_archive().await.expect("export the mounted Process document");

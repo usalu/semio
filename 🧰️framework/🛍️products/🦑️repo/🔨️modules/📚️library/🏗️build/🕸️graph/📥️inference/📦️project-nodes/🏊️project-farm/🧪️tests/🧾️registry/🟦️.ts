@@ -8,6 +8,7 @@ import {join} from "node:path";
 import fixture from "../../../../../🧾️registry-reads/🧪️tests/🔣️.json";
 import {closeProjectFarmsV1,openProjectFarmV1} from "../../🟨️.mjs";
 import {adoptProjectInferenceRegistryV1} from "../../../🟨️.mjs";
+import {settleBuildOwnerRegistrySourceV1} from "../../../../🟨️.mjs";
 import {inferenceRecordIdentityV1} from "../../../../../../👁️observation/🟨️.mjs";
 import {ownerRegistryDigestOnceV1} from "../../../../../🧾️registry-reads/🟨️.mjs";
 import {graphFarmIdentityV1} from "../../🪆️captured/🟨️.mjs";
@@ -20,7 +21,7 @@ const edited=()=>{const changed=structuredClone(fixture.registry) as any,target=
 
 class Worker extends EventEmitter{
  connected=true;exitCode:number|null=null;signalCode:string|null=null;
- constructor(readonly jobs:{registryDigest?:string}[]){super();setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
+ constructor(readonly jobs:{registryDigest?:string;registrySource?:string}[]){super();setImmediate(()=>this.emit("message",{type:"ready",pid:1,identity:graphFarmIdentityV1(inferenceRecordIdentityV1())}));}
  send(message:{type:string;id?:number;jobFile?:string}){
   if(message.type==="run"){this.jobs.push(JSON.parse(readFileSync(message.jobFile!,"utf8")));setImmediate(()=>this.emit("message",{type:"result",id:message.id,reply:{names:["inference/np/000000000000000000000000.json"],cpuMilliseconds:1},rssMegabytes:1}));}
   else if(message.type==="shutdown"){this.exitCode=0;setImmediate(()=>this.emit("exit"));}
@@ -65,3 +66,24 @@ test("a worker keeps the registry it holds while its parent names that digest an
  adoptProjectInferenceRegistryV1(environment,"0".repeat(64));
  expect(environment.context.registry,"an unreadable registry keeps the one held").toBe(held);
 });
+
+test("a registry a held snapshot settled to travels in every job and is what the worker adopts, with no other path than the shared request builder",async()=>{
+ const root=scratch(),environment=farmGrantEnvironmentV1(root,"farm_registry_02"),children:Worker[]=[],jobs:{registryDigest?:string;registrySource?:string}[]=[],settled=JSON.stringify(edited());
+ writeFileSync(join(root,"📋️build-owners.json"),JSON.stringify(fixture.registry));
+ const make=()=>openProjectFarmV1({workspaceRoot:root,context:{registry:JSON.parse(settled)},contracts:{},launch:null,projects:48,commandInputs:null,projectsByRoot:new Map(),componentRoots:[],environment:{...environment,SEMIO_GRAPH_WORKERS:"7"},processed:()=>40,cores:10,write:()=>undefined,engage:true,
+  spawnProcess:(()=>{const child=new Worker(jobs);children.push(child);return child;}) as never,
+  request:(()=>({granted:Promise.resolve(undefined),release:()=>undefined})) as never,
+  adopt:(()=>({published:1,present:0,declined:false})) as never} as never)!;
+ const farm=make();await new Promise<number>(done=>farm.onReady(done));
+ expect(await farm.prepare(job("a"))).toBe(true);
+ settleBuildOwnerRegistrySourceV1(root,settled);
+ try{
+  expect(await farm.prepare(job("b"))).toBe(true);
+  const worker={workspaceRoot:root,context:{registry:JSON.parse(JSON.stringify(fixture.registry))},registryAskedFor:undefined as string|undefined};
+  adoptProjectInferenceRegistryV1(worker,jobs[1]!.registryDigest as string);
+  expect(ownerRegistryDigestOnceV1(worker.context.registry),"the worker holds the registry of its parent, not the file of the snapshot").toBe(ownerRegistryDigestOnceV1(edited()));
+ }finally{settleBuildOwnerRegistrySourceV1(root,undefined);}
+ expect(jobs.map(each=>each.registrySource)).toEqual([undefined,settled]);
+ expect<unknown>(jobs[1]!.registryDigest).toBe(ownerRegistryDigestOnceV1(edited()));
+ await farm.close();await closeProjectFarmsV1();
+},30000);

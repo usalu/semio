@@ -1,4 +1,6 @@
 // #region 🔌️Adapters
+import { realpathSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineOwnedTestConfig, uiReactBuildPlugin } from "@semio-tech/ui-react/build-tooling";
@@ -16,6 +18,8 @@ const reactRoot = resolve(repoRoot, "node_modules/react");
 const reactDomRoot = resolve(repoRoot, "node_modules/react-dom");
 const threeModule = resolve(repoRoot, "node_modules/three/build/three.module.js");
 const threePackageRoot = resolve(repoRoot, "node_modules/three");
+
+const openCascadeRoot = dirname(realpathSync(createRequire(resolve(repoRoot, "✏️s/🔌️plugins/📐️cad/⚙️engine/🧱️brepjs/🟦️.ts")).resolve("brepjs-opencascade")));
 
 const workspaceResolve = createWorkspaceViteResolveConfig(repoRoot, [{ find: /^@semio-tech\/framework-3d-js$/u, replacement: resolve(repoRoot, "🧰️framework/🔨️modules/🧊️3d/📦️packages/🟦️typescript/🟦️.ts") }]);
 
@@ -45,7 +49,7 @@ export default defineOwnedTestConfig({
   root: testRoot,
   plugins: [uiReactBuildPlugin()],
   assetsInclude: ["**/*.wasm"],
-  server: workspaceResolve.server,
+  server: { ...workspaceResolve.server, fs: { ...workspaceResolve.server?.fs, allow: [...(workspaceResolve.server?.fs?.allow ?? []), repoRoot, openCascadeRoot] } },
   resolve: {
     alias: [...(workspaceResolve.resolve?.alias ?? []), { find: /^react$/, replacement: resolve(reactRoot, "index.js") }, { find: /^react\/jsx-runtime$/, replacement: resolve(reactRoot, "jsx-runtime.js") }, { find: /^react\/jsx-dev-runtime$/, replacement: resolve(reactRoot, "jsx-dev-runtime.js") }, { find: /^react-dom$/, replacement: resolve(reactDomRoot, "index.js") }, { find: /^react-dom\/client$/, replacement: resolve(reactDomRoot, "client.js") }, { find: /^three$/, replacement: threeModule }, { find: /^three\/addons\/(.*)$/, replacement: `${threePackageRoot}/examples/jsm/$1` }],
   },

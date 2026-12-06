@@ -73,7 +73,7 @@ async fn wires_pointer_move_uses_only_the_captured_canvas_and_publishes_document
             return Err("released child mutation changed the declared graph member identity".into());
         }
         let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app, "undo", None, &ActionMeta { view_state: view.for_window_instance("left"), ..artifact_app_laws::meta("gesture-undo") }, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.map_err(|error| format!("{error:?}"))?;
-        semio_plugin::app::settle_framework_reserved_admission(&mut app, admitted).await.map_err(|error| format!("{error:?}"))?;
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app, admitted).await.map_err(|error| format!("{error:?}"))?;
         artifact_app_laws::settle_registered_typed_operation(&mut app, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
         let board = crate::editor::wires::unit_tests::context::board(&app);
         let node = crate::schema::board_node(&board, vectors["node"].as_str().ok_or("missing node")?).ok_or("undone node is absent")?;

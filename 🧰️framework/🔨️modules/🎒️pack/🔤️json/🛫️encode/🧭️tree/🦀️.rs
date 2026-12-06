@@ -717,6 +717,20 @@ impl ArtifactCanonicalJsonTreeCursor {
                     retained_alias_work_demand(frame.owner.borrow()?)?.checked_add(1).ok_or_else(|| refusal("canonical child traversal work overflow"))?
                 } else { 1 };
                 if effect.remaining_work_units()? < work { return Ok(pending()); }
+                if !self.pretty && child_pending && matches!(frame.phase,Phase::ArrayChild|Phase::ArrayNext) && output.len() >= 3 {
+                    let reference=frame.owner.borrow()?;
+                    if let Node::U64(value @ 0..=255)=reference.get().canonical_tree_child(frame.ordinal)?.canonical_tree_node()? {
+                        let mut scalar=ScalarBytes{bytes:[0;64],length:0};
+                        let copied=scalar.write_node(Node::U64(value))?.copied_bytes;
+                        let bytes=scalar.length;
+                        if bytes<=output.len() && copied+bytes<=grant.maximum_copy_bytes {
+                            pay_traversal(effect)?;
+                            output[..bytes].copy_from_slice(&scalar.bytes[..bytes]);
+                            frame.ordinal+=1;frame.phase=Phase::ArrayNext;
+                            return Ok(ArtifactCanonicalJsonTreeStep{ownership:RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:copied+bytes,..Default::default()}),written_bytes:bytes});
+                        }
+                    }
+                }
                 if self.pretty { if let Some((written_bytes,copied_bytes))=pretty_run(frame,depth,self.f64_words,output,effect)? {
                     progress.copied_bytes=copied_bytes;
                     return Ok(ArtifactCanonicalJsonTreeStep{ownership:RetainedCloneStep::Progress(progress),written_bytes});

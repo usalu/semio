@@ -1,0 +1,37 @@
+[
+  {
+    "name": "complete",
+    "journal": "{\"n\":1,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}\n{\"n\":2,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}\n",
+    "accepted": true
+  },
+  {
+    "name": "missing terminal newline",
+    "journal": "{\"n\":1,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}",
+    "accepted": true
+  },
+  {
+    "name": "incomplete final append",
+    "journal": "{\"n\":1,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}\n{\"n\":",
+    "accepted": true
+  },
+  {
+    "name": "corrupt complete final line",
+    "journal": "{\"n\":1,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}\n{bad}\n",
+    "accepted": false
+  },
+  {
+    "name": "corrupt interior line",
+    "journal": "{\"n\":1,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}\n{bad}\n{\"n\":3,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}\n",
+    "accepted": false
+  },
+  {
+    "name": "sequence gap",
+    "journal": "{\"n\":1,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}\n{\"n\":3,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}\n",
+    "accepted": false
+  },
+  {
+    "name": "duplicate sequence",
+    "journal": "{\"n\":1,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}\n{\"n\":1,\"e\":{\"type\":\"heartbeat\",\"at\":42,\"ticket\":\"absent\"}}\n",
+    "accepted": false
+  }
+]

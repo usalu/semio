@@ -31,6 +31,7 @@ include!("🧰️harness/🦀️.rs");
 include!("🔬️examples/🦀️.rs");
 include!("🌉️scene-bridge/🦀️.rs");
 include!("🚚️mesh-delivery/🦀️.rs");
+include!("📤️geometry-export/🦀️.rs");
 
 fn geometry_owner() -> &'static semio_s_plugin_flow_brep::geometry_inference::GeometryInferenceContext {
     use semio_s_plugin_flow_brep::geometry_inference::GeometryInferenceContext;

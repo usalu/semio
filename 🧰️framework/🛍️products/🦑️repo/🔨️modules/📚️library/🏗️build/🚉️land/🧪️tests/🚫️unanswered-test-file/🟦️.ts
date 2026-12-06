@@ -1,4 +1,4 @@
-/** 🚫️ Contract: a test file the `repo test-file` command answered with no result (it refused to route the file, or crashed) is a red like any other. The tests gate judges it against the live tree: a file the stage does not touch is excused when the live tree is red the same way, a file the stage touches never is, and every failing file is named with its reason in the summary, in both languages. A language-agnostic table and an independent Python model give the same verdicts.
+/** 🚫️ Contract: a test file the `repo test-file` command answered with no result (it refused to route the file, or crashed) is a red like any other. The tests gate judges it against the live tree: a file the stage does not touch is excused when the live tree is red the same way, a file the stage touches never is, a red whose live measurement did not complete is an unverified gate (retried later, never refused as the stage's and never a pass), and every failing file is named with its reason in the summary, in both languages. A language-agnostic table and an independent Python model give the same verdicts.
  * @see ../../🔬️gates/🟦️.ts */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
@@ -16,7 +16,7 @@ import fixture from "./🔣️.json";
 
 type Kind="passed"|"named"|"refused"|"crashed"|"lost";
 type Row=Readonly<{name:string;language:TestFileLanguageV1;touched:boolean;overlay:Kind;live:Kind}>;
-type Verdict=Readonly<{gate:"passed"|"failed";liveAsked:boolean;why:string|null;contains:readonly string[]}>;
+type Verdict=Readonly<{gate:"passed"|"failed"|"unverified";liveAsked:boolean;why:string|null;contains:readonly string[]}>;
 const here=import.meta.dir,python=testPythonV1(),TEST="lib/🧪️tests/🟦️.ts",NOW=1_800_000_000_000;
 const checkout=(()=>{let directory=here;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
 const write=(directory:string,file:string,text:string)=>{mkdirSync(dirname(join(directory,file)),{recursive:true});writeFileSync(join(directory,file),text);};
@@ -73,7 +73,7 @@ test("every row of the table: the gate judges an unanswered test file like any r
   expect(actual.gate.status,row.name).toBe(expected.gate);
   expect(actual.liveAsked,row.name).toBe(expected.liveAsked);
   for(const part of expected.contains)expect(actual.text,row.name).toContain(part);
-  if(expected.gate==="failed")expect(actual.text,row.name).toContain(TEST);
+  if(expected.gate!=="passed")expect(actual.text,row.name).toContain(TEST);
   if(row.overlay!=="passed")expect(actual.overlayAsked,row.name).toContain(TEST);
  }
 },180_000);

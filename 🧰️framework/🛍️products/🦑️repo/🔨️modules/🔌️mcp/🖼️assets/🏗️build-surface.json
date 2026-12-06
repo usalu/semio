@@ -363,6 +363,21 @@
       ]
     },
     {
+      "operation": "test-rust",
+      "kind": "execute",
+      "bind": { "--json": true },
+      "positional": [
+        {
+          "name": "tests",
+          "argv": true,
+          "description": {
+            "en": "Rust test paths as an array of <crate>::<module>::<test>; each group runs with the smallest Cargo selection (one package, its library or the named integration test, an exact filter), and concurrent requests of the same group share one Cargo invocation (the result lists one row per test with status and, for a failure, the tail of its output).",
+            "de": "Rust-Testpfade als Array von <Crate>::<Modul>::<Test>; jede Gruppe läuft mit der kleinsten Cargo-Auswahl (ein Paket, seine Bibliothek oder der genannte Integrationstest, ein exakter Filter), und gleichzeitige Anfragen derselben Gruppe teilen sich einen Cargo-Aufruf (das Ergebnis führt eine Zeile je Test mit Status und bei einem Fehler dem Ende seiner Ausgabe auf)."
+          }
+        }
+      ]
+    },
+    {
       "operation": "land",
       "kind": "execute",
       "bind": { "--json": true },
@@ -404,6 +419,19 @@
       "positional": [
         { "name": "stage", "description": { "en": "Directory of the existing staged changeset.", "de": "Verzeichnis des vorhandenen vorbereiteten Änderungssatzes." } },
         { "name": "files", "argv": true, "optional": true, "description": { "en": "Source file paths in the staged overlay. Leave unset to check staged scripts and importers of deleted files.", "de": "Quelldateipfade im Stage-Overlay. Ohne Angabe werden vorbereitete Skripte und Importierer gelöschter Dateien geprüft." } }
+      ]
+    },
+    {
+      "operation": "stage", "subcommand": "lock", "kind": "execute", "bind": { "--json": true },
+      "positional": [
+        { "name": "stage", "description": { "en": "Directory of the existing staged changeset that receives the resolved Cargo locks.", "de": "Verzeichnis des vorhandenen vorbereiteten Änderungssatzes, der die aufgelösten Cargo-Locks erhält." } }
+      ]
+    },
+    {
+      "operation": "stage", "subcommand": "cargo", "kind": "execute", "bind": { "--json": true },
+      "positional": [
+        { "name": "stage", "description": { "en": "Directory of the existing staged changeset used for the Cargo overlay.", "de": "Verzeichnis des vorhandenen vorbereiteten Änderungssatzes für das Cargo-Overlay." } },
+        { "name": "args", "argv": true, "allowEmpty": true, "description": { "en": "Cargo command and arguments as separate words after the required -- boundary.", "de": "Cargo-Befehl und Argumente als einzelne Wörter hinter der erforderlichen Grenze --." } }
       ]
     },
     { "operation": "preflight", "kind": "query" },

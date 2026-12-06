@@ -233,6 +233,18 @@ fn assign(table:&mut Table,path:&[String],value:Value)->Result<(),&'static str>{
     table.push((key.clone(),value));Ok(())
 }
 
+/// 📌 Reads a string field from the named TOML table. An empty table path selects the root.
+pub fn string_field(source: &str, table: &str, key: &str) -> Option<String> {
+    let document = parse(source, &|| false).ok()?;
+    let mut value = &document;
+    if !table.is_empty() {
+        for segment in table.split('.') {
+            value = value.get(segment);
+        }
+    }
+    value.get(key).text().map(str::to_owned)
+}
+
 /// 🔑️ Parses one Cargo TOML document from a bounded source buffer.
 pub fn parse(text:&str,cancelled:&dyn Fn()->bool)->Result<Value,Error>{
     let mut reader=Reader{source:text.strip_prefix('\u{feff}').unwrap_or(text),at:0};

@@ -327,6 +327,51 @@ async fn the_min_availability_release_sent_while_its_tick_still_publishes_settle
     assert_eq!(app.0.rendered_config().filters.min_availability, BROWSER_PRESS_MIN_AVAILABILITY, "the released press must filter the Pool");
 }
 
+/// 🌐️ LAW: curation history followed by setting and clearing the minimum leaves the next sort available.
+#[semio_framework_async_macros::async_test]
+async fn curation_undo_redo_then_minimum_set_clear_and_sort_settles() {
+    curation_history_then_minimum_set_clear_and_sort(&["undo", "redo"]).await;
+}
+
+/// 🌐️ LAW: undo alone followed by setting and clearing the minimum leaves the next sort available.
+#[semio_framework_async_macros::async_test]
+async fn curation_undo_then_minimum_set_clear_and_sort_settles() {
+    curation_history_then_minimum_set_clear_and_sort(&["undo"]).await;
+}
+
+async fn curation_history_then_minimum_set_clear_and_sort(actions: &[&str]) {
+    use crate::editor_unit_tests::context::{dispatch_wire, dispatch_wire_unsettled, settle};
+    use semio_plugin::artifact_app_laws::{dispatch_fixture_action, fixture_identity, meta};
+    use semio_plugin::MountedOwnerPolicyV1;
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/history-min-availability.json")).unwrap();
+    let object = fixture["objectId"].as_str().unwrap();
+    let mut app = browser_press_app().await;
+    let _browser = browser_grant();
+    dispatch_wire(&mut app, "curationAdd", &serde_json::json!({"objectId": object}).to_string()).await.expect("curation add");
+    for count in fixture["counts"].as_array().unwrap().iter().skip(1) {
+        dispatch_wire(&mut app, "curationSetCount", &serde_json::json!({"objectId": object, "delta": 1}).to_string()).await.expect("curation count");
+        assert_eq!(app.snapshot().expect("curation snapshot").curated.iter().find(|item| item.object_id == object).unwrap().count as u64, count.as_u64().unwrap());
+    }
+    for &action in actions {
+        let admitted = dispatch_fixture_action(&mut app.0, action, None, &meta("local"), &mut fixture_identity(), app.1.cx(), MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("history admission");
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("history settlement");
+        let expected = if action == "undo" { 2 } else { 3 };
+        assert_eq!(app.snapshot().expect("history snapshot").curated.iter().find(|item| item.object_id == object).unwrap().count, expected);
+    }
+    for (index, minimum) in fixture["minimums"].as_array().unwrap().iter().enumerate() {
+        for commit in [false, true] {
+            let arguments = serde_json::json!({"value": minimum, "gesture": format!("sourcing-filter-min-availability:1795524369502:{index}"), "commit": commit, "windowId": "sourcing-pool"});
+            dispatch_wire_unsettled(&mut app, "setFilterMinAvailability", &arguments.to_string()).await.expect("minimum admission");
+        }
+        settle(&mut app).await;
+        assert_eq!(app.0.rendered_config().filters.min_availability as u64, minimum.as_u64().unwrap());
+    }
+    let column = fixture["sort"].as_str().unwrap();
+    dispatch(&mut app, SourcingCurationCommand::SortTable(sort_table::SortTable { column_id: column.into(), direction: "desc".into() })).await;
+    drain_live_cleanup_to_idle(&mut app);
+    assert_eq!(app.0.rendered_config().filters.sort.as_ref().map(|sort| sort.column_id.as_str()), Some(column));
+}
+
 /// 🌐️ LAW: two module toggles sent back to back while the first still publishes both land and both operations settle; the second is never lost to the first one's config commit.
 #[semio_framework_async_macros::async_test]
 async fn back_to_back_module_toggles_sent_while_the_first_still_publishes_both_apply() {

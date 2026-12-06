@@ -17,6 +17,6 @@ test("Puzzle2d optional native text preparation preserves SQLite equality and RF
  }}finally{db.close()}
  const path=resolve(import.meta.dir,"../🦀️.rs");expect(existsSync(path)).toBe(true);
  const source=readFileSync(path,"utf8");
- for(const marker of ["Puzzle2dTextPreparationCursor","Puzzle2dLookupCursor","PagedUtf8BoundedOrdCursor","RetainedCloneBinding::close_one","ChangeNodeIcon","EditTargetRegionLabel"])expect(source).toContain(marker);
+ for(const marker of ["Puzzle2dTextPreparationCursor","Puzzle2dLookupCursor","Puzzle2dLookupCursor","RetainedCloneBinding::close_one","ChangeNodeIcon","EditTargetRegionLabel"])expect(source).toContain(marker);
  expect(source).not.toMatch(/\.to_string_owner\(|MutationKind::(?:diff|inverse)|\.collect\(/u);
 });

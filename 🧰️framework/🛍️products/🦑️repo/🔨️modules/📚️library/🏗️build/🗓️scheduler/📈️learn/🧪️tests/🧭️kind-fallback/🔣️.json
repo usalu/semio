@@ -1,0 +1,119 @@
+{
+ "ceilingMegabytes": 6553,
+ "history": [
+  {
+   "scope": "/w",
+   "kind": null,
+   "peaks": [
+    6553,
+    5476,
+    6133,
+    6420,
+    6169,
+    6553,
+    5935,
+    4380,
+    6289,
+    6268,
+    6029,
+    5035,
+    6553,
+    2740,
+    4936
+   ]
+  },
+  {
+   "scope": "/w/o1",
+   "kind": "owners",
+   "peaks": [
+    1247,
+    235,
+    863,
+    1214
+   ]
+  },
+  {
+   "scope": "/w/o2",
+   "kind": "owners",
+   "peaks": [
+    302,
+    202,
+    1178
+   ]
+  },
+  {
+   "scope": "/w/o3",
+   "kind": "owners",
+   "peaks": [
+    912,
+    1235
+   ]
+  },
+  {
+   "scope": "/w/o4",
+   "kind": "owners",
+   "peaks": [
+    1125,
+    647
+   ]
+  },
+  {
+   "scope": "/w/ready",
+   "kind": "tasks",
+   "peaks": [
+    4681,
+    5214,
+    4625,
+    6411,
+    3650,
+    3611,
+    3914,
+    6438,
+    6240,
+    3454,
+    3919,
+    4252,
+    6264,
+    3837,
+    4197,
+    3286
+   ]
+  }
+ ],
+ "queries": [
+  {
+   "name": "a fresh task scope reads the narrow history of its kind, not the whole-workspace reads",
+   "scope": "/w/en1995",
+   "kind": "tasks"
+  },
+  {
+   "name": "a fresh owners scope reads the owners class, far below the task class",
+   "scope": "/w/o5",
+   "kind": "owners"
+  },
+  {
+   "name": "a scope with three runs of its own books them whatever its kind says",
+   "scope": "/w/o1",
+   "kind": "owners"
+  },
+  {
+   "name": "a scope with two runs of its own falls back to its kind",
+   "scope": "/w/o3",
+   "kind": "owners"
+  },
+  {
+   "name": "a narrow kind nobody measured is unmeasured, never the history of other kinds",
+   "scope": "/w/p1",
+   "kind": "plan"
+  },
+  {
+   "name": "the ready scope books its own newest runs",
+   "scope": "/w/ready",
+   "kind": "tasks"
+  }
+ ],
+ "minimumSamples": 3,
+ "maximumSamples": 16,
+ "recentSamples": 3,
+ "quantileBasisPoints": 9500
+}

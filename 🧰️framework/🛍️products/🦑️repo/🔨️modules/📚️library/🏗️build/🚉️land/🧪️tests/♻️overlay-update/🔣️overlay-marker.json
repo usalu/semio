@@ -1,0 +1,83 @@
+{
+  "cases": [
+    {
+      "events": [
+        "ok"
+      ],
+      "rows": [
+        {
+          "mode": "cold",
+          "marker": true
+        }
+      ]
+    },
+    {
+      "events": [
+        "ok",
+        "die",
+        "ok"
+      ],
+      "rows": [
+        {
+          "mode": "cold",
+          "marker": true
+        },
+        {
+          "mode": "warm",
+          "marker": true
+        },
+        {
+          "mode": "warm",
+          "marker": true
+        }
+      ]
+    },
+    {
+      "events": [
+        "die",
+        "ok",
+        "ok"
+      ],
+      "rows": [
+        {
+          "mode": "cold",
+          "marker": false
+        },
+        {
+          "mode": "cold",
+          "marker": true
+        },
+        {
+          "mode": "warm",
+          "marker": true
+        }
+      ]
+    },
+    {
+      "events": [
+        "ok",
+        "die",
+        "die",
+        "ok"
+      ],
+      "rows": [
+        {
+          "mode": "cold",
+          "marker": true
+        },
+        {
+          "mode": "warm",
+          "marker": true
+        },
+        {
+          "mode": "warm",
+          "marker": true
+        },
+        {
+          "mode": "warm",
+          "marker": true
+        }
+      ]
+    }
+  ]
+}

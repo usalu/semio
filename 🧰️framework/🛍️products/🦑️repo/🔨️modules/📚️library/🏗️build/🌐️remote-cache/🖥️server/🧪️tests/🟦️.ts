@@ -249,7 +249,7 @@ test("more requests than the file budget allows are answered 503 with a retry hi
  const server=await serve({onActivity:active=>{peak=Math.max(peak,active);if(active===2)full.resolve();},tokens:{read:"r",write:"w"},validation:"off",maximumConcurrentRequests:2}),held:(()=>void)[]=[],slow=(name:string)=>{const body=new ReadableStream<Uint8Array>({start(controller){controller.enqueue(new TextEncoder().encode("a"));held.push(()=>{controller.enqueue(new TextEncoder().encode("b"));controller.close();});}});return fetch(`${server.url}/main/cas/${sha("ab")}`,{method:"PUT",headers:{authorization:"Bearer w","content-length":"2","x-name":name},body,duplex:"half"} as RequestInit);};
  try{
   const one=slow("one"),two=slow("two");await full.promise;
-  const refused=await fetch(`${server.url}/healthz`);expect(refused.status).toBe(503);expect(refused.headers.get("retry-after")).toBe("1");
+  const alive=await fetch(`${server.url}/healthz`);expect(alive.status,"liveness costs no descriptor and is answered at the ceiling").toBe(200);await alive.arrayBuffer();const refused=await fetch(`${server.url}/main/cas/${sha("ab")}`,{headers:{authorization:"Bearer r"}});expect(refused.status).toBe(503);expect(refused.headers.get("retry-after")).toBe("1");await refused.arrayBuffer();
   const denied=await fetch(`${server.url}/status`,{headers:{authorization:"Bearer wrong"}});expect(denied.status).toBe(401);
   const observed=await fetch(`${server.url}/status`,{headers:{authorization:"Bearer r"}});expect(observed.status).toBe(200);
   expect(await observed.json()).toMatchObject({version:1});expect(peak).toBe(3);

@@ -12,8 +12,8 @@ test("both FEM dimensions preserve selected work, failed prefixes and every owni
   let outcome=row.admitted?"ok":"denied";
   if(row.admitted)for(const action of row.actions){
    if(action.kind!=="row")expect(action.units).toBe(1);
-   db.run("INSERT INTO actions(units,physical,failed) VALUES (?,?,?)",action.units,action.physicalItems,Number(action.fails));
-   for(const cause of action.causes)db.run("INSERT INTO causes(name) VALUES (?)",cause);
+   db.run("INSERT INTO actions(units,physical,failed) VALUES (?,?,?)",[action.units,action.physicalItems,Number(action.fails)]);
+   for(const cause of action.causes)db.run("INSERT INTO causes(name) VALUES (?)",[cause]);
    if(action.fails){outcome="failure";break;}
   }
   const totals=db.query("SELECT coalesce(sum(units),0) AS work,coalesce(sum(physical),0) AS physicalItems FROM actions").get() as {work:number,physicalItems:number};

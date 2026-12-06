@@ -9,6 +9,7 @@ import {testToolsUsedByFilesV1,requireTestToolV1} from "../../../../../../../../
 import {discoverProcessTestFilesV1,readProcessTestTableV1,routeProcessTestFilesV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🗂️suites/🟦️.ts";
 import policy from "../../🔣️.json" with {type:"json"};
 import cargoUncertainty from "./🧫️fixtures/cargo-uncertainty.json" with {type:"json"};
+import singleMember from "../🗂️workspace/🧪️tests/🧫️fixtures/single-member.json" with {type:"json"};
 import nativeIncludes from "./🧫️fixtures/native-includes.json" with {type:"json"};
 import nestedRust from "./🧫️fixtures/nested-rust.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
@@ -340,5 +341,16 @@ test("suite Python follows the tool protocol through relative test helper import
  for(const {file,python} of nativeTable.suiteTools.cases){
   const found=testToolsUsedByFilesV1([join(root,file)],path=>files[relative(root,path).split(sep).join("/")]??null);
   expect(found.includes("python"),file).toBe(python);
+ }
+});
+
+
+test("feature-gated test roots and their included modules are conditional owners",()=>{
+ const files:Record<string,string>=singleMember.files,read=(path:string)=>files[path]??null;
+ const index=testFileCargoTargetManifestsV1(["member/Cargo.toml"],read);
+ for(const row of singleMember.cases.filter(row=>row.refusal==="runner.cargo-conditional")){
+  expect(refusal(()=>testFileCargoSelectionV1(row.file,read,rules))).toBe(row.refusal);
+  expect(index.uncertain.get(row.file)).toEqual(["member/Cargo.toml"]);
+  expect(index.certain.has(row.file)).toBe(false);
  }
 });

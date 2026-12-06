@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "cases": [
+    {"record": {"pid": 7}, "seen": "gone", "verdict": "unknown"},
+    {"record": {"pid": 7, "startMs": 0}, "seen": "gone", "verdict": "unknown"},
+    {"record": {"pid": 7, "startMs": 0}, "seen": 1800000000000, "verdict": "unknown"},
+    {"record": {"pid": 7, "startMs": 1800000000000}, "seen": "gone", "verdict": "gone"},
+    {"record": {"pid": 7, "startMs": 1800000000000}, "seen": 1800000010000, "verdict": "reused"}
+  ]
+}

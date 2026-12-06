@@ -1,14 +1,21 @@
 //! 📏️ Deterministic host admission against the shared policy and roster contract.
 
-use serde_json::{json, Value};
+use serde_json::json;
+pub use serde_json::Value;
 use std::sync::LazyLock;
 
 #[path = "💳️charge/🦀️.rs"]
 mod charge;
+#[path = "👁️observation/🦀️.rs"]
+mod observation;
 #[path = "🎫️queue/🦀️.rs"]
 mod queue;
 #[path = "🤲️lend/🦀️.rs"]
 mod lend;
+#[path = "🌱️grow/🦀️.rs"]
+mod grow;
+
+pub use grow::{decide_growth, Growth, GrowthStep, GrowthWindow};
 
 static CONTRACT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("host capacity contract"));
 fn protocol() -> &'static Value { &CONTRACT["definitions"]["Protocol"]["const"] }
@@ -55,24 +62,26 @@ fn hard(host:&Value, policy:&Value) -> Option<&'static str> {
     }else if rate>fraction(total,rules.number("outBasisPointsPerSecond")){Some("swap-activity")}else{None}
 }
 
+/// 🌋️ Determines whether an observed run is under pressure and cannot teach its class.
+pub fn under_pressure(policy:&Value,host:&Value)->bool { host.text("pressure")!="normal" || hard(host,policy).is_some() }
+
 /// 🧱️ The free-memory floor on this host, read from the authored policy.
 pub fn floor(policy:&Value, total:Number)->Number{
     let memory=&policy["memory"];
     total.min(fraction(total,memory.number("floorBasisPoints")).floor().min(memory.number("floorMaximumMegabytes")).max(memory.number("floorMinimumMegabytes")))
 }
 
-/// 🪪️ Returns the decision with the host's measured unmanaged memory folded into the reported sample.
-pub fn with_unmanaged(host:&Value,ledger:&[Value],foreign:Number)->Value{
+/// 🪪️ Returns the decision with the host's measured unmanaged memory folded into the reported sample: the kernel's available memory is the one source, the warden's foreign footprint is a guard signal and never subtracted again.
+pub fn with_unmanaged(host:&Value,ledger:&[Value])->Value{
     let used=host.number("totalMegabytes")-host.number("availableMegabytes");
-    let managed: Number=ledger.iter().filter(|grant|!grant.has("lentSinceMs"))
-        .map(|grant|grant.optional("observedMegabytes").unwrap_or_else(||reserved(grant))).sum();
+    let managed=observation::total(ledger.iter().filter(|grant|!grant.has("lentSinceMs")),reserved);
     let mut host=host.clone();
-    host["unmanagedMegabytes"]=json!((used-managed).max(0.).max(foreign));
+    host["unmanagedMegabytes"]=json!((used-managed).max(0.));
     host
 }
 
 /// 🔦️ Reports a grant whose idle accounting differs from its original reservation.
-pub(crate) fn idle_report(policy:&Value,grant:&Value,now:u64)->Option<Value>{
+pub fn idle_report(policy:&Value,grant:&Value,now:u64)->Option<Value>{
     let now=now as f64;
     let memory=&policy["memory"];
     charge::idle(memory,grant,now)?;
@@ -85,6 +94,22 @@ pub(crate) fn idle_report(policy:&Value,grant:&Value,now:u64)->Option<Value>{
 /// 🧮️ Applies the complete deterministic admission policy to a host sample and roster.
 pub fn evaluate(policy:&Value, host:&Value, ledger:&[Value], waiters:&[Value], now:Number, cancelled:&dyn Fn()->bool) -> Option<Value> {
     let mut observation=lend::evaluate(policy,host,ledger,waiters,now,cancelled)?;
+    integral_numbers(&mut observation);
+    Some(observation)
+}
+
+/// 🧮️ Confirms which requests fit before an owner applies a loan to the ledger.
+pub fn evaluate_unloaned(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,cancelled:&dyn Fn()->bool)->Option<Value>{
+    let mut observation=queue::decide(policy,host,ledger,waiters,now,cancelled)?;
+    integral_numbers(&mut observation);
+    Some(observation)
+}
+
+/// 🧮 Evaluates a separately paid graph owner without lending another reservation's spare balance.
+pub fn evaluate_paid_graph(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Value],now:Number,
+    cancelled:&dyn Fn()->bool,
+)->Option<Value>{
+    let mut observation=queue::decide_with_plan_loans(policy,host,ledger,waiters,now,cancelled,false)?;
     integral_numbers(&mut observation);
     Some(observation)
 }
@@ -103,29 +128,9 @@ fn integral_numbers(value:&mut Value){
 }
 
 #[cfg(test)]
-#[path = "../🧪️tests/🔑️exclusive-key/🦀️.rs"]
-mod exclusive_key_tests;
+#[path = "../🧪️tests/👁️observed-tree/🦀️.rs"]
+mod observed_tree_tests;
 
 #[cfg(test)]
-mod idle_report_tests {
-    use super::*;
-
-    #[test]
-    fn reports_the_same_charge_as_admission_for_idle_grants() {
-        let policy:Value=serde_json::from_str(include_str!("../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap();
-        let policy=&policy["hostCapacity"];
-        let fixture:Value=serde_json::from_str(include_str!("../🧪️tests/💤️idle-grant/🔣️report.json")).unwrap();
-        let now=fixture["nowMs"].as_u64().unwrap();
-        let host=json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":16384,"availableMegabytes":16384,"unmanagedMegabytes":2048,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,"load":1,"openFiles":8000,"openFilesMaximum":245760,"attachedImages":10});
-        let empty=evaluate(policy,&host,&[],&[],now as f64,&||false).unwrap();
-        assert_eq!(empty["binding"],"budget");
-        for row in fixture["cases"].as_array().unwrap(){
-            let grant=&row["grant"];
-            let result=evaluate(policy,&host,&[grant.clone()],&[],now as f64,&||false).unwrap();
-            assert_eq!(result["binding"],"budget","{}",row["name"]);
-            let committed=empty["headroomMegabytes"].as_i64().unwrap()-result["headroomMegabytes"].as_i64().unwrap();
-            assert_eq!(committed,row["expected"].as_i64().unwrap(),"{}",row["name"]);
-            assert_eq!(idle_report(policy,grant,now).unwrap()["chargedMegabytes"],row["expected"],"{}",row["name"]);
-        }
-    }
-}
+#[path = "../🧪️tests/🔼️upgrade/🌱️grow/🦀️.rs"]
+mod growth_tests;

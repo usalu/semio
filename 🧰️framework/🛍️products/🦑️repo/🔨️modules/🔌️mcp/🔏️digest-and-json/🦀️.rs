@@ -100,22 +100,38 @@ fn go_float(value: f64) -> String {
 /// 🔣️ Escapes a string exactly as Go's `encoding/json` does, HTML escaping included.
 pub(super) fn go_string(value: &str, out: &mut String) {
     out.push('"');
-    for character in value.chars() {
-        match character {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '<' => out.push_str("\\u003c"),
-            '>' => out.push_str("\\u003e"),
-            '&' => out.push_str("\\u0026"),
-            '\u{2028}' => out.push_str("\\u2028"),
-            '\u{2029}' => out.push_str("\\u2029"),
-            other if (other as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", other as u32)),
-            other => out.push(other),
-        }
+    let mut start = 0;
+    for (index, character) in value.char_indices() {
+        let escape = match character {
+            '"' => "\\\"",
+            '\\' => "\\\\",
+            '\u{8}' => "\\b",
+            '\u{c}' => "\\f",
+            '\n' => "\\n",
+            '\r' => "\\r",
+            '\t' => "\\t",
+            '<' => "\\u003c",
+            '>' => "\\u003e",
+            '&' => "\\u0026",
+            '\u{2028}' => "\\u2028",
+            '\u{2029}' => "\\u2029",
+            control if control < ' ' => {
+                const HEX: &[u8; 16] = b"0123456789abcdef";
+                out.push_str(&value[start..index]);
+                out.push_str("\\u00");
+                let byte = control as usize;
+                out.push(HEX[byte >> 4] as char);
+                out.push(HEX[byte & 15] as char);
+                start = index + 1;
+                continue;
+            }
+            _ => continue,
+        };
+        out.push_str(&value[start..index]);
+        out.push_str(escape);
+        start = index + character.len_utf8();
     }
+    out.push_str(&value[start..]);
     out.push('"');
 }
 
@@ -149,6 +165,17 @@ pub fn compact(raw: &[u8]) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+#[test]
+fn string_encoding_matches_wire_vectors() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/string-encoding.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut output = String::new();
+        go_string(row["text"].as_str().unwrap(), &mut output);
+        assert_eq!(output, row["wire"].as_str().unwrap());
+    }
 }
 
 //#endregion 🧾️Json

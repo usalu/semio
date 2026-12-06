@@ -2,7 +2,7 @@ import { registeredEnvironmentV1, toolEnvironmentKeyV1 } from "../🌿️environ
 import { accessSync, constants, existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, basename } from "node:path";
-import { findToolV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolLocatorV1, type ToolRegistryV1 } from "../📖️registry/🟦️.ts";
+import { findToolV1, toolCommandNameV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolLocatorV1, type ToolRegistryV1 } from "../📖️registry/🟦️.ts";
 import { runtimeCommandNameV1 } from "../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import { readToolPinV1, systemToolPinPortV1, toolDigestForHostV1, type ToolPinPortV1, type ToolPinV1 } from "../📌️pin/🟦️.ts";
 import { nativeCompilerArgumentsV1, selectNativeCompilerV1 } from "../🛠️native-compiler/🟦️.ts";
@@ -37,20 +37,26 @@ const pathHit = (names: readonly string[], directories: readonly string[], host:
   return undefined;
 };
 
-const expandWildcard = (pattern: string, host: ToolHostV1): readonly string[] => {
+function* expandWildcard(pattern: string, host: ToolHostV1): Iterable<string> {
   const star = pattern.indexOf("*");
-  if (star < 0) return [pattern];
+  if (star < 0) { yield pattern; return; }
   const head = pattern.slice(0, star).replace(/[\\/][^\\/]*$/u, ""), tail = pattern.slice(head.length + 1).split(/[\\/]/u).slice(1).join("/");
-  return host.list(head).map(name => join(head, name, tail));
-};
+  const names = host.list(head).map(name => Buffer.from(name)).sort(Buffer.compare);
+  for (const name of names) yield join(head, name.toString(), tail);
+}
 
-const packageRoots = (registry: ToolRegistryV1, host: ToolHostV1): readonly string[] => registry.packageRoots.flatMap(root => expandWildcard(isAbsolute(root) ? root : join(host.root, root), host));
+function* packageRoots(registry: ToolRegistryV1, host: ToolHostV1): Iterable<string> {
+  for (const root of registry.packageRoots) yield* expandWildcard(isAbsolute(root) ? root : join(host.root, root), host);
+}
 
 /** 🧱️ Finds one tool on a host by trying its locators in order; a missing tool answers `source: "missing"` with what was tried. An explicitly declared invocation uses the same qualified primary with its prefix; genuine sibling programs (`rustc`) keep their path lookup. */
 export function resolveToolV1(entry: ToolEntryV1, host: ToolHostV1, registry: ToolRegistryV1 = TOOL_REGISTRY_V1, depth = 0, command?: string): ToolResolutionV1 {
   if (depth === 0 && host.platform === "win32") host = { ...host, environment: registeredEnvironmentV1(host.environment, host.platform) };
   const pin = readToolPinV1(entry, host.root, host.pins), tried: string[] = [];
-  const found = (command: string, source: ToolLocatorV1["kind"], prefix: readonly string[] = [], suffix: readonly string[] = []): ToolResolutionV1 => Object.freeze({ id: entry.id, command, prefix, ...(suffix.length ? { suffix } : {}), source, tried, pin });
+  const requested = command === undefined ? undefined : toolCommandNameV1(command);
+  const invocation = requested === entry.commands[0] ? undefined : entry.invocations?.find(row => row.command === requested);
+  const secondary = requested !== undefined && requested !== entry.commands[0] && invocation === undefined;
+  const found = (command: string, source: ToolLocatorV1["kind"], prefix: readonly string[] = [], suffix: readonly string[] = []): ToolResolutionV1 => Object.freeze({ id: entry.id, command, prefix: invocation ? Object.freeze([...prefix, ...invocation.prefix]) : prefix, ...(suffix.length ? { suffix } : {}), source, tried, pin });
   const through = (via: string): ToolResolutionV1 | undefined => {
     const tool = findToolV1(via, registry);
     if (tool === undefined || depth > 4) return undefined;
@@ -58,9 +64,6 @@ export function resolveToolV1(entry: ToolEntryV1, host: ToolHostV1, registry: To
     return inner.command === null ? undefined : inner;
   };
   if (!entry.platforms.includes(host.platform as never)) return Object.freeze({ id: entry.id, command: null, prefix: [], source: "missing", tried: [`platform ${host.platform}`], pin });
-  const requested = command?.replace(/\\/gu, "/").split("/").pop()!.replace(/\.(?:exe|cmd|bat)$/iu, ""), invocation = requested !== entry.commands[0] ? entry.invocations?.find(row => row.command === requested) : undefined;
-  if (invocation) { const primary = resolveToolV1(entry, host, registry, depth, entry.commands[0]); return primary.command === null ? primary : Object.freeze({ ...primary, prefix: Object.freeze([...primary.prefix, ...invocation.prefix]) }); }
-  const secondary = requested !== undefined && requested !== entry.commands[0];
   for (const locator of entry.locate) {
     if (secondary && locator.kind !== "path" && locator.kind !== "provisioned") continue;
     if (locator.kind === "environment") {

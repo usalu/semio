@@ -489,11 +489,15 @@ async fn window_kind_actions_scope_authoring_to_blueprint_only() {
     };
     let blueprint_actions = resolve(LAYOUT_PLAY_WINDOW_BLUEPRINT);
     let preview_actions = resolve(LAYOUT_PLAY_WINDOW_PREVIEW);
-    for authoring in ["addFrame", "addPage", "patchPage", "patchFrame", "patchDocument"] {
+    for authoring in ["addPage", "patchPage", "patchFrame", "translateSelection", "rotateSelection", "scaleSelection"] {
         assert!(blueprint_actions.contains(&authoring.to_string()), "Blueprint must expose {authoring}");
         assert!(!preview_actions.contains(&authoring.to_string()), "Preview must NOT expose {authoring}");
     }
-    for shared in ["exportPng", "exportPdf", "setCamera"] {
+    for command in ["addFrame", "patchDocument", "exportPng", "exportPdf"] {
+        assert!(definition.commands.iter().any(|row| row.id == command), "App must declare {command} as a command");
+        assert!(!blueprint_actions.iter().any(|id| id == command), "Command {command} must not be a window action");
+    }
+    for shared in ["setCamera"] {
         assert!(blueprint_actions.contains(&shared.to_string()) && preview_actions.contains(&shared.to_string()), "{shared} stays on both windows");
     }
 }

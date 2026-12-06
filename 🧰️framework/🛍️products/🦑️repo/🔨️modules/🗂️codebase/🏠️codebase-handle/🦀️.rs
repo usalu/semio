@@ -6,15 +6,18 @@ use super::*;
 /// 🗂️ A repository root plus the caches the Go twin keeps in package-level globals.
 pub struct Codebase {
     pub(super) root_dir: PathBuf,
+    pub(super) root_prefix: String,
     pub(super) technologies: Mutex<Option<std::sync::Arc<technology_detection::TechnologyInventory>>>,
-    pub(super) folder_kinds: Mutex<HashMap<String, FolderKind>>,
+    pub(super) folder_memo: Mutex<artifact_ids::FolderMemo>,
     pub(super) gitignore: std::sync::OnceLock<Option<semio_framework_repo_workspace::GitIgnore>>,
 }
 
 impl Codebase {
     /// 🆕️ Binds a codebase to one repository root.
     pub fn new(root_dir: impl Into<PathBuf>) -> Self {
-        Self { root_dir: root_dir.into(), technologies: Mutex::new(None), folder_kinds: Mutex::new(HashMap::new()), gitignore: std::sync::OnceLock::new() }
+        let root_dir = root_dir.into();
+        let root_prefix = normalize_path(&root_dir.to_string_lossy()) + "/";
+        Self { root_dir, root_prefix, technologies: Mutex::new(None), folder_memo: Mutex::default(), gitignore: std::sync::OnceLock::new() }
     }
 
     /// 🏠️ The repository root this codebase walks.
@@ -30,7 +33,7 @@ impl Codebase {
     /// ♻️ Drops the cached technology tree so the next walk re-reads the filesystem.
     pub fn invalidate_technology_cache(&self) {
         *self.technologies.lock().expect("technology cache") = None;
-        self.folder_kinds.lock().expect("folder kind cache").clear();
+        self.folder_memo.lock().expect("folder memo").invalidate();
     }
 
     /// 📖️ Reads a file below the repository root as text.

@@ -2,19 +2,19 @@
 //! (`📓️design-abi.md` §3, packet E1-describe). `describe <component.wasm> --out <dir>`
 //! instantiates the built `world actor` component exactly once, with ONLY its `pure` import
 //! satisfied and a fuel cap, calls the `describe()` export, decodes the packed
-//! `semio_framework::PackageDescriptor` it returns and writes its canonical SEMANTIC form —
+//! `semio_framework_manifest_plugin::PackageDescriptor` it returns and writes its canonical SEMANTIC form —
 //! `🛂️.descriptor.semio` (pack bytes) + `🔣️.json` (readable mirror) — to `--out <dir>`. The
 //! semantic descriptor carries no byte identity: the binding to shipped bytes lives in the generated
 //! `ComponentReceiptV1` (ticket 26/09/23 wave A2), so a descriptor is equal under every profile.
 //! Never instantiated or invoked by the OS at runtime — see `🧬️schema/📜️.wit`'s
 //! `describe` interface doc.
-extern crate semio_os_kernel as store;
+extern crate semio_os_pack as store;
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use semio_framework::{CanonicalDescriptorValue, PackageDescriptor, ASSEMBLY_FAILED_PLUGIN_ID};
+use semio_framework_manifest_plugin::{CanonicalDescriptorValue, PackageDescriptor, ASSEMBLY_FAILED_PLUGIN_ID};
 use semio_plugin_guest_contract::{GuestCallCancellation, TurnFault};
 use semio_plugin_interpreter_runtime::{OwnedCompiledGuest, OwnedRuntime};
 /// 🧠️ The owned core-export set of the interpreter the emitter drives; the owned core-export law reads it.
@@ -280,11 +280,11 @@ const DESCRIBE_FUEL_BUDGET: u64 = 32_000_000_000;
 const DESCRIBE_DEADLINE_MS: u32 = 1_800_000;
 
 /// 🎟️ The one fixed turn a descriptor emission runs under: a describe call retains nothing, so its five-axis grant stays small and explicit.
-fn describe_budget() -> semio_framework::kernel::Budget {
+fn describe_budget() -> semio_framework_kernel_identity::Budget {
     let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4_096, maximum_capacity_bytes: 4_096, maximum_release_bytes: 4_096, maximum_depth: 8 };
     let deadline_us = semio_framework_job::default_now_us().expect("descriptor root clock is available").checked_add(u64::from(DESCRIBE_DEADLINE_MS)*1_000).expect("descriptor deadline fits the original clock");
-    let work = semio_framework::kernel::OriginalActorTurnWork { clock_binding: 1, absolute_deadline_us: deadline_us, fuel: DESCRIBE_FUEL_BUDGET };
-    semio_framework::kernel::Budget { retained: semio_framework::kernel::RetainedTurnInput { operation: 1, generation: 1, epoch: 1, work, grant }, retained_policy: grant, work_fuel: DESCRIBE_FUEL_BUDGET, fuel: DESCRIBE_FUEL_BUDGET, deadline_us, max_effects: 0, max_patch_bytes: 0, max_frames: 0 }
+    let work = semio_framework_actor::OriginalActorTurnWork { clock_binding: 1, absolute_deadline_us: deadline_us, fuel: DESCRIBE_FUEL_BUDGET };
+    semio_framework_kernel_identity::Budget { retained: semio_framework_actor::RetainedTurnInput { operation: 1, generation: 1, epoch: 1, work, grant }, retained_policy: grant, work_fuel: DESCRIBE_FUEL_BUDGET, fuel: DESCRIBE_FUEL_BUDGET, deadline_us, max_effects: 0, max_patch_bytes: 0, max_frames: 0 }
 }
 
 /// 🛡️ Ceiling for the one artifact the emitter reads: a `wasm32-wasip2` component built either as the
@@ -524,7 +524,7 @@ async fn first_owned_codec(runtime: &OwnedRuntime, compiled: &OwnedCompiledGuest
     Err(faults)
 }
 
-async fn observe_codec_hash(runtime: &OwnedRuntime, compiled: &OwnedCompiledGuest, schema: &str, budget: semio_framework::kernel::Budget) -> Result<[u8; 32], TurnFault> {
+async fn observe_codec_hash(runtime: &OwnedRuntime, compiled: &OwnedCompiledGuest, schema: &str, budget: semio_framework_kernel_identity::Budget) -> Result<[u8; 32], TurnFault> {
     eprintln!("[describe] owned phase=codec schema={schema:?} fuel=0 elapsed_ms=0");
     runtime.codec_pack_schema_hash_observed(compiled, schema, budget, |fuel, elapsed| {
         eprintln!("[describe] owned phase=codec schema={schema:?} fuel={fuel} elapsed_ms={}", elapsed.as_millis());
@@ -566,7 +566,7 @@ async fn describe_model_component(wasm_path: &Path, out_dir: &Path, prepare_acto
     let final_bytes = descriptor_pack(&CanonicalDescriptorValue::new(final_value));
 
     if descriptor.manifest.plugin_id == ASSEMBLY_FAILED_PLUGIN_ID {
-        return Err(DescribeError(format!("refusing to write a placeholder descriptor for {}: plugin assembly failed — {}", wasm_path.display(), descriptor.manifest.label.resolve(semio_framework::Terminology::Native, semio_framework::Locale::En))));
+        return Err(DescribeError(format!("refusing to write a placeholder descriptor for {}: plugin assembly failed — {}", wasm_path.display(), descriptor.manifest.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En))));
     }
     let identity_faults = kind_identity_faults(&descriptor_kind_identity_apps(&descriptor));
     if !identity_faults.is_empty() {

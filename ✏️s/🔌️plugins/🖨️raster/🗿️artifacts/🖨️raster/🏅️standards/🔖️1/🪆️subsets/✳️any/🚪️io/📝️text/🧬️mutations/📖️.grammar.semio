@@ -4,22 +4,9 @@ extension raster
 use family-scene
 start mutation
 
-# Real grammar for `RasterMutationDsl`'s hand-rolled `OpText`
-# (🧬️mutations/📝️text/🦀️.rs:25-91 the private mirror enum, 96-113 `parse_op`/`print_op`,
-# delegating to the shared `dsl::parse`/`dsl::print` record engine) — 12 real verbs
-# (create-layer/delete-layer/reorder-layers/rename-layer/change-layer-visible/
-# change-layer-opacity/change-layer-blend-mode/move-layer/resize-layer/
-# change-layer-adjustment-kind/add-layer-asset/remove-layer-asset). This REPLACES the stale,
-# cross-plugin copy-pasted "canvas layer" template (`add-layer`/`set-stroke`/`move-layer`/
-# `set-fill`) this file previously carried.
-#
-# Honest limitation: field order below follows each Rust struct's own declaration order and
-# marks which fields the struct tags `#[dsl(key = "...")]` (a keyed, optional, any-order
-# `name=value` attribute the shared dsl engine may omit entirely or reorder relative to its
-# siblings) versus a plain positional value — the exact interleaving the shared engine emits
-# (positional-first, then keyed fields sorted by internal shape rank) was not independently
-# re-derived rule-by-rule; this grammar states the real verb/field/key SET precisely, not a
-# byte-exact token order.
+# RasterMutationDsl uses the shared record engine for these mutation keywords and fields.
+# The shared text printer orders positional fields before keyed fields and ranks the
+# keyed fields by shape. The productions describe each operation's fields.
 mutation = create-layer / delete-layer / reorder-layers / rename-layer / change-layer-visible / change-layer-locked
      / change-layer-opacity / change-layer-blend-mode / move-layer / resize-layer
      / change-layer-adjustment-kind / add-layer-asset / remove-layer-asset / change-layer-pixels / change-layer-mask / change-layer-adjustment-parameter / change-layer-transform
@@ -82,15 +69,17 @@ expected-transform-block = "expected" "{" "x=" number SP "y=" number SP "a=" num
 
 # One brush or eraser stroke: the target (`pixels` / `mask`), the tool (`brush` / `eraser`), the brush (size, hardness,
 # opacity, then the four unit colour channels), the points split into their x and y columns in drawing order, and the
-# optional selection runs as their JSON text.
-paint-stroke = "paint-stroke" SP "id=" id SP text SP text SP number SP number SP number SP numbers SP numbers SP numbers SP ("selection=" TEXT)?
-fill-region = "fill-region" SP "id=" id SP text SP number SP number SP number SP numbers SP ("selection=" TEXT)?
+# optional selection runs as ordered selection-span records.
+paint-stroke = "paint-stroke" SP "id=" id SP text SP text SP number SP number SP number SP numbers SP numbers SP numbers SP ("selection=" selection-spans)?
+fill-region = "fill-region" SP "id=" id SP text SP number SP number SP number SP numbers SP ("selection=" selection-spans)?
 # One image filter on the layer's pixels: the filter name, its amount (0 for a filter without one), the optional selection runs.
-apply-filter = "apply-filter" SP "id=" id SP text SP number SP ("selection=" TEXT)?
+apply-filter = "apply-filter" SP "id=" id SP text SP number SP ("selection=" selection-spans)?
 # One change of the layer image's pixel grid: the operation, the crop origin, the width and height, whether a resize samples bilinearly.
 transform-image = "transform-image" SP "id=" id SP text SP number SP number SP number SP number SP bool
 # One fill over the selection: the target, the four unit colour channels, the optional selection runs.
-fill-selection = "fill-selection" SP "id=" id SP text SP numbers SP ("selection=" TEXT)?
-# One rectangle of pixel samples (lowercase hex of the RGBA8 bytes) written into a layer's image.
-write-pixel-region = "write-pixel-region" SP "id=" id SP text SP number SP number SP number SP number SP text
+fill-selection = "fill-selection" SP "id=" id SP text SP numbers SP ("selection=" selection-spans)?
+# One rectangle of RGBA8 samples, carried as standard quoted base64 octets.
+write-pixel-region = "write-pixel-region" SP "id=" id SP text SP number SP number SP number SP number SP octets
+selection-spans = "[" (SP selection-span)* SP "]"
+selection-span = "{" SP "selection-span" SP uint SP uint SP uint SP "}"
 numbers = "[" (number ("," number)*)? "]"

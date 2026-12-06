@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio:s.artifact.cad.cad/standards/1/subsets/any/inferences/notice",
+  "title": "CadNotice",
+  "description": "Payload of the `cad.notice` app event: a successful commit that carries a warning. `code` resolves to its en+de text, `params` fill the placeholders.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "severity", "params"],
+  "properties": {
+    "code": { "type": "string", "enum": ["cad.link.models-unlinked"] },
+    "severity": { "const": "warning" },
+    "params": { "type": "object", "additionalProperties": { "type": "string" }, "required": ["origin", "model"] }
+  }
+}

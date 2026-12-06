@@ -327,3 +327,23 @@ fn head_inflate_returns_a_bounded_prefix_and_flags_the_remainder() {
     assert_eq!(inflate_head(&theirs, sample.len()).expect("whole"), (sample.clone(), false));
     assert_eq!(inflate_head(&theirs, sample.len() + 9).expect("over"), (sample, false));
 }
+
+#[test]
+fn steady_inflate_quotes_bounded_cursor_writes_and_matches_miniz() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/steady-copy.json")).unwrap();
+    let byte = law["byte"].as_u64().unwrap() as u8;
+    for (stored, length, minimum) in [(true, "storedLength", "minimumStoredSteady"), (false, "matchLength", "minimumMatchSteady")] {
+        let count = law[length].as_u64().unwrap() as usize;
+        let expected = vec![byte; count];
+        let compressed = if stored { let n = count as u16; let mut bytes = vec![1, n as u8, (n >> 8) as u8, (!n) as u8, ((!n) >> 8) as u8]; bytes.extend_from_slice(&expected); bytes } else { miniz_oxide::deflate::compress_to_vec(&expected, 6) };
+        assert_eq!(miniz_oxide::inflate::decompress_to_vec(&compressed).unwrap(), expected);
+        let mut inflater = Inflater::new(); let mut pending = None; let mut index = 0; let mut output = Vec::new(); let mut steady = 0;
+        loop {
+            if pending.is_none() && index < compressed.len() { pending = Some(compressed[index]); index += 1; }
+            let demand = inflater.next_advance_copy_byte_demand();
+            if demand < std::mem::size_of::<Inflater>() { assert!(demand <= law["maximumSteadyCopyBytes"].as_u64().unwrap() as usize); steady += 1; }
+            match inflater.advance(&mut pending, index == compressed.len()).unwrap() { InflateOutcome::NeedInput => {}, InflateOutcome::Wrote(value) => output.push(value), InflateOutcome::Done => break }
+        }
+        assert_eq!(output, expected); assert!(steady >= law[minimum].as_u64().unwrap() as usize);
+    }
+}

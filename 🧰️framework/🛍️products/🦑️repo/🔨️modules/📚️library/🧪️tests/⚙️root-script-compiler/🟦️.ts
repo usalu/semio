@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { transformSync } from "esbuild";
 import glob from "fast-glob";
@@ -12,8 +13,7 @@ import { taxonomyFileKindFilenamesV1, taxonomySingleFileKindFilenameV1 } from ".
 
 const root = resolve(import.meta.dir, "../../../../../../..");
 const library = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library";
-const defaultArtifactRoot = join(root, ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/KIND-ONLY-BASENAMES-ACROSS-THE-TAXONOMY-TREE/🗑️generated/sol-root-schema-field-extraction/root-script-compiler");
-const artifactRoot = resolve(process.env.SEMIO_TEST_ARTIFACT_DIR ?? defaultArtifactRoot);
+const artifactRoot = resolve(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir());
 const vector = JSON.parse(readFileSync(join(import.meta.dir, "../🧫️fixtures/⚙️root-script-compiler/🔣️.json"), "utf8"));
 const rootSources = rootScriptSources(root).map(({ path, text }) => ({ path, text, syntax: ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true) }));
 const functions = rootSources.flatMap(({ syntax }) => syntax.statements.filter((node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && !!node.body));
@@ -103,19 +103,15 @@ test("field naming retains the actual Bun schema-extractor semantics", async () 
 test("glue path discovery retains its declared targets with independent compiler parity", () => {
   expect(vector.fixtureRetention).toEqual({ ownerPath: "📓️root-script-compiler/🧾️runs", prefix: "🧪️glue-" });
   const parent = join(artifactRoot, vector.fixtureRetention.ownerPath);
-  let ancestor = root;
-  for (const part of relative(root, parent).split(/[\\/]/u)) {
-    ancestor = join(ancestor, part);
-    try { lstatSync(ancestor); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; mkdirSync(ancestor); }
-    const state = lstatSync(ancestor);
-    expect(state.isDirectory() && !state.isSymbolicLink()).toBe(true);
-  }
+  mkdirSync(parent, { recursive: true });
   const directory = mkdtempSync(join(parent, vector.fixtureRetention.prefix));
+  try {
   writeFileSync(join(directory, "📝️.md"), "# Root Script Compiler Fixture\n\nFresh authored inputs and active test evidence are retained; no historical fixture is reconstructed.\n", { flag: "wx" });
   for (const [path, content] of Object.entries(vector.glue.inputs)) { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), content as string); }
   const oracle = glob.sync("**/*.rs", { cwd: directory, onlyFiles: true, dot: true }).filter((path) => path !== vector.glue.entry).sort();
   expect(oracle).toEqual(vector.glue.targets);
   for (const implementation of implementations("policyCollectGluePathTargets")) expect([...implementation(join(directory, vector.glue.entry))].map((path) => relative(directory, path as string).replaceAll("\\", "/")).sort()).toEqual(vector.glue.targets);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
 test("registers the root compiler gate through Nx", () => {

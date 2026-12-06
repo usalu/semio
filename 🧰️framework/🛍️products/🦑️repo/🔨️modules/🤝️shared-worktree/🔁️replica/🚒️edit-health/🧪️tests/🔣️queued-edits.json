@@ -1,0 +1,12 @@
+{
+  "singlePublication": {
+    "limit":2,
+    "paths":["note.md","guide.md","a.ts","a.ts","b.ts","c.ts","lib.rs","lib.rs"],
+    "checked":["lib.rs"],
+    "unchecked":["typescript"]
+  },
+  "initial": ["a.ts"],
+  "waiting": ["b.ts", "a.ts"],
+  "checking": ["b.ts", "c.ts"],
+  "expected": [["a.ts", "b.ts"], ["b.ts", "c.ts"]]
+}

@@ -421,6 +421,24 @@ pub struct Config {
 /// 🧰️ Runs a registered checkout tool under the process owner's cancellation and stream control.
 pub type RegisteredTool = fn(&std::path::Path, &std::path::Path, &[String], Option<&mut (dyn Write + Send)>) -> Result<i32, CliError>;
 
+/// 📍️ Records whether the invocation selected a workspace or inherited directory discovery.
+pub enum InvocationRoot {
+    Selected(std::path::PathBuf),
+    Discovered(std::path::PathBuf),
+}
+
+impl InvocationRoot {
+    /// 🏠️ Returns the resolved directory used by repository commands.
+    pub fn path(&self) -> &std::path::Path {
+        match self { Self::Selected(path) | Self::Discovered(path) => path }
+    }
+
+    /// 🔌️ Supplies a fixed root to protocols only when the caller selected it.
+    pub fn selected(&self) -> Option<&std::path::Path> {
+        match self { Self::Selected(path) => Some(path), Self::Discovered(_) => None }
+    }
+}
+
 /// 🎬️ One running command: the parse, the resolved settings and the two output streams.
 pub struct Invocation<'a> {
     pub parsed: Parsed<'a>,
@@ -428,16 +446,33 @@ pub struct Invocation<'a> {
     pub out: &'a mut dyn Write,
     pub err: &'a mut dyn Write,
     pub is_tty: bool,
-    repo_root: std::path::PathBuf,
+    pub repo_root: InvocationRoot,
     pub registered_tool: RegisteredTool,
     render_help: fn(&Parsed<'_>) -> Result<String, String>,
+    control: Option<CommandControl>,
+}
+
+/// ⏸️ The process cancellation and progress language attached to an admitted command.
+#[derive(Clone)]
+pub struct CommandControl {
+    pub cancelled: std::sync::Arc<dyn Fn() -> bool + Send + Sync>,
+    pub language: &'static str,
 }
 
 impl<'a> Invocation<'a> {
     /// 🪪️ Binds the command to the root validated by its process ingress.
-    pub fn new(parsed: Parsed<'a>, config: Config, out: &'a mut dyn Write, err: &'a mut dyn Write, is_tty: bool, repo_root: std::path::PathBuf, registered_tool: RegisteredTool, render_help: fn(&Parsed<'_>) -> Result<String, String>) -> Self {
-        Self { parsed, config, out, err, is_tty, repo_root, registered_tool, render_help }
+    pub fn new(parsed: Parsed<'a>, config: Config, out: &'a mut dyn Write, err: &'a mut dyn Write, is_tty: bool, repo_root: InvocationRoot, registered_tool: RegisteredTool, render_help: fn(&Parsed<'_>) -> Result<String, String>) -> Self {
+        Self { parsed, config, out, err, is_tty, repo_root, registered_tool, render_help, control: None }
     }
+
+    /// 📥️ Attaches the owning process's control before the selected action starts.
+    pub fn with_control(mut self, control: Option<CommandControl>) -> Self {
+        self.control = control;
+        self
+    }
+
+    /// 🛑️ Returns the process control an interruptible verb shares with its readers.
+    pub fn control(&self) -> Option<CommandControl> { self.control.clone() }
 
     /// 📖️ Renders the selected command using its canonical path and request language.
     pub fn show_help(&mut self) -> Result<(), CliError> {
@@ -507,12 +542,16 @@ impl<'a> Invocation<'a> {
 
     /// 🏠️ The repository root the invocation runs against.
     pub fn root(&self) -> std::path::PathBuf {
-        self.repo_root.clone()
+        self.repo_root.path().to_path_buf()
     }
 
     /// 🗄️ The production repository context of the invocation's root.
     pub fn context(&self) -> FsRepoContext {
-        FsRepoContext::open(&self.root())
+        let context = FsRepoContext::open(&self.root());
+        match self.control() {
+            Some(control) => context.with_cancellation(move || (control.cancelled)()),
+            None => context,
+        }
     }
 
     /// ✍️ Writes text to standard output.

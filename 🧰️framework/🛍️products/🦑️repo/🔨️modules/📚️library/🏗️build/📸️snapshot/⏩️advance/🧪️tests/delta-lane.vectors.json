@@ -1,0 +1,53 @@
+{
+ "initial": {
+  "🧰️framework/b/with space/Ünï cödé.ts": "export const u=1;\n",
+  "🧰️framework/b/deep/er/z.ts": "export const z=1;\n",
+  "🧰️framework/b/empty.ts": "",
+  "🧰️framework/b/keep.ts": "export const k=1;\n"
+ },
+ "steps": [
+  {
+   "put": {
+    "🧰️framework/a/x.ts": "export const x=2;\n",
+    "🧰️framework/b/new file.ts": "n1\n"
+   },
+   "delete": []
+  },
+  {
+   "put": {
+    "🧰️framework/b/deep/er/z.ts": "export const z=2;\n",
+    "🧰️framework/c/🦀️/lib.ts": "emoji folder\n"
+   },
+   "delete": [
+    "🧰️framework/b/empty.ts"
+   ]
+  },
+  {
+   "put": {
+    "🧰️framework/b/with space/Ünï cödé.ts": "export const u=2;\n"
+   },
+   "delete": [
+    "🧰️framework/a/y.ts",
+    "🧰️framework/b/new file.ts"
+   ]
+  },
+  {
+   "put": {
+    "🧰️framework/b/new file.ts": "n2 again\n",
+    "🧰️framework/b/empty.ts": "back\n"
+   },
+   "delete": []
+  }
+ ],
+ "expected": {
+  "package.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "✏️s/Cargo.toml": "434e102c861f994d2aace9114d392dbc162190e00be8fe357d472150ca439614",
+  "🧰️framework/a/x.ts": "ecbaf54d50c6d166646f39840f99352a62db8f604101d47b3c344fe58b397c8b",
+  "🧰️framework/b/deep/er/z.ts": "ec31b841915b9bce33a77ac46d9026aa63211ba837b95886d41372a5cbdff1cf",
+  "🧰️framework/b/empty.ts": "2ec0cfe9c0f501021df290b9dbfdba6466bd5f8136d601b302705b87a74ada83",
+  "🧰️framework/b/keep.ts": "6e390759119d61603174811705c1408ebb94cd26060b887d67ae2d684872b74a",
+  "🧰️framework/b/new file.ts": "f133ffd7ec8fce4d66257cf19297fa7b219599793f063d12a52d8e966ed1c228",
+  "🧰️framework/b/with space/Ünï cödé.ts": "4db7791e5bbaf4a82dae20d75936cf8f0772bbd41322f51ea94c3fc0c1934e22",
+  "🧰️framework/c/🦀️/lib.ts": "58d036e7a59278bbd4d2ffe31e9b9ba9458adf5af8b3272d870e41ce9fab0d1c"
+ }
+}

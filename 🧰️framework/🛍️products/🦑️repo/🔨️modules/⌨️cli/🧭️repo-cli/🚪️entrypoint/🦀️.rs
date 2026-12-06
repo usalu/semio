@@ -1,5 +1,10 @@
 //! 🚪️ One native repository process selects domain, build and explicit MCP ports.
 
+#[path = "🔌️mcp/🦀️.rs"]
+mod mcp;
+pub use mcp::serve_native_mcp;
+pub(crate) use mcp::domain_mcp;
+
 /// 🔎 Selects private worker discovery only for a possible internal option.
 pub fn may_select_private_worker(first: Option<&std::ffi::OsStr>) -> bool {
     let Some(argument) = first else { return false };
@@ -37,6 +42,59 @@ pub fn bind_repository(path: &std::path::Path) {
 
 pub(super) fn selected_repository() -> Option<&'static std::path::Path> {
     SELECTED_REPOSITORY.get().map(std::path::PathBuf::as_path)
+}
+
+fn port_prefix_option<T: AsRef<std::ffi::OsStr>>(argv: &[T]) -> Option<(bool, usize)> {
+    let first = argv.first()?.as_ref().as_encoded_bytes();
+    match first {
+        b"--repo" | b"--lang" if argv.len() >= 2 => Some((first == b"--repo", 2)),
+        value if value.starts_with(b"--repo=") => Some((true, 1)),
+        value if value.starts_with(b"--lang=") => Some((false, 1)),
+        _ => None,
+    }
+}
+
+/// 🧭️ Places the workspace selector first while retaining operating-system paths and the command tail.
+pub fn order_repository_prefix(argv: &mut [std::ffi::OsString]) -> Result<(), &'static str> {
+    let mut index = 0;
+    let mut selected = None;
+    while let Some((repo, width)) = port_prefix_option(&argv[index..]) {
+        if repo && selected.replace((index, width)).is_some() {
+            return Err("--repo specified twice / --repo zweimal angegeben");
+        }
+        index += width;
+    }
+    if let Some((index, width)) = selected.filter(|(index, _)| *index != 0) {
+        argv[..index + width].rotate_right(width);
+    }
+    Ok(())
+}
+
+/// 🗣️ Resolves the native port's explicit language before passing the remaining words to its own parser.
+pub fn port_arguments(argv: &[String]) -> Result<(Option<&'static str>, Vec<String>), String> {
+    let mut arguments = Vec::with_capacity(argv.len());
+    let mut selected = None;
+    let mut words = argv.iter();
+    while let Some(word) = words.next() {
+        if word == "--" {
+            arguments.push(word.clone());
+            arguments.extend(words.cloned());
+            break;
+        }
+        if word == "--repo" {
+            arguments.push(word.clone());
+            arguments.extend(words.next().cloned());
+            continue;
+        }
+        if word == "--lang" {
+            selected = Some(words.next().map_or("", String::as_str));
+        } else if let Some(value) = word.strip_prefix("--lang=") {
+            selected = Some(value);
+        } else {
+            arguments.push(word.clone());
+        }
+    }
+    Ok((selected.map(|value| super::help::domain_language(Some(value))).transpose()?, arguments))
 }
 
 /// 📍️ Reads a leading repository selector without converting filesystem arguments to Unicode.
@@ -155,36 +213,61 @@ fn plan_with(argv: &[String], is_build: impl Fn(&str) -> bool) -> NativeEntrypoi
     if argv.iter().map(String::as_str).take(4).eq(["dev", "mcp", "stdio", "os"]) {
         return preserve("workspace");
     }
-    let mut prefix = 0;
-    while let Some(value) = argv.get(prefix) {
-        if value == "--repo" && prefix + 1 < argv.len() {
-            prefix += 2;
-        } else if value.starts_with("--repo=") {
-            prefix += 1;
-        } else {
-            break;
-        }
+    if let Some((_, rest)) = argv.split_first().filter(|(word, _)| word.as_str() == "journeys") {
+        return NativeEntrypointPlan { kind: "build", arguments: JOURNEYS_ARGUMENTS.iter().map(|word| (*word).to_owned()).chain(rest.iter().cloned()).collect() };
     }
-    if argv.get(prefix).is_some_and(|value| value == "mcp") {
+    let mut prefix = 0;
+    while let Some((_, width)) = port_prefix_option(&argv[prefix..]) { prefix += width; }
+    if let Some(kind) = argv.get(prefix).and_then(|word| match word.as_str() {
+        "mcp" => Some("mcp"), "dashboard" => Some("dashboard"), _ => None,
+    }) {
         let arguments = argv[..prefix].iter().chain(&argv[prefix + 1..]).cloned().collect();
-        return NativeEntrypointPlan { kind: "mcp", arguments };
+        return NativeEntrypointPlan { kind, arguments };
     }
     let Some(first) = argv.first() else { return preserve("build"); };
+    if let Some(index) = build_operation_index(argv).filter(|index| {
+        argv[*index] == "build" && is_build("stage") && native_build_owner(argv) == Some("stage")
+    }) {
+        return NativeEntrypointPlan { kind: "build", arguments: argv[..index].iter().chain(&argv[index + 1..]).cloned().collect() };
+    }
     if let Some(arguments) = plan_build_alias(argv) { return NativeEntrypointPlan { kind: "build", arguments }; }
     match first.as_str() {
-        "dashboard" => NativeEntrypointPlan { kind: "dashboard", arguments: argv[1..].to_vec() },
         "--help" | "-h" | "--version" | "-V" | "--tool" => preserve("build"),
         _ if first.starts_with("--tool=") || first.starts_with("--service=") => preserve("build"),
         _ if script_index(argv).is_some() => preserve("script"),
         _ if is_build(first) || first.starts_with("--") && prefixed_build_operation(argv, &is_build) => preserve("build"),
+        _ if is_workspace_command(first) => preserve("workspace"),
         _ => preserve("domain"),
     }
 }
 
+/// 🧭️ `repo journeys <suite> …` runs the os-dev `journeys` target as a native-owner command (neutral vector `journeysArguments`).
+const JOURNEYS_ARGUMENTS: [&str; 4] = ["run", "@semio-tech/framework-os-dev:journeys", "--output=stream", "--"];
+
+/// 🗂️ The root commands of the workspace script router (neutral vector `workspaceCommands` lists those the native command tree does not own).
+const WORKSPACE_REGISTRY: &str = include_str!("../../../📚️library/🎛️commands/🗂️registry/🔣️.json");
+
+/// 🧭️ The workspace-script commands no native owner serves: registry ids that are neither build verbs nor children of the native command tree.
+pub fn workspace_commands() -> Vec<String> {
+    static IDS: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
+        let registry: serde_json::Value = serde_json::from_str(WORKSPACE_REGISTRY).expect("workspace command registry");
+        let root = super::root_command();
+        registry["commands"].as_array().expect("commands").iter().filter_map(|row| row["id"].as_str())
+            .filter(|id| !BUILD_VERBS.contains(id) && !matches!(*id, "mcp" | "dashboard") && root.child(id).is_none())
+            .map(str::to_owned).collect()
+    });
+    IDS.clone()
+}
+
+fn is_workspace_command(word: &str) -> bool {
+    workspace_commands().iter().any(|id| id == word)
+}
+
 fn prefixed_build_operation(argv: &[String], is_build: &impl Fn(&str) -> bool) -> bool {
-    build_operation_index(argv).and_then(|index| argv.get(index)).is_some_and(|word| {
+    let declared = build_operation_index(argv).and_then(|index| argv.get(index)).is_some_and(|word| {
         matches!(word.as_str(), "--help" | "-h" | "--version" | "-V") || is_build(word)
-    })
+    });
+    declared || is_build("cache") && semio_framework_repo_task_cache_status::selects(argv)
 }
 
 /// 🧭️ Selects the prospective native owner before that owner parses its own command.
@@ -295,6 +378,22 @@ pub fn run_native_build(args: &[String]) -> Option<i32> {
 #[cfg(test)]
 mod tests {
  #[test]
+ fn stage_build_plan_matches_public_argument_vectors() {
+     use semio_framework_repo_stage_lock::ingress::{self, Operation};
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../📚️library/🏗️build/🚉️land/🎭️stage-run/🔒️lock/🧪️tests/ingress.json")).unwrap();
+     for row in fixture["cases"].as_array().unwrap() {
+         let arguments: Vec<String> = serde_json::from_value(row["arguments"].clone()).unwrap();
+         let plan = super::plan_native_entrypoint(&arguments);
+         let observed = (plan.kind == "build" && super::native_build_owner(&plan.arguments) == Some("stage"))
+             .then(|| ingress::parse(&plan.arguments)).flatten().map(|request| {
+                 let arguments: &[String] = match request.operation { Operation::Lock => &[], Operation::Metadata { args, .. } => args };
+                 serde_json::json!({"command":request.operation.name(),"stage":request.stage,"json":request.json,"arguments":arguments})
+             });
+         assert_eq!(serde_json::json!(observed), row["selection"], "{}", row["name"]);
+     }
+ }
+
+ #[test]
  fn native_build_owner_matches_public_argument_vectors() {
      let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/build-owner.json")).unwrap();
      for row in cases.as_array().unwrap() {
@@ -306,8 +405,9 @@ mod tests {
  fn repository_prefix_matches_shared_os_argument_cases() {
      let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/repo-prefix.json")).unwrap();
      for row in cases.as_array().unwrap() {
-         let arguments: Vec<std::ffi::OsString> = row["args"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().into()).collect();
-         match super::repository_prefix(&arguments) {
+         let mut arguments: Vec<std::ffi::OsString> = row["args"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().into()).collect();
+         let ordered = super::order_repository_prefix(&mut arguments);
+         match ordered.and_then(|()| super::repository_prefix(&arguments)) {
              Ok((root, remaining)) => {
                  assert_eq!(serde_json::json!(root), row["root"]);
                  assert_eq!(serde_json::json!(remaining.iter().map(|value| value.to_str().unwrap()).collect::<Vec<_>>()), row["remaining"]);
@@ -325,6 +425,20 @@ mod tests {
      let (root, rest) = super::repository_prefix(&arguments).unwrap();
      assert_eq!(root.unwrap().as_os_str().as_bytes(), b"raw-\xff");
      assert_eq!(rest[1].as_bytes(), b"value-\xfe");
+ }
+
+ #[test]
+ fn native_ports_resolve_only_their_own_language_flags() {
+     let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/port-language.json")).unwrap();
+     for row in cases.as_array().unwrap() {
+         let args = serde_json::from_value::<Vec<String>>(row["args"].clone()).unwrap();
+         let result = super::port_arguments(&args);
+         assert_eq!(result.is_err(), row["invalid"] == true, "{args:?}");
+         if let Ok((language, remaining)) = result {
+             assert_eq!(serde_json::json!(language), row["language"]);
+             assert_eq!(serde_json::json!(remaining), row["remaining"]);
+         }
+     }
  }
 
  #[test]
@@ -365,6 +479,29 @@ mod tests {
    assert_eq!(serde_json::json!(actual.arguments), expected["arguments"], "{}", row["id"]);
   }
  }
+ #[test]
+ fn workspace_commands_match_neutral_vectors() {
+  let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
+  assert_eq!(serde_json::json!(super::workspace_commands()), fixture["workspaceCommands"]);
+ }
+
+ #[test]
+ fn journeys_runs_as_a_native_owner_target() {
+  let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
+  assert_eq!(serde_json::json!(&super::JOURNEYS_ARGUMENTS), fixture["journeysArguments"]);
+ }
+
+ #[test]
+ fn every_listed_command_dispatches() {
+  let root = super::super::root_command();
+  for language in ["en", "de"] {
+   for word in super::super::help::known_command_words(language) {
+    let plan = super::plan_native_entrypoint(&[word.clone()]);
+    assert!(plan.kind != "domain" || root.child(&word).is_some(), "listed but unknown: {word}");
+   }
+  }
+ }
+
  #[test]
  fn public_commands_skip_private_worker_discovery() {
      let rows: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/private-worker-selection.json")).unwrap();

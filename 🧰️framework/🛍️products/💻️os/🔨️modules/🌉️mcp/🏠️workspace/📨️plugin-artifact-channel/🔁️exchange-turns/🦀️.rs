@@ -203,9 +203,12 @@ impl PluginArtifactChannel {
     fn await_response(&mut self, instance: u32, seq: u64, response: &mut PendingResponsePage, scope: &ActivationScope, media: bool) -> Result<(), Fault> {
         let deadline = std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET;
         let mut foreign: Vec<u64> = Vec::new();
+        let mut next_events = vec![semio_framework::kernel::Event::Wake];
         while matches!(response, PendingResponsePage::Empty) {
-            let outcome = self.with_native_turn_scoped(instance, &[semio_framework::kernel::Event::Wake], scope, |_, turn| {
+            let mut invocations: Vec<semio_framework::kernel::Effect> = Vec::new();
+            let outcome = self.with_native_turn_scoped(instance, &next_events, scope, |_, turn| {
                 for effect in &turn.effects {
+                    if matches!(effect, semio_framework::kernel::Effect::InvokeExtension { .. }) { invocations.push(effect.clone()); }
                     if let semio_framework::kernel::Effect::Respond { req, .. } = effect { foreign.push(req.0); }
                     let Some(payload) = shell_app_frame_payload(instance, effect) else { continue; };
                     let Some(prefix) = store::app_frame_reply_prefix(payload) else { continue; };
@@ -214,7 +217,12 @@ impl PluginArtifactChannel {
                 Ok(matches!(turn.status, semio_framework::kernel::TurnStatus::Idle) && turn.next_wake.is_none())
             });
             if outcome.is_err() { self.discard_instance(instance); }
-            let idle = outcome?;
+            let mut idle = outcome?;
+            next_events = vec![semio_framework::kernel::Event::Wake];
+            if !invocations.is_empty() && matches!(response, PendingResponsePage::Empty) {
+                next_events = self.settle_invocations(instance, &invocations, scope)?;
+                idle = false;
+            }
             if matches!(response, PendingResponsePage::Empty) && idle {
                 if !foreign.is_empty() {
                     return Err(Fault { code: "channel.not-wired".to_string(), message: format!("the guest acknowledged command seq {seq} and answered request(s) {foreign:?} instead") });

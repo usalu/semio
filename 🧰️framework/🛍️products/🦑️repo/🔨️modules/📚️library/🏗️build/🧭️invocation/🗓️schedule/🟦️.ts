@@ -9,8 +9,9 @@ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typ
 import {queueRequestArgumentsV1} from "../../📋️queue-view/🟦️.ts";
 import {openHostSchedulerStoreV1,scheduledEstimateV1} from "../../🗓️scheduler/📈️learn/🟦️.ts";
 import {runScheduledV1,SCHEDULED_JOB_V1,type ScheduledContextV1,type ScheduledResultV1} from "../../🗓️scheduler/🎟️ticket/🟦️.ts";
-import {SCHEDULER_POLICY_V1,schedulerTextV1,type JobRequestV1,type SchedulerLanguageV1,type SchedulerPolicyV1} from "../../🗓️scheduler/🟦️.ts";
+import {SCHEDULER_POLICY_V1,schedulerTextV1,type JobMergeV1,type JobRequestV1,type SchedulerLanguageV1,type SchedulerPolicyV1} from "../../🗓️scheduler/🟦️.ts";
 import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
+import {cargoScheduledEstimateV1} from "./🏷️work-class/🟦️.ts";
 
 /** 🧬️ The content identity of the work a plan asks for: SHA-256 over the sorted `project:target=key` of every scoped task (the key is the fingerprint of its declaration, its inputs and its dependencies), so two plans of different tree revisions are the same work exactly when every task has the same key; a plan without task keys falls back to its generation. */
 export function planFingerprintV1(plan:Readonly<{keys:Readonly<Record<string,string>>;scoped:Readonly<{tasks:readonly Readonly<{project:string;target:string}>[]}>;generationKey:string}>):string{
@@ -39,6 +40,11 @@ export function commandFingerprintV1(cwd:string,policy:Pick<SchedulerPolicyV1,"f
 const CARGO_ENVIRONMENT_V1=/^(?:RUSTFLAGS|RUSTDOCFLAGS|CARGO_ENCODED_RUSTFLAGS|CARGO_BUILD_.*|CARGO_PROFILE_.*|CARGO_TARGET_.*|CARGO_TARGET_DIR|RUSTC_WRAPPER|RUSTUP_TOOLCHAIN)$/u;
 const CARGO_ROOT_FILES_V1=["Cargo.toml","Cargo.lock","rust-toolchain","rust-toolchain.toml",".cargo/config.toml",".cargo/config"];
 
+/** 🌡️ The Cargo environment that changes what a command compiles (`RUSTFLAGS`, `CARGO_BUILD_*`, `CARGO_PROFILE_*`, ...) plus the named runtime inputs, sorted by name. */
+export function cargoEnvironmentStampV1(environment:NodeJS.ProcessEnv,runtimeInputs:ReadonlySet<string>=new Set()):readonly (readonly [string,string])[]{
+ return Object.entries(environment).filter((row):row is [string,string]=>row[1]!==undefined&&(CARGO_ENVIRONMENT_V1.test(row[0])||runtimeInputs.has(row[0]))).sort(([left],[right])=>left<right?-1:1);
+}
+
 /** 🦀️ The package selection of a cargo command line (the arguments after `--`): the names after `-p`, `--package` (also `--package=x`, `-px`), `workspace` for `--workspace` and `--all`, the names after `--exclude`; nothing named selects the package of the working directory. */
 export function cargoSelectionV1(cargoArguments:readonly string[]):Readonly<{packages:readonly string[];workspace:boolean;excluded:readonly string[]}>{
  const packages:string[]=[],excluded:string[]=[];let workspace=false;
@@ -53,6 +59,36 @@ export function cargoSelectionV1(cargoArguments:readonly string[]):Readonly<{pac
  return{packages,workspace,excluded};
 }
 
+/** 🔭️ The packages a cargo selection compiles: the selected packages (the whole workspace, the `-p` names, or the package of the working directory when nothing is named) without the excluded ones, plus every workspace member they depend on; `undefined` when a named package or the working directory belongs to no member.
+ * @see ./🧪️tests/🏷️work-class/🟦️.test.ts */
+export function cargoReachV1(selection:ReturnType<typeof cargoSelectionV1>,graph:Pick<RustGraphV1,"directories"|"dependencies">,ownerOfWorkingDirectory:()=>string|undefined):ReadonlySet<string>|undefined{
+ const seeds=selection.workspace?[...graph.directories.keys()].sort():[...selection.packages];
+ if(!selection.workspace&&seeds.length===0){
+  const owner=ownerOfWorkingDirectory();
+  if(owner===undefined)return undefined;
+  seeds.push(owner);
+ }
+ if(seeds.some(name=>!graph.directories.has(name)))return undefined;
+ const reach=new Set<string>(seeds.filter(name=>!selection.excluded.includes(name))),pending=[...reach];
+ while(pending.length>0)for(const dependency of graph.dependencies.get(pending.pop()!)??[])if(!reach.has(dependency)){reach.add(dependency);pending.push(dependency);}
+ return reach;
+}
+
+/** 📐️ How many packages a cargo command line compiles, for the reservation of its closure bucket; `undefined` for a whole-workspace command, a command without a `--` part or a selection that cannot be resolved (the flat compile reservation then applies). */
+export function cargoClosureSizeV1(args:readonly string[],graph:Pick<RustGraphV1,"directories"|"dependencies">,ownerOfWorkingDirectory:()=>string|undefined):number|undefined{
+ const boundary=args.indexOf("--");
+ if(boundary<0)return undefined;
+ const selection=cargoSelectionV1(args.slice(boundary+1));
+ return selection.workspace?undefined:cargoReachV1(selection,graph,ownerOfWorkingDirectory)?.size||undefined;
+}
+
+/** 📏️ The reservation of a `repo cargo` command: scaled by the size of the package closure it compiles (see {@link cargoScheduledEstimateV1}); an unreadable graph or selection books the flat compile reservation. */
+export async function scheduledCargoEstimateV1(root:string,cwd:string,args:readonly string[],environment:NodeJS.ProcessEnv,ports:Readonly<{graph?:RustGraphV1}>={}){
+ let closure:number|undefined;
+ try{const graph=ports.graph??rustGraphV1(root);closure=cargoClosureSizeV1(args,graph,()=>rustCrateOfPathV1((isAbsolute(cwd)?relative(root,cwd):cwd).split("\\").join("/"),graph)?.crate);}catch{}
+ return cargoScheduledEstimateV1(closure,environment);
+}
+
 /** 🧬️ The content identity of what a `repo cargo` command compiles, from its real inputs and not from a directory scan: the selected packages (the workspace, `-p` names, or the package of the working directory), the whole command line after `--` (profile, features, target, test selection), the cargo environment that changes the output (`RUSTFLAGS`, \`CARGO_BUILD_*\`, \`CARGO_PROFILE_*\`, ...), the workspace root files (manifest, lock file, toolchain, cargo config) and the Cargo workspace manifest and lock file of those members, and the SHA-256 of every file of every workspace member the selection depends on (the forward closure of the dependency graph of the checkout, `rustCrateFilesV1`, with the source roots mounted for a member from outside its directory). A selection that cannot be resolved, a command without a `--` part or a graph that cannot be read gets a unique fingerprint, so such a command is never merged. Names listed in SEMIO_CARGO_RUNTIME_INPUTS also bind their exact environment values to the scheduled job. Invalid or missing declarations prevent coalescing. */
 export function cargoFingerprintV1(root:string,cwd:string,args:readonly string[],environment:NodeJS.ProcessEnv,ports:Readonly<{graph?:RustGraphV1;files?:typeof rustCrateFilesV1}>={}):string{
  const unique=():string=>"unresolved:"+randomUUID(),boundary=args.indexOf("--");
@@ -62,15 +98,8 @@ export function cargoFingerprintV1(root:string,cwd:string,args:readonly string[]
   const runtimeInputs=new Set(runtimeNames);
   if(runtimeNames.length>32||runtimeInputs.size!==runtimeNames.length||runtimeNames.some(name=>!(/^[A-Z_][A-Z0-9_]{0,127}$/u.test(name))||environment[name]===undefined))return unique();
   const cargoArguments=args.slice(boundary+1),selection=cargoSelectionV1(cargoArguments),graph=ports.graph??rustGraphV1(root),files=ports.files??rustCrateFilesV1;
-  const seeds=selection.workspace?[...graph.directories.keys()].sort():[...selection.packages];
-  if(!selection.workspace&&seeds.length===0){
-   const owner=rustCrateOfPathV1((isAbsolute(cwd)?relative(root,cwd):cwd).split("\\").join("/"),graph);
-   if(owner===undefined)return unique();
-   seeds.push(owner.crate);
-  }
-  if(seeds.some(name=>!graph.directories.has(name)))return unique();
-  const reach=new Set<string>(seeds.filter(name=>!selection.excluded.includes(name))),pending=[...reach];
-  while(pending.length>0)for(const dependency of graph.dependencies.get(pending.pop()!)??[])if(!reach.has(dependency)){reach.add(dependency);pending.push(dependency);}
+  const reach=cargoReachV1(selection,graph,()=>rustCrateOfPathV1((isAbsolute(cwd)?relative(root,cwd):cwd).split("\\").join("/"),graph)?.crate);
+  if(reach===undefined)return unique();
   const digest=(path:string):string=>{try{return createHash("sha256").update(readFileSync(join(root,path))).digest("hex");}catch{return"absent";}};
   const mounts=rustMountedRootsByCrateV1(graph,reach);
   const crates=[...reach].sort().map(name=>{
@@ -81,15 +110,15 @@ export function cargoFingerprintV1(root:string,cwd:string,args:readonly string[]
   });
   const workspaces=[...new Set([...reach].map(name=>graph.workspaces.get(name)).filter((path):path is string=>path!==undefined))].sort().map(path=>[path,digest(path),digest(join(dirname(path),"Cargo.lock"))] as const);
   const rootFiles=CARGO_ROOT_FILES_V1.filter(name=>existsSync(join(root,name))).map(name=>[name,createHash("sha256").update(readFileSync(join(root,name))).digest("hex")] as const);
-  const stamp=Object.entries(environment).filter(([name,value])=>value!==undefined&&(CARGO_ENVIRONMENT_V1.test(name)||runtimeInputs.has(name))).sort(([left],[right])=>left<right?-1:1);
+  const stamp=cargoEnvironmentStampV1(environment,runtimeInputs);
   return createHash("sha256").update(JSON.stringify({selection:{workspace:selection.workspace,packages:[...selection.packages].sort(),excluded:[...selection.excluded].sort()},command:cargoArguments,environment:stamp,rootFiles,workspaces,crates})).digest("hex");
  }catch{return unique();}
 }
 
-/** 🔑️ The single-flight key of a job: the command line without presentation flags (language, agent, JSON, progress) plus the input fingerprint of the planned work, so whatever agent or launcher asks for the same build of the same inputs joins the one run. */
+/** 🔑️ The single-flight key of a job: the command line without presentation flags (language, agent, JSON, progress) plus the input fingerprint of the planned work, both hashed whole (SHA-256 over their JSON, never a truncated prefix, so two different fingerprints can never share a key), so whatever agent or launcher asks for the same build of the same inputs joins the one run. */
 export function scheduledKeyV1(args:readonly string[],fingerprint:string):string{
  const normalized=queueRequestArgumentsV1(args),boundary=normalized.indexOf("--"),label=(boundary<0?normalized:normalized.slice(0,boundary)).slice(0,2).join(" ").slice(0,200);
- return label+"#"+createHash("sha256").update(JSON.stringify(normalized)).digest("hex").slice(0,12)+"@"+fingerprint.slice(0,16);
+ return label+"#"+createHash("sha256").update(JSON.stringify([normalized,fingerprint])).digest("hex");
 }
 
 /** 🎟️ The explicit reservation of a plain capacity run, excluding unit-sized runs whose host grant may be larger. */
@@ -121,23 +150,26 @@ export function scheduledInvocationClassV1(args:readonly string[]):JobRequestV1[
  return "compile";
 }
 
-type InvocationWorkContextV1=Pick<ScheduledContextV1,"jobId"|"signal"|"progress">;
+type InvocationWorkContextV1=Pick<ScheduledContextV1,"jobId"|"signal"|"progress">&Partial<Pick<ScheduledContextV1,"ticket"|"parts">>;
+/** 🧩️ What the work of a merged job answers: the exit of every part by ticket. */
+export type InvocationWorkResultV1=void|Readonly<{parts?:ScheduledResultV1["parts"];code?:number;output?:string}>;
 
-/** 🗓️ Runs one heavy invocation through the host-wide scheduler: dedupe by key, fair order by agent, admission by the learned estimate, cancellation by signal; nested calls of a running job run inside it. */
-export async function runScheduledInvocationV1(options:Readonly<{args:readonly string[];fingerprint:string;workspace:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;write:(line:string)=>void;work:(context:InvocationWorkContextV1)=>Promise<void>;onAttached?:()=>void;store?:SchedulerStoreV1;depth?:number;estimate?:Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>}>):Promise<{exit:string;shared:boolean}>{
+/** 🗓️ Runs one heavy invocation through the host-wide scheduler: dedupe by key, merge by `merge.group` into a queued job (the work then serves every part and answers per ticket), fair order by agent, admission by the learned estimate, cancellation by signal; nested calls of a running job run inside it (with only their own part). */
+export async function runScheduledInvocationV1(options:Readonly<{args:readonly string[];fingerprint:string|(()=>string);workspace:string;environment:NodeJS.ProcessEnv;signal?:AbortSignal;write:(line:string)=>void;work:(context:InvocationWorkContextV1)=>Promise<InvocationWorkResultV1>;onAttached?:()=>void;store?:SchedulerStoreV1;depth?:number;privateOutput?:true;merge?:JobMergeV1;class?:JobRequestV1["class"];estimate?:Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>}>):Promise<{exit:string;shared:boolean;jobId?:string;ticket?:string;code?:number;output?:string}>{
  const{args,environment,write}=options;
  if(environment[SCHEDULED_JOB_V1]!==undefined){await options.work({jobId:environment[SCHEDULED_JOB_V1]!,signal:options.signal??new AbortController().signal,progress:()=>undefined});return{exit:"ok",shared:false};}
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language,session=currentAgentSessionV1({environment}),store=options.store??openHostSchedulerStoreV1(environment,Date.now,wait=>write(wait.line[language]));
  const className=args[0]==="inputs"?"phase:plan":"phase:compile",estimate=options.estimate??await scheduledInvocationEstimateV1(args,()=>scheduledEstimateV1(className,512,environment));
- const request:JobRequestV1={id:randomUUID(),agent:session.agent.id,workspace:options.workspace,class:scheduledInvocationClassV1(args),priority:"agent",depth:options.depth??0,key:scheduledKeyV1(args,options.fingerprint),weight:Math.max(1,Math.round(session.budget.weight)),estimate};
+ const id=randomUUID(),key=scheduledKeyV1(args,typeof options.fingerprint==="function"?options.fingerprint():options.fingerprint);
+ const request:JobRequestV1={id,agent:session.agent.id,workspace:options.workspace,class:options.class??scheduledInvocationClassV1(args),priority:"agent",depth:options.depth??0,key:options.privateOutput?key+"/"+id:key,weight:Math.max(1,Math.round(session.budget.weight)),estimate,...options.merge===undefined?{}:{merge:options.merge}};
  let joined=false;
  const outcome=await runScheduledV1(store,request,async(context):Promise<ScheduledResultV1>=>{
   const previous=environment[SCHEDULED_JOB_V1];environment[SCHEDULED_JOB_V1]=context.jobId;
-  try{await options.work(context);return{exit:"ok"};}
+  try{const answer=await options.work(context);return{exit:"ok",...answer?.parts===undefined?{}:{parts:answer.parts},...answer?.code===undefined?{}:{code:answer.code},...answer?.output===undefined?{}:{output:answer.output}};}
   catch(error){if(context.signal.aborted)return{exit:"cancelled"};throw error;}
   finally{if(previous===undefined)delete environment[SCHEDULED_JOB_V1];else environment[SCHEDULED_JOB_V1]=previous;}
- },{...options.signal?{signal:options.signal}:{},...options.onAttached?{onAttached:options.onAttached}:{},onQueued:position=>write(schedulerTextV1(language,"queuedAt",{position})),onWatching:progress=>{if(!joined){joined=true;write(schedulerTextV1(language,"joined"));}if(progress!==undefined)write(schedulerTextV1(language,"watchProgress",progress));},onResubmitted:attempt=>write(schedulerTextV1(language,"resubmitted",{attempt,max:store.policy.maxResubmits}))});
- return{exit:outcome.exit,shared:outcome.shared};
+ },{...options.signal?{signal:options.signal}:{},...options.onAttached?{onAttached:options.onAttached}:{},onMerged:()=>write(schedulerTextV1(language,"merged")),onSplit:()=>write(schedulerTextV1(language,"split")),onQueued:position=>write(schedulerTextV1(language,"queuedAt",{position})),onWatching:progress=>{if(!joined){joined=true;write(schedulerTextV1(language,"joined"));}if(progress!==undefined)write(schedulerTextV1(language,"watchProgress",progress));},onResubmitted:attempt=>write(schedulerTextV1(language,"resubmitted",{attempt,max:store.policy.maxResubmits}))});
+ return{exit:outcome.exit,shared:outcome.shared,jobId:outcome.jobId,ticket:outcome.ticket,...outcome.code===undefined?{}:{code:outcome.code},...outcome.output===undefined?{}:{output:outcome.output}};
 }
 
 /** 🔁️ Whether a failed run is tried again: only while attempts are left and only when the inputs of the work changed since the failed run began (the failure may come from another agent's edit that was in flight); an unchanged fingerprint is a real failure and ends the run at once. */
@@ -155,7 +187,7 @@ export async function runThroughBreaksV1<Plan>(options:Readonly<{policy:Pick<Sch
   const settle=():Readonly<{exit:string;shared:boolean;plan:Plan;attempts:number}>=>{if(failure!==undefined)throw failure.error;return{...outcome,plan,attempts:attempt};};
   if(outcome.exit==="ok"||outcome.exit==="cancelled"||cancelled()||attempt>=options.policy.breakRetries)return settle();
   const stale=failure===undefined?undefined:staleImplementationOfV1(failure.error);
-  if(stale?.dependencyReadmission===true)return settle();
+  if(stale?.origin==="load"||stale?.dependencyReadmission===true)return settle();
   const next=await options.replan().catch(()=>undefined);
   if(next===undefined||breakRetryV1(options.policy,{attempt,failed:options.fingerprintOf(plan),current:options.fingerprintOf(next)})==="fail")return settle();
   attempt++;options.write(schedulerTextV1(options.language,"breakRetry",{seconds:Math.round(options.policy.breakDelayMs/1000),attempt,max:options.policy.breakRetries}));

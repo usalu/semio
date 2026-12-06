@@ -7,12 +7,17 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::sync::LazyLock;
 
-const SCHEMA: &str = include_str!("🧬️schema/🔣️manifest.json");
-const POLICY: &str = include_str!("../🔣️policy.json");
+/// 🧬️ The exact authored pinned publication schema.
+pub const MANIFEST_SCHEMA: &str = include_str!("🧬️schema/🔣️manifest.json");
+/// 📏️ The exact authored snapshot-record limits and format.
+pub const RECORD_POLICY: &str = include_str!("../🔣️policy.json");
 static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> =
-    LazyLock::new(|| OwnedJsonSchemaValidator::compile(SCHEMA).expect("pinned graph record schema"));
+    LazyLock::new(|| OwnedJsonSchemaValidator::compile(MANIFEST_SCHEMA).expect("pinned graph record schema"));
 static BOUNDS: LazyLock<Value> =
-    LazyLock::new(|| serde_json::from_str(POLICY).expect("pinned graph record policy"));
+    LazyLock::new(|| serde_json::from_str(RECORD_POLICY).expect("pinned graph record policy"));
+
+pub mod catalogue;
+mod graph;
 
 #[path = "📥️inputs/🦀️.rs"]
 pub mod inputs;
@@ -71,9 +76,13 @@ pub fn read_manifest(source: &[u8], expected: &str, cancelled: &dyn Fn() -> bool
 
 /// 🔎️ Releases decoded bytes only when the compressed record matches its manifest entry.
 pub fn read_record(source: &[u8], expected: &str, cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, ReadError> {
+    read_record_bounded(source, expected, usize::MAX, cancelled)
+}
+
+fn read_record_bounded(source:&[u8], expected:&str, limit:usize, cancelled:&dyn Fn()->bool) -> Result<Vec<u8>,ReadError> {
     if source.len() as u64 > maximum_snapshot_bytes() { return Err(ReadError::Limit); }
     require_digest(source, expected, cancelled)?;
-    let maximum = BOUNDS["records"]["maximumRecordBytes"].as_u64().unwrap() as usize;
+    let maximum = (BOUNDS["records"]["maximumRecordBytes"].as_u64().unwrap() as usize).min(limit);
     gzip_decode_bounded(source, maximum, cancelled).map_err(|error| match error {
         DecodeError::Cancelled => ReadError::Cancelled,
         DecodeError::Limit => ReadError::Limit,

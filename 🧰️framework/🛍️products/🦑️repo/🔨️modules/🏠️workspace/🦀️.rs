@@ -12,6 +12,21 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+#[path = "🙈️source-opacity/policy.rs"]
+mod source_opacity;
+
+/// 🙈 Reports whether a normalized path traverses generated or preserved runtime material.
+pub fn is_opaque_source_path(path: &str) -> bool {
+    path.split('/').any(|component| {
+        source_opacity::generated(component) || source_opacity::PREFIXES.iter().any(|prefix| {
+            component.strip_prefix(prefix).is_some_and(|suffix| {
+                suffix.len() == source_opacity::DIGEST_WIDTH
+                    && suffix.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            })
+        })
+    })
+}
+
 //#region 🖍️Pattern
 
 /// 🧩️ One compiled element of a glob pattern.
@@ -44,6 +59,45 @@ enum ClassItem {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pattern {
     alternatives: Vec<Vec<Token>>,
+    literal: Option<LiteralPath>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum LiteralPath {
+    Exact(String),
+    ComponentSuffix(String),
+    DirectoryPrefix(String),
+    NestedDirectory(String),
+    Suffix(String),
+}
+
+impl LiteralPath {
+    fn from_tokens(tokens: &[Token]) -> Option<Self> {
+        let text = |tokens: &[Token]| tokens.iter().map(|token| match token {
+            Token::Literal(ch) => Some(*ch),
+            _ => None,
+        }).collect::<Option<String>>();
+        let filename = |tokens: &[Token]| text(tokens).filter(|value| !value.contains('/'));
+        match tokens {
+            [Token::DoubleStarSlash, Token::Star, tail @ ..] => filename(tail).map(Self::Suffix),
+            [Token::DoubleStarSlash, stem @ .., Token::DoubleStar] => {
+                text(stem).filter(|value| value.ends_with('/')).map(|value| Self::NestedDirectory(format!("/{value}")))
+            }
+            [Token::DoubleStarSlash, tail @ ..] => text(tail).map(Self::ComponentSuffix),
+            [stem @ .., Token::DoubleStar] => text(stem).filter(|value| value.ends_with('/')).map(Self::DirectoryPrefix),
+            tail => text(tail).map(Self::Exact),
+        }
+    }
+
+    fn matches(&self, path: &str) -> bool {
+        match self {
+            Self::Exact(value) => path == value,
+            Self::ComponentSuffix(value) => path.strip_suffix(value).is_some_and(|prefix| prefix.is_empty() || prefix.ends_with('/')),
+            Self::DirectoryPrefix(value) => path.starts_with(value),
+            Self::NestedDirectory(value) => path.starts_with(&value[1..]) || path.contains(value),
+            Self::Suffix(value) => path.ends_with(value),
+        }
+    }
 }
 
 /// 🪧️ Bounds brace alternation so a pathological pattern cannot explode; a pattern that would
@@ -58,7 +112,7 @@ impl Pattern {
     /// backslashes to slashes before the pattern is read.
     pub fn compile(pattern: &str) -> Result<Self, String> {
         let alternatives = expand_braces(pattern).iter().map(|expanded| compile_tokens(expanded)).collect::<Result<Vec<Vec<Token>>, String>>()?;
-        Ok(Pattern { alternatives })
+        Ok(Self::from_alternatives(alternatives))
     }
 
     /// 🙈️ Compiles a replica ignore glob with literal braces and Git-style escapes.
@@ -103,18 +157,32 @@ impl Pattern {
             tokens.push(token);
             at += 1;
         }
-        Some(Self { alternatives: vec![tokens] })
+        Some(Self::from_alternatives(vec![tokens]))
+    }
+
+    fn from_alternatives(alternatives: Vec<Vec<Token>>) -> Self {
+        let literal = match alternatives.as_slice() {
+            [tokens] => LiteralPath::from_tokens(tokens),
+            _ => None,
+        };
+        Self { alternatives, literal }
     }
 
     /// 🔍️ Reports whether the whole name is covered by any alternative of the pattern.
     pub fn matches(&self, name: &str) -> bool {
-        self.matches_repository_path(&to_slash(name))
+        if name.contains('\\') { self.matches_repository_path(&to_slash(name)) }
+        else { self.matches_repository_path(name) }
     }
 
     /// 📂️ Matches a repository-relative path whose components already use slash separators.
     pub fn matches_repository_path(&self, name: &str) -> bool {
-        let text: Vec<char> = name.chars().collect();
-        self.alternatives.iter().any(|tokens| matches_tokens(tokens, &text))
+        self.matches_with_buffer(name, &mut None)
+    }
+
+    fn matches_with_buffer(&self, name: &str, chars: &mut Option<Vec<char>>) -> bool {
+        if let Some(literal) = &self.literal { return literal.matches(name); }
+        let text = chars.get_or_insert_with(|| name.chars().collect());
+        self.alternatives.iter().any(|tokens| matches_tokens(tokens, text))
     }
 
     /// 🔡️ The longest literal run every alternative of this pattern requires, or `None` when one
@@ -575,8 +643,12 @@ impl GitIgnore {
 
     /// 🕵️ Reports whether the last matching rule ignores the path.
     pub fn matches_path(&self, path: &str) -> bool {
-        let normalized = to_slash(path);
-        let normalized = normalized.strip_prefix("./").unwrap_or(&normalized);
+        let slashed;
+        let normalized = if path.contains('\\') {
+            slashed = to_slash(path);
+            slashed.as_str()
+        } else { path };
+        let normalized = normalized.strip_prefix("./").unwrap_or(normalized);
         self.rules.matches_normalized(normalized)
     }
 }

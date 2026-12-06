@@ -107,7 +107,7 @@ fn serve_with_roots(server: &Arc<Server>, peer: &str, reader: impl Read + Send, 
             if let Err(error) = result { outcome = Err(error); break; }
             continue;
         }
-        if server.handler_queued.load(Ordering::SeqCst) >= limits.max_handlers as i64 {
+        if !server.reserve_handler_queue_slot() {
             let result = session.reject(&payload, decoded, RpcError::new(CODE_SERVER_BUSY, "handler queue full"))
                 .and_then(|response| sink(response.as_bytes()));
             if let Err(error) = result { outcome = Err(error); break; }
@@ -116,7 +116,6 @@ fn serve_with_roots(server: &Arc<Server>, peer: &str, reader: impl Read + Send, 
         if matches!(&decoded, Ok(request) if request.method == "initialize") {
             session.expect_handshake();
         }
-        server.handler_queued.fetch_add(1, Ordering::SeqCst);
         let (queue, ready, _) = &*jobs;
         queue.lock().unwrap_or_else(|poison| poison.into_inner()).push_back((std::mem::take(&mut payload), decoded));
         ready.notify_one();
@@ -146,11 +145,17 @@ pub fn serve_stdio(repository: impl Repository + 'static, profile: Profile) -> R
     }
 }
 
-/// 🏗️ Serves repository queries and build operations for the validated workspace.
-pub fn serve_workspace(repository: impl Repository + 'static, profile: Profile, root: PathBuf, observer: Option<BuildObserver>) -> Result<(), Error> {
+/// 🧰 Initializes the repository and build tools for a validated workspace, without opening stdio.
+pub fn workspace_server(repository: impl Repository + 'static, profile: Profile, root: PathBuf, observer: Option<BuildObserver>) -> Result<Server, Error> {
     let binary = std::env::current_exe().map_err(|error| Error::Invalid(error.to_string()))?;
     let mut server = repository_server(repository, profile, Limits::default())?;
     build_runner::register_build_tools_root(&mut server, binary, move |_| Ok(root.clone()), observer)?;
+    Ok(server)
+}
+
+/// 🏗️ Serves repository queries and build operations for the validated workspace.
+pub fn serve_workspace(repository: impl Repository + 'static, profile: Profile, root: PathBuf, observer: Option<BuildObserver>) -> Result<(), Error> {
+    let server = workspace_server(repository, profile, root, observer)?;
     match serve(&Arc::new(server), "stdio", std::io::stdin(), std::io::stdout()) {
         Err(Error::PeerDropped) => Ok(()),
         result => result,

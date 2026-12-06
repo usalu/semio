@@ -197,11 +197,42 @@ impl Inflater {
         }
     }
 
+    /// 📏️ Bounds the next phase and cursor writes, retaining the full phase quote for transitions.
+    pub fn next_advance_copy_byte_demand(&self) -> usize {
+        let writable = !matches!(&self.history, InflateHistory::Retained(history) if history.target == 0);
+        let steady = match &self.phase {
+            Phase::CopyMatch { remaining: 1.., distance, .. } => writable && self.read_history(*distance as usize).is_ok(),
+            Phase::StoredCopy { remaining: 1.. } => writable,
+            _ => false,
+        };
+        if steady { std::mem::size_of::<(BitReader, usize, usize, usize, u32, u16, Option<u8>, u8, bool)>() } else { std::mem::size_of::<Self>() }
+    }
+
     /// ▶️ Advances the state machine by at most one admitted input byte, producing at most one
     /// output byte. `pending` is taken (set to `None`) exactly when this call consumed it.
     pub fn advance(&mut self, pending: &mut Option<u8>, input_complete: bool) -> Result<InflateOutcome, DeflateError> {
         if !self.history_ready() {
             return Ok(InflateOutcome::NeedInput);
+        }
+        match &self.phase {
+            Phase::StoredCopy { remaining } if *remaining > 0 => {
+                let ready = match self.reader.ensure(8, pending, input_complete) { Ok(ready) => ready, Err(error) => { self.phase = Phase::Done; return Err(error); } };
+                if !ready { return Ok(InflateOutcome::NeedInput); }
+                let byte = self.reader.take(8) as u8;
+                if let Err(error) = self.push_history(byte) { self.phase = Phase::Done; return Err(error); }
+                if let Phase::StoredCopy { remaining } = &mut self.phase { *remaining -= 1; }
+                return Ok(InflateOutcome::Wrote(byte));
+            }
+            Phase::CopyMatch { remaining, distance, .. } if *remaining > 0 => {
+                let back = *distance as usize;
+                let byte = match self.read_history(back) { Ok(byte) => byte, Err(error) => { self.phase = Phase::Done; return Err(error); } };
+                self.maximum_distance = self.maximum_distance.max(back);
+                self.observed_distance_one |= back == 1;
+                if let Err(error) = self.push_history(byte) { self.phase = Phase::Done; return Err(error); }
+                if let Phase::CopyMatch { remaining, .. } = &mut self.phase { *remaining -= 1; }
+                return Ok(InflateOutcome::Wrote(byte));
+            }
+            _ => {}
         }
         loop {
             let phase = std::mem::replace(&mut self.phase, Phase::Done);

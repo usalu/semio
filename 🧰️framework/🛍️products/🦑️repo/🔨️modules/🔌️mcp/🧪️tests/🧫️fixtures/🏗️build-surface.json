@@ -63,10 +63,13 @@
     "show_project",
     "show_projects",
     "show_targets",
+    "stage_cargo",
+    "stage_lock",
     "stage_test",
     "stage_typecheck",
     "test",
     "test_file",
+    "test_rust",
     "test_target",
     "tools_list",
     "tools_setup",
@@ -76,6 +79,16 @@
     "units_run"
   ],
   "vectors": [
+    {"id":"stage lock uses structured output","tool":"stage_lock","arguments":{"stage":"./staged work","language":"de"},"valid":true,"argv":["stage","lock","./staged work","--json"],"environment":{"SEMIO_LANGUAGE":"de"}},
+    {"id":"stage lock requires a changeset","tool":"stage_lock","arguments":{},"valid":false},
+    {"id":"stage lock refuses Cargo controls","tool":"stage_lock","arguments":{"stage":"./stage","store":"shared"},"valid":false},
+    {"id":"stage cargo puts structured controls before the Cargo boundary","tool":"stage_cargo","arguments":{"stage":"./staged work","store":"shared","configuration":"prototype","args":["run","-p","crate","--","two words","","--store=isolated"],"language":"en"},"valid":true,"argv":["stage","cargo","./staged work","--json","--configuration=prototype","--store=shared","--","run","-p","crate","--","two words","","--store=isolated"],"environment":{"SEMIO_LANGUAGE":"en"}},
+    {"id":"stage cargo retains authored defaults when controls are absent","tool":"stage_cargo","arguments":{"stage":"./stage","args":["metadata","--offline"]},"valid":true,"argv":["stage","cargo","./stage","--json","--","metadata","--offline"]},
+    {"id":"stage cargo requires argv","tool":"stage_cargo","arguments":{"stage":"./stage"},"valid":false},
+    {"id":"stage cargo rejects an empty argv array","tool":"stage_cargo","arguments":{"stage":"./stage","args":[]},"valid":false},
+    {"id":"stage cargo distinguishes null from a literal empty string","tool":"stage_cargo","arguments":{"stage":"./stage","args":["check",null]},"valid":false},
+    {"id":"stage cargo rejects an unknown store","tool":"stage_cargo","arguments":{"stage":"./stage","store":"any","args":["check"]},"valid":false},
+    {"id":"stage cargo rejects an unknown configuration","tool":"stage_cargo","arguments":{"stage":"./stage","configuration":"debug","args":["check"]},"valid":false},
     {"id":"stage test keeps paths as literal operands","tool":"stage_test","arguments":{"stage":"./staged work","files":["a test.ts","--literal.ts"],"language":"de"},"valid":true,"argv":["stage","test","./staged work","--json","--","a test.ts","--literal.ts"],"environment":{"SEMIO_LANGUAGE":"de"}},
     {"id":"stage typecheck derives its own files when omitted","tool":"stage_typecheck","arguments":{"stage":"./staged work"},"valid":true,"argv":["stage","typecheck","./staged work","--json"]},
     {"id":"stage test requires a changeset","tool":"stage_test","arguments":{"files":["test.ts"]},"valid":false},
@@ -1068,6 +1081,26 @@
         ]
       },
       "valid": false
+    },
+    {
+      "id": "test-rust-paths",
+      "tool": "test_rust",
+      "arguments": {
+        "tests": [
+          "semio_draw_scene::batch::tests::splits_at_limit"
+        ],
+        "no_merge": true
+      },
+      "valid": true,
+      "argv": [
+        "test-rust",
+        "--json",
+        "--no-merge",
+        "--",
+        "semio_draw_scene::batch::tests::splits_at_limit"
+      ],
+      "environment": {},
+      "agent": ""
     },
     {
       "id": "test-file-basic",

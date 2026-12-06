@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "validIds": [
+    "AAAAAAAAAAAAAAAAAAAAAA",
+    "Ab_1kPn-qwertyxyz01234"
+  ],
+  "numbers": [
+    {
+      "pid": "123",
+      "atMs": "0",
+      "accept": true
+    },
+    {
+      "pid": "1",
+      "atMs": "1796499461309",
+      "accept": true
+    },
+    {
+      "pid": "0",
+      "atMs": "0",
+      "accept": false
+    },
+    {
+      "pid": "01",
+      "atMs": "3",
+      "accept": false
+    },
+    {
+      "pid": "123",
+      "atMs": "-1",
+      "accept": false
+    },
+    {
+      "pid": "9007199254740992",
+      "atMs": "3",
+      "accept": false
+    },
+    {
+      "pid": "123",
+      "atMs": "9007199254740992",
+      "accept": false
+    }
+  ],
+  "invalidIds": [
+    "abc",
+    "AAAAAAAAAAAAAAAAAAAAA!",
+    "AAAAAAAAAAAAAAAAAAAAAA\n"
+  ]
+}

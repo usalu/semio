@@ -72,14 +72,14 @@ export function missingImportOfV1(cause){
  return Object.freeze({specifier:found[1],importer:found[2],target:resolve(dirname(found[2]),found[1])});
 }
 
-const MODULE_MISSING_PATTERN_V1=/Cannot find module ['"]([^'"]+)['"] from ['"]([^'"]+)['"]/u;
+const MODULE_MISSING_PATTERN_V1=/Cannot find module ['"]([^'"]+)['"] (?:imported )?from (?:['"]([^'"]+)['"]|([^'"\n]+?)\s*$)/mu;
 
-/** 🧩️ The module a worker's restart cause says is not there (`Cannot find module '<specifier>' from '<importer>'`, the loader of the runtime): the same record as {@link missingImportOfV1}; a package specifier or a relative importer names no file of the checkout and gives nothing.
+/** 🧩️ The module a worker's restart cause says is not there (`Cannot find module '<specifier>' from '<importer>'` of Bun, `Cannot find module '<specifier>' imported from <importer>` of Node): the same record as {@link missingImportOfV1}; a package specifier or a relative importer names no file of the checkout and gives nothing.
  * @see ./🟨️.d.mts */
 export function missingModuleOfV1(cause){
- const found=MODULE_MISSING_PATTERN_V1.exec(String(cause??""));
- if(found===null||!isAbsolute(found[2])||!(found[1].startsWith(".")||isAbsolute(found[1])))return undefined;
- return Object.freeze({specifier:found[1],importer:found[2],target:resolve(dirname(found[2]),found[1])});
+ const found=MODULE_MISSING_PATTERN_V1.exec(String(cause??"")),importer=found?.[2]??found?.[3];
+ if(found===null||importer===undefined||!isAbsolute(importer)||!(found[1].startsWith(".")||isAbsolute(found[1])))return undefined;
+ return Object.freeze({specifier:found[1],importer,target:resolve(dirname(importer),found[1])});
 }
 
 /** 🪞️ The same missing import as the live tree sees it: every path below `from` (the folder of a frozen snapshot) moved to the same place below `to` (the checkout); nothing when neither path is below `from`. */

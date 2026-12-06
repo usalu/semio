@@ -76,7 +76,7 @@
       "aliases": ["-c"],
       "value": "required",
       "valueName": "prototype|release",
-      "operations": ["run", "run-many", "affected", "cargo"],
+      "operations": ["run", "run-many", "affected", "cargo", "stage"],
       "description": {
         "en": "Compiler configuration; disagreeing values (also a :<configuration> suffix or SEMIO_BUILD_MODE) are refused; cargo takes the full name only.",
         "de": "Compiler-Konfiguration; widersprüchliche Werte (auch ein :<Konfiguration>-Suffix oder SEMIO_BUILD_MODE) werden abgelehnt; cargo nimmt nur den vollen Namen."
@@ -170,6 +170,12 @@
       "description": { "en": "Treat the paths as changed files and run the test files they affect: tests that import them within a few steps, the declared test beside them, and for a widely imported module the declared suites that own it; never the whole workspace (more than 64 tests are refused).", "de": "Behandelt die Pfade als geänderte Dateien und führt die Testdateien aus, die sie betreffen: Tests, die sie in wenigen Schritten importieren, den deklarierten Test daneben und für ein weit verbreitetes Modul die deklarierten Suiten, die es besitzen; nie den ganzen Arbeitsbereich (mehr als 64 Tests werden abgelehnt)." }
     },
     {
+      "name": "--no-merge",
+      "value": "none",
+      "operations": ["test-rust"],
+      "description": { "en": "Run alone: never merge this request into a queued run of the same group (one Cargo invocation for every concurrent request).", "de": "Allein ausführen: diese Anfrage nie mit einem wartenden Lauf derselben Gruppe zusammenlegen (ein Cargo-Aufruf für alle gleichzeitigen Anfragen)." }
+    },
+    {
       "name": "--remote-only",
       "value": "none",
       "operations": ["test-file"],
@@ -261,7 +267,7 @@
     {
       "name": "--json",
       "value": "none",
-      "operations": ["graph", "show", "incremental", "concurrency", "bench", "capacity", "fleet", "scheduler", "leases", "cache", "remote-cache", "doctor", "tools", "conformance", "units", "service", "session", "test-file", "typecheck", "land", "stage", "limits", "claim"],
+      "operations": ["graph", "show", "incremental", "concurrency", "bench", "capacity", "fleet", "scheduler", "leases", "cache", "remote-cache", "doctor", "tools", "conformance", "units", "service", "session", "test-file", "test-rust", "typecheck", "land", "stage", "limits", "claim"],
       "description": { "en": "Print lists as JSON instead of one entry per line.", "de": "Gibt Listen als JSON statt eines Eintrags je Zeile aus." }
     },
     {
@@ -284,6 +290,13 @@
       "valueName": "size",
       "operations": ["cache"],
       "description": { "en": "cache gc: aim to reclaim this many bytes in total (an integer or a size such as 5GiB); if age and budget collection is insufficient, select additional oldest eligible entries, including below-budget ones. Held, recently used and pressure-pinned entries remain protected; the target may not be met.", "de": "cache gc: versucht insgesamt diese Anzahl Bytes freizugeben (eine ganze Zahl oder eine Größe wie 5GiB); reichen Alters- und Budgetregeln nicht aus, werden weitere älteste geeignete Einträge auch unterhalb des Budgets gewählt. Gehaltene, kürzlich benutzte und gegen Speicherdruck gepinnte Einträge bleiben geschützt; das Ziel wird möglicherweise nicht erreicht." }
+    },
+    {
+      "name": "--resource",
+      "value": "required",
+      "valueName": "bytes|inodes",
+      "operations": ["cache"],
+      "description": { "en": "cache gc: which resource --reclaim counts. bytes (the default) frees that many bytes oldest first; inodes frees that many file slots, ranking the eligible entries by their file count (most files first), and also retires idle source snapshot lanes oldest first (never a lane that a live command holds) when the volume is short of inodes.", "de": "cache gc: was --reclaim zählt. bytes (Standard) gibt so viele Bytes frei, älteste zuerst; inodes gibt so viele Dateiplätze frei, die geeigneten Einträge nach Dateianzahl geordnet (die meisten Dateien zuerst), und zieht bei Inode-Knappheit des Volumes auch ruhende Quell-Snapshot-Lanes ab, älteste zuerst (nie eine Lane, die ein laufender Befehl hält)." }
     },
     {
       "name": "--deep",
@@ -459,7 +472,7 @@
       "value": "required",
       "valueName": "ids|all",
       "operations": ["bench"],
-      "description": { "en": "bench latency: comma list of the budgeted developer commands (help, version, inputs, run, test-file, typecheck, fleet-status), or all.", "de": "bench latency: Kommaliste der budgetierten Entwicklerbefehle (help, version, inputs, run, test-file, typecheck, fleet-status) oder all." }
+      "description": { "en": "bench latency: comma list of the budgeted developer commands (help, version, build-routes, missing-target, mcp-init, inputs, run, test-file, typecheck, fleet-status), or all.", "de": "bench latency: Kommaliste der budgetierten Entwicklerbefehle (help, version, build-routes, missing-target, mcp-init, inputs, run, test-file, typecheck, fleet-status) oder all." }
     },
     {
       "name": "--scope",
@@ -472,7 +485,7 @@
       "name": "--store",
       "value": "required",
       "valueName": "shared|isolated",
-      "operations": ["cargo"],
+      "operations": ["cargo", "stage"],
       "description": { "en": "Cargo target store; never create a private target directory.", "de": "Cargo-Zielspeicher; niemals ein privates Zielverzeichnis anlegen." }
     },
     {
@@ -666,6 +679,13 @@
       "valueName": "n",
       "operations": ["capacity"],
       "description": { "en": "capacity run: jobs of a task operation to reserve (default: 1).", "de": "capacity run: Jobs einer Task-Operation, die reserviert werden (Standard: 1)." }
+    },
+    {
+      "name": "--queued-since",
+      "value": "required",
+      "valueName": "epoch-ms",
+      "operations": ["capacity"],
+      "description": { "en": "capacity run: when the command first queued (epoch milliseconds), so a run submitted again after exit 75 keeps its place in the line.", "de": "capacity run: wann der Befehl zuerst eingereiht wurde (Millisekunden seit 1970), damit ein nach Exit 75 erneut eingereichter Lauf seinen Platz in der Warteschlange behält." }
     },
     {
       "name": "--cwd",
@@ -1166,6 +1186,25 @@
       ]
     },
     {
+      "name": "test-rust",
+      "kernel": "runtime",
+      "requires": "none",
+      "synopsis": "test-rust [--no-merge] [--json] [--] <crate>::<module>::<test>...",
+      "summary": { "en": "Run Rust tests by path with the smallest Cargo selection (one package, its library or the integration test the path names, an exact filter); concurrent requests of the same group share one Cargo invocation.", "de": "Führt Rust-Tests über ihren Pfad mit der kleinsten Cargo-Auswahl aus (ein Paket, seine Bibliothek oder der Integrationstest, den der Pfad nennt, ein exakter Filter); gleichzeitige Anfragen derselben Gruppe teilen sich einen Cargo-Aufruf." },
+      "dryRun": false,
+      "progress": true,
+      "cancellable": true,
+      "flags": ["--json", "--no-merge"],
+      "examples": [
+        { "command": "repo test-rust semio_draw_scene::batch::tests::splits_at_limit", "description": { "en": "Run one library test: cargo test -p semio-draw-scene --lib -- batch::tests::splits_at_limit --exact.", "de": "Führt einen Bibliothekstest aus: cargo test -p semio-draw-scene --lib -- batch::tests::splits_at_limit --exact." } },
+        { "command": "repo test-rust semio_draw_scene::scene_laws::revision_is_monotonic", "description": { "en": "Run one test of the integration test target scene_laws.", "de": "Führt einen Test des Integrationstest-Ziels scene_laws aus." } },
+        { "command": "repo test-rust --no-merge semio_kernel::pump::budget", "description": { "en": "Run alone, without merging with other agents' requests.", "de": "Allein ausführen, ohne Zusammenlegung mit Anfragen anderer Agenten." } }
+      ],
+      "notes": [
+        { "en": "A request waits in the host scheduler; while it waits, requests of other agents for the same target kind in the same workspace join it, and one cargo test with every package and filter serves all of them. A request the merged run did not decide (its test did not run) runs again alone.", "de": "Eine Anfrage wartet im Host-Planer; solange sie wartet, schließen sich Anfragen anderer Agenten für dieselbe Zielart im selben Workspace an, und ein cargo test mit allen Paketen und Filtern bedient sie alle. Eine Anfrage, die der zusammengelegte Lauf nicht entschieden hat (ihr Test lief nicht), läuft allein erneut." }
+      ]
+    },
+    {
       "name": "typecheck",
       "nativeHandlers": ["typecheck::try_run"],
       "kernel": "runtime",
@@ -1262,19 +1301,23 @@
       "name": "stage",
       "kernel": "runtime",
       "requires": "none",
-      "synopsis": "stage test <stage> [--json] [--lang <en|de>] [--] [<file>...] | stage typecheck <stage> [--json] [--lang <en|de>] [--] [<file>...]",
-      "summary": { "en": "Test or type-check a staged changeset in a warm scratch overlay of live plus stage at a short path (copy-on-write clone), with the markers, dependency links and harness environment of the land check, without touching the live tree.", "de": "Testet oder prüft die Typen eines vorbereiteten Änderungssatzes in einem warmen Scratch-Overlay aus Live und Stage auf einem kurzen Pfad (Copy-on-Write-Klon), mit den Markern, Abhängigkeitslinks und der Test-Umgebung der Landungsprüfung, ohne den Live-Baum zu berühren." },
+      "synopsis": "stage test <stage> [--json] [--lang <en|de>] [--] [<file>...] | stage typecheck <stage> [--json] [--lang <en|de>] [--] [<file>...] | stage lock <stage> [--json] [--lang <en|de>] | stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--lang <en|de>] -- <cargo args>",
+      "summary": { "en": "Test, type-check, re-lock or build a staged changeset in a warm scratch overlay of live plus stage at a short path (copy-on-write clone), with the markers, dependency links and harness environment of the land check, without touching the live tree.", "de": "Testet, prüft die Typen, erzeugt die Cargo-Locks neu oder baut einen vorbereiteten Änderungssatz in einem warmen Scratch-Overlay aus Live und Stage auf einem kurzen Pfad (Copy-on-Write-Klon), mit den Markern, Abhängigkeitslinks und der Test-Umgebung der Landungsprüfung, ohne den Live-Baum zu berühren." },
       "dryRun": false,
       "progress": true,
       "cancellable": true,
       "subcommands": [
         { "name": "test", "synopsis": "stage test <stage> [--] [<file>...]", "summary": { "en": "Run the test files in the overlay of the stage (without files: the declared and affected tests of the staged paths, as the land check selects them).", "de": "Führt die Testdateien im Overlay der Stage aus (ohne Dateien: die deklarierten und betroffenen Tests der vorbereiteten Pfade, wie die Landungsprüfung sie wählt)." } },
-        { "name": "typecheck", "synopsis": "stage typecheck <stage> [--] [<file>...]", "summary": { "en": "Type-check files in the overlay of the stage (without files: the staged scripts and the importers of the deleted ones).", "de": "Prüft die Typen von Dateien im Overlay der Stage (ohne Dateien: die vorbereiteten Skripte und die Importeure der gelöschten)." } }
+        { "name": "typecheck", "synopsis": "stage typecheck <stage> [--] [<file>...]", "summary": { "en": "Type-check files in the overlay of the stage (without files: the staged scripts and the importers of the deleted ones).", "de": "Prüft die Typen von Dateien im Overlay der Stage (ohne Dateien: die vorbereiteten Skripte und die Importeure der gelöschten)." } },
+        { "name": "lock", "synopsis": "stage lock <stage>", "summary": { "en": "Regenerate offline, in the overlay of the stage, the Cargo.lock of every workspace whose Cargo.toml the stage changes, adds or deletes (the path-dependency closure), check that each lock resolves its manifests and stage the locks, so that repo land applies manifests and locks atomically; progress per workspace, Ctrl-C stages nothing.", "de": "Erzeugt offline im Overlay der Stage die Cargo.lock jedes Workspaces neu, dessen Cargo.toml die Stage ändert, hinzufügt oder löscht (der Abschluss der Pfadabhängigkeiten), prüft, dass jede Lock ihre Manifeste auflöst, und bereitet die Locks vor, damit repo land Manifeste und Locks atomar anwendet; Fortschritt je Workspace, Strg-C bereitet nichts vor." } },
+        { "name": "cargo", "synopsis": "stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] -- <cargo args>", "flags": ["--json", "--store", "--configuration"], "summary": { "en": "Run a Cargo command against the overlay of the stage (live plus stage) through the same Cargo ingress, tool registry, capacity gate, progress and cancellation as repo cargo, to compile or measure a large carve before repo land; it writes neither the stage nor the live tree.", "de": "Führt einen Cargo-Befehl gegen das Overlay der Stage (Live plus Stage) über dasselbe Cargo-Eingangstor, dieselbe Werkzeugregistrierung, dasselbe Kapazitätstor, denselben Fortschritt und Abbruch wie repo cargo aus, um einen großen Umbau vor repo land zu kompilieren oder zu messen; er schreibt weder die Stage noch den Live-Baum." } }
       ],
       "flags": ["--json"],
       "examples": [
         { "command": "repo stage test ./stage -- path/to/🧪️tests/🟦️.ts", "description": { "en": "Run one test file against live plus stage; the overlay stays warm for the next run.", "de": "Führt eine Testdatei gegen Live plus Stage aus; das Overlay bleibt für den nächsten Lauf warm." } },
-        { "command": "repo stage typecheck ./stage", "description": { "en": "Type-check every staged script and the importers of deleted ones.", "de": "Prüft die Typen jedes vorbereiteten Skripts und der Importeure gelöschter." } }
+        { "command": "repo stage typecheck ./stage", "description": { "en": "Type-check every staged script and the importers of deleted ones.", "de": "Prüft die Typen jedes vorbereiteten Skripts und der Importeure gelöschter." } },
+        { "command": "repo stage lock ./stage", "description": { "en": "After a multi-crate carve: regenerate every Cargo.lock the staged manifests affect inside the overlay and stage them next to the manifests.", "de": "Nach einem Mehr-Crate-Umbau: erzeugt jede von den vorbereiteten Manifesten betroffene Cargo.lock im Overlay neu und bereitet sie neben den Manifesten vor." } },
+        { "command": "repo stage cargo ./stage --store=shared --configuration=prototype -- check -p <crate> --lib", "description": { "en": "Type-check one crate of the carve against live plus stage before landing.", "de": "Prüft eine Crate des Umbaus gegen Live plus Stage vor dem Landen." } }
       ]
     },
     {
@@ -1348,7 +1391,7 @@
     },
     {
       "name": "graph",
-      "nativeGraphRequests": ["current-graph"],
+      "nativeGraphRequests": ["current-graph", "pinned-graph"],
       "kernel": "runtime",
       "remote": {"mode": "allowed", "execution": "command", "capability": "graph", "memoryMegabytes": 12288, "seconds": 28800, "adopts": "graph-generation", "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "policy", "kind": "choice", "flag": "--graph-policy", "values": ["fresh", "current"]}]},
       "requires": "dependencies",
@@ -1362,7 +1405,7 @@
     },
     {
       "name": "show",
-      "nativeGraphRequests": ["current-graph", "current-catalogue"],
+      "nativeGraphRequests": ["current-graph", "current-catalogue", "pinned-catalogue"],
       "kernel": "runtime",
       "requires": "dependencies",
       "synopsis": "show projects|project <name>|targets",
@@ -1386,6 +1429,7 @@
       "nativeGraphRequests": ["pinned-inputs"],
       "kernel": "runtime",
       "requires": "dependencies",
+      "toolRequirements": { "semio": "none" },
       "synopsis": "inputs <project:target[:configuration]>",
       "summary": { "en": "Print what the selected implementation hashes for one task: files, environment, runtime values and external packages.", "de": "Gibt aus, was die gewählte Implementierung für eine Task hasht: Dateien, Umgebung, Laufzeitwerte und externe Pakete." },
       "dryRun": false,
@@ -1690,7 +1734,7 @@
         { "name": "run", "synopsis": "bench run [--slo=<ids|all>] [--runs=<n>] [--baseline=<report>] [--save-baseline=<report>] [--history=<folder>] [--prepare]", "flags": ["--slo", "--runs", "--baseline", "--save-baseline", "--history", "--markdown", "--max-load", "--prepare", "--implementations", "--root", "--file", "--json"], "summary": { "en": "Measure the selected objectives with every implementation, print percentiles, host load and verdicts, and compare with the baseline.", "de": "Misst die gewählten Ziele mit jeder Implementierung, gibt Perzentile, Rechnerlast und Urteile aus und vergleicht mit der Referenz." } },
         { "name": "compare", "synopsis": "bench compare [--current=<report> --baseline=<report> | --history=<folder>]", "flags": ["--current", "--baseline", "--history", "--markdown", "--json"], "summary": { "en": "Compare two stored reports of the same host class, name every regression beyond the tolerance of its objective and every blocking objective over its budget.", "de": "Vergleicht zwei gespeicherte Berichte derselben Rechnerklasse und nennt jede Verschlechterung über die Toleranz ihres Ziels sowie jedes verbindliche Ziel über dem Budget." } },
         { "name": "acceptance", "synopsis": "bench acceptance [--scenario=<ids|all>] [--in-place]", "flags": ["--scenario", "--in-place", "--markdown", "--file", "--json"], "summary": { "en": "Run the acceptance scenarios (hot no-op three times, peer edit, one-line edit with byte-exact revert) of the course, print and the dashboard through the official route on this checkout, with the exact wall clock and the physical footprint, judge them against the declared budgets and fail when a blocking budget is broken.", "de": "Führt die Abnahmeszenarien (heißer Leerlauf dreimal, fremde Änderung, einzeilige Änderung mit byteidentischer Rücknahme) von Kurs, Druck und Dashboard über den offiziellen Weg in diesem Checkout aus, mit exakter Laufzeit und physischem Speicherbedarf, beurteilt sie anhand der deklarierten Budgets und schlägt fehl, wenn ein verbindliches Budget verletzt ist." } },
-        { "name": "latency", "synopsis": "bench latency [--commands=<ids|all>] [--runs=<n>] [--strict]", "flags": ["--commands", "--runs", "--strict", "--root", "--file", "--json"], "summary": { "en": "Run the developer commands (--help, --version, inputs, run --exclude-dependencies --dry-run, test-file, typecheck, fleet status) on a fixed small target with the phase profile on, and judge the time per phase group and the round trips (graph service requests, child processes, cache lookups) against the declared budgets; budgets exceeded are warnings, only --strict turns them into a failing exit code.", "de": "Führt die Entwicklerbefehle (--help, --version, inputs, run --exclude-dependencies --dry-run, test-file, typecheck, fleet status) auf einem festen kleinen Ziel mit eingeschaltetem Phasenprofil aus und beurteilt die Zeit je Phasengruppe und die Rundreisen (Graphdienst-Anfragen, Kindprozesse, Cache-Abfragen) anhand der deklarierten Budgets; überschrittene Budgets sind Warnungen, erst --strict macht daraus einen fehlschlagenden Exit-Code." } }
+        { "name": "latency", "synopsis": "bench latency [--commands=<ids|all>] [--runs=<n>] [--strict]", "flags": ["--commands", "--runs", "--strict", "--root", "--file", "--json"], "summary": { "en": "Run the developer commands (--help, --version, doctor --build-routes, run without a target, MCP workspace initialization (dry run), inputs, run --exclude-dependencies --dry-run, test-file, typecheck, fleet status) on a fixed small target with the phase profile on, and judge the time per phase group and the round trips (graph service requests, child processes, cache lookups) against the declared budgets. The MCP dry run requires its timed workspace initialization phase on every sample. With --strict, exceeded budgets or missing required measurements fail.", "de": "Führt die Entwicklerbefehle (--help, --version, doctor --build-routes, run ohne Ziel, MCP-Arbeitsbereichsinitialisierung (Probelauf), inputs, run --exclude-dependencies --dry-run, test-file, typecheck, fleet status) auf einem festen kleinen Ziel mit eingeschaltetem Phasenprofil aus und beurteilt die Zeit je Phasengruppe und die Rundreisen (Graphdienst-Anfragen, Kindprozesse, Cache-Abfragen) anhand der deklarierten Budgets. Der MCP-Probelauf erfordert bei jeder Messung die Zeit der Arbeitsbereichsinitialisierung. Mit --strict führen Budgetüberschreitungen oder fehlende Pflichtmessungen zu einem Fehler." } }
       ],
       "flags": ["--slo", "--runs", "--baseline", "--save-baseline", "--current", "--history", "--markdown", "--max-load", "--prepare", "--implementations", "--root", "--file", "--json", "--scenario", "--in-place", "--commands", "--strict"],
       "examples": [
@@ -1783,8 +1827,8 @@
         },
         {
           "name": "gc",
-          "remote": {"mode": "allowed", "execution": "command", "capability": "cache", "memoryMegabytes": 1024, "seconds": 3600, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "dryRun", "kind": "flag", "flag": "--dry-run"}, {"name": "area", "kind": "token", "flag": "--area", "pattern": "^[a-z0-9-]{1,40}$"}, {"name": "budget", "kind": "token", "flag": "--budget", "pattern": "^[0-9]+(\\.[0-9]+)?[KMGT]?B?$"}, {"name": "reclaim", "kind": "token", "flag": "--reclaim", "pattern": "^[0-9]+(\\.[0-9]+)?[KMGT]?B?$"}]},
-          "synopsis": "cache gc [--dry-run] [--area=<id>] [--budget=<size>] [--reclaim=<size>]", "flags": ["--dry-run", "--area", "--budget", "--reclaim", "--json"],
+          "remote": {"mode": "allowed", "execution": "command", "capability": "cache", "memoryMegabytes": 1024, "seconds": 3600, "arguments": [{"name": "json", "kind": "flag", "flag": "--json"}, {"name": "dryRun", "kind": "flag", "flag": "--dry-run"}, {"name": "area", "kind": "token", "flag": "--area", "pattern": "^[a-z0-9-]{1,40}$"}, {"name": "budget", "kind": "token", "flag": "--budget", "pattern": "^[0-9]+(\\.[0-9]+)?[KMGT]?B?$"}, {"name": "reclaim", "kind": "token", "flag": "--reclaim", "pattern": "^[0-9]+(\\.[0-9]+)?[KMGT]?B?$"}, {"name": "resource", "kind": "token", "flag": "--resource", "pattern": "^(bytes|inodes)$"}]},
+          "synopsis": "cache gc [--dry-run] [--area=<id>] [--budget=<size>] [--reclaim=<size>] [--resource=bytes|inodes]", "flags": ["--dry-run", "--area", "--budget", "--reclaim", "--resource", "--json"],
           "summary": {
             "en": "Collect the cache: remove retired roots, units unused longer than their area allows and the oldest units beyond an area's budget, and entries nobody declared; it never removes a unit that is held by a lease or used recently. It also returns the host blocks that an idle image no longer uses (progress and cancellation included).",
             "de": "Sammelt den Cache ein: entfernt stillgelegte Wurzeln, länger als erlaubt unbenutzte Einheiten, die ältesten Einheiten über dem Budget eines Bereichs und nicht deklarierte Einträge; eine durch Lease gehaltene oder kürzlich benutzte Einheit wird nie entfernt. Außerdem gibt es die Host-Blöcke zurück, die ein ruhendes Image nicht mehr nutzt (mit Fortschritt und Abbruch)."
@@ -1817,7 +1861,7 @@
         },
         { "name": "clear", "synopsis": "cache clear", "flags": [], "summary": { "en": "Empty the cache and print a CacheClear.", "de": "Leert den Cache und gibt einen CacheClear aus." } }
       ],
-      "flags": ["--json", "--dry-run", "--area", "--budget", "--reclaim", "--deep", "--remote", "--repair", "--tasks", "--unreferenced"],
+      "flags": ["--json", "--dry-run", "--area", "--budget", "--reclaim", "--resource", "--deep", "--remote", "--repair", "--tasks", "--unreferenced"],
       "examples": [
         { "command": "repo cache status", "description": { "en": "Show every cache partition and area against its budget.", "de": "Zeigt jede Cache-Partition und jeden Bereich gegen sein Budget." } },
         { "command": "repo cache gc --dry-run", "description": { "en": "List what the collector would remove.", "de": "Listet auf, was der Sammler entfernen würde." } },
@@ -1961,7 +2005,7 @@
         },
         {
           "name": "run",
-          "synopsis": "capacity run [--operation=<name>|--memory=<megabytes> [--cpu=<cores>]] [--jobs=<n>] -- <command> <args>", "flags": ["--operation", "--memory", "--cpu", "--jobs"],
+          "synopsis": "capacity run [--operation=<name>|--memory=<megabytes> [--cpu=<cores>]] [--jobs=<n>] [--queued-since=<epoch-ms>] -- <command> <args>", "flags": ["--operation", "--memory", "--cpu", "--jobs", "--queued-since"],
           "summary": {
             "en": "Wait in the machine-wide queue until the host can carry the command, run it with the grant in its environment and give the grant back when it ends.",
             "de": "Wartet in der rechnerweiten Warteschlange, bis der Rechner den Befehl tragen kann, führt ihn mit der Zusage in seiner Umgebung aus und gibt sie am Ende zurück."
@@ -1973,7 +2017,8 @@
         "--operation",
         "--memory",
         "--cpu",
-        "--jobs"
+        "--jobs",
+        "--queued-since"
       ],
       "examples": [
         {
@@ -2089,10 +2134,10 @@
         },
         {
           "name": "schedule",
-          "synopsis": "fleet schedule [--once|--watch] [--plan]",
+          "synopsis": "fleet schedule [--once|--watch|--now] [--plan] [--family=<tests|wasm>]",
           "summary": {
-            "en": "Compile every crate with its tests for the host and every wasm-shipped or wasm-gated crate for the wasm target, once per tree revision (the newest landing, at most one round an hour), only while the machine is idle and at the lowest priority (a job that meets interactive work stops and runs again later); the jobs are shared over the idle machines of the fleet and the compile health record of each machine lists the broken crates with the landings that probably broke them; `repo fleet status --section health` shows the fleet's record. --plan prints the jobs and their owners without compiling; --watch keeps scheduling until cancelled.",
-            "de": "Kompiliert jedes Crate mit seinen Tests für den Host und jedes als Wasm ausgelieferte oder Wasm-spezifische Crate für das Wasm-Ziel, einmal je Baumrevision (die neueste Landung, höchstens ein Durchlauf pro Stunde), nur solange der Rechner untätig ist und mit niedrigster Priorität (ein Auftrag, der auf interaktive Arbeit trifft, hält an und läuft später erneut); die Aufträge werden auf die untätigen Rechner der Flotte verteilt, und der Gesundheitseintrag jedes Rechners nennt die kaputten Crates mit den Landungen, die sie vermutlich zerstört haben; `repo fleet status --section health` zeigt den Eintrag der Flotte. --plan gibt die Aufträge und ihre Besitzer aus, ohne zu kompilieren; --watch plant bis zum Abbruch weiter."
+            "en": "Compile every crate with its tests for the host (family tests) and every wasm-shipped or wasm-gated crate for the wasm target (family wasm) through `repo cargo`, per Cargo workspace once per tree revision (the newest landing, at most one round an hour), only while the machine is idle and at the lowest priority (a job that meets interactive work stops and runs again later); the health sidecar of every machine runs it, the jobs are shared over the idle machines of the fleet, the compile health record of each machine lists the broken crates with the landings that probably broke them, and every broken crate check gets a ticket with its first errors (reopened when it breaks again, closed when it compiles again); `repo fleet status --section health` shows the fleet's record. --now runs a round on this machine at once (no hourly limit, no idle gate, no sharing) and ends with the broken crates; --family keeps the jobs of one family; --plan prints the jobs and their owners without compiling; --watch keeps scheduling until cancelled.",
+            "de": "Kompiliert jedes Crate mit seinen Tests für den Host (Familie tests) und jedes als Wasm ausgelieferte oder Wasm-spezifische Crate für das Wasm-Ziel (Familie wasm) über `repo cargo`, je Cargo-Arbeitsbereich einmal je Baumrevision (die neueste Landung, höchstens ein Durchlauf pro Stunde), nur solange der Rechner untätig ist und mit niedrigster Priorität (ein Auftrag, der auf interaktive Arbeit trifft, hält an und läuft später erneut); der Health-Sidecar jedes Rechners führt ihn aus, die Aufträge werden auf die untätigen Rechner der Flotte verteilt, der Gesundheitseintrag jedes Rechners nennt die kaputten Crates mit den Landungen, die sie vermutlich zerstört haben, und jede kaputte Crate-Prüfung bekommt ein Ticket mit ihren ersten Fehlern (wieder geöffnet, wenn sie erneut bricht, geschlossen, wenn sie wieder kompiliert); `repo fleet status --section health` zeigt den Eintrag der Flotte. --now führt sofort einen Durchlauf auf diesem Rechner aus (ohne Stundengrenze, ohne Leerlaufprüfung, ohne Verteilung) und endet mit den kaputten Crates; --family behält die Aufträge einer Familie; --plan gibt die Aufträge und ihre Besitzer aus, ohne zu kompilieren; --watch plant bis zum Abbruch weiter."
           }
         },
         {

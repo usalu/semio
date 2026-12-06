@@ -1,6 +1,6 @@
-@capability-en1999-1-evaluate
-@oracle-en1999-1-compliance-independent
-@comparison-numerical-v1
+@capability-en1999-1-scene
+@no-oracle-en1999-scene-projection-laws
+@comparison-ordered-json-v1
 Feature: EN 1999 structural scene
   The aluminium snapshot and its check report project to a deterministic, locale-free 3D scene, a set of 2D diagrams and drag handles.
 
@@ -17,3 +17,17 @@ Feature: EN 1999 structural scene
   - the torsional and welded-member buckling curves carry the design point: Given a member with a torsional buckling check When the diagrams are built Then "torsional:purlin-1" holds χ_T over λ̄_T with the design point of the check And "torsional-length:purlin-1" holds N_b,T,Rd over L_cr,T with the demand line and a marker that drags the torsional buckling length And "haz-buckling:<member>" holds χ, κ and κ·χ with κ·χ equal to the product, and an independent Python recomputation reproduces the three diagrams
   - the heat-affected zone of a weld run names its strength factors: Given a weld run on a member of alloy 6082 When the scene is projected Then the HAZ zone of the run states b_haz, ρ_o,haz and ρ_u,haz of the alloy at the plate thickness in English and German
   - checks without a dedicated diagram are outcome bars: Given the full EN 1999 showcase When the diagrams are built Then every applicable check outside the drawn families is a bar of the outcome diagram of its owning row against the limit line at 1 And no drawn family appears among the bars
+
+  The rows below are specification vectors of the production projection: each names one entity of the committed default document and the kind, drag handle count and diagram count its scene projection, handle set and focused diagrams must give. The remaining assertions above stay with the Rust unit tests of the scene crate.
+
+  @id-scene-law
+  @level-quick
+  @mode-conformance
+  Scenario Outline: the entity <entity> of the default document projects to its kind, handles and diagrams
+    Given the committed document shared://📄️documents/📍️default/🔣️.json
+    When the scene is projected
+    Then entity "<entity>" is of kind "<kind>" with <handles> handles and <diagrams> diagrams
+    Examples:
+      | id | entity | kind | handles | diagrams |
+      | purlin-1 | purlin-1 | solid | 0 | 0 |
+      | shell-pass | shell-pass | solid | 0 | 0 |

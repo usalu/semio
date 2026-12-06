@@ -10,6 +10,14 @@ message CadInference {
   uint64 vertex_count = 2;
   // @derived
   CadBounds bounds = 3;
+  // @derived
+  repeated CadPrimitiveHash primitive_hashes = 4;
+}
+
+message CadPrimitiveHash {
+  string kind = 1;
+  string id = 2;
+  string hash = 3;
 }
 
 message CadBounds {

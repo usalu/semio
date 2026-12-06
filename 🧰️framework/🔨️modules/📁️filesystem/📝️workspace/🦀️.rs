@@ -11,6 +11,17 @@ mod anchored_read;
 #[path = "📦️artifacts/🦀️.rs"]
 mod artifacts;
 
+#[cfg(target_os = "linux")]
+#[path = "📏️allocation/🦀️.rs"]
+mod allocation;
+#[cfg(target_os = "linux")]
+pub use allocation::{Allocation,AllocationBounds};
+
+
+#[cfg(any(unix,windows))]
+#[path = "🪞️copy/🦀️.rs"]
+mod file_copy;
+
 use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -71,7 +82,7 @@ struct Stamp { identity: (u64, u64), length: u64, modified: Option<SystemTime>, 
 pub struct IndexedFile { pub index: u64, pub bytes: u64, pub modified_ns: i128 }
 
 /// 📌️ Retains a physical directory identity while another owner may rename its pathname.
-pub struct ObservedDirectory(File);
+pub struct ObservedDirectory(Workspace);
 
 impl ObservedDirectory {
     /// 📂️ Opens the named directory without following a final link or preventing replacement.
@@ -85,13 +96,29 @@ impl ObservedDirectory {
         if !EntryFacts::from_handle(&file, "")?.directory {
             return Err(error(ErrorKind::Boundary, "", "Physical directory required"));
         }
-        Ok(Self(file))
+        Ok(Self(Workspace { root: path.to_owned(), anchor: Arc::new(file) }))
     }
 
     /// 🪪️ Returns the device and file index of the held directory.
     pub fn identity(&self) -> Result<(u64,u64), Error> {
-        native::stamp(&self.0).map(|facts| facts.identity).map_err(|failure| io("", failure))
+        self.0.root_identity()
     }
+    /// 📖️ Streams a stable file below this held directory while its public name may be replaced.
+    pub fn observe_bytes(&self, path: &str, maximum: u64, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8])) -> Result<(), Error> {
+        #[cfg(windows)]
+        let pinned = {
+            let actual = native::actual(&self.0.anchor).map_err(|failure| io(path, failure))?;
+            let pinned = Workspace::new(actual)?;
+            if pinned.root_identity()? != self.identity()? {
+                return Err(error(ErrorKind::Conflict, path, "Observed directory name changed before reading"));
+            }
+            pinned
+        };
+        #[cfg(not(windows))]
+        let pinned = &self.0;
+        pinned.observe_bytes(path, maximum, cancelled, visitor)
+    }
+
 }
 
 /// 📆️ The type and immutable observation stamp of a physical entry.
@@ -184,7 +211,7 @@ impl Workspace {
     }
 
     /// 🧷️ Retains a checked child directory from this held root without accepting links or mounted descendants.
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     pub fn anchored_directory(&self,path:&str,cancelled:&dyn Fn()->bool) -> Result<Self,Error> {
         validate_relative(path)?;
         bounded(&self.root.join(path))?;
@@ -235,8 +262,7 @@ impl Workspace {
         checkpoint(cancel, path)?;
         self.physical(path, true)?;
         let mut rows = Vec::new();
-        let names=native::names(&self.root,&self.anchor,path,cancel).map_err(|e|io(path,e))?;
-        if names.len()>MAXIMUM_DIRECTORY_ENTRIES{return Err(error(ErrorKind::TooManyEntries,path,"Directory exceeds 4096 entries"));}
+        let names = self.physical_names(path, &|| cancel.load(Ordering::Acquire))?;
         for name in names {
             checkpoint(cancel, path)?;
             if name == STATE { continue; }
@@ -252,6 +278,19 @@ impl Workspace {
         rows.sort_by(|a,b| b.directory.cmp(&a.directory).then(a.name.as_bytes().cmp(b.name.as_bytes())));
         checkpoint(cancel, path)?; tick(progress, Stage::Complete, rows.len() as u64, Some(rows.len() as u64));
         Ok(rows)
+    }
+
+    /// 🗂️ Enumerates every child name in a bounded physical directory, including non-regular entries.
+    pub fn physical_names(&self, path: &str, cancelled: &dyn Fn() -> bool) -> Result<Vec<String>, Error> {
+        if !path.is_empty() { validate_relative(path)?; }
+        bounded(&self.root.join(path))?;
+        let names = native::names_while(&self.root, &self.anchor, path, cancelled).map_err(|failure| {
+            if cancelled() { error(ErrorKind::Cancelled, path, "Directory enumeration cancelled") } else { io(path, failure) }
+        })?;
+        if names.len() > MAXIMUM_DIRECTORY_ENTRIES {
+            return Err(error(ErrorKind::TooManyEntries, path, "Directory exceeds the listing limit"));
+        }
+        Ok(names)
     }
 
     /// 📖️ Loads exact bytes and native identity from one no-follow descriptor.
@@ -337,6 +376,63 @@ impl Workspace {
         }
     }
 
+    /// 📬️ Reads the physical record selected at open under a held directory, allowing its publisher to replace the name.
+    pub fn read_opened_record(&self, path: &str, maximum: usize, cancelled: &dyn Fn() -> bool) -> Result<Option<Vec<u8>>, Error> {
+        validate_relative(path)?;
+        bounded(&self.root.join(path))?;
+        let check = || if cancelled() { Err(error(ErrorKind::Cancelled, path, "Record observation cancelled")) } else { Ok(()) };
+        check()?;
+        #[cfg(windows)]
+        let opened = native::open_in_with_sharing(&self.anchor, path, 7);
+        #[cfg(not(windows))]
+        let opened = native::open_in(&self.root, &self.anchor, path);
+        let mut file = match opened {
+            Ok(file) => file,
+            Err(failure) if failure.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(failure) => return Err(io(path, failure)),
+        };
+        check()?;
+        let facts = file.metadata().map_err(|failure| io(path, failure))?;
+        if !facts.is_file() {
+            return Err(error(ErrorKind::NotFile, path, "Physical regular record required"));
+        }
+        let length = usize::try_from(facts.len()).ok().filter(|length| *length <= maximum)
+            .ok_or_else(|| error(ErrorKind::TooLarge, path, "Record exceeds its byte bound"))?;
+        let mut bytes = vec![0; length];
+        let mut used = 0;
+        while used < length {
+            check()?;
+            let end = bytes.len().min(used + 16_384);
+            let count = file.read(&mut bytes[used..end]).map_err(|failure| io(path, failure))?;
+            if count == 0 { break; }
+            used += count;
+        }
+        check()?;
+        if used != length || file.metadata().map_err(|failure| io(path, failure))?.len() != facts.len() {
+            return Err(error(ErrorKind::Conflict, path, "Opened record length changed during observation"));
+        }
+        Ok(Some(bytes))
+    }
+
+    /// 🔏️ Visits a bounded single-link file from its anchored descriptor, admitting its volume before reading.
+    pub fn observe_owned_file_bytes(&self, path: &str, maximum: u64, device: Option<u64>,
+        cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8])) -> Result<Option<EntryFacts>, Error> {
+        validate_relative(path)?;
+        bounded(&self.root.join(path))?;
+        if cancelled() { return Err(error(ErrorKind::Cancelled, path, "Source observation cancelled")); }
+        let file = match native::open_in(&self.root, &self.anchor, path) {
+            Ok(file) => file,
+            Err(failure) if failure.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(failure) => return Err(io(path, failure)),
+        };
+        let facts = EntryFacts::from_handle(&file, path)?;
+        if facts.directory || facts.link_count() != 1 || device.is_some_and(|device| facts.physical_identity().0 != device) {
+            return Err(error(ErrorKind::Boundary, path, "Owned single-link file on the selected volume required"));
+        }
+        self.visit_regular_file(path, path, file, &facts.stamp, maximum, cancelled, &mut |chunk, _, _| visitor(chunk))?;
+        Ok(Some(facts))
+    }
+
     /// 🔐️ Streams one single-link indexed file, verifying its descriptor and pathname throughout the read.
     pub fn observe_indexed_bytes(&self, path: &str, maximum: u64, expected: Option<IndexedFile>, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8])) -> Result<IndexedRead, Error> {
         self.observe_matching_bytes(path, maximum, |stamp| expected.is_none_or(|row| row.matches(stamp)), cancelled, visitor)
@@ -385,11 +481,17 @@ impl Workspace {
         self.visit_open_file(relative, path, file, maximum, cancelled, visitor)
     }
 
-    fn visit_open_file(&self, relative: &str, path: &str, mut file: File, maximum: u64, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8], u64, u64)) -> Result<Stamp, Error> {
-        let check = || if cancelled() { Err(error(ErrorKind::Cancelled, path, "Source observation cancelled")) } else { Ok(()) };
-        check()?;
+    fn visit_open_file(&self, relative: &str, path: &str, file: File, maximum: u64, cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8], u64, u64)) -> Result<Stamp, Error> {
+        if cancelled() { return Err(error(ErrorKind::Cancelled, path, "Source observation cancelled")); }
         let before = native::stamp(&file).map_err(|e| io(path, e))?;
         if !file.metadata().map_err(|e| io(path, e))?.is_file() { return Err(error(ErrorKind::NotFile, path, "Regular source file required")); }
+        self.visit_regular_file(relative, path, file, &before, maximum, cancelled, visitor)
+    }
+
+    fn visit_regular_file(&self, relative: &str, path: &str, mut file: File, before: &Stamp, maximum: u64,
+        cancelled: &dyn Fn() -> bool, visitor: &mut dyn FnMut(&[u8], u64, u64)) -> Result<Stamp, Error> {
+        let check = || if cancelled() { Err(error(ErrorKind::Cancelled, path, "Source observation cancelled")) } else { Ok(()) };
+        check()?;
         if before.length > maximum { return Err(error(ErrorKind::TooLarge, path, format!("Source exceeds {maximum} bytes"))); }
         let mut read = 0;
         let mut chunk = [0u8; 16384];
@@ -403,9 +505,9 @@ impl Workspace {
         }
         let after = native::stamp(&file).map_err(|e| io(path, e))?;
         let current = native::open_in(&self.root,&self.anchor,relative).and_then(|current| native::stamp(&current)).map_err(|e| error(ErrorKind::Conflict,path,e))?;
-        if before != after || before != current || read != before.length { return Err(error(ErrorKind::Conflict, path, "Source changed while reading")); }
+        if *before != after || *before != current || read != before.length { return Err(error(ErrorKind::Conflict, path, "Source changed while reading")); }
         check()?;
-        Ok(before)
+        Ok(after)
     }
 
     fn store(&self,cancel:&AtomicBool,progress:&mut dyn FnMut(Progress))->Result<Journal,Error>{self.history_store(cancel,progress)}
@@ -455,9 +557,9 @@ impl Workspace {
     }
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 mod owned_file;
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 pub use owned_file::OwnedFileError;
 
 #[cfg(unix)]
@@ -522,11 +624,12 @@ mod native {
     struct Directory(*mut c_void);
     impl Drop for Directory{fn drop(&mut self){unsafe{closedir(self.0);}}}
     unsafe fn errno()->*mut i32{#[cfg(target_os="macos")] {unsafe{__error()}} #[cfg(not(target_os="macos"))] {unsafe{__errno_location()}}}
-    pub fn names(root:&Path,anchor:&File,path:&str,cancel:&AtomicBool)->std::io::Result<Vec<String>>{
+    pub fn names(root:&Path,anchor:&File,path:&str,cancel:&AtomicBool)->std::io::Result<Vec<String>>{names_while(root,anchor,path,&||cancel.load(Ordering::Acquire))}
+    pub fn names_while(root:&Path,anchor:&File,path:&str,cancel:&dyn Fn()->bool)->std::io::Result<Vec<String>>{
         let file=if path.is_empty(){opened(anchor,".",super::posix_open::physical_flags(true,false))?}else{open_in(root,anchor,path)?};let descriptor=file.into_raw_fd();let handle=unsafe{fdopendir(descriptor)};
         if handle.is_null(){let failure=std::io::Error::last_os_error();let _file=unsafe{File::from_raw_fd(descriptor)};return Err(failure);}let directory=Directory(handle);let mut names=Vec::new();
         loop{
-            if cancel.load(Ordering::Acquire){return Err(std::io::Error::new(std::io::ErrorKind::Interrupted,"Source listing cancelled"));}
+            if cancel(){return Err(std::io::Error::new(std::io::ErrorKind::Interrupted,"Source listing cancelled"));}
             unsafe{*errno()=0;}let entry=unsafe{readdir(directory.0)};if entry.is_null(){if unsafe{*errno()}!=0{return Err(std::io::Error::last_os_error());}break;}
             let length=unsafe{std::ptr::read_unaligned(entry.add(16).cast::<u16>())}as usize;
             #[cfg(target_os="macos")] let offset=21;
@@ -582,23 +685,30 @@ mod native {
     pub fn reparse(m:&Metadata)->bool{m.file_attributes() & REPARSE_POINT != 0}
     pub fn directory(path:&Path)->std::io::Result<File>{directory_with_sharing(path,3)}
     pub fn directory_with_sharing(path:&Path,sharing:u32)->std::io::Result<File>{let file=OpenOptions::new().read(true).share_mode(sharing).custom_flags(0x02200000).open(path)?;let facts=file.metadata()?;if !facts.is_dir()||reparse(&facts){return Err(std::io::Error::other("Physical directory handle required"));}Ok(file)}
-    fn actual(file:&File)->std::io::Result<PathBuf>{let mut wide=[0u16;257];let size=unsafe{GetFinalPathNameByHandleW(file.as_raw_handle(),wide.as_mut_ptr(),wide.len()as u32,0)};if size==0{return Err(std::io::Error::last_os_error());}if size as usize>=wide.len(){return Err(std::io::Error::other("Bounded native path required"));}use std::os::windows::ffi::OsStringExt;Ok(PathBuf::from(std::ffi::OsString::from_wide(&wide[..size as usize])))}
+    pub(super) fn actual(file:&File)->std::io::Result<PathBuf>{let mut wide=[0u16;257];let size=unsafe{GetFinalPathNameByHandleW(file.as_raw_handle(),wide.as_mut_ptr(),wide.len()as u32,0)};if size==0{return Err(std::io::Error::last_os_error());}if size as usize>=wide.len(){return Err(std::io::Error::other("Bounded native path required"));}use std::os::windows::ffi::OsStringExt;Ok(PathBuf::from(std::ffi::OsString::from_wide(&wide[..size as usize])))}
     struct Pin{path:PathBuf,_parents:Vec<File>}
     fn pin(anchor:&File,path:&str)->std::io::Result<Pin>{
         let mut physical=actual(anchor)?;let mut parents=vec![anchor.try_clone()?];let mut pieces=path.split('/').collect::<Vec<_>>();let name=pieces.pop().unwrap_or("");
         if name.is_empty()||pieces.iter().chain(std::iter::once(&name)).any(|p|p.is_empty()||*p=="."||*p==".."){return Err(std::io::Error::other("Canonical anchored path required"));}
         for part in pieces{physical.push(part);parents.push(directory(&physical)?);}physical.push(name);if physical.as_os_str().encode_wide().count()>MAXIMUM_PATH_UNITS{return Err(std::io::Error::other("Bounded physical path required"));}Ok(Pin{path:physical,_parents:parents})
     }
-    pub fn open_in(_root:&Path,anchor:&File,path:&str)->std::io::Result<File>{if path.is_empty(){return anchor.try_clone();}let pinned=pin(anchor,path)?;let file=OpenOptions::new().read(true).share_mode(3).custom_flags(0x02200000).open(&pinned.path)?;if reparse(&file.metadata()?){return Err(std::io::Error::other("Physical source file required"));}Ok(file)}
+    pub(super) fn open_in_with_sharing(anchor: &File, path: &str, sharing: u32) -> std::io::Result<File> {
+        if path.is_empty() { return anchor.try_clone(); }
+        let pinned = pin(anchor, path)?;
+        let file = OpenOptions::new().read(true).share_mode(sharing).custom_flags(0x02200000).open(&pinned.path)?;
+        if reparse(&file.metadata()?) { return Err(std::io::Error::other("Physical source file required")); }
+        Ok(file)
+    }
+    pub fn open_in(_root:&Path,anchor:&File,path:&str)->std::io::Result<File>{open_in_with_sharing(anchor,path,3)}
     pub fn create_in(_root:&Path,anchor:&File,path:&str,exclusive:bool)->std::io::Result<File>{let pinned=pin(anchor,path)?;let mut options=OpenOptions::new();options.read(true).write(true).share_mode(7).custom_flags(0x00200000);if exclusive{options.create_new(true);}else{options.create(true).truncate(false);}let file=options.open(&pinned.path)?;if reparse(&file.metadata()?){return Err(std::io::Error::other("Physical event file required"));}Ok(file)}
     pub fn state_directory(_root:&Path,anchor:&File,name:&str)->std::io::Result<File>{let pinned=pin(anchor,name)?;match fs::create_dir(&pinned.path){Ok(())=>{},Err(e)if e.kind()==std::io::ErrorKind::AlreadyExists=>{},Err(e)=>return Err(e)}directory(&pinned.path)}
     pub fn remove_in(_root:&Path,anchor:&File,name:&str)->std::io::Result<()>{let pinned=pin(anchor,name)?;fs::remove_file(&pinned.path)}
-    pub fn names(root:&Path,anchor:&File,path:&str,cancel:&AtomicBool)->std::io::Result<Vec<String>>{let file=open_in(root,anchor,path)?;let physical=actual(&file)?;let mut names=Vec::new();for entry in fs::read_dir(physical)?{if cancel.load(Ordering::Acquire){return Err(std::io::Error::new(std::io::ErrorKind::Interrupted,"Source listing cancelled"));}names.push(entry?.file_name().into_string().map_err(|_|std::io::Error::other("Unicode source filename required"))?);if names.len()>MAXIMUM_DIRECTORY_ENTRIES{break;}}Ok(names)}
+    pub fn names(root:&Path,anchor:&File,path:&str,cancel:&AtomicBool)->std::io::Result<Vec<String>>{names_while(root,anchor,path,&||cancel.load(Ordering::Acquire))}
+    pub fn names_while(root:&Path,anchor:&File,path:&str,cancel:&dyn Fn()->bool)->std::io::Result<Vec<String>>{let file=open_in(root,anchor,path)?;let physical=actual(&file)?;let mut names=Vec::new();for entry in fs::read_dir(physical)?{if cancel(){return Err(std::io::Error::new(std::io::ErrorKind::Interrupted,"Source listing cancelled"));}names.push(entry?.file_name().into_string().map_err(|_|std::io::Error::other("Unicode source filename required"))?);if names.len()>MAXIMUM_DIRECTORY_ENTRIES{break;}}Ok(names)}
     pub fn retire_original(anchor: &File, name: &str, expected: &EntryFacts) -> Result<(), Error> {
         const DELETE: u32 = 0x10000;
         const FILE_READ_ATTRIBUTES: u32 = 0x80;
         const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x00200000;
-        const FILE_DISPOSITION_INFO: u32 = 4;
         let pinned = pin(anchor, name).map_err(|failure| io(name, failure))?;
         let file = OpenOptions::new().access_mode(DELETE | FILE_READ_ATTRIBUTES)
             .share_mode(1).custom_flags(FILE_FLAG_OPEN_REPARSE_POINT).open(&pinned.path)
@@ -606,12 +716,7 @@ mod native {
         if EntryFacts::from_handle(&file, name)? != *expected {
             return Err(error(ErrorKind::Conflict, name, "Original owned file required"));
         }
-        let delete: u8 = 1;
-        if unsafe { SetFileInformationByHandle(file.as_raw_handle(), FILE_DISPOSITION_INFO,
-            std::ptr::from_ref(&delete).cast(), 1) } == 0 {
-            return Err(io(name, std::io::Error::last_os_error()));
-        }
-        Ok(())
+        remove_owned_stage(&file).map_err(|failure|io(name,failure))
     }
 
     pub fn ntfs(file: &File) -> std::io::Result<bool> {
@@ -648,18 +753,53 @@ mod native {
     pub fn publish(_root:&Path,anchor:&File,path:&str,_store:&Path,store:&File,stage:&str,prior:&str)->std::io::Result<String>{let target=pin(anchor,path)?;let staged=pin(store,stage)?;let backup=pin(store,prior)?;if fs::symlink_metadata(&backup.path).is_ok(){return Err(std::io::Error::other("New predecessor path required"));}let wide=|p:&Path|p.as_os_str().encode_wide().chain(Some(0)).collect::<Vec<u16>>();let(a,b,c)=(wide(&target.path),wide(&staged.path),wide(&backup.path));if unsafe{ReplaceFileW(a.as_ptr(),b.as_ptr(),c.as_ptr(),0,std::ptr::null_mut(),std::ptr::null_mut())}==0{Err(std::io::Error::last_os_error())}else{Ok(prior.into())}}
 
     pub fn create_directory_in(_root:&Path,anchor:&File,path:&str)->std::io::Result<()>{let pinned=pin(anchor,path)?;fs::create_dir(&pinned.path)}
+    pub(super) fn create_owned_stage(anchor:&File,name:&str) -> std::io::Result<File> {
+        const DATA_READ_WRITE_AND_DELETE:u32=0xc0010000;
+        const OPEN_REPARSE_POINT:u32=0x00200000;
+        let path=pin(anchor,name)?;
+        OpenOptions::new().write(true).access_mode(DATA_READ_WRITE_AND_DELETE).share_mode(0)
+            .custom_flags(OPEN_REPARSE_POINT).create_new(true).open(&path.path)
+    }
+
+    pub(super) fn remove_owned_stage(file:&File) -> std::io::Result<()> {
+        const FILE_DISPOSITION_INFO:u32=4;
+        let delete:u8=1;
+        if unsafe { SetFileInformationByHandle(file.as_raw_handle(),FILE_DISPOSITION_INFO,std::ptr::from_ref(&delete).cast(),1) }==0 {
+            Err(std::io::Error::last_os_error())
+        } else { Ok(()) }
+    }
+
+    pub(super) fn rename_owned_stage(anchor:&File,file:&File,name:&str,replace:bool) -> std::io::Result<()> {
+        let destination=pin(anchor,name)?;
+        rename_by_handle(file,&destination.path,replace)
+    }
+
+    fn rename_by_handle(file:&File,destination:&Path,replace:bool) -> std::io::Result<()> {
+        const FILE_RENAME_INFO:u32=3;
+        #[repr(C)]
+        struct Rename { replace:u32, root:*mut std::ffi::c_void, bytes:u32, name:[u16;super::MAXIMUM_PATH_UNITS+1] }
+        let mut info=Rename { replace:u32::from(replace), root:std::ptr::null_mut(), bytes:0, name:[0;super::MAXIMUM_PATH_UNITS+1] };
+        let mut count=0;
+        for unit in destination.as_os_str().encode_wide() {
+            if count>=super::MAXIMUM_PATH_UNITS { return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput,"Bounded native name required")); }
+            info.name[count]=unit;
+            count+=1;
+        }
+        info.bytes=(count*2) as u32;
+        let length=std::mem::offset_of!(Rename,name) as u32 + info.bytes + 2;
+        if unsafe { SetFileInformationByHandle(file.as_raw_handle(),FILE_RENAME_INFO,std::ptr::from_ref(&info).cast(),length) }==0 {
+            Err(std::io::Error::last_os_error())
+        } else { Ok(()) }
+    }
+
     pub fn create_artifact(root:&Path,anchor:&File,path:&str)->std::io::Result<File>{create_in(root,anchor,path,true)}
     pub fn create_artifact_directory(root:&Path,anchor:&File,path:&str)->std::io::Result<()>{create_directory_in(root,anchor,path)}
     pub fn remove_empty_in(_root:&Path,anchor:&File,path:&str)->std::io::Result<()>{let pinned=pin(anchor,path)?;fs::remove_dir(&pinned.path)}
     pub fn move_no_replace(_root:&Path,anchor:&File,path:&str,_target:&Path,target:&File,destination:&str)->std::io::Result<()>{
-        #[repr(C)]struct Rename{replace:u32,root:*mut std::ffi::c_void,length:u32,name:[u16;1]}
         let source=pin(anchor,path)?;let destination=pin(target,destination)?;
         let file=OpenOptions::new().access_mode(0x10000|0x80).share_mode(3).custom_flags(0x82200000).open(&source.path)?;
         if reparse(&file.metadata()?){return Err(std::io::Error::other("Physical rename source required"));}
-        let name=destination.path.as_os_str().encode_wide().collect::<Vec<_>>();let offset=std::mem::offset_of!(Rename,name);let length=offset+name.len()*2;
-        let mut storage=vec![0usize;length.div_ceil(std::mem::size_of::<usize>())];let pointer=storage.as_mut_ptr().cast::<u8>();
-        unsafe{std::ptr::write(pointer.cast::<Rename>(),Rename{replace:0,root:std::ptr::null_mut(),length:(name.len()*2)as u32,name:[0]});std::ptr::copy_nonoverlapping(name.as_ptr(),pointer.add(offset).cast::<u16>(),name.len());}
-        if unsafe{SetFileInformationByHandle(file.as_raw_handle(),3,pointer.cast(),length as u32)}==0{Err(std::io::Error::last_os_error())}else{Ok(())}
+        rename_by_handle(&file,&destination.path,false)
     }
     pub fn sync_parents(_root:&Path,_anchor:&File,_path:&str,_target:&Path,_target_anchor:&File,_destination:&str)->std::io::Result<()>{Ok(())}
 }
@@ -679,6 +819,7 @@ mod native {
     pub fn state_directory(_:&Path,_:&File,_:&str)->std::io::Result<File>{unavailable()}
     pub fn remove_in(_:&Path,_:&File,_:&str)->std::io::Result<()>{unavailable()}
     pub fn names(_:&Path,_:&File,_:&str,_:&AtomicBool)->std::io::Result<Vec<String>>{unavailable()}
+    pub fn names_while(_:&Path,_:&File,_:&str,_:&dyn Fn()->bool)->std::io::Result<Vec<String>>{unavailable()}
     pub fn stamp(_:&File)->std::io::Result<Stamp>{unavailable()}
     pub fn recovery_order<'a>(stage:&'a str,prior:&'a str)->[&'a str;2]{[stage,prior]}
     pub fn publish(_:&Path,_:&File,_:&str,_:&Path,_:&File,_:&str,_:&str)->std::io::Result<String>{unavailable()}

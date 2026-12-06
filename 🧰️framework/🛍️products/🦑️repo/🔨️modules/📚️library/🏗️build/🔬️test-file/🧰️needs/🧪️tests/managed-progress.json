@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "file": "sample_test.go",
+  "tools": [
+    "go"
+  ],
+  "events": [
+    {
+      "phase": "verify",
+      "state": "started"
+    },
+    {
+      "phase": "verify",
+      "state": "waiting"
+    }
+  ],
+  "languages": {
+    "en": "[test-file] sample_test.go: checking managed tools go",
+    "de": "[test-file] sample_test.go: verwaltete Werkzeuge go werden geprüft"
+  },
+  "provisionEvents": [
+    {
+      "phase": "verify",
+      "state": "started"
+    },
+    {
+      "phase": "provision",
+      "state": "started"
+    },
+    {
+      "phase": "verify",
+      "state": "started"
+    }
+  ]
+}

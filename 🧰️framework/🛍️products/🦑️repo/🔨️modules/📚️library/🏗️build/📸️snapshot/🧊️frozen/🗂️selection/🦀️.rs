@@ -16,7 +16,7 @@ fn select(cancelled: &dyn Fn() -> bool) -> Result<(), i32> {
     let rules = &SCHEMA["definitions"];
     let protocol = &rules["Protocol"]["const"];
     let maximum = protocol["maximumRequestBytes"].as_u64().unwrap();
-    let request: Request = serde_json::from_slice(&super::bounded(io::stdin().lock(), maximum)?).map_err(|_| 2)?;
+    let request: Request = serde_json::from_slice(&super::super::snapshot_request_bytes(maximum,protocol["maximumMilliseconds"].as_u64().unwrap(),cancelled)?).map_err(|_| 2)?;
     let limit = rules["Paths"]["maxItems"].as_u64().unwrap() as usize;
     let length = rules["Path"]["maxLength"].as_u64().unwrap() as usize;
     if request.version != 1 || request.paths.len() > limit || request.own_names.len() > limit ||

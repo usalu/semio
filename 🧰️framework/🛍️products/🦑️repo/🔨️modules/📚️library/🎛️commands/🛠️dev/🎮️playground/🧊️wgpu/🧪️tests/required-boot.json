@@ -1,0 +1,1 @@
+{"version":1,"initial":[{"pluginId":"procedural","kind":"prepared"},{"pluginId":"flow","kind":"stale"}],"events":["rebuild:flow","prepare","activate:procedural,flow","renderer","serve"],"rendererDrift":["renderer","rebuild:flow","prepare","activate:procedural,flow","renderer","serve"]}

@@ -1,0 +1,9 @@
+{
+ "graceMilliseconds": 21600000,
+ "cases": [
+  {"name":"holder alive pins","holderAlive":true,"readsAtMs":[0,99999999],"pinned":[true,true]},
+  {"name":"dead holder pins at first sight","holderAlive":false,"readsAtMs":[0],"pinned":[true]},
+  {"name":"dead holder pins inside the grace","holderAlive":false,"readsAtMs":[0,3600000,21599999],"pinned":[true,true,true]},
+  {"name":"dead holder pins nothing after the grace and its file is removed","holderAlive":false,"readsAtMs":[0,21600000,21600001],"pinned":[true,false,false]}
+ ]
+}

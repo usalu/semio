@@ -1,29 +1,25 @@
 //! 🐂️ Builds shared and exclusive use-case bundles with the instance's fixed extension list.
-use semio_plugin_decl_emission::{ActionMeta, Emit};
+use semio_plugin_decl_emission::ActionMeta;
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use std::sync::Arc;
 use semio_plugin_decl_app::ArtifactApp;
-use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
-use pack::snapshot::ArtifactPack;
+#[cfg(any(test, feature = "artifact-app-testing"))]
+use semio_plugin_time_travel::TimeTravelLedger;
 use semio_plugin_instance_commands::command_bundle::CommandCtx;
 use semio_plugin_instance_dispatch::dispatch_bundle::DispatchCtx;
 use semio_framework_value::DslValue;
 use semio_framework::kernel::{Effect, InvocationResult};
-use semio_plugin_instance_extension::{ExtensionCtx, ExtensionRef, InstanceExtension};
-use semio_framework::{Fault, FaultFrom};
-use std::future::Future;
+use semio_plugin_instance_extension::{ExtensionCtx, ExtensionRef};
+use semio_framework::Fault;
 use crate::{InstanceExtensions, VcsArtifactApp};
 use semio_plugin_instance_ladders::ladder_bundle::{LadderCtx, LadderRef};
-use store::{MemberFactory, Mutation, ReferenceSpaceMember};
-use protocol::OpText;
-use semio_plugin_reactor_app::PluginApp;
+use semio_plugin_instance_close_maintenance::{LifecycleCtx, LifecycleRef};
+use store::{MemberFactory, ReferenceSpaceMember};
 use semio_plugin_instance_render::render_bundle::{RenderCtx, RenderRef};
 use semio_plugin_instance_members::MembersCtx;
 use semio_plugin_time_travel_turns::time_travel_bundle::{TimeTravelCtx, TimeTravelRef};
-use semio_plugin_time_travel::TimeTravelLedger;
 use semio_plugin_tool_run_turns::tool_run_bundle::{ToolRunCtx, ToolRunRef};
 use semio_plugin_instance_typed_ops::typed_bundle::TypedCtx;
-use semio_ui_contract::*;
 use std::marker::PhantomData;
 use semio_plugin_time_travel::TimeTravelActionOutcome;
 use semio_plugin_tool_run::ToolRunActionOutcome;
@@ -82,6 +78,16 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> VcsArtif
     #[doc(hidden)]
     pub fn ladder_ref(&self) -> LadderRef<'_, A, M, InstanceExtensions> {
         LadderRef { app: &self.app, stores: &self.stores, roster: &self.roster, ingress: &self.ingress, interaction: &self.interaction, history: &self.history, txn: &self.txn, child_composition: &self.child_composition, pending: &self.pending, tools: &self.tools, media: &self.media, ingest: &self.ingest, maintenance: &self.maintenance, close: &self.close, tool_runs: &self.tool_runs, time_travel: &self.time_travel, tool_machines: &self.tool_machines, extension: PhantomData }
+    }
+
+    #[doc(hidden)]
+    pub fn lifecycle_ctx(&mut self) -> LifecycleCtx<'_, A, M, InstanceExtensions> {
+        LifecycleCtx { app: &mut self.app, mounted_policy: self.mounted_policy, original_controller_close: &mut self.original_controller_close, member_read_slot_terminal: self.member_read_slot.terminal_is_empty(), constructor: &mut self.constructor, stores: &mut self.stores, roster: &mut self.roster, ingress: &mut self.ingress, original_typing: &mut self.original_typing, original_emission: &mut self.original_emission, original_typed_command: &mut self.original_typed_command, original_host_event_command: &mut self.original_host_event_command, original_command_scope: &mut self.original_command_scope, original_host_event_scope: &mut self.original_host_event_scope, original_typed_tag: &mut self.original_typed_tag, original_typed_tag_close: &mut self.original_typed_tag_close, interaction: &mut self.interaction, history: &mut self.history, host_events: &mut self.host_events, txn: &mut self.txn, child_composition: &mut self.child_composition, pending: &mut self.pending, tools: &mut self.tools, media: &mut self.media, ingest: &mut self.ingest, maintenance: &mut self.maintenance, close: &mut self.close, tool_runs: &mut self.tool_runs, time_travel: &mut self.time_travel, tool_machines: &mut self.tool_machines, extension: PhantomData }
+    }
+
+    #[doc(hidden)]
+    pub fn lifecycle_ref(&self) -> LifecycleRef<'_, A, M, InstanceExtensions> {
+        LifecycleRef { app: &self.app, original_controller_close: &self.original_controller_close, member_read_slot_terminal: self.member_read_slot.terminal_is_empty(), constructor: &self.constructor, stores: &self.stores, roster: &self.roster, ingress: &self.ingress, original_typing: &self.original_typing, original_emission: &self.original_emission, original_typed_command: &self.original_typed_command, original_host_event_command: &self.original_host_event_command, original_command_scope: &self.original_command_scope, original_host_event_scope: &self.original_host_event_scope, original_typed_tag: &self.original_typed_tag, original_typed_tag_close: &self.original_typed_tag_close, interaction: &self.interaction, history: &self.history, host_events: &self.host_events, txn: &self.txn, child_composition: &self.child_composition, pending: &self.pending, tools: &self.tools, media: &self.media, ingest: &self.ingest, maintenance: &self.maintenance, close: &self.close, tool_runs: &self.tool_runs, time_travel: &self.time_travel, tool_machines: &self.tool_machines, extension: PhantomData }
     }
 
     pub(crate) fn members_ctx(&mut self) -> MembersCtx<'_, A, M, InstanceExtensions> {

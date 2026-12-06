@@ -18,6 +18,24 @@ fn listing(files: &Value, directory: &str) -> Option<Vec<(String, bool)>> {
 #[test]
 fn shared_workspace_ownership_reuses_observed_manifests_and_matches_the_fixture() {
     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
+    let reads = check(&fixture);
+    for manifest in ["Cargo.toml", "domain/Cargo.toml", "domain/companion/Cargo.toml"] {
+        assert_eq!(reads.get(manifest), Some(&1));
+    }
+    let mut evidence = Evidence::default();
+    let rules = json!({"manifest":"Cargo.toml","manifestLocations":["."],"arguments":["cargo"]});
+    let result = evidence.select("domain/library.rs", &rules, &mut |_| panic!("cancelled read"), &mut |_| panic!("cancelled listing"), &||true);
+    assert!(result.is_none());
+}
+
+
+#[test]
+fn single_member_ownership_proves_nested_tests_and_refuses_unowned_files() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/single-member.json")).unwrap();
+    check(&fixture);
+}
+
+fn check(fixture: &Value) -> HashMap<String, usize> {
     let rules = json!({"manifest":"Cargo.toml","manifestLocations":[".","📦️packages/🦀️rust"],"arguments":["cargo"]});
     let files = &fixture["files"];
     let mut evidence = Evidence::default();
@@ -41,9 +59,5 @@ fn shared_workspace_ownership_reuses_observed_manifests_and_matches_the_fixture(
             _ => panic!("missing evidence for {file}"),
         }
     }
-    for manifest in ["Cargo.toml", "domain/Cargo.toml", "domain/companion/Cargo.toml"] {
-        assert_eq!(reads.get(manifest), Some(&1));
-    }
-    let result = evidence.select("domain/library.rs", &rules, &mut |_| panic!("cancelled read"), &mut |_| panic!("cancelled listing"), &||true);
-    assert!(result.is_none());
+    reads
 }

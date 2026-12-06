@@ -13,6 +13,7 @@ import { findWorkspaceRoot } from "@semio-tech/process/routing";
 import { requireTestToolV1 } from "@semio-tech/process/testing/toolchain";
 import { launchBrowserV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { ACTIVATION_RECEIPT_FILE, nextActivationReceipt, readActivationReceipt } from "../../🟦️.ts";
+import { activationComponentDigestV1, activationFilesDigest } from "../../🔖️identity/🟦️.ts";
 import { devStreamMuxServer } from "../../../🔌️vite-plugins/🔀️stream-mux-server/🟦️.ts";
 import { semioActivationVitePlugin } from "../../../🔌️vite-plugins/🚀️activation-vite-plugin/🟦️.ts";
 import { staticDirMountVitePlugins } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
@@ -97,12 +98,16 @@ describe("serve instance lease", () => {
 });
 
 /** 🏗️ A shared build output holding every fixture component in its `before` state. */
-function sharedBuild(): Readonly<{ root: string; receipt: ReturnType<typeof nextActivationReceipt>; write(pluginId: string, text: string): void }> {
+function sharedBuild(): Readonly<{ root: string; font: string; receipt(): Promise<ReturnType<typeof nextActivationReceipt>>; write(pluginId: string, text: string): void }> {
   const root = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "semio-instance-")), byId = new Map(vectors.isolation.components.map(row => [row.pluginId, row]));
   const write = (pluginId: string, text: string) => { const directory = join(root, byId.get(pluginId)!.directoryName); mkdirSync(directory, { recursive: true }); writeFileSync(join(directory, "🌉️bridge.js"), text); };
   mkdirSync(join(root, "🪞️vendor"), { recursive: true }); writeFileSync(join(root, "🪞️vendor", "shim.js"), "export {};\n");
+  mkdirSync(join(root, "🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim"), { recursive: true });
+  mkdirSync(join(root, "🧵️shard"), { recursive: true });
+  const font=join(root,"font.bin");writeFileSync(font,"fixture font");
   for (const row of vectors.isolation.components) write(row.pluginId, row.before);
-  return { root, write, receipt: nextActivationReceipt(vectors.isolation.variant, "prototype", vectors.isolation.components.map(row => ({ pluginId: row.pluginId, artifactSha256: sha(row.before) })), undefined, 100) };
+  const receipt=async()=>{const support=await activationFilesDigest(new Map([["🔤️guestslim-typst-fonts.bin",font]]));const rows=await Promise.all(vectors.isolation.components.map(async row=>({pluginId:row.pluginId,artifactSha256:sha(support+await activationComponentDigestV1(join(root,row.directoryName)))})));return nextActivationReceipt(vectors.isolation.variant,"prototype",rows,undefined,100);};
+  return { root, font, write, receipt };
 }
 const directoryOf = (pluginId: string) => vectors.isolation.components.find(row => row.pluginId === pluginId)!.directoryName;
 
@@ -145,7 +150,7 @@ describe("serve instance staging", () => {
     try {
       mkdirSync(dirname(source), { recursive: true });
       writeFileSync(source, core.before);
-      for (const target of [a, b]) await seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: shared.receipt, directoryName: directoryOf });
+      for (const target of [a, b]) await seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: await shared.receipt(), directoryName: directoryOf, fontAsset:shared.font });
       const original = readActivationReceipt(a.activation).plugins.find(row => row.pluginId === pluginId);
       writeFileSync(source, core.after);
 
@@ -164,7 +169,7 @@ describe("serve instance staging", () => {
 
   test("a rebuild stages into one instance only and changes only that component's row", async () => {
     const shared = sharedBuild(), a = layout("stage-a"), b = layout("stage-b");
-    for (const target of [a, b]) expect((await seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: shared.receipt, directoryName: directoryOf, now: 100 })).every(row => row.changed)).toBe(true);
+    for (const target of [a, b]) expect((await seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: await shared.receipt(), directoryName: directoryOf, fontAsset:shared.font, now: 100 })).every(row => row.changed)).toBe(true);
     const before = { a: readActivationReceipt(a.activation), b: readFileSync(join(b.activation, ACTIVATION_RECEIPT_FILE), "utf8") };
     const rebuilt = vectors.isolation.components.find(row => row.pluginId === vectors.isolation.rebuilt)!;
     shared.write(rebuilt.pluginId, rebuilt.after!);
@@ -191,7 +196,7 @@ describe.skipIf(!longLevel)("two agents, two private servers", () => {
     const instances = await Promise.all(names.map(async name => {
       const target = layout(`live-${name}`), port = await allocateServeInstancePortV1();
       claimServeInstanceV1(target, lease(target, process.pid, port));
-      await seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: shared.receipt, directoryName: directoryOf, now: 100 });
+      await seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: await shared.receipt(), directoryName: directoryOf, fontAsset:shared.font, now: 100 });
       const server = await createServer({ root: sandbox, configFile: false, logLevel: "silent", appType: "spa", server: { host: "127.0.0.1", port, strictPort: true, fs: { allow: [sandbox, target.root] } }, plugins: [...staticDirMountVitePlugins(workspace, [{ kind: "static-dir" as const, route: `/plugin-modules/${directoryOf(vectors.isolation.rebuilt)}`, root: relative(workspace, join(target.modules, directoryOf(vectors.isolation.rebuilt))) }]), semioActivationVitePlugin({ receiptDirectory: target.activation, moduleRoot: target.modules, installRoot: target.extensions, components: vectors.isolation.components.map(row => ({ pluginId: row.pluginId, directoryName: row.directoryName, role: "plugin" as const, sourceRoot: sandbox })) })] as unknown as import("vite").PluginOption[] });
       await server.listen();
       const built: string[] = [], reloads: unknown[] = [], mux = devStreamMuxServer(server.httpServer as never), publish = mux.publish.bind(mux), send = server.ws.send.bind(server.ws), http = server.httpServer;

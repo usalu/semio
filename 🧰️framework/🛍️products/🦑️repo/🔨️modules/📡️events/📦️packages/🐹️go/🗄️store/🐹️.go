@@ -13,7 +13,8 @@ import (
 	os "os"
 	filepath "path/filepath"
 	runtime "runtime"
-	sync "sync"
+	"time"
+	"unicode/utf16"
 )
 
 // #region 🗄️Store
@@ -30,7 +31,6 @@ var (
 	ErrDuplicate = errors.New("duplicate event")
 	ErrCorrupt   = errors.New("corrupt event log")
 	ErrTooLarge  = errors.New("event exceeds maximum size")
-	storeLocks   sync.Map
 )
 
 // 🧾️StoreEvent is one committed record of the append-only log.
@@ -74,13 +74,15 @@ func (store Store) Append(ctx context.Context, inputs []Input, progress func(Pro
 	if store.Path == "" {
 		return nil, errors.New("event log path is required")
 	}
-	lock := storeLock(store.Path)
-	lock.Lock()
-	defer lock.Unlock()
-	if err := ctx.Err(); err != nil {
+	lock, err := store.acquire(ctx, len(inputs) > 0, progress)
+	if err != nil {
 		return nil, err
 	}
-	if err := store.recover(); err != nil {
+	if lock == nil {
+		return []StoreEvent{}, nil
+	}
+	defer lock.Close()
+	if err := store.recover(ctx); err != nil {
 		return nil, err
 	}
 	existing, err := store.replay(ctx, nil)
@@ -131,9 +133,6 @@ func (store Store) Append(ctx context.Context, inputs []Input, progress func(Pro
 	}
 	if len(created) == 0 {
 		return created, nil
-	}
-	if err := os.MkdirAll(filepath.Dir(store.Path), 0o755); err != nil {
-		return nil, err
 	}
 	prior, err := inspectPrior(store.Path)
 	if err != nil {
@@ -241,7 +240,10 @@ func inspectPrior(path string) (priorState, error) {
 	return priorState{exists: true, size: info.Size(), checksum: hex.EncodeToString(hash.Sum(nil))}, nil
 }
 
-func (store Store) recover() error {
+func (store Store) recover(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	_ = os.Remove(store.stagePath() + ".next")
 	data, err := os.ReadFile(store.stagePath())
 	if os.IsNotExist(err) {
@@ -283,6 +285,9 @@ func (store Store) recover() error {
 			return err
 		}
 		committed = Digest(segment) == staged.BatchChecksum
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	if !committed && info.Size() != staged.PriorSize {
 		if err := file.Truncate(staged.PriorSize); err != nil {
@@ -339,11 +344,6 @@ func (store Store) rollback(staged stage) error {
 
 func (store Store) stagePath() string { return store.Path + ".stage" }
 
-func storeLock(path string) *sync.Mutex {
-	value, _ := storeLocks.LoadOrStore(filepath.Clean(path), &sync.Mutex{})
-	return value.(*sync.Mutex)
-}
-
 func syncDirectory(path string) error {
 	if runtime.GOOS == "windows" {
 		return nil
@@ -361,13 +361,15 @@ func (store Store) Replay(ctx context.Context, progress func(Progress)) ([]Store
 	if store.Path == "" {
 		return nil, errors.New("event log path is required")
 	}
-	lock := storeLock(store.Path)
-	lock.Lock()
-	defer lock.Unlock()
-	if err := ctx.Err(); err != nil {
+	lock, err := store.acquire(ctx, false, progress)
+	if err != nil {
 		return nil, err
 	}
-	if err := store.recover(); err != nil {
+	if lock == nil {
+		return nil, &os.PathError{Op: "open", Path: store.Path, Err: os.ErrNotExist}
+	}
+	defer lock.Close()
+	if err := store.recover(ctx); err != nil {
 		return nil, err
 	}
 	return store.replay(ctx, progress)
@@ -440,3 +442,126 @@ func report(progress func(Progress), value Progress) {
 }
 
 // #endregion 🗄️Store
+
+const eventLockSuffix = ".lock"
+const eventWaitStep = "waiting"
+const eventLockRetry = 20 * time.Millisecond
+
+func (store *Store) acquire(ctx context.Context, write bool, progress func(Progress)) (*os.File, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if !filepath.IsAbs(store.Path) {
+		cwd, err := os.Getwd()
+		if err != nil {
+			return nil, err
+		}
+		store.Path = cwd + string(os.PathSeparator) + store.Path
+	}
+	lockPath := store.Path + eventLockSuffix
+	history := []string{store.Path, store.stagePath(), store.stagePath() + ".next"}
+	if !write {
+		present := false
+		for _, path := range append(history, lockPath) {
+			_, err := os.Lstat(path)
+			if err == nil {
+				present = true
+				break
+			}
+			if !os.IsNotExist(err) {
+				return nil, err
+			}
+		}
+		if !present {
+			return nil, nil
+		}
+	}
+	if len(utf16.Encode([]rune(lockPath))) > 256 {
+		return nil, fmt.Errorf("event log lock path exceeds 256 UTF-16 units")
+	}
+	if write {
+		parent, _ := filepath.Split(lockPath)
+		if err := os.MkdirAll(parent, 0o755); err != nil {
+			return nil, err
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	file, err := openEventLock(lockPath)
+	if err != nil {
+		return nil, err
+	}
+	if err := waitEventLock(ctx, file, lockPath, progress); err != nil {
+		file.Close()
+		return nil, err
+	}
+	for _, path := range history {
+		if err := verifyEventHistory(path); err != nil {
+			file.Close()
+			return nil, err
+		}
+	}
+	return file, nil
+}
+
+func waitEventLock(ctx context.Context, file *os.File, path string, progress func(Progress)) error {
+	if err := verifyEventLock(file, path); err != nil {
+		return err
+	}
+	var ticker *time.Ticker
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		taken, err := tryEventLock(file)
+		if err != nil {
+			return err
+		}
+		if taken {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			return verifyEventLock(file, path)
+		}
+		if ticker == nil {
+			report(progress, Progress{Step: eventWaitStep})
+			ticker = time.NewTicker(eventLockRetry)
+			defer ticker.Stop()
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+		}
+	}
+}
+
+func verifyEventLock(file *os.File, path string) error {
+	opened, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	named, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !opened.Mode().IsRegular() || !named.Mode().IsRegular() || !os.SameFile(opened, named) {
+		return fmt.Errorf("original physical event log lock file required: %s", path)
+	}
+	return verifyEventLinks(path, opened)
+}
+
+func verifyEventHistory(path string) error {
+	info, err := os.Lstat(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("original physical event log file required: %s", path)
+	}
+	return verifyEventLinks(path, info)
+}

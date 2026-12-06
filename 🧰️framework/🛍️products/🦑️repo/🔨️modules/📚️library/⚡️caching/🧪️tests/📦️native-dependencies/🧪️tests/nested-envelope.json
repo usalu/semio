@@ -1,0 +1,1 @@
+{"version":1,"kind":"wasm","ambient":{"CORE_FIXTURE":"carry"},"expected":["CORE_FIXTURE","SEMIO_SCRIPT_PROCESS_INVOCATION"]}

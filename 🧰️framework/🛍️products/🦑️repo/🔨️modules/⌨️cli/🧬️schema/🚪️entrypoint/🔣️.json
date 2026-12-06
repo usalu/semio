@@ -9,11 +9,15 @@
     "dashboardChildExecutables",
     "mcpBuildExecutables",
     "vectors",
+    "workspaceCommands",
+    "journeysArguments",
     "rootScriptPrefixes",
     "scriptExtensions",
     "scriptOptions"
   ],
   "properties": {
+    "journeysArguments": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "workspaceCommands": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
     "buildVerbs": {
       "const": [
         "run",
@@ -22,6 +26,7 @@
         "test-file",
         "typecheck",
         "land",
+        "stage",
         "limits",
         "exec",
         "watch",
@@ -132,7 +137,9 @@
               "kind": {
                 "enum": [
                   "build",
-                  "dashboard"
+                  "dashboard",
+                  "mcp",
+                  "workspace"
                 ]
               },
               "arguments": {

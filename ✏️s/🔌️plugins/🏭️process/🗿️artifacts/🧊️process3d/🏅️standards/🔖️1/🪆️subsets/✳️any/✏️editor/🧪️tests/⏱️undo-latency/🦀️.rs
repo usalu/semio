@@ -65,7 +65,7 @@ fn settle(app: &mut Process3dApp) {
 
 fn history_verb(app: &mut Process3dApp, action: &str, args: Option<DslValue>) {
     let admitted = ::semio_framework_async::poll::resolve_ready(dispatch_fixture_action(&mut app.0, action, args, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).unwrap_or_else(|fault| panic!("{action} admission: {fault:?}"));
-    ::semio_framework_async::poll::resolve_ready(semio_plugin::app::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).unwrap_or_else(|fault| panic!("{action} reserved commit: {fault:?}"));
+    ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx())).unwrap_or_else(|fault| panic!("{action} reserved commit: {fault:?}"));
     settle(app);
 }
 

@@ -1,0 +1,17 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": ["name","sealed","asked","action"],
+    "properties": {
+      "name": {"type":"string"},
+      "sealed": {"type":"boolean"},
+      "asked": {"enum":["original","successor"]},
+      "action": {"enum":["spawn","join"]},
+      "elapsed": {"type":"integer","minimum":0},
+      "startRow": {"type":"boolean"},
+      "alive": {"type":"boolean"}
+    }
+  }
+}

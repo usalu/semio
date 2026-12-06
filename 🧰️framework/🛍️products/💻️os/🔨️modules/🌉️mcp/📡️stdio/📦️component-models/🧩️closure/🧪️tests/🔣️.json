@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "note": "Language-agnostic rows of the component model closure: which plugin models a headless gateway must publish beside the requested plugin. Cross-checked in the test by an independent SQLite recursive query.",
+  "registry": [
+    { "pluginId": "flow", "cratePath": "flow", "consumes": ["flow.extension"], "contributes": [], "dependsOn": [], "extends": null },
+    { "pluginId": "flow-extension-math", "cratePath": "math", "consumes": [], "contributes": ["flow.extension"], "dependsOn": ["flow"], "extends": "flow" },
+    { "pluginId": "flow-extension-brep", "cratePath": "brep", "consumes": [], "contributes": ["flow.extension"], "dependsOn": ["flow"], "extends": "flow" },
+    { "pluginId": "procedural", "cratePath": "procedural", "consumes": ["forms.questionKind", "flow.extension"], "dependsOn": ["flow"], "extends": null },
+    { "pluginId": "playbook", "cratePath": "playbook", "consumes": ["playbook.blockKind"], "contributes": [], "dependsOn": [], "extends": null },
+    { "pluginId": "playbook-module-procedural", "cratePath": "pbp", "consumes": [], "contributes": ["playbook.blockKind"], "dependsOn": ["playbook"], "extends": "playbook" },
+    { "pluginId": "note", "cratePath": "note", "consumes": [], "contributes": [], "dependsOn": [], "extends": null }
+  ],
+  "rows": [
+    { "name": "procedural pulls every flow extension", "pluginId": "procedural", "closure": ["procedural", "flow-extension-math", "flow-extension-brep"] },
+    { "name": "flow pulls its own extensions", "pluginId": "flow", "closure": ["flow", "flow-extension-math", "flow-extension-brep"] },
+    { "name": "a plugin without consumption stands alone", "pluginId": "note", "closure": ["note"] },
+    { "name": "an unrelated host does not leak extensions", "pluginId": "playbook", "closure": ["playbook", "playbook-module-procedural"] },
+    { "name": "an extension is closed over its host and sibling extensions", "pluginId": "flow-extension-math", "closure": ["flow-extension-math", "flow-extension-brep"] },
+    { "name": "an unknown plugin has no closure", "pluginId": "ghost", "closure": [] }
+  ]
+}

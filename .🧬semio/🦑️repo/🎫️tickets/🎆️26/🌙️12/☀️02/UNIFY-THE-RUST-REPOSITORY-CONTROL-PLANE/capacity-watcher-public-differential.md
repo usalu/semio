@@ -1,0 +1,7 @@
+# Public capacity watcher differential
+
+`verify-capacity-watcher-differential.py` independently ran the same public capacity command against predecessor `f471b8f283cd040aa88c288cca9f9cfe59d9be32e06441b813689032662aee03` and candidate `cbeb221b1bba56b2d5296fea14542a38bf744250a036e0dd14993b64ce44acac`. Each EN/DE scenario used an isolated recognized ledger, real scheduler and an owned Python child. The fixture waited for the child and an actual `attached` scheduler event before continuing.
+
+For normal shared failure, all four owner processes returned the child’s exit 7 and all four watchers returned 1; only the owner emitted the child’s output. For watcher cancellation, each attached watcher returned 130, the owner and its single physical grant stayed live until explicitly released, and the owner then returned 7. Every case had exactly one submitted, one attached and one completed event; cancellation cases also had a cancelled event. All grants and capacity queue rows retired. The predecessor profiles had no `capacity.native.scheduler` marker; both owner and watcher profiles on the candidate had it. There was only one actual child launch per case.
+
+This was a macOS public-process test with live TypeScript inputs and private machine state, not a fully sealed release or Windows signal proof. `capacity-lock-actor` initializer SHA was `4b16b88508e3d4bbed9461ea767915b9b6c2b8d0fb6b7480fd2d104798d7ccb9`; all subjects were hashed before and after.

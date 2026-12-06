@@ -7,7 +7,7 @@ import {type BazelImplementationV1,type BazelRuntimeV1,type BazelTaskManifestV1,
 import{createIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {buildOrchestrationContextV1,buildOrchestrationDelegatesV1} from "../../📥️caller/📤️orchestration/🟨️.mjs";
 import {startBazelRemoteCacheProxyV1} from "./🌐️remote-cache/🟦️.ts";
-import {bazelWorkspaceReclaimV1,withBazelStorageV1,requireBazelStorageV1,requireBazelSetupStorageV1,bazelCacheFlagsV1,bazelCacheLayoutV1,bazelModuleCatalogPathsV1,type BazelStorageV1,type BazelSetupStorageV1} from "./💾️storage/🟦️.ts";
+import {bazelWorkspaceReclaimV1,withBazelStorageV1,withExistingBazelStorageV1,requireBazelStorageV1,requireBazelSetupStorageV1,bazelCacheFlagsV1,bazelCacheLayoutV1,bazelModuleCatalogPathsV1,type BazelStorageV1,type BazelSetupStorageV1} from "./💾️storage/🟦️.ts";
 import {availableParallelism,homedir,tmpdir,totalmem} from "node:os";
 import {BAZEL_SESSION_POLICY_V1,bazelRepositoryContentsV1,bazelNestedServersV1,bazelServerOverrideV1,bazelSessionCommandV1,bazelSessionMessageV1,bazelSessionResourcesV1,bazelSessionStartupV1,bazelSessionWorkspaceV1,planBazelServersV1,withBazelSessionV1,type BazelServerPlanV1,type BazelSessionV1,type BazelSlotKindV1,type BazelSlotPortV1} from "./🧵️sessions/🟦️.ts";
 import {bazelFreeBytesV1,bazelSlotPortV1,collectBazelPoolV1,collectBazelSessionsV1,readBazelServerPidV1,reapBazelServersV1,stopBazelServerV1,type BazelSlotDirectoriesV1} from "./🧵️sessions/🔌️port/🟦️.ts";
@@ -949,9 +949,9 @@ async function collectBazelGarbageV1(hold:BazelSlotHoldV1,phaseControl:ResourceL
 /** 🖼️ Collects the session garbage of the products image without holding a slot, for `repo cache gc --area=bazel-workspaces` and the pressure rule: lease-aware per slot (a claimed slot is skipped), measured and pressure-driven below the soft threshold, with progress lines in the requested language. */
 export async function collectBazelCacheV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,options:Readonly<{dryRun:boolean;language:"en"|"de";signal:AbortSignal;area?:string}>):Promise<string>{
  const lines:string[]=[],leases=machinePathV1(root,".cache/b/l/m/data");
- if(options.area==="bazel-pool")return withBazelStorageV1(root,invocation,phaseControl,async storage=>{const pooled=await collectBazelPoolV1(storage.paths.pool,options.signal,{now:Date.now(),maximumAgeMs:BAZEL_SESSION_POLICY_V1.pool.maximumAgeHours*3600000,dryRun:options.dryRun});return bazelSessionMessageV1(options.dryRun?"pool-would-remove":"pool-removed",{entries:pooled.entries,megabytes:Math.floor(pooled.bytes/1048576)},options.language);});
+ if(options.area==="bazel-pool")return await withExistingBazelStorageV1(root,invocation,phaseControl,async storage=>{const pooled=await collectBazelPoolV1(storage.paths.pool,options.signal,{now:Date.now(),maximumAgeMs:BAZEL_SESSION_POLICY_V1.pool.maximumAgeHours*3600000,dryRun:options.dryRun});return bazelSessionMessageV1(options.dryRun?"pool-would-remove":"pool-removed",{entries:pooled.entries,megabytes:Math.floor(pooled.bytes/1048576)},options.language);})??bazelSessionMessageV1("images-absent",{},options.language);
  if(lastCacheCollectionV1&&lastCacheCollectionV1.dryRun===options.dryRun&&Date.now()-lastCacheCollectionV1.at<bazelLimits.cacheCollectionThrottleMilliseconds)return bazelSessionMessageV1("collected-before",{},options.language);
- return withBazelStorageV1(root,invocation,phaseControl,async(storage,actualPhase)=>{
+ return await withExistingBazelStorageV1(root,invocation,phaseControl,async(storage,actualPhase)=>{
   const lease=await acquireResourceLease({directory:leases,resource:"bazel-session-collector",mode:"exclusive",signal:options.signal,control:actualPhase,timeoutMs:0}).catch(error=>{if(/timed out/iu.test(String((error as Error).message)))return undefined;throw error;});
  if(!lease)return bazelSessionMessageV1("collector-busy",{},options.language);
   try{
@@ -960,7 +960,7 @@ export async function collectBazelCacheV1(root:string,invocation:ScriptInvocatio
   }finally{lease.release();}
  lastCacheCollectionV1={at:Date.now(),dryRun:options.dryRun};
   return lines.join("\n");
- });
+ })??bazelSessionMessageV1("images-absent",{},options.language);
 }
 let lastCacheCollectionV1:{at:number;dryRun:boolean}|undefined;
 

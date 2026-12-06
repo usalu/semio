@@ -208,12 +208,6 @@ export async function runLifecycleCheckScript(context: Readonly<{ root: string; 
     ["semio-plugin-host-shard-executor", "tests::fifo_ingress_selects_interactive_before_earlier_background_without_unbounded_drain"],
     ["semio-plugin-host-effects", "tests::router_effect_runs_through_the_retained_compute_session"],
     ["semio-plugin-host-effects", "tests::router_effect_on_a_stopped_compute_pool_returns_worker_lost_without_stranding_its_owner"],
-    ["semio-plugin-host-post-turn-relay", "guest_cold_relay_tests::detached_reaper_reclaims_one_slot_per_opportunity_round_robin_and_refuses_stale_generation"],
-    ["semio-plugin-host-post-turn-relay", "guest_cold_relay_tests::detached_reaper_never_steals_a_live_draining_callers_exact_output"],
-    ["semio-plugin-host-post-turn-relay", "guest_cold_relay_tests::dropping_a_pending_mounted_future_reaps_without_a_second_foreground_poll"],
-    ["semio-plugin-host-post-turn-relay", "guest_cold_relay_tests::wake_incapable_close_uses_one_coalesced_bounded_fallback"],
-    ["semio-plugin-host-post-turn-relay", "guest_cold_relay_tests::retained_pool_future_retries_saturation_once_and_terminalizes_shutdown"],
-    ["semio-plugin-host-post-turn-relay", "guest_cold_relay_tests::neutral_relay_lifecycle_traces_drive_production_machines"],
   ];
   const discoveredByPackage = new Map<string, string[]>();
   const discover = (pkg: string): string[] => {

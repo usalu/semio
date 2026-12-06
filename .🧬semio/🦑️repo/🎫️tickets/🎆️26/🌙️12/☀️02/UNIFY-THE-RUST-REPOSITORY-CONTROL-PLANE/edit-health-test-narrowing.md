@@ -1,0 +1,11 @@
+# Edit Health Test Narrowing
+
+The placement fixture remains checked against the authored Ajv result schema before its retained/native decisions are compared; the comparison is typed as unknown so TypeScript does not confuse JSON-inferred broad strings with the discriminated result union. The bootstrap test now validates and narrows terminal hook values to start/attach before comparing the actual plan. The discovery producer test validates the parsed lock package object and refuses a missing declared dependency before constructing its private fixture.
+
+The ordinary scoped 3072 MB TypeScript `noEmit` compiler passed for all three owners after capacity admission. The placement Ajv/SQLite test passed 66 assertions and the terminal-hook test passed 62 assertions through the light Repo execution route. The discovery producer's runtime test executes a real build and was not started alongside ongoing resource-intensive graph work; no claim is made for that execution.
+
+## Public discovery execution and current health
+
+The ordinary `repo --lang=en test-file --json <build-producer/🟦️.ts>` passed the peer edit-health wait, could not acquire the snapshot base lock and used the live tree, then fell back locally after remote cache health HTTP 503. It ran the file as plain and reported one passing and three failing tests. A separately capacity-admitted focused run of the changed test reproduced its precise failure before producer execution: private repository provisioning refused `process.nativeBuild.image-host-free-insufficient` at its temporary `.cache/b`, with 9.2 GiB available, 27.2 GiB required and 18.0 GiB missing. The normal owner cleaned the private fixture. Full focused evidence is `🗑️generated/routes/discovery-build-producer-focused.log`. The real producer assertion therefore remains unverified; its physical host free-space floor must be satisfied before retrying.
+
+At 2026-12-05 06:35 UTC the current local edit-health receipt reported TypeScript OK with zero diagnostics, while Rust remained unchecked because the changed set exceeded the one-crate scope. The previous broken receipt predates the live fixture fixes and cannot establish a current failure. Source-envelope preflights and independent Rust tests remain separate from that health status.

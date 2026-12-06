@@ -1,0 +1,209 @@
+//! 🤝️ Reads a strict ancestor's live retained admission without revising or retiring it.
+use super::*;
+
+type Ancestor<'a> = dyn Fn(u64) -> Option<(HolderSample, bool)> + Sync + 'a;
+type Cancellation<'a> = dyn Fn() -> Option<Stop> + Sync + 'a;
+
+#[derive(Debug)]
+pub enum BorrowError {
+    Custody(io::Error),
+    Child(child::Error),
+}
+
+/// 🎛️ Whether a nested command requires its own minimum or borrows the owner's issued booking.
+pub enum Purpose {
+    Exact(Minimum),
+    Policy { parallel: bool },
+}
+
+fn resolve_plan(grant:&Value,carried:Option<&str>)->io::Result<Value> {
+    let offered=carried.map(|text| {
+        if text.len()>4096 { return Err(invalid()); }
+        parse_record(text.as_bytes())
+    }).transpose()?;
+    let retained=grant["retainReservation"]==true;
+    let plan=if let Some(issued)=grant.get("plan") {
+        if offered.as_ref().is_some_and(|offered| offered!=issued) { return Err(invalid()); }
+        issued.clone()
+    } else if retained {
+        offered.unwrap_or_else(||json!({"version":1,"id":grant["id"],"jobs":grant["jobs"],"cpu":grant["cpu"],
+            "memoryMegabytes":grant["reservedMegabytes"],"fixedMegabytes":0,"floorMegabytes":0}))
+    } else {
+        return Err(invalid());
+    };
+    if !grant_plan_agrees(&plan,grant) || retained && (plan["fixedMegabytes"]!=0 || plan["memoryMegabytes"]!=grant["reservedMegabytes"]) {
+        return Err(invalid());
+    }
+    Ok(plan)
+}
+
+fn borrowable_scope(grant: &Value) -> bool {
+    if grant.get("rebuildScope").is_none() && grant.get("rebuildScopeMode").is_none() { return true; }
+    fixed_rebuild_scope(grant)
+}
+
+/// 🧷️ A read-only binding to the same physical grant and a positively observed ancestor.
+pub struct BorrowedAdmission {
+    anchor: GrantAnchor,
+    admitted: Value,
+    plan: String,
+    phase_marks: bool,
+    minimum: Minimum,
+    nominal: Option<child::Nominal>,
+    parallel: bool,
+}
+
+impl BorrowedAdmission {
+    pub fn open(root: &Path, id: &str, plan: Option<&str>, purpose: Purpose, policy: &MonitorPolicy, ancestor: &Ancestor<'_>, stop: &Cancellation<'_>) -> io::Result<Self> {
+        if !LedgerTransaction::recognizes(root)? { return Err(invalid()); }
+        let anchor = GrantAnchor::open(root)?;
+        let expires = Instant::now() + policy.lock_wait;
+        let (admitted, modified) = loop {
+            if stop().is_some() { return Err(io::ErrorKind::Interrupted.into()); }
+            anchor.verify()?;
+            if let Some(transaction) = LedgerTransaction::try_acquire(root)? {
+                break transaction.read_grant_stamped(id)?.ok_or_else(invalid)?;
+            }
+            let remaining=expires.saturating_duration_since(Instant::now());
+            if remaining.is_zero() { return Err(io::ErrorKind::TimedOut.into()); }
+            std::thread::sleep(remaining.min(policy.poll).min(Duration::from_millis(25)));
+        };
+        let pid = field(&admitted,"pid")?;
+        if pid == u64::from(std::process::id()) || !stable_reservation(&admitted, &admitted) || admitted.get("handover").is_some()
+            || !borrowable_scope(&admitted) || admitted.get("holder").is_some() { return Err(invalid()); }
+        let (observed, phase_marks) = ancestor(pid).ok_or_else(invalid)?;
+        if !current(&admitted, modified, observed, policy.stale)? { return Err(invalid()); }
+        if fixed_rebuild_scope(&admitted) && plan.is_none() { return Err(invalid()); }
+        let retained=admitted["retainReservation"]==true;
+        let actual=reservation(&admitted,id)?;
+        let plan=resolve_plan(&admitted,plan)?;
+        let nominal=if retained { None } else {
+            Some(child::Nominal { variable:field(&plan,"memoryMegabytes")?,fixed:field(&plan,"fixedMegabytes")? })
+        };
+        let (minimum,parallel)=match purpose {
+            Purpose::Exact(minimum) if retained && actual.memory>=minimum.memory && actual.cpu>=minimum.cpu => (minimum,true),
+            Purpose::Exact(_) => return Err(invalid()),
+            Purpose::Policy { parallel } => (Minimum {memory:actual.memory,cpu:actual.cpu},parallel),
+        };
+        let plan=plan.to_string();
+        anchor.verify()?;
+        Ok(Self { anchor,admitted,plan,phase_marks,minimum,nominal,parallel })
+    }
+
+    /// 🧷 Checks the roster row of a fixed scope under the same lock as the supplemental grant.
+    pub fn matches_fixed_rebuild_scope(&self, row: &Value) -> bool {
+        fixed_rebuild_scope(row) && stable_reservation(row, &self.admitted)
+    }
+
+    /// 🧱 Reports whether this borrowed receipt pins an exact fixed rebuild scope.
+    pub fn is_fixed_rebuild_scope(&self) -> bool { fixed_rebuild_scope(&self.admitted) }
+
+    fn id(&self) -> &str { self.admitted["id"].as_str().expect("borrowed grant id") }
+
+    fn check(&self, policy: &MonitorPolicy, ancestor: &Ancestor<'_>, minimum_revision: u64) -> io::Result<Option<Checked>> {
+        let pid = field(&self.admitted, "pid")?;
+        let id=self.id();
+        self.anchor.verify()?;
+        let row = if let Some(transaction) = LedgerTransaction::try_acquire(&self.anchor.root)? {
+            let (row, modified) = transaction.read_grant_stamped(id)?.ok_or_else(invalid)?;
+            let marker = transaction.preemption(id)?;
+            Some((row, modified, marker))
+        } else {
+            None
+        };
+        self.anchor.verify()?;
+        let (observed, direct) = ancestor(pid).ok_or_else(invalid)?;
+        let boot_tolerance = protocol("bootToleranceMilliseconds").as_u64().expect("boot tolerance");
+        if observed.pid != pid || observed.start_ms != field(&self.admitted,"startMs")? || direct != self.phase_marks
+            || observed.boot_at_ms.abs_diff(field(&self.admitted,"bootAtMs")?) > boot_tolerance
+        { return Err(invalid()); }
+        let Some((row, modified, marker))=row else { return Ok(None); };
+        if !stable_reservation(&row, &self.admitted) || !current(&row, modified, observed, policy.stale)?
+            || row.get("handover").is_some() || !borrowable_scope(&row) || row.get("holder").is_some()
+        { return Err(invalid()); }
+        let revision = field(&row, "revision")?;
+        if revision < minimum_revision { return Err(invalid()); }
+        Ok(Some(Checked { reservation:reservation(&row,id)?,preempted:marker.is_some_and(|marker| matches_marker(&marker,&row)),revision,reading:None }))
+    }
+
+    pub fn run(&self,command:Command,policy:&MonitorPolicy,ancestor:&Ancestor<'_>,stop:&Cancellation<'_>,start:&dyn Fn()->io::Result<()>)->Result<i32,BorrowError>{
+        self.with_runtime(policy,ancestor,stop,|runtime,launch|child::run_booked(runtime,launch,command,start)).and_then(|value|value.map_err(BorrowError::Child))
+    }
+
+    /// 🌿️ Uses the original ancestor's grant without publishing an independent ticket or retiring it.
+    pub fn run_scope<T>(&self,policy:&MonitorPolicy,ancestor:&Ancestor<'_>,stop:&Cancellation<'_>,
+        body:impl FnOnce(&CommandScope<'_>)->T,
+    )->Result<ScopedOutcome<T>,BorrowError>{
+        self.with_runtime(policy,ancestor,stop,|runtime,launch|child::with_scope(runtime,launch,body))
+            .and_then(|value|scoped(value).map_err(BorrowError::Child))
+    }
+
+    fn with_runtime<T>(&self,policy:&MonitorPolicy,ancestor:&Ancestor<'_>,stop:&Cancellation<'_>,
+        body:impl FnOnce(&BorrowRuntime<'_>,child::Launch<'_>)->T,
+    )->Result<T,BorrowError>{
+        let now=Instant::now();
+        let revision=field(&self.admitted,"revision").map_err(BorrowError::Custody)?;
+        let runtime=BorrowRuntime{held:self,policy,ancestor,stop,
+            pulse:Mutex::new(Pulse{next:now,checked:now,heartbeat:now,revision,preempted:false,lost:None,readings:None})};
+        let launch=child::Launch{minimum:self.minimum,nominal:self.nominal.as_ref(),parallel:self.parallel};
+        let outcome=body(&runtime,launch);
+        if let Some(error)=runtime.pulse.into_inner().expect("borrowed capacity pulse").lost{return Err(BorrowError::Custody(error));}
+        Ok(outcome)
+    }
+}
+
+struct BorrowRuntime<'a> {
+    held: &'a BorrowedAdmission,
+    policy: &'a MonitorPolicy,
+    ancestor: &'a Ancestor<'a>,
+    stop: &'a Cancellation<'a>,
+    pulse: Mutex<Pulse>,
+}
+
+impl BorrowRuntime<'_> {
+    fn check(&self, state: &mut Pulse, now: Instant) -> Option<Reservation> {
+        if state.lost.is_some() { return None; }
+        state.next=now+self.policy.poll;
+        match self.held.check(self.policy,self.ancestor,state.revision) {
+            Ok(Some(checked)) => {
+                state.checked=now;
+                state.revision=checked.revision;
+                state.preempted|=checked.preempted;
+                Some(checked.reservation)
+            }
+            Ok(None) if now.duration_since(state.checked)<self.policy.lock_wait => None,
+            Ok(None) => { state.lost=Some(io::ErrorKind::TimedOut.into()); None }
+            Err(error) => { state.lost=Some(error); None }
+        }
+    }
+}
+
+impl HeldAdmission for BorrowRuntime<'_> {
+    fn inheritance(&self) -> Inheritance<'_> {
+        Inheritance { id:self.held.id(),directory:&self.held.anchor.root,plan:&self.held.plan,phase_marks:self.held.phase_marks }
+    }
+
+    fn observe(&self) -> Option<Reservation> {
+        loop {
+            {
+                let mut state=self.pulse.lock().expect("borrowed capacity pulse");
+                let live=self.check(&mut state,Instant::now());
+                if live.is_some() || state.preempted || state.lost.is_some() || (self.stop)().is_some() { return live; }
+            }
+            std::thread::sleep(self.policy.poll.min(Duration::from_millis(25)));
+        }
+    }
+
+    fn stop(&self) -> Option<Stop> {
+        if let Some(stop)=(self.stop)() { return Some(stop); }
+        let mut state=self.pulse.lock().expect("borrowed capacity pulse");
+        let now=Instant::now();
+        if now>=state.next { self.check(&mut state,now); }
+        if state.preempted { Some(Stop::Preempted) }
+        else { state.lost.is_some().then_some(Stop::Terminate) }
+    }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

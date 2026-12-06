@@ -1,0 +1,6 @@
+[
+  {"case":"admitted before ramp","ageMs":0,"observedMiB":0,"committedMiB":768,"unrealizedMiB":768},
+  {"case":"within former lookahead","ageMs":1000,"observedMiB":128,"committedMiB":768,"unrealizedMiB":640},
+  {"case":"settled and low","ageMs":3600000,"observedMiB":64,"committedMiB":768,"unrealizedMiB":704},
+  {"case":"measured above booking","ageMs":3600000,"observedMiB":900,"committedMiB":900,"unrealizedMiB":0}
+]

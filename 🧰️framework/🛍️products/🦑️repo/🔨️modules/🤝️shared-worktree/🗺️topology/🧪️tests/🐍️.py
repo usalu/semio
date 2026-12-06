@@ -205,7 +205,7 @@ def check():
     if committed["worktree"]!={"linux":"~/semio","macos":"~/Documents/semio","windows":"C:\\semio"}: failures.append("committed: worktree")
     if committed["storeMount"]!={"linux":"/mnt/semio-store","macos":"/Volumes/semio-store","windows":"S:\\"}: failures.append("committed: storeMount")
     if committed["replica"]!={"pollMilliseconds":250,"scanSeconds":90,"debounceMilliseconds":150,"retentionDays":14,"bootstrapMinutes":60,"reload":{"quietSeconds":300,"minimumIntervalSeconds":1800,"maximumDeferSeconds":3600,"jitterSeconds":60,"fullWalkAfterGapSeconds":900},"compaction":{"automatic":False,"snapshotEvents":100000,"safetyHours":3,"staleHours":12,"catchUpEvents":20000}}: failures.append("committed: replica")
-    if [(c["name"],c["arguments"],c["roles"],c["requires"]) for c in committed["sidecars"]["children"]]!=[("build-agent",["agent"],["member","server"],"none"),("build-scheduler",["scheduler"],["server"],"none"),("build-cache",["cache"],["server"],"none")]: failures.append("committed: sidecars")
+    if [(c["name"],c["arguments"],c["roles"],c["requires"]) for c in committed["sidecars"]["children"]]!=[("build-agent",["agent"],["member","server"],"none"),("build-scheduler",["scheduler"],["server"],"none"),("build-cache",["cache"],["server"],"none"),("compile-health",["health"],["member","server"],"none")]: failures.append("committed: sidecars")
     for message in problems(fixture["topology"]): failures.append("fixture: "+message)
     for change in fixture["invalid"]:
         if not problems(mutate(fixture["topology"],change)): failures.append("accepted: "+change["name"])

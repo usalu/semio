@@ -23,7 +23,7 @@ pub mod part_2;
 #[path = "📚️design-cases/🦀️.rs"]
 pub mod design_cases;
 
-#[path = "💧️part-3-moisture-protection/🦀️.rs"]
+#[path = "💧️part-3-moisture/🦀️.rs"]
 pub mod part_3;
 
 #[path = "📊️part-4-design-values/🦀️.rs"]
@@ -32,7 +32,7 @@ pub mod part_4;
 #[path = "🌡️part-6-u-value-checks/🦀️.rs"]
 pub mod part_6;
 
-#[path = "🌬️part-7-airtightness/🦀️.rs"]
+#[path = "🌬️part-7/🦀️.rs"]
 pub mod part_7;
 
 #[path = "🌉️bb-2-thermal-bridges/🦀️.rs"]

@@ -1,3 +1,3 @@
 type NormResultsWindowConfig {
-  selectedCheckIndex: Int @state(class: WINDOW_CONFIG)
+  selectedCheckId: String @state(class: WINDOW_CONFIG)
 }

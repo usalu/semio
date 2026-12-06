@@ -7,6 +7,7 @@ import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import Ajv from "ajv";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import physicalRead from "./physical-read.json" with {type:"json"};
 import fixture from "../🧫️fixtures/🔣️.json" with {type:"json"};
 import {Workspace,WorkspaceError,validateRelative,validateText,type Revision,type WorkspacePort} from "../🟦️.ts";
 
@@ -28,3 +29,14 @@ for(const scenario of ["save","conflict","final-conflict","cancel","publication-
   if(scenario==="receipt-failure"){expect(retained!.text).toBe("before");expect(recovery).toBe("events/stage-1.before");expect(retired).toBe(false);}
  });
 }
+
+
+test("opened record length agrees with SQLite byte lengths", () => {
+ const db = new Database(":memory:");
+ try {
+  const compare = db.query("SELECT CASE WHEN length(zeroblob(?1)) = length(zeroblob(?1 + ?2)) THEN 'present' ELSE 'Conflict' END AS outcome");
+  for (const row of physicalRead.openedRecordLengths) {
+   expect((compare.get(row.initial, row.append) as {outcome: string}).outcome).toBe(row.expected);
+  }
+ } finally { db.close(); }
+});

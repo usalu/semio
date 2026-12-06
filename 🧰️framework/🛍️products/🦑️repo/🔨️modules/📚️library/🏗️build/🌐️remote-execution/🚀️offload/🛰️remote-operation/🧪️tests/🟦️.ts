@@ -1,4 +1,6 @@
-import {afterEach,expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import acceptanceStages from "./acceptance-stages.json" with {type:"json"};
+import {jest,afterEach,expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
@@ -6,7 +8,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
-import {decodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
+import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
 import type {RemoteExecutionDigestV1} from "../../../🟦️.ts";
 import {executeRemoteExecutionActionV1} from "../../../👷️worker/🟦️.ts";
@@ -16,6 +18,9 @@ import {fleetCacheLocalPathV1} from "../../../../🌐️remote-cache/🛰️flee
 import type {executeOffloadV1} from "../../🔌️client/🟦️.ts";
 import {createCheckoutTestsV1} from "../../🔬️checkout-test/👷️worker/🟦️.ts";
 import {offloadCheckoutTestV1} from "../../🔬️checkout-test/🔌️client/🟦️.ts";
+import {CHECKOUT_TEST_POLICY_V1,encodeCheckoutTestChunkV1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
+import {shipOffloadActionV1} from "../../📜️action/🟦️.ts";
+import {repoProfileV1} from "../../../../⏱️profile/🟨️.mjs";
 import type {CheckoutTestReplicaV1} from "../../🔬️checkout-test/🧭️replica/🟦️.ts";
 import {adoptRemoteGenerationV1,remoteHeadOfAdoptionV1} from "../🧲️adopt/🟦️.ts";
 import {runRemoteOperationV1,selectRemoteWorkersV1} from "../🔌️client/🟦️.ts";
@@ -218,6 +223,26 @@ function fleet(script:string,input:Readonly<{capabilities?:string[];adopts?:true
  return{ask,log,registry,memory};
 }
 
+test("replayed execution stages acknowledge one worker once and never after cancellation",async()=>{
+ const sql=new Database(":memory:");
+ try{
+  for(const row of acceptanceStages){
+   const {ask}=fleet(""),accepted:string[]=[],controller=new AbortController();
+   const execute=async(call:Parameters<typeof executeOffloadV1>[0])=>{
+    for(const stage of row.events){
+     if(stage==="cancel"){controller.abort();continue;}
+     if(stage==="EXECUTING"||stage==="QUEUED")call.onStage?.(stage);
+    }
+    return {kind:"declined",reason:"cancelled",detail:""} as const;
+   };
+   await ask({signal:controller.signal,onAccepted:worker=>accepted.push(worker)},{execute});
+   const independent=sql.query("select exists(select 1 from json_each(?1) where value='EXECUTING' and key < coalesce((select min(key) from json_each(?1) where value='cancel'),9999)) as accepted").get(JSON.stringify(row.events)) as {accepted:number};
+   expect(independent.accepted).toBe(row.accepted.length);
+   expect(accepted).toEqual(row.accepted);
+  }
+ }finally{sql.close();}
+});
+
 test("an operation goes through the scheduler to a worker, runs its catalogue command, returns the structured result with bounded tails, and a failing command is a typed fault with the worker's exit status",async()=>{
  const {ask,log,registry}=fleet("process.stderr.write('3 of 10\\n');process.stdout.write(JSON.stringify({owners:7}));"),pieces:string[]=[];
  const done=await ask({onOutput:text=>{pieces.push(text);}});
@@ -231,9 +256,56 @@ test("an operation goes through the scheduler to a worker, runs its catalogue co
  if(failed.kind==="fault"){expect(failed.fault.code).toBe("failed");expect(failed.fault.en).toContain("status 3");expect(failed.fault.de).toContain("Status 3");expect(failed.fault.en).toContain("boom");}
  const refused=await fleet("1").ask({id:"run"});
  expect(refused).toMatchObject({kind:"fault",fault:{code:"refused-operation"}});
- const nobody=await fleet("1").ask({target:{kind:"worker",name:"g1-m99"}});
- expect(nobody).toMatchObject({kind:"fault",fault:{code:"unavailable"}});
+ const nobody=await fleet("1").ask({target:{kind:"worker",name:"g1-m99"},platform:"linux-x64"});
+ expect(nobody).toMatchObject({kind:"fault",fault:{code:"worker-checkout-unavailable"}});
 });
+
+const fleetOutputRepo=process.env.SEMIO_TEST_FLEET_OUTPUT_REPO;
+
+test.skipIf(!fleetOutputRepo)("the named requester follows the bounded native output child through the scheduler and returns its terminal receipt",async()=>{
+ const {ask,log}=fleet("process.stderr.write(Buffer.from([0x61,0xe2]));setTimeout(()=>{process.stderr.write(Buffer.from([0x82,0xac,0x62,0x0a]));process.stdout.write('{}');},550);");
+ const displayed:{text:string;origin:string}[]=[],accepted:string[]=[];
+ const marks=()=>repoProfileV1().summary().rows.filter((row:{phase:string})=>row.phase==="tool.fleet.output.stream.native").length;
+ const originalMarks=marks();
+ const done=await ask({target:{kind:"worker",name:"g1-m04"},platform:"linux-x64",
+  environment:{SEMIO_FLEET_NATIVE_READER:fleetOutputRepo,SEMIO_TOOL_REPO:fleetOutputRepo},
+  onAccepted:worker=>accepted.push(worker),onOutput:(text,origin)=>displayed.push({text,origin})});
+ expect(accepted).toEqual(["g1-m04"]);
+ expect(log.pins).toEqual(["g1-m04"]);
+ if(repoProfileV1().enabled)expect(marks()).toBe(originalMarks+1);
+ expect(displayed.map(piece=>piece.text).join("")).toBe("a€b\n");
+ expect(new Set(displayed.map(piece=>piece.origin))).toEqual(new Set(["g1-m04"]));
+ expect(done).toMatchObject({kind:"done",worker:"g1-m04",result:{status:"done",result:{}}});
+});
+
+test.skipIf(!fleetOutputRepo)("a timed-out named live-log drain preserves success and ignores the late piece",async()=>{
+ const {ask}=fleet("process.stdout.write('{}');");
+ const displayed:string[]=[],waiting:((value:Uint8Array)=>void)[]=[];
+ let nonce="",cancelled=0;
+ const result=await ask({target:{kind:"worker",name:"g1-m04"},platform:"linux-x64",
+  environment:{SEMIO_FLEET_NATIVE_READER:fleetOutputRepo,SEMIO_TOOL_REPO:fleetOutputRepo},
+  onOutput:text=>displayed.push(text)},{
+  ship:async(input:Parameters<typeof shipOffloadActionV1>[0])=>{
+   const request=input.spec.files.get(CHECKOUT_TEST_POLICY_V1.request.path)!;
+   nonce=JSON.parse(readFileSync(request,"utf8")).nonce as string;
+   return shipOffloadActionV1(input);
+  },
+  readChunk:(_key:string,signal:AbortSignal)=>new Promise<Uint8Array>(resolve=>{
+   waiting.push(resolve);
+   if(signal.aborted)cancelled++;
+   else signal.addEventListener("abort",()=>{cancelled++;},{once:true});
+  }),
+ });
+ expect(result).toMatchObject({kind:"done",worker:"g1-m04",result:{status:"done",result:{}}});
+ expect(nonce).toMatch(/^[a-f0-9]{32}$/u);
+ expect(waiting.length).toBeGreaterThan(0);
+ expect(cancelled).toBe(waiting.length);
+ const late=encodeCheckoutTestChunkV1({version:1,nonce,index:0,offset:0,origin:"g1-m04",data:"bGF0ZQ==",last:true});
+ const framed=encodeProtobufV1(REAPI_V1.actionResult,{stderr_raw:late});
+ for(const resolve of waiting)resolve(framed);
+ await new Promise(resolve=>setTimeout(resolve,30));
+ expect(displayed).toEqual([]);
+},10000);
 
 test("the terminal receipt belongs to the selected worker and requested operation",async()=>{
  for(const row of vectors.resultCorrelation){
@@ -301,12 +373,12 @@ test("the named dashboard worker refuses an unavailable target without offering 
   const registry=join(root,language);
   const code=await runFleetRunCliV1(root,route.args.slice(1),{SEMIO_LANGUAGE:language,SEMIO_FLEET_RUN_WIRE:"1"},line=>output.push(line),{
    registry,scratch:root,progress:line=>progress.push(line),
-   ports:{replica:replica({origin:"requester",peers:async()=>[vector.decoy]}),
+   ports:{fleetWorkers:async()=>({own:"requester",workers:[{origin:vector.origin,properties:[{name:"Arch",value:"amd64"},{name:"OSFamily",value:"linux"}],running:0,concurrency:1,draining:false}]}),replica:replica({origin:"requester",peers:async()=>[vector.decoy]}),
     openSession:async()=>{opened++;throw Error("the selected worker is absent");},
     execute:async()=>{throw Error("an unavailable named operation must never start elsewhere");}}
   });
   expect(code).toBe(2);
-  expect(JSON.parse(output.pop()!)).toMatchObject({operation:"test-file",kind:"fault",fault:{code:"unavailable"}});
+  expect(JSON.parse(output.pop()!)).toMatchObject({operation:"test-file",kind:"fault",fault:{code:"worker-checkout-unavailable"}});
   expect(readdirSync(registry)).toEqual([]);
  }
  expect(opened).toBe(0);
@@ -315,10 +387,10 @@ test("the named dashboard worker refuses an unavailable target without offering 
 
 test("the MCP wire reports a bilingual fault and propagates an already stopped call",async()=>{
  const root=temporary(),env={SEMIO_LANGUAGE:"en",SEMIO_FLEET_RUN_WIRE:"1"},args=["run","leases","status","--on=fixture"],stdout:string[]=[],progress:string[]=[];
- const ports={registry:join(root,"request"),scratch:root,progress:(text:string)=>progress.push(text),ports:{replica:replica({origin:"requester",peers:async()=>[]})}};
+ const ports={registry:join(root,"request"),scratch:root,progress:(text:string)=>progress.push(text),ports:{fleetWorkers:async()=>undefined,replica:replica({origin:"requester",peers:async()=>[]})}};
  const code=await runFleetRunCliV1(root,args,env,text=>stdout.push(text),ports);
  expect(code).toBe(2);expect(stdout).toHaveLength(1);
- expect(JSON.parse(stdout.pop()!)).toMatchObject({version:1,operation:"leases status",kind:"fault",fault:{code:"unavailable"}});
+ expect(JSON.parse(stdout.pop()!)).toMatchObject({version:1,operation:"leases status",kind:"fault",fault:{code:"worker-observation-missing"}});
  expect(progress).toEqual([]);
  const stop=new AbortController();stop.abort();
  expect(await runFleetRunCliV1(root,args,env,text=>stdout.push(text),{...ports,signal:stop.signal})).toBe(2);
@@ -333,7 +405,7 @@ test("remote operation resolves its checkout fleet facts independently of its me
  mkdirSync(join(root,".cache","f"),{recursive:true});
  writeFileSync(path,JSON.stringify({version:1,fetchedAtMs:now,checkedAtMs:now,selectedEndpoint:null,candidates:[],selectedExecution:endpoint,facts:{version:1,group:"g1",generation:7,publishedAtMs:1,publisher:{origin:"g1-server",directory:"/store",port:6090},cache:{instance:"semio",access:"read-write",protocols:["bazel-http","nx-self-hosted"],protocolVersion:1},auth:{scheme:"semio-fleet-v1",roles:["cache-read","cache-write","submit","worker","admin"]},execution:{origin:"g1-server",port:8980,protocolVersion:1}}}));
  let found:unknown;
- const outcome=await runRemoteOperationV1({root,memoRoot,environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"g1-m04"},budget:{seconds:30,memoryMegabytes:64},language:"en",ports:{replica:replica({origin:"requester",peers:async()=>["g1-m04"]}),openSession:async input=>{found=await openOffloadSessionV1({...input,ports:{content:{} as RemoteExecutionContentV1,token:"fixture",instance:"semio"}});return{decline:"cancelled",detail:""};}}});
+ const outcome=await runRemoteOperationV1({root,memoRoot,environment:{},id:"leases status",arguments:{},target:{kind:"worker",name:"g1-m04"},platform:"linux-x64",budget:{seconds:30,memoryMegabytes:64},language:"en",ports:{replica:replica({origin:"requester",peers:async()=>["g1-m04"]}),openSession:async input=>{found=await openOffloadSessionV1({...input,ports:{content:{} as RemoteExecutionContentV1,token:"fixture",instance:"semio"}});return{decline:"cancelled",detail:""};}}});
  expect(outcome).toMatchObject({kind:"fault",fault:{code:"cancelled"}});
  expect(found).toMatchObject({endpoint,workspace:root});
  const checkout=await offloadCheckoutTestV1({root,memoRoot,environment:{},file:"fixture.ts",budgetSeconds:30,language:"en",ports:{replica:replica({origin:"requester",peers:async()=>["g1-m04"]}),openSession:async input=>{found=await openOffloadSessionV1({...input,ports:{content:{} as RemoteExecutionContentV1,token:"fixture",instance:"semio"}});return{decline:"cancelled",detail:""};}}});
@@ -448,4 +520,28 @@ test("remote client verifies the real registered worker document signature",asyn
  const read=async()=>{let sent:any;for(const bytes of memory.blobs.values())try{const v=JSON.parse(new TextDecoder().decode(bytes));if(v.kind==="operation"&&v.nativeSource)sent=v;}catch{}if(!sent)throw Error("native action absent");const terminal={version:1 as const,token:sent.nonce,snapshotDigest:"sha256:"+"b".repeat(64),resultSha256:crypto.createHash("sha256").update(JSON.stringify(result,null,2)).digest("hex")},evidence={...nativeSource,terminal},text=signature.nativeSourceSignatureTextV1("g1-m04","test-file",evidence),signed=identity.signFleetDocumentV1(worker,"worker",signature.NATIVE_SOURCE_SIGNATURE_LABEL_V1,text)!,answer={version:1,kind:"operation",origin:"g1-m04",operation:"test-file",status:"done",exitCode:0,seconds:1,tail:{stdout:"",stderr:""},result,nativeSource:evidence,nativeSignature:corrupt?"A".repeat(86):signed.signature};return{directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify(answer))};};
  const input={root:issuer,environment:{SEMIO_FLEET_STORE_ROOT:store},id:"test-file",arguments:{json:true,paths:["a.rs"]},target:{kind:"worker" as const,name:"g1-m04"},platform:`${process.platform}-${process.arch}` as never,nativeSource},ports={table:new Map([["test-file",table.get("test-file")!]]),execute:async()=>({kind:"done",actionResult:{},cached:false,origin:"host-1"}),read};
  expect((await ask(input,ports)).kind).toBe("done");corrupt=true;expect(await ask(input,ports)).toMatchObject({kind:"fault",fault:{code:"result-identity"}});
+});
+
+for(const language of ["en","de"] as const)test(`an action upload timeout reports the pre-execution fault in ${language}`,async()=>{
+ const vector=JSON.parse(readFileSync(new URL("./upload-timeout.json",import.meta.url),"utf8"));
+ const root=temporary(),output:string[]=[],progress:string[]=[],memory=new Memory();
+ let started!:()=>void,executions=0,uploads=0;
+ const entered=new Promise<void>(resolve=>{started=resolve;});
+ const ports={registry:join(root,"request"),scratch:root,progress:(line:string)=>progress.push(line),ports:{
+  replica:replica({origin:"requester"}),candidates:async()=>[{origin:vector.worker},{origin:vector.otherWorker}],
+  openSession:async()=>({endpoint:"http://x",content:memory,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),
+  ship:async({signal}:{signal:AbortSignal})=>{uploads++;if(uploads>1)return {declined:"unavailable",detail:"second upload"};started();return new Promise<never>((_,reject)=>signal.addEventListener("abort",()=>reject(Error("timeout")),{once:true}));},
+  execute:async()=>{executions++;throw Error("unexpected execution");}
+ }};
+ jest.useFakeTimers();
+ try{
+  const result=runFleetRunCliV1(root,["run","leases","status","--on=any"],{SEMIO_LANGUAGE:language,SEMIO_FLEET_RUN_WIRE:"1"},line=>output.push(line),ports as never);
+  await entered;
+  jest.advanceTimersByTime(CHECKOUT_TEST_POLICY_V1.timeouts.uploadMilliseconds+1);
+  expect(await result).toBe(2);
+  expect(executions).toBe(0);
+  expect(uploads).toBe(1);
+  expect(progress).toEqual([vector.worker+": "+vector.progress[language]]);
+  expect(JSON.parse(output[0]!)).toEqual({version:1,operation:vector.operation,kind:"fault",fault:vector.fault});
+ }finally{jest.useRealTimers();}
 });

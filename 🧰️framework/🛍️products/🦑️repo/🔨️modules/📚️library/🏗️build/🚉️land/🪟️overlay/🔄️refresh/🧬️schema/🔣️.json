@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Land overlay refresh policy (v1)",
+  "$comment": "EN: A warm land overlay is brought up to date from the change journal of the checkout instead of a walk of the live tree: the rows since the last complete sync, the paths the last landing staged, and the folders and files the journal never reports (its excluded names), which are found by listing the folders of the cloned roots. The result equals the walk; a journal that cannot vouch, a cold overlay or an aged record leads to the walk. `progressEveryFolders` is the number of folders after which a long walk reports its progress. The gates run arbitrary code (tests, cargo) in the overlay, so what they write cannot be declared: after the gates the land lists the overlay once (readdir and lstat, no live read) and records every path whose change time is not before the start of the gates (less `gateSlackMilliseconds`) as `dirty`, which the next refresh re-judges against the live tree; a manifest is `open` from the sync until that listing is recorded, so a run that dies in the gates leaves a manifest the next run does not trust, and more than `maximumDirtyPaths` leaves none. DE: Ein warmes Land-Overlay wird aus dem Änderungsjournal des Checkouts statt aus einem Lauf über den Live-Baum aufgefrischt: die Zeilen seit dem letzten vollständigen Abgleich, die Pfade, die die letzte Landung vorbereitet hat, und die Ordner und Dateien, die das Journal nie meldet (seine ausgeschlossenen Namen), die durch das Auflisten der Ordner der geklonten Wurzeln gefunden werden. Das Ergebnis gleicht dem Lauf; ein Journal, das nicht bürgen kann, ein kaltes Overlay oder ein gealterter Eintrag führen zum Lauf. `progressEveryFolders` ist die Zahl der Ordner, nach der ein langer Lauf seinen Fortschritt meldet. Die Prüfschritte führen beliebigen Code (Tests, Cargo) im Overlay aus, daher lässt sich nicht deklarieren, was sie schreiben: nach den Prüfschritten listet die Landung das Overlay einmal (readdir und lstat, ohne den Live-Baum zu lesen) und vermerkt jeden Pfad, dessen Änderungszeit nicht vor dem Beginn der Prüfschritte liegt (abzüglich `gateSlackMilliseconds`), als `dirty`, was der nächste Abgleich gegen den Live-Baum neu beurteilt; ein Manifest ist ab dem Abgleich bis zur Aufnahme dieser Liste `open`, ein Lauf, der in den Prüfschritten stirbt, hinterlässt also ein Manifest, dem der nächste Lauf nicht traut, und mehr als `maximumDirtyPaths` hinterlässt keines.",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "progressEveryFolders",
+        "gateSlackMilliseconds",
+        "maximumDirtyPaths"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "progressEveryFolders": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "gateSlackMilliseconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maximumDirtyPaths": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "const": {
+        "version": 1,
+        "progressEveryFolders": 1000,
+        "gateSlackMilliseconds": 2000,
+        "maximumDirtyPaths": 20000
+      }
+    }
+  }
+}

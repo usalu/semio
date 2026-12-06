@@ -7,7 +7,7 @@ import {execFile} from "node:child_process";
 import {homedir,hostname} from "node:os";
 import {join,resolve} from "node:path";
 import type {FleetCacheFaultV1} from "../../🌐️remote-execution/🚢️status/🟦️.ts";
-import type {GapWindowV1,ReplicaGapReaderV1} from "../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
+import type {GapWindowV1,ReplicaGapReaderV1,ReplicaHeadReaderV1} from "../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
 import type {ReplicaViewDifferenceV1,ReplicaViewReaderV1} from "../../../../🤝️shared-worktree/🩺️attest/🌳️views/🟦️.ts";
 import type {LeaseHolderV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/🟦️.ts";
 import sessionSchema from "../../🔧️tools/🏗️bazel/🧵️sessions/🧬️schema/🔣️.json" with {type:"json"};
@@ -17,7 +17,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {fleetTextV1} from "../🟦️.ts";
 import {profilePhaseV1,repoProfileV1} from "../../⏱️profile/🟨️.mjs";
-import {readNativeFleetV1} from "./🦀️native/🟦️.ts";
+import {readNativeFleetV1,type FleetHeadReadingV1} from "./🦀️native/🟦️.ts";
 import {compileJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {shareFleetAttestationsV1,type FleetAttestationFrameV1} from "./🩺️attestations/🟦️.ts";
 import type {BacklogReadV1,TicketActivityObservationV1} from "../../../../🤝️shared-worktree/🔁️replica/🌊️backlog/🟦️.ts";
@@ -263,9 +263,30 @@ export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<P
   for(const [id,value] of list)details.set(id,{...details.get(id),[key]:value});
   publish();
  };
- const trees=Promise.allSettled([profilePhaseV1("tool.fleet.workers.trees",()=>readWorkerTreesV1(store,context)).then(rows=>{if(rows!==undefined)merge("tree",rows);})]);
+ const request=Promise.withResolvers<readonly string[]>(),reply=Promise.withResolvers<FleetHeadReadingV1|undefined>();
+ const heads=native!==undefined&&context.environment.SEMIO_FLEET_NATIVE_REPLICA_HEADS==="1";
+ let received=false;
+ const readHeads:ReplicaHeadReaderV1|undefined=heads?async origins=>{
+  if(origins.length===0||origins.length>schema.definitions.NativeReplicaHeadRequest.maxItems){request.resolve([]);return undefined;}
+  request.resolve(origins);
+  const observed=await reply.promise;
+  signal?.throwIfAborted();
+  if(observed===undefined)throw Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
+  if(observed.type==="declined")return undefined;
+  const requested=new Set(origins);
+  if(Object.keys(observed.heads).some(origin=>!requested.has(origin)))throw Error("Unexpected native published-head origin");
+  repoProfileV1().mark("tool.fleet.workers.trees.heads.native");
+  const published=observed.heads;
+  return Object.fromEntries(origins.filter(origin=>Object.hasOwn(published,origin)).map(origin=>[origin,published[origin]!]));
+ }:undefined;
+ const trees=Promise.allSettled([profilePhaseV1("tool.fleet.workers.trees",()=>readWorkerTreesV1(store,context,readHeads))
+  .then(rows=>{if(rows!==undefined)merge("tree",rows);}).finally(()=>request.resolve([]))]);
  let observations:Promise<readonly PromiseSettledResult<void>[]>|undefined;
  const rows=await profilePhaseV1(nativeEnrichment?"tool.fleet.workers.native-enrichment":"tool.fleet.workers.readiness",()=>collectReadyWorkersV1({store,origin,nowMs:context.now(),executable:native,signal,
+  publishedHeads:heads?{
+   request:(async function*(){yield new TextEncoder().encode(JSON.stringify(await request.promise));})(),
+   receive:frame=>{if(received)throw Error("Repeated native published-head observation");received=true;reply.resolve(frame);},
+  }:undefined,
   enrich:nativeEnrichment?(id,value)=>{if(!signal?.aborted){details.set(id,{...details.get(id),...value});publish();}}:undefined,
   publish:rows=>{latest=rows;publish();},
   ready:ready=>{
@@ -280,7 +301,7 @@ export async function readFleetWorkersV1(context:FleetReaderContextV1):Promise<P
      mapBoundedV1(origins,CURRENT_PHYSICAL_CONCURRENCY_V1,async id=>[id,await readWorkerMappingV1(join(store,"v1","origins",id,"slice-memory.json"),at,policy.readers.maximumMemoryRecordBytes,policy.readers.mappingFreshSeconds,signal)] as const).then(rows=>merge("mapping",rows.filter(([,value])=>value!==undefined))),
    ]);
   },
- }));
+ })).finally(()=>reply.resolve(undefined));
  if(rows===undefined)throw Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
  latest=rows;
  publish();
@@ -307,7 +328,7 @@ export async function readWorkerMappingV1(file:string,nowMs:number,limit:number,
 export {treeDifferenceV1} from "../../../../🤝️shared-worktree/🩺️attest/🌳️views/🟦️.ts";
 
 /** 🌳️ How the tree of every worker differs from the tree of this machine, by the replica's own view comparison (`viewDiffV1`: the multiset difference of the sorted view lines each origin publishes with its digest) and not by a walk over the checkout: `null` for an origin whose view is missing or torn, no entry for an origin whose view equals the reference, `files` 0 for it as well; `undefined` when this machine is not an origin of the store or attests no view. */
-export async function readWorkerTreesV1(store:string,context:FleetReaderContextV1):Promise<ReadonlyMap<string,FleetWorkerTreeV1|null>|undefined>{
+export async function readWorkerTreesV1(store:string,context:FleetReaderContextV1,heads?:ReplicaHeadReaderV1):Promise<ReadonlyMap<string,FleetWorkerTreeV1|null>|undefined>{
  try{
   const [{fleetViewStatusV1},{remoteExecutionOriginV1}]=await Promise.all([import("../../../../🤝️shared-worktree/🩺️attest/🟦️.ts"),import("../../🌐️remote-execution/🌡️load/🟦️.ts")]);
   const reference=remoteExecutionOriginV1(context.root,context.environment),executable=context.environment.SEMIO_FLEET_NATIVE_READER;
@@ -335,7 +356,7 @@ export async function readWorkerTreesV1(store:string,context:FleetReaderContextV
    if(!complete)throw Error(fleetTextV1(context.language,"error.timeout",{seconds:policy.readers.timeoutMilliseconds/1000}));
    return Object.fromEntries(ranges.filter(row=>confirmed.has(row.origin)).map(({origin,start,to})=>[origin,{from:start,to,events:pending.get(origin)??[]}]));
   };
-  const observed=await fleetViewStatusV1(store,reference,context.now(),context.origin,context.signal,observe,(phase,read)=>profilePhaseV1(`tool.fleet.workers.trees.${phase}`,read),gaps,context.sharedAttestations?.read(store,context.signal));
+  const observed=await fleetViewStatusV1(store,reference,context.now(),context.origin,context.signal,observe,(phase,read)=>profilePhaseV1(`tool.fleet.workers.trees.${phase}`,read),gaps,context.sharedAttestations?.read(store,context.signal),heads);
   if(observed===undefined)return undefined;
   const {diff,stale,verdicts,withView}=observed,found=new Map<string,FleetWorkerTreeV1|null>();
   for(const origin of withView){

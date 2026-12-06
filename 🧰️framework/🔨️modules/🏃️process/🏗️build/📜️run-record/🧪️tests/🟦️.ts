@@ -24,7 +24,7 @@ test("every selection vector holds",()=>{
 });
 
 test("run observation preserves unknown exit and distinguishes lost ownership",()=>{
- for(const row of fixture.outcomes)expect(projectRunOutcomeV1(row.record as Parameters<typeof projectRunOutcomeV1>[0],()=>row.birth as number|"gone"|"unknown",row.bootAtMs),row.name).toBe(row.outcome);
+ for(const row of fixture.outcomes)expect(projectRunOutcomeV1(row.record as Parameters<typeof projectRunOutcomeV1>[0],()=>row.birth as number|"gone"|"unknown",row.bootAtMs),row.name).toBe(row.outcome as ReturnType<typeof projectRunOutcomeV1>);
 });
 
 test("a real child disappears without rewriting the run's evidence or inventing an exit",async()=>{

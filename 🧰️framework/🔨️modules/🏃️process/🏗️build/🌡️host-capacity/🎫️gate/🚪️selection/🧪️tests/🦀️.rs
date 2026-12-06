@@ -1,0 +1,196 @@
+//! 🧪️ Exercises warden, lane and physical exact grant selection.
+use super::*;
+use semio_framework_capacity_ledger::{Minimum, Roster};
+use std::{ffi::{OsStr, OsString}, fs, path::PathBuf, sync::atomic::{AtomicBool, Ordering}, time::{SystemTime, UNIX_EPOCH}};
+
+fn setup() -> (GatePolicy, Policy) {
+    let source=include_str!("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json");
+    let build: Value=serde_json::from_str(source).unwrap();
+    (GatePolicy::from_host_policy(build["hostCapacity"].to_string().as_bytes()).unwrap(),
+        Policy::from_build_policy(source.as_bytes()).unwrap())
+}
+
+fn prepare(policy: &Policy, cwd: &Path, memory:u64, priority:&str, argv:&[OsString]) -> Prepared {
+    let mut args=vec![format!("--memory={memory}").into(),"--".into()];
+    args.extend_from_slice(argv);
+    request::prepare(&args,cwd,"pending-1234",Some(OsStr::new(priority)),policy).unwrap()
+}
+
+fn clock() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 }
+
+#[test]
+fn warden_predicate_matches_the_neutral_cases() {
+    let cases:Vec<Value>=serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    for row in cases {
+        let warden=(!row["warden"].is_null()).then_some(&row["warden"]);
+        assert_eq!(policy::warden_holds(warden,row["need"].as_u64().unwrap(),row["operation"].as_str().unwrap(),row["now"].as_u64().unwrap()).unwrap(),
+            row["hold"]==true,"{}",row["name"]);
+    }
+}
+
+#[test]
+fn retained_scheduler_reserve_and_unapplied_idle_loans_stay_effective() {
+    let (_, policy) = setup();
+    let cases: Vec<Value> = serde_json::from_str(include_str!("decisions.json")).unwrap();
+    let root = std::env::temp_dir();
+    for row in cases {
+        let mut document = policy.document().clone();
+        if row["adjustReserve"] == true {
+            document["memory"]["interactiveReserveBasisPoints"] = 0.into();
+            document["memory"]["interactiveReserveMinimumMegabytes"] = 0.into();
+        }
+        let gate = GatePolicy::from_policy(Policy::from_document(document).unwrap()).unwrap();
+        let n = |name| row[name].as_u64().unwrap();
+        let now = n("now");
+        let owner = HolderSample { pid: u64::from(std::process::id()), start_ms: now - 50, boot_at_ms: now - 900_000,
+            now_ms: now, observed_megabytes: None };
+        let host = json!({"version":1,"atMs":now,"platform":"darwin","cores":10,"totalMegabytes":row["total"],
+            "availableMegabytes":row["available"],"pressure":"normal","swapUsedMegabytes":0,
+            "swapOutMegabytesPerSecond":0,"load":1,"openFiles":100,"openFilesMaximum":250000,"attachedImages":0});
+        let grant = json!({"revision":1,"id":"running-1234","operation":row["heldOperation"],"jobs":1,"cpu":1,
+            "reservedMegabytes":row["held"],"retainReservation":true,"priority":"batch","observedMegabytes":0,
+            "admittedAtMs":now-n("heldAge"),"pid":321,"startMs":1000,"bootAtMs":100000});
+        let args = [format!("--memory={}", n("wanted")).into(), format!("--operation={}", row["operation"].as_str().unwrap()).into(),
+            "--".into(), "tool".into()];
+        let prepared = request::prepare(&args, &root, "pending-1234", Some(OsStr::new(row["priority"].as_str().unwrap())), &policy).unwrap();
+        let pending = Pending::new(&root, &prepared, owner, None).unwrap();
+        let roster = Roster { grants: vec![grant], waiters: vec![pending.waiter.clone()] };
+        let result = policy::pick(&gate, &pending, &host, &roster, now, &||false).unwrap();
+        let actual = match result {
+            policy::Choice::Admit { .. } => "admit".to_owned(),
+            policy::Choice::Wait(Wait::Lane) => "lane".to_owned(),
+            policy::Choice::Wait(Wait::Loan) => "loan".to_owned(),
+            policy::Choice::Wait(Wait::Capacity(reason)) => reason,
+            policy::Choice::Wait(other) => panic!("{}: {other:?}", row["name"]),
+        };
+        assert_eq!(actual, row["result"], "{}", row["name"]);
+    }
+}
+
+struct Scratch(PathBuf);
+impl Scratch {
+    fn new(name: &str) -> Self {
+        let raw=std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        fs::create_dir_all(&raw).unwrap();
+        let root=raw.canonicalize().unwrap().join(format!("cap-{name}-{}",std::process::id()));
+        LedgerTransaction::initialize(&root).unwrap();
+        Self(root)
+    }
+}
+impl Drop for Scratch{fn drop(&mut self){let _=fs::remove_dir_all(&self.0);}}
+
+#[test]
+fn exact_selected_child_fixture() {
+    let Ok(path)=std::env::var("SEMIO_ADMISSION_SELECTED_MARKER") else { return; };
+    let id=std::env::var("SEMIO_HOST_CAPACITY_GRANT").unwrap();
+    let directory=PathBuf::from(std::env::var_os("SEMIO_HOST_CAPACITY_DIRECTORY").unwrap());
+    let row:Value=serde_json::from_slice(&fs::read(directory.join("grants").join(format!("{id}.json"))).unwrap()).unwrap();
+    assert_eq!(row["id"],id);
+    assert_eq!(row["retainReservation"],true);
+    assert_eq!(row["reservedMegabytes"],64);
+    assert_eq!(row["cpu"],1);
+    assert_eq!(row["session"],"01ab23cd45ef.agent");
+    assert!(row.get("weight").is_none());
+    fs::write(path,id).unwrap();
+    std::process::exit(7);
+}
+
+#[test]
+fn real_host_decision_issues_receipt_and_keeps_retained_child_custody() {
+    let root=Scratch::new("select");
+    let (gate,policy)=setup();
+    let marker=root.0.join("child");
+    let argv=[std::env::current_exe().unwrap().into_os_string(),"--exact".into(),"tests::exact_selected_child_fixture".into()];
+    let prepared=prepare(&policy,&root.0,64,"batch",&argv);
+    let mut previous=Value::Null;
+    let mut sample=|| {
+        let sample=gate.sample_host(&previous,None,None,&clock,&|_,_|None,&||false)?;
+        previous=json!({"host":sample.host.clone(),"swappedOutMegabytes":sample.swapped_out_megabytes});
+        Some(sample)
+    };
+    let session=Session::new("01ab23cd45ef.agent", 4).unwrap();
+    assert!(Session::new("01ab23cd45ef.AGENT", 4).is_err());
+    assert!(Session::new("01ab23cd45ef.agent", 17).is_err());
+    let start=Instant::now();
+    let timeout=Duration::from_secs(8);
+    let result=wait_exact(&root.0,&prepared,&gate,Ports {
+        session:Some(&session),sample:&mut sample,holder:&observe_holder,now:&clock,warden:&||Ok(None),cancelled:&||false,progress:&mut |why|eprintln!("{why:?}"),
+        deadline:Some(start+timeout),
+    }).unwrap();
+    let mut command=prepared.command();
+    command.env("SEMIO_ADMISSION_SELECTED_MARKER",&marker);
+    let code=result.receipt.run(&result.plan.wire().unwrap(),Minimum{memory:64,cpu:1},command,&gate.monitor().unwrap(),&observe_holder,&||None).unwrap();
+    assert_eq!(code,7);
+    assert_eq!(fs::read_to_string(marker).unwrap(),"pending-1234");
+    assert!(root.0.join("queue").read_dir().unwrap().next().is_none());
+    assert!(root.0.join("grants").read_dir().unwrap().next().is_none());
+
+    let stopped=AtomicBool::new(false);
+    let guarded=prepare(&policy,&root.0,3072,"batch",&argv);
+    let result=wait_exact(&root.0,&guarded,&gate,Ports {
+        session:Some(&session),sample:&mut sample,holder:&observe_holder,now:&clock,warden:&||Ok(Some(json!({"atMs":clock(),"hold":true,"level":"danger"}))),
+        cancelled:&||stopped.load(Ordering::Acquire),progress:&mut |why|{
+            assert_eq!(why,&Wait::Warden);
+            let waiter=root.0.join("queue").read_dir().unwrap().next().unwrap().unwrap().path();
+            let wire:Value=serde_json::from_slice(&fs::read(waiter).unwrap()).unwrap();
+            assert_eq!(wire["session"],"01ab23cd45ef.agent");
+            assert_eq!(wire["weight"],4);
+            stopped.store(true,Ordering::Release);
+        },
+        deadline:Some(Instant::now()+timeout),
+    });
+    assert!(matches!(result,Err(Error::Cancelled)));
+    assert!(root.0.join("queue").read_dir().unwrap().next().is_none());
+    assert!(root.0.join("grants").read_dir().unwrap().next().is_none());
+}
+
+#[path = "inherited.rs"]
+mod inherited;
+
+#[path = "policy-sized.rs"]
+mod policy_sized;
+
+#[test]
+fn parentless_graph_owner_holds_only_a_physically_paid_floor_and_starts_its_owned_child() {
+    let root=Scratch::new("resident-graph");
+    let (gate,_)=setup();
+    let marker=root.0.join("child");
+    let mut command=std::process::Command::new(std::env::current_exe().unwrap());
+    command.current_dir(&root.0).args(["--exact","tests::paid_graph_child"]);
+    command.env("SEMIO_GRAPH_ADMISSION_TEST_MARK",&marker);
+    let request=request::Request::graph_plan("graph-1234",request::GraphPlanSizing{
+        wanted_megabytes:6144,minimum_megabytes:Some(3072),floor_megabytes:Some(2048),
+        queued_since_ms:Some(clock()-1234),expected_milliseconds:Some(60000),
+    }).unwrap();
+    let prepared=Prepared::for_tool(request,&command).unwrap();
+    let host=||json!({"version":1,"atMs":clock(),"platform":"darwin","cores":8,"totalMegabytes":8192,
+        "availableMegabytes":4600,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,
+        "load":0,"openFiles":0,"openFilesMaximum":250000,"attachedImages":0});
+    let booked=wait_graph_plan(&root.0,&prepared,&gate,Ports{
+        session:None,sample:&mut ||Some(Sample{host:host(),swapped_out_megabytes:None}),holder:&observe_holder,
+        now:&clock,warden:&||Ok(None),cancelled:&||false,progress:&mut |why|eprintln!("{why:?}"),
+        deadline:Some(Instant::now()+Duration::from_secs(8)),
+    }).unwrap();
+    assert!((2048..6144).contains(&booked.reserved_megabytes));
+    assert_eq!(booked.reserved_megabytes,booked.plan.memory_megabytes);
+    let path=root.0.join("grants/graph-1234.json");
+    let row:Value=serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    assert_eq!(row["processAttachmentMode"],"tree-with-attachments");
+    assert_eq!(row["plan"]["memoryMegabytes"],booked.reserved_megabytes);
+    assert_eq!(row["arrivedAtMs"],prepared.request.graph_plan_sizing().unwrap().queued_since_ms.unwrap());
+    assert!(!marker.exists());
+    let paid=booked.reserved_megabytes;
+    let code=booked.run_with_start(command,&gate.monitor().unwrap(),&observe_holder,&||None,&||Ok(())).unwrap();
+    assert_eq!(code,7);
+    assert_eq!(fs::read_to_string(marker).unwrap(),paid.to_string());
+    assert!(root.0.join("grants").read_dir().unwrap().next().is_none());
+    assert!(root.0.join("queue").read_dir().unwrap().next().is_none());
+}
+
+#[test]
+fn paid_graph_child() {
+    let Ok(path)=std::env::var("SEMIO_GRAPH_ADMISSION_TEST_MARK") else { return; };
+    let plan:Value=serde_json::from_str(&std::env::var("SEMIO_HOST_CAPACITY_PLAN").unwrap()).unwrap();
+    fs::write(path,plan["memoryMegabytes"].as_u64().unwrap().to_string()).unwrap();
+    std::process::exit(7);
+}

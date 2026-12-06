@@ -3,7 +3,7 @@ workspace = "../../../../../../.."
 name = "semio-framework-repo-events"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.88"
+rust-version.workspace = true
 description = "repo events: kinds, envelope, payloads, coordinator emit and the append-only event store"
 
 [package.metadata.semio]
@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-physical-lock = { path = "../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

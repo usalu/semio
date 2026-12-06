@@ -80,7 +80,7 @@ export type AdmittedCargoSelectionV1=AdmittedCargoSourceRosterV1&Readonly<{cargo
 
 /** 🎯️ Plans one exact Cargo selection without compiling and admits its Source keyed by the repository root, so every crate a path dependency reaches is
  * admitted whatever directory the selection runs in. Compiler owners outside a build driver (wasm-bindgen engines, the trunk renderer) enter here. */
-export async function admitCargoSelectionV1(selection:Readonly<{workspaceRoot:string;cwd:string;args:readonly string[];environment:Readonly<Record<string,string|undefined>>;sourceBoundary:CargoSourceBoundaryPolicyV1;storage:NativeStorageReservationV1;sourceMemo?:CargoSourceAdmissionMemoV1;sourceWitness?:CargoSourceAdmissionWitnessV1}>,control:ResourceLeaseControl):Promise<AdmittedCargoSelectionV1>{
+export async function admitCargoSelectionV1(selection:Readonly<{workspaceRoot:string;cwd:string;args:readonly string[];environment:Readonly<Record<string,string|undefined>>;sourceBoundary:CargoSourceBoundaryPolicyV1;storage:NativeStorageReservationV1;sourceMemo?:CargoSourceAdmissionMemoV1;sourceWitness?:CargoSourceAdmissionWitnessV1;deferred?:DeferredCargoSourcesV1}>,control:ResourceLeaseControl):Promise<AdmittedCargoSelectionV1&Readonly<{graph:CargoCompilationGraphV1}>>{
  requireNativeStorageReservationV1(selection.storage,control);await selection.storage.recheck();const graph=await captureCargoCompilationGraphV1({workspaceRoot:selection.workspaceRoot,cwd:selection.cwd,program:"cargo",prefix:[],args:selection.args,environment:selection.environment,maximumOutputBytes:134217728},control,actualCargoCompilerPlanningPortV1());
  const startedMs=Date.now();
  const port=actualCargoSourceAdmissionPortV1(selection.environment,selection.cwd,selection.storage),witness=selection.sourceWitness;
@@ -89,7 +89,7 @@ export async function admitCargoSelectionV1(selection:Readonly<{workspaceRoot:st
   if(bytes!==null)await witness.remember(path,bytes,control);
   return bytes;
  }}:port;
- await admitCargoSourceBoundariesV1(graph,selection.workspaceRoot,selection.sourceBoundary,control,reading,selection.sourceMemo);
+ await admitCargoSourceBoundariesV1(graph,selection.workspaceRoot,selection.sourceBoundary,control,reading,selection.sourceMemo,selection.deferred);
  if(witness&&selection.sourceMemo){
   const hydrated=new Set<string>(),root=resolve(selection.workspaceRoot);
   for(const unit of graph.units)if(unit.provenance.kind==="workspace")for(const row of unit.sourceInputs){
@@ -104,5 +104,5 @@ export async function admitCargoSelectionV1(selection:Readonly<{workspaceRoot:st
   }
  }
  const inputs=Object.freeze({*[Symbol.iterator](){for(const unit of graph.units)if(unit.provenance.kind==="workspace")for(const {path,digest} of unit.sourceInputs)yield Object.freeze({path,digest});}});
- return Object.freeze({startedMs,cargoWorkspace:graph.workspaceRoot,inputs});
+ return Object.freeze({startedMs,cargoWorkspace:graph.workspaceRoot,graph,inputs});
 }

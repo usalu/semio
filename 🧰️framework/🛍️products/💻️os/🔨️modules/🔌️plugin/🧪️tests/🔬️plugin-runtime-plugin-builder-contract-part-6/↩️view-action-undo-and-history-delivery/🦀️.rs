@@ -86,7 +86,7 @@
             admitted.requested_effects.iter().any(|effect| matches!(effect, Effect::SpawnJob { kind, placement: semio_framework::kernel::JobPlacement::Isolated, .. } if kind == semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND)),
             "first turn must admit Isolated framework.reserved.tool"
         );
-        let (settled, steps) = semio_plugin_instance_app::plugin_app_impl::drive_framework_reserved_spawn_like_host(&mut app, admitted, cx).await.expect("host-like Isolated drive");
+        let (settled, steps) = semio_plugin_instance_app::plugin_app_impl::drive_framework_reserved_spawn_like_host(&mut app, admitted, cx, &mut crate::app_testing::artifact_app_laws::fixture_next_host_turn).await.expect("host-like Isolated drive");
         assert!(steps > 1, "the reserved dummy job is a multi-turn bounded job; every turn is one funded step ({steps})");
         assert_eq!(
             settled.requested_effects,

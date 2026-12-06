@@ -59,8 +59,9 @@ fn the_declared_example_option_is_the_bundled_example_id_2d() {
     let example = action.args.iter().find(|arg| arg.id == "exampleId").expect("exampleId arg declared");
     match example.control() {
         semio_framework::ActionArgControl::Select { options } => {
-            assert_eq!(options.len(), 1);
-            assert_eq!(options[0].value, semio_s_artifact_fem_2d_io::examples::demo::ID);
+            assert_eq!(options.len(), 2);
+            assert_eq!(options[0].value, semio_s_fem_app_surface::EMPTY_EXAMPLE_ID);
+            assert_eq!(options[1].value, semio_s_artifact_fem_2d_io::examples::demo::ID);
         }
         other => panic!("expected a select control for exampleId, got {other:?}"),
     }
